@@ -2,12 +2,21 @@
 
 namespace App\Providers;
 
+use App\Actions\Fortify\DisableTwoFactorAuthentication;
+use App\Enums\Capability;
+use App\Models\User;
+use App\Support\Activity;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Fortify\Actions\DisableTwoFactorAuthentication as FortifyDisableTwoFactorAuthentication;
+use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -16,7 +25,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // The owner cannot disable 2FA while it is mandatory (A-AUTH-07, Q-15).
+        $this->app->bind(FortifyDisableTwoFactorAuthentication::class, DisableTwoFactorAuthentication::class);
     }
 
     /**
@@ -25,6 +35,34 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureAuthorization();
+        $this->configureAuthEvents();
+    }
+
+    /** One Gate ability per capability of contracts/permissions.json (T-SEC-01). */
+    protected function configureAuthorization(): void
+    {
+        foreach (Capability::cases() as $capability) {
+            Gate::define($capability->value, fn (User $user): bool => $user->hasCapability($capability));
+        }
+    }
+
+    protected function configureAuthEvents(): void
+    {
+        // A-AUTH-01: the sign-in is logged with the IP address once the last step (password or 2FA) passes.
+        Event::listen(function (Login $event): void {
+            $user = $event->user;
+            if (! $user instanceof User) {
+                return;
+            }
+            // A direct update: signing in is not an edit, so it neither bumps `version` nor sets `updated_by`.
+            User::query()->whereKey($user->getKey())->update(['last_sign_in_at' => now()]);
+            Activity::log('A-AUTH-01', $user, null, null, null, null, request()->ip(), $user->getKey());
+        });
+
+        Event::listen(function (TwoFactorAuthenticationConfirmed $event): void {
+            Activity::log('A-AUTH-06', $event->user, null, null, null, null, request()->ip());
+        });
     }
 
     /**

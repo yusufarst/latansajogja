@@ -1,14 +1,57 @@
+import { createHash, createHmac } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page, TestInfo } from '@playwright/test';
 import { expect } from '@playwright/test';
 
-export const demo = { email: 'owner1@example.test', password: process.env.DEMO_PASSWORD ?? '' };
+export const demo = {
+    email: 'owner1@example.test',
+    adminEmail: 'admin1@example.test',
+    password: process.env.DEMO_PASSWORD ?? '',
+};
 
-export async function signIn(page: Page): Promise<void> {
+/**
+ * TOTP code of the synthetic demo owner. The secret is derived from DEMO_PASSWORD exactly as
+ * DemoSeeder::totpSecret() does (first 20 bytes of the SHA-256), so no secret is stored anywhere.
+ */
+export function demoTotp(step: number): string {
+    const key = createHash('sha256').update(`latansajogja-demo-2fa|${demo.password}`).digest().subarray(0, 20);
+    const counter = Buffer.alloc(8);
+    counter.writeBigUInt64BE(BigInt(step));
+    const hmac = createHmac('sha1', key).update(counter).digest();
+    const offset = hmac[hmac.length - 1] & 0x0f;
+    const value = (hmac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
+
+    return String(value).padStart(6, '0');
+}
+
+const LAST_STEP_FILE = 'reports/.auth/last-totp-step';
+
+/** Fortify refuses a code that was already used, so each sign-in waits for a step no other sign-in used. */
+async function freshTotpStep(): Promise<number> {
+    mkdirSync('reports/.auth', { recursive: true });
+    const last = existsSync(LAST_STEP_FILE) ? Number(readFileSync(LAST_STEP_FILE, 'utf8')) : 0;
+    let step = Math.floor(Date.now() / 30_000);
+    while (step <= last) {
+        await new Promise((resolve) => setTimeout(resolve, 1_000));
+        step = Math.floor(Date.now() / 30_000);
+    }
+    writeFileSync(LAST_STEP_FILE, String(step));
+
+    return step;
+}
+
+/** Signs in with e-mail and password; the owner then passes the 2FA challenge. */
+export async function signIn(page: Page, email: string = demo.email): Promise<void> {
     await page.goto('/login');
-    await page.getByLabel('Email').fill(demo.email);
+    await page.getByLabel('Email').fill(email);
     await page.getByLabel('Kata sandi', { exact: true }).fill(demo.password);
     await page.getByRole('button', { name: 'Masuk' }).click();
+    if (email === demo.email) {
+        await expect(page).toHaveURL(/\/two-factor-challenge$/);
+        await page.getByLabel('Kode autentikator').pressSequentially(demoTotp(await freshTotpStep()));
+        await page.getByRole('button', { name: 'Verifikasi' }).click();
+    }
     await expect(page).toHaveURL(/\/dashboard$/);
 }
 

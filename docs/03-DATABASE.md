@@ -95,7 +95,7 @@ erDiagram
 
 ### 3.1 Access
 
-- **users** — `name`; `email` (sign-in identifier, unique on `lower(email)`); `password`; `role` (`owner`, `admin`); `is_active`; `must_change_password`; toggles `can_purchases` (default true), `can_profit` (false), `can_import` (false), `can_stock_adjust` (false); `company_filter_id` (nullable → companies); Fortify 2FA columns (`two_factor_secret`, `two_factor_recovery_codes`, `two_factor_confirmed_at`, encrypted by the application); `remember_token`; `last_sign_in_at`; `version`; `updated_by`; timestamps.
+- **users** — `name`; `email` (sign-in identifier, unique on `lower(email)`); `password`; `role` (`owner`, `admin`); `is_active`; `must_change_password`; toggles `can_purchases` (default true), `can_profit` (false), `can_import` (false), `can_reports` (false), `can_stock_adjust` (false); `company_filter_id` (nullable → companies); Fortify 2FA columns (`two_factor_secret`, `two_factor_recovery_codes`, `two_factor_confirmed_at`, encrypted by the application); `remember_token`; `last_sign_in_at`; `version`; `updated_by`; timestamps.
 - **company_user** — `user_id`, `company_id`, `created_at`; primary key on both. Used for admins only; the owner's scope is all companies.
 
 ### 3.2 Companies

@@ -2,15 +2,15 @@ import { Link, usePage } from '@inertiajs/react';
 import { Menu } from 'lucide-react';
 import { isActivePath } from '@/components/shell/is-active';
 import { useSidebar } from '@/components/ui/sidebar';
-import { mainNav } from '@/lib/navigation';
+import { mainNav, visibleEntries } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
 /** Phone bottom bar: the bar's destinations, then Menu, which opens the drawer (docs/04-UI-UX.md §7.1). */
 export function BottomBar() {
-    const { url } = usePage();
+    const { url, props } = usePage();
     const path = new URL(url, 'http://x').pathname;
     const { setOpenMobile } = useSidebar();
-    const entries = mainNav.filter((e) => e.bottomBar);
+    const entries = visibleEntries(mainNav, props.auth, props.companies).filter((e) => e.bottomBar);
 
     const item = 'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs';
 

@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Middleware\CompanyScope;
+use App\Http\Middleware\EnsureActiveUser;
+use App\Http\Middleware\EnsureOwnerTwoFactor;
+use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RequestId;
 use App\Http\Middleware\SecurityHeaders;
@@ -24,6 +28,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: env('TRUSTED_PROXIES') ?: null);
 
         $middleware->web(append: [
+            EnsureActiveUser::class,
+            EnsurePasswordChanged::class,
+            EnsureOwnerTwoFactor::class,
+            CompanyScope::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);

@@ -1,8 +1,10 @@
 import type { InertiaLinkProps } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
-import { House, UserRound } from 'lucide-react';
+import { House, UserRound, UsersRound } from 'lucide-react';
+import type { Auth, ScopedCompany } from '@/types/auth';
 import { dashboard } from '@/routes';
 import { edit as profileEdit } from '@/routes/profile';
+import { index as usersIndex } from '@/routes/users';
 
 /*
 | The one navigation definition (docs/05-FLOWS.md §1, docs/04-UI-UX.md §7.1). Only destinations that exist are
@@ -20,10 +22,21 @@ export type NavEntry = {
     bottomBar?: boolean;
     /** Path prefix that keeps the entry active on its child pages. */
     activePrefix?: string;
+    /** Capability id that shows the entry; absent = every signed-in user (VR-01). */
+    capability?: string;
+    /** Hidden from an Admin Operasional who has no company in scope (only Profil & keamanan remains). */
+    requiresCompany?: boolean;
 };
 
 export const mainNav: NavEntry[] = [
-    { title: 'Beranda', href: dashboard(), icon: House, bottomBar: true, activePrefix: '/dashboard' },
+    {
+        title: 'Beranda',
+        href: dashboard(),
+        icon: House,
+        bottomBar: true,
+        activePrefix: '/dashboard',
+        requiresCompany: true,
+    },
 ];
 
 export type AccountEntry = {
@@ -31,9 +44,32 @@ export type AccountEntry = {
     href: NonNullable<InertiaLinkProps['href']>;
     icon: LucideIcon;
     activePrefix: string;
+    capability?: string;
 };
 
-/** Account menu: Profil & keamanan, Perangkat ini (S-75), Pengaturan (Owner) and Keluar; later slices add theirs. */
+/** Account menu: Profil & keamanan, Pengguna (Owner), Perangkat ini (S-75) and Keluar; later slices add theirs. */
 export const accountNav: AccountEntry[] = [
     { title: 'Profil & keamanan', href: profileEdit(), icon: UserRound, activePrefix: '/settings' },
+    {
+        title: 'Pengguna',
+        href: usersIndex(),
+        icon: UsersRound,
+        activePrefix: '/settings/users',
+        capability: 'users.manage',
+    },
 ];
+
+/** Entries the signed-in user may see: by capability, and without company-bound entries when no company is in scope. */
+export function visibleEntries<T extends { capability?: string; requiresCompany?: boolean }>(
+    entries: T[],
+    auth: Auth,
+    companies: ScopedCompany[],
+): T[] {
+    const noCompany = auth.user.role !== 'owner' && companies.length === 0;
+
+    return entries.filter(
+        (entry) =>
+            (!entry.capability || auth.capabilities.includes(entry.capability)) &&
+            !(entry.requiresCompany && noCompany),
+    );
+}

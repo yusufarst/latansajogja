@@ -2,12 +2,13 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Company;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
 /**
  * Shared props (COMMON-STANDARD §3.6): the user, capabilities, scope and flags, so the UI hides what the
- * server would refuse. Capabilities and company scope arrive with S2/S3.
+ * server would refuse (VR-01).
  */
 class HandleInertiaRequests extends Middleware
 {
@@ -32,8 +33,15 @@ class HandleInertiaRequests extends Middleware
                     'name' => $user->name,
                     'email' => $user->email,
                     'two_factor_enabled' => $user->two_factor_confirmed_at !== null,
+                    'role' => $user->role->value,
+                    'role_label' => $user->role->label(),
                 ] : null,
+                'capabilities' => $user ? array_map(fn ($c) => $c->value, $user->capabilities()) : [],
             ],
+            // Companies in scope (owner: all; admin: active grants). The company filter arrives with S3.
+            'companies' => fn () => $user
+                ? Company::query()->whereIn('id', $user->companyIds())->orderBy('code')->get(['id', 'code', 'legal_name'])
+                : [],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

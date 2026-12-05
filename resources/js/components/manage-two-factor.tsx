@@ -1,4 +1,4 @@
-import { Form } from '@inertiajs/react';
+import { Form, usePage } from '@inertiajs/react';
 import { ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import TwoFactorRecoveryCodes from '@/components/two-factor-recovery-codes';
@@ -51,6 +51,7 @@ export default function ManageTwoFactor(props: Props) {
     }, [twoFactorEnabled, clearTwoFactorAuthData]);
 
     const disableAction = actions['A-AUTH-07'];
+    const isOwner = usePage().props.auth.user.role === 'owner';
 
     return (
         <section className="space-y-6" aria-labelledby="two-factor-heading">
@@ -67,16 +68,33 @@ export default function ManageTwoFactor(props: Props) {
 
             {twoFactorEnabled ? (
                 <div className="flex flex-col items-start justify-start space-y-4">
-                    <Button
-                        type="button"
-                        variant="destructive"
-                        data-action="A-AUTH-07"
-                        onClick={() => setShowDisableDialog(true)}
-                    >
-                        {disableAction.label}
-                    </Button>
+                    {isOwner ? (
+                        <div className="space-y-2">
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                data-action="A-AUTH-07"
+                                disabled
+                                aria-describedby="disable-two-factor-reason"
+                            >
+                                {disableAction.label}
+                            </Button>
+                            <p id="disable-two-factor-reason" className="text-sm text-muted-foreground">
+                                {disableAction.disabled_reason}
+                            </p>
+                        </div>
+                    ) : (
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            data-action="A-AUTH-07"
+                            onClick={() => setShowDisableDialog(true)}
+                        >
+                            {disableAction.label}
+                        </Button>
+                    )}
 
-                    <Dialog open={showDisableDialog} onOpenChange={setShowDisableDialog}>
+                    <Dialog open={showDisableDialog && !isOwner} onOpenChange={setShowDisableDialog}>
                         <DialogContent className="sm:max-w-md">
                             <Form {...disable.form()} onSuccess={() => setShowDisableDialog(false)}>
                                 {({ processing }) => (
