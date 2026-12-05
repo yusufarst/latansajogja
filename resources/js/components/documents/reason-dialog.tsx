@@ -18,7 +18,7 @@ import { actions } from '@/lib/actions';
 export const REASON_MIN = 10;
 export const REASON_MAX = 500;
 
-export type ReasonActionId = 'A-DOC-10' | 'A-DOC-11';
+export type ReasonActionId = 'A-DOC-10' | 'A-DOC-11' | 'A-PUR-07';
 
 /** Whether a reason is long enough to send (10 to 500 characters once trimmed). */
 export const reasonValid = (reason: string): boolean => {
@@ -28,7 +28,7 @@ export const reasonValid = (reason: string): boolean => {
 };
 
 /**
- * Revise (A-DOC-10) or void (A-DOC-11): the contract's confirmation text and button, and the mandatory reason of
+ * Revise (A-DOC-10), void (A-DOC-11) or cancel a purchase (A-PUR-07): the contract's confirmation text and button, and the mandatory reason of
  * 10 to 500 characters. The dialog stays open on a refusal and shows it beside the field.
  */
 export function ReasonDialog({

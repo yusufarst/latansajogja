@@ -23,12 +23,15 @@ export function DocumentStatusBadge({ status, label }: { status: DocumentStatus;
     );
 }
 
-/** A final whose project data changed since it was issued: the final stays as issued, a revision brings it up to date. */
-export function DriftBadge() {
+/**
+ * A final whose source data changed since it was issued (the project, or the purchase of a PO): the final stays as
+ * issued, a revision brings it up to date.
+ */
+export function DriftBadge({ label = 'Berbeda dengan data proyek' }: { label?: string }) {
     return (
         <Badge className="border-transparent bg-warning-tint text-warning" data-test="drift-badge">
             <TriangleAlert aria-hidden="true" />
-            Berbeda dengan data proyek
+            {label}
         </Badge>
     );
 }

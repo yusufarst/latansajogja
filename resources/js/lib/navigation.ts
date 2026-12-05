@@ -7,6 +7,7 @@ import {
     House,
     Package,
     ScanLine,
+    ShoppingCart,
     Truck,
     UserRound,
     Users,
@@ -18,6 +19,7 @@ import { index as clientsIndex } from '@/routes/clients';
 import { index as companiesIndex } from '@/routes/companies';
 import { index as productsIndex } from '@/routes/products';
 import { index as projectsIndex } from '@/routes/projects';
+import { index as purchasesIndex } from '@/routes/purchases';
 import { edit as profileEdit } from '@/routes/profile';
 import { index as suppliersIndex } from '@/routes/suppliers';
 import { index as usersIndex } from '@/routes/users';
@@ -75,6 +77,15 @@ export const mainNav: NavEntry[] = [
         bottomBar: true,
         bottomBarTitle: 'Proyek',
         activePrefix: '/projects',
+        requiresCompany: true,
+    },
+    // Pembelian (S-41, purchases.manage): after Proyek, before Stok (docs/05-FLOWS.md §1). Tagihan and Stok arrive later.
+    {
+        title: 'Pembelian',
+        href: purchasesIndex(),
+        icon: ShoppingCart,
+        activePrefix: '/purchases',
+        capability: 'purchases.manage',
         requiresCompany: true,
     },
     // Data ▸ Klien, Supplier, Barang & Jasa: visible to every signed-in user (docs/05-FLOWS.md §1); changing needs masterdata.manage.

@@ -40,7 +40,7 @@ export default function DocumentShow(props: DocumentShowProps) {
 }
 
 function Editor(props: DocumentShowProps) {
-    const { document, project, company, availability } = props;
+    const { document, project, company, availability, back } = props;
     const wide = useMediaQuery('(min-width: 1280px)');
     const tablet = useMediaQuery('(min-width: 768px)');
     const [tab, setTab] = useState<Tab>('data');
@@ -239,14 +239,14 @@ function Editor(props: DocumentShowProps) {
 
     const context = (
         <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            {project ? (
+            {back ? (
                 <Link
-                    href={project.order_url}
+                    href={back.href}
                     className="inline-flex min-h-11 items-center gap-1 underline-offset-4 hover:underline focus-visible:underline md:min-h-0"
-                    data-test="back-to-project"
+                    data-test={document.type === 'PO' ? 'back-to-purchase' : 'back-to-project'}
                 >
                     <ChevronLeft className="size-4" aria-hidden="true" />
-                    Kembali ke proyek
+                    {document.type === 'PO' ? 'Kembali ke pembelian' : 'Kembali ke proyek'}
                 </Link>
             ) : (
                 <Link href="/projects" className="underline-offset-4 hover:underline focus-visible:underline">
@@ -288,7 +288,7 @@ function Editor(props: DocumentShowProps) {
             title={title}
             topBarTitle={title}
             topBar="back"
-            backHref={project?.order_url ?? '/projects'}
+            backHref={back?.href ?? '/projects'}
             hideBottomBar={Boolean(barVisible)}
             context={context}
             actions={
@@ -309,7 +309,9 @@ function Editor(props: DocumentShowProps) {
                 )}
                 <CompanyBadge company={company} withName />
                 <DocumentStatusBadge status={document.status} label={document.status_label} />
-                {document.drift && document.status !== 'draft' && <DriftBadge />}
+                {document.drift && document.status !== 'draft' && (
+                    <DriftBadge label={document.type === 'PO' ? 'Berbeda dengan data pembelian' : undefined} />
+                )}
             </section>
 
             {wide && finalizeReason && (
