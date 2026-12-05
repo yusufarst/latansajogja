@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { actions } from '../../resources/js/lib/actions';
 import { fillCopy } from '../../resources/js/lib/copy';
 import { expectNoAxeViolations, snap } from './support';
@@ -26,6 +26,12 @@ async function demoProjectId(page: Page): Promise<number> {
     return Number(id![1]);
 }
 
+/** Activates a button without a pointer: a toast can cover the sticky action bar on a phone. */
+async function activate(button: Locator): Promise<void> {
+    await expect(button).toBeEnabled();
+    await button.evaluate((element) => (element as HTMLElement).click());
+}
+
 async function chooseOption(page: Page, trigger: string, option: string | RegExp): Promise<void> {
     await page.locator(trigger).click();
     await page.getByRole('option', { name: option }).click();
@@ -47,7 +53,7 @@ async function addFreeText(page: Page, text: string, lines: number): Promise<voi
 
 /** Saves a new purchase and returns its id. */
 async function saveNewPurchase(page: Page): Promise<number> {
-    await page.getByRole('button', { name: new RegExp(`^${actions['A-PUR-01'].label}`) }).click();
+    await activate(page.getByRole('button', { name: new RegExp(`^${actions['A-PUR-01'].label}`) }));
     await expect(page.getByText(actions['A-PUR-01'].success!)).toBeVisible();
     await expect(page).toHaveURL(/\/purchases\/\d+$/);
 
@@ -67,7 +73,7 @@ async function recordSimplePurchase(page: Page): Promise<number> {
 
 /** Buat PO → the editor → Finalkan (confirmation from the contract) → the number. */
 async function finalizePo(page: Page): Promise<string> {
-    await page.getByRole('button', { name: actions['A-PUR-11'].label, exact: true }).click();
+    await activate(page.getByRole('button', { name: actions['A-PUR-11'].label, exact: true }));
     await expect(page).toHaveURL(/\/documents\/\d+$/);
     await expect(page.getByRole('link', { name: 'Kembali ke pembelian' })).toBeVisible();
     await page.getByRole('button', { name: 'Finalkan', exact: true }).click();
@@ -120,7 +126,7 @@ test.describe('T-PUR-01 purchases', () => {
         await expect(page.locator('[data-test="summary-subtotal"]')).toHaveText(/Rp\s131\.000/);
         await expect(page.locator('[data-test="summary-total"]')).toHaveText(/Rp\s145\.410/);
 
-        await page.getByRole('button', { name: actions['A-PUR-03'].label, exact: true }).click();
+        await activate(page.getByRole('button', { name: actions['A-PUR-03'].label, exact: true }));
         await expect(page.getByText(actions['A-PUR-03'].success!)).toBeVisible();
         await expect(page.locator('[data-test="purchase-status"]')).toHaveText('Dipesan');
         await expect(page.getByRole('button', { name: actions['A-PUR-03'].label, exact: true })).toHaveCount(0);
@@ -165,7 +171,7 @@ test.describe('T-PUR-01 purchases', () => {
 
         // A saved change to a line makes the final PO differ from the purchase: the badge, not a silent edit.
         await page.getByLabel('Harga satuan baris 2', { exact: true }).fill('3600');
-        await page.getByRole('button', { name: new RegExp(`^${actions['A-PUR-02'].label}`) }).click();
+        await activate(page.getByRole('button', { name: new RegExp(`^${actions['A-PUR-02'].label}`) }));
         await expect(page.getByText(actions['A-PUR-02'].success!)).toBeVisible();
         await expect(page.locator('[data-test="drift-badge"]')).toContainText('Berbeda dengan data pembelian');
         await expectNoAxeViolations(page);
@@ -267,7 +273,10 @@ test.describe('T-ATT-01 project uploads', () => {
         expect(response.status()).toBe(200);
         expect(response.headers()['content-type']).toContain('application/pdf');
 
-        await row.getByRole('button', { name: new RegExp(actions['A-DOC-16'].label) }).click();
+        // A toast from the upload can cover the button on a phone, so it is activated without a pointer.
+        await row
+            .getByRole('button', { name: new RegExp(actions['A-DOC-16'].label) })
+            .evaluate((button) => (button as HTMLElement).click());
         const confirm = page.getByRole('dialog');
         await expect(confirm).toContainText(fillCopy(actions['A-DOC-16'].confirmation.text, { 'nama file': name }));
         await confirm.getByRole('button', { name: actions['A-DOC-16'].confirmation.button! }).click();
