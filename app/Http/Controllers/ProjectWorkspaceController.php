@@ -11,9 +11,11 @@ use App\Domain\Projects\StageRail;
 use App\Domain\Projects\StepTargets;
 use App\Enums\Capability;
 use App\Enums\TaxMode;
+use App\Models\Attachment;
 use App\Models\Document;
 use App\Models\Project;
 use App\Models\ProjectItem;
+use App\Models\Purchase;
 use App\Support\Availability;
 use App\Support\BusinessDate;
 use Illuminate\Http\Request;
@@ -23,7 +25,7 @@ use Inertia\Response;
 
 /**
  * A-PRJ-13: the project workspace S-22 with its header, *Langkah berikutnya* and stage rail, showing one stage:
- * S-23 *Barang & Harga* or S-24 *Penawaran & Pesanan*; without a stage, the current stage from the next-step rules.
+ * S-23 *Barang & Harga*, S-24 *Penawaran & Pesanan* (with the project uploads) or S-29 *Biaya & Pembelian*; without a stage, the current stage from the next-step rules.
  */
 class ProjectWorkspaceController extends Controller
 {
@@ -37,6 +39,7 @@ class ProjectWorkspaceController extends Controller
         $totals = ProjectTotals::of($project);
         $manage = $user->hasCapability(Capability::ProjectsManage);
         $open = ! $project->status->isClosed();
+        $purchases = $user->hasCapability(Capability::PurchasesManage);
 
         return Inertia::render('projects/show', [
             'project' => [
@@ -75,6 +78,8 @@ class ProjectWorkspaceController extends Controller
                     : Availability::hidden(),
                 'A-DOC-02' => Availability::for('A-DOC-02', $manage && $project->status->value !== 'cancelled', $state->itemCount > 0,
                     ['sumber' => 'Barang dan harga', 'aksi pembuat sumber' => 'Isi barang dan harga terlebih dahulu']),
+                'A-DOC-14' => Availability::for('A-DOC-14', $manage && $project->status->value !== 'cancelled'),
+                'A-DOC-16' => Availability::for('A-DOC-16', $manage),
                 'A-PRJ-08' => $project->status->value === 'active'
                     ? Availability::for('A-PRJ-08', $manage, self::orderRemovable($project))
                     : Availability::hidden(),
@@ -95,8 +100,63 @@ class ProjectWorkspaceController extends Controller
                 'today' => BusinessDate::today(),
                 'open_dialog' => $request->boolean('catat'),
             ] : null,
-            'canSeePurchasePrices' => $user->hasCapability(Capability::PurchasesManage),
+            'uploads' => $stage === 'order' ? [
+                'attachments' => self::attachments($project),
+                'kinds' => Attachment::PROJECT_KINDS,
+                'referenced_kinds' => Attachment::REFERENCED_KINDS,
+            ] : null,
+            'costs' => $stage === 'costs' ? self::costs($project) : null,
+            // Pages of the project beside its stages (docs/04 §8.4); the others arrive with S10 and S13.
+            'links' => $purchases ? [[
+                'key' => 'costs',
+                'label' => 'Biaya & Pembelian',
+                'href' => route('projects.costs', $project, false),
+                'current' => $stage === 'costs',
+            ]] : [],
+            'canSeePurchasePrices' => $purchases,
         ]);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function attachments(Project $project): array
+    {
+        return Attachment::query()->where('project_id', $project->id)->with('uploader:id,name')
+            ->orderByDesc('created_at')->orderByDesc('id')->get()
+            ->map(fn (Attachment $a) => AttachmentController::present($a))->values()->all();
+    }
+
+    /**
+     * S-29 *Biaya & Pembelian*: the purchases of the project with their PO. Other costs and supplier payments
+     * arrive with T-PUR-03 and the project cost with stock (S8, BR-83).
+     *
+     * @return array<string, mixed>
+     */
+    private static function costs(Project $project): array
+    {
+        $purchases = Purchase::query()->where('project_id', $project->id)->with('supplier:id,name')->withCount('lines')
+            ->orderByDesc('order_date')->orderByDesc('id')->get();
+        $po = PurchaseController::purchaseOrders($purchases->pluck('id')->map(fn ($id) => (int) $id)->all());
+        $active = $purchases->where('status', '<>', 'cancelled')->pluck('id')->all();
+
+        return [
+            'purchases' => $purchases->map(fn (Purchase $p) => [
+                'id' => $p->id,
+                'status' => $p->status,
+                'status_label' => $p->statusLabel(),
+                'order_date' => $p->order_date->toDateString(),
+                'supplier' => $p->supplier->only(['id', 'name']),
+                'line_count' => (int) $p->lines_count,
+                'total' => $p->total,
+                'po_number' => $po[$p->id]['number'] ?? null,
+                'href' => route('purchases.show', $p, false),
+            ])->values()->all(),
+            'summary' => [
+                'purchases_total' => (int) $purchases->where('status', '<>', 'cancelled')->sum('total'),
+                // BR-83: lines bought straight for the project (not *Masuk stok*) are project cost when bought.
+                'direct_lines_total' => (int) DB::table('purchase_lines')->whereIn('purchase_id', $active)->where('into_stock', false)->sum('amount'),
+            ],
+            'create_href' => $project->status->value === 'cancelled' ? null : route('purchases.create', ['project' => $project->id], false),
+        ];
     }
 
     /**

@@ -57,6 +57,8 @@ export type DocumentActionId = 'A-DOC-05' | 'A-DOC-06' | 'A-DOC-08' | 'A-DOC-10'
 export type DocumentShowProps = {
     document: DocumentView;
     project: { id: number; number: string; title: string; order_url: string } | null;
+    /** Where *Kembali* leads: the purchase of a PO, otherwise the project's order stage. */
+    back: { label: string; href: string } | null;
     company: { id: number; code: string; legal_name: string };
     readiness: Readiness | null;
     signatories: { id: number; name: string; position: string }[];

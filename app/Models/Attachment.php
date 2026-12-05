@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * An uploaded file (docs/03 §3.6): company documents now, project uploads from S7.
+ * An uploaded file (docs/03 §3.6): company documents (S3) and project uploads (S7).
  *
  * @property int $id
  * @property int $company_id
@@ -24,11 +24,51 @@ class Attachment extends Model
 
     public const COMPANY_KINDS = ['npwp' => 'NPWP', 'nib' => 'NIB', 'dokumen_perusahaan' => 'Dokumen perusahaan lain'];
 
+    /** Project uploads (BR-39, docs/09 §1): documents from clients and third parties, never generated. */
+    public const PROJECT_KINDS = [
+        'pesanan_klien' => 'Pesanan klien',
+        'hps' => 'HPS',
+        'faktur_pajak' => 'Faktur pajak',
+        'bukti_transfer' => 'Bukti transfer / rekening koran',
+        'sj_bertanda_tangan' => 'Surat Jalan bertanda tangan',
+        'foto_serah_terima' => 'Foto serah terima',
+        'lainnya' => 'Dokumen lain',
+    ];
+
+    /** Kinds that carry the client's document number and date. */
+    public const REFERENCED_KINDS = ['pesanan_klien', 'hps'];
+
     protected $guarded = ['id', 'created_at'];
 
     protected function casts(): array
     {
         return ['size_bytes' => 'integer', 'reference_date' => 'date:Y-m-d'];
+    }
+
+    public function kindLabel(): string
+    {
+        return self::PROJECT_KINDS[$this->kind] ?? self::COMPANY_KINDS[$this->kind] ?? $this->kind;
+    }
+
+    /**
+     * What this file proves, when it is the proof of an active payment or a delivery receipt (A-DOC-16); such a
+     * file is not deletable. Payments (S11) and receipt confirmations (S9) add their checks here.
+     */
+    public function proofOf(): ?string
+    {
+        return null;
+    }
+
+    /** @return BelongsTo<Project, $this> */
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function uploader(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'uploaded_by');
     }
 
     /** @return BelongsTo<Company, $this> */

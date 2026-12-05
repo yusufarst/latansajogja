@@ -12,6 +12,7 @@ use App\Exceptions\StaleVersion;
 use App\Models\CompanySignatory;
 use App\Models\Document;
 use App\Models\Project;
+use App\Models\Purchase;
 use App\Support\Activity;
 use App\Support\Availability;
 use App\Support\BusinessDate;
@@ -68,7 +69,7 @@ class DocumentController extends Controller
                 'id' => $document->id,
                 'type' => $type->code,
                 'type_label' => $type->label,
-                'title' => $type->title,
+                'title' => $type->code === 'PO' ? (string) Purchase::query()->whereKey($document->source_id)->value('po_title') : $type->title,
                 'status' => $document->status,
                 'status_label' => Document::STATUS_LABELS[$document->status],
                 'number' => $document->printedNumber(),
@@ -98,6 +99,10 @@ class DocumentController extends Controller
                 'title' => $document->project->title,
                 'order_url' => route('projects.order', $document->project, false),
             ] : null,
+            // Where *Kembali* leads: the purchase of a PO, else the project stage of the document.
+            'back' => $document->source_type === 'purchase'
+                ? ['label' => 'Pembelian', 'href' => route('purchases.show', $document->source_id, false)]
+                : ($document->project ? ['label' => $document->project->number, 'href' => route('projects.order', $document->project, false)] : null),
             'company' => $document->company->only(['id', 'code', 'legal_name']),
             'readiness' => $readiness,
             'signatories' => CompanySignatory::query()->where('company_id', $document->company_id)->where('is_active', true)
@@ -195,6 +200,9 @@ class DocumentController extends Controller
         $project = $document->project;
         DocumentDrafts::destroy($document, $request->user());
         Inertia::flash('toast', ['type' => 'success', 'message' => Copy::action('A-DOC-12', 'success')]);
+        if ($document->source_type === 'purchase') {
+            return redirect()->route('purchases.show', $document->source_id, 303);
+        }
 
         return $project ? redirect()->route('projects.order', $project, 303) : redirect()->route('dashboard', [], 303);
     }

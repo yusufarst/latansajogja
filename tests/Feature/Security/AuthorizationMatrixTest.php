@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Capability;
+use App\Models\Attachment;
 use App\Models\Client;
 use App\Models\ClientContact;
 use App\Models\ClientUnit;
@@ -8,9 +9,12 @@ use App\Models\Company;
 use App\Models\Document;
 use App\Models\Product;
 use App\Models\Project;
+use App\Models\Purchase;
+use App\Models\PurchaseLine;
 use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /*
@@ -81,10 +85,32 @@ function masterDataRecords(?Company $company = null): array
                 'source_id' => $project->id, 'lineage_id' => (string) Str::uuid(), 'number_code' => 'PNW',
                 'document_date' => '2026-06-01', 'client_uuid' => (string) Str::uuid(),
             ])->id;
+            $records['{attachment}'] = matrixAttachment($company, $project)->id;
+            $purchase = new Purchase(['company_id' => $company->id, 'supplier_id' => $records['{supplier}'], 'status' => 'draft',
+                'tax_mode' => 'none', 'order_date' => '2026-06-01', 'po_title' => 'Purchase Order']);
+            $purchase->forceFill(['client_uuid' => (string) Str::uuid()])->save();
+            $line = new PurchaseLine(['position' => 1, 'name' => 'Barang Contoh', 'quantity' => '1', 'unit' => 'pcs', 'unit_price' => 1000]);
+            $line->purchase_id = $purchase->id;
+            $line->save();
+            $records['{purchase}'] = $purchase->id;
         }
 
         return $records;
     })();
+}
+
+function matrixAttachment(Company $company, Project $project, ?int $id = null): Attachment
+{
+    $path = "projects/{$project->id}/files/matrix-".Str::lower((string) Str::ulid()).'.pdf';
+    Storage::disk('local')->put($path, "%PDF-1.4\n%%EOF\n");
+
+    $attachment = (new Attachment)->forceFill(array_filter([
+        'id' => $id, 'company_id' => $company->id, 'project_id' => $project->id, 'kind' => 'lainnya', 'original_name' => 'contoh.pdf',
+        'path' => $path, 'mime' => 'application/pdf', 'size_bytes' => 14, 'sha256' => str_repeat('a', 64),
+    ], fn ($v) => $v !== null));
+    $attachment->save();
+
+    return $attachment;
 }
 
 /** @param  array<string, int>  $records */
@@ -94,6 +120,7 @@ function fillRoute(string $uri, User $target, Company $company, array $records =
 }
 
 test('every implemented action route answers guest, admin without capability and owner as its permission says', function () {
+    Storage::fake('local');
     $company = Company::factory()->create();
     $target = User::factory()->admin([$company])->create();
     $admin = User::factory()->admin([$company])->create(['can_purchases' => false]);
@@ -138,6 +165,9 @@ test('every implemented action route answers guest, admin without capability and
                     'source_type' => 'project', 'source_id' => $records['{project}'], 'lineage_id' => (string) Str::uuid(),
                     'number_code' => 'PNW', 'document_date' => '2026-06-01', 'client_uuid' => (string) Str::uuid(),
                 ])->save();
+            }
+            if ($method === 'DELETE' && str_contains($uri, '{attachment}') && ! Attachment::query()->whereKey($records['{attachment}'])->exists()) {
+                matrixAttachment($company, Project::query()->findOrFail($records['{project}']), $records['{attachment}']);
             }
             $response = $this->actingAs($owner)->withSession(['auth.password_confirmed_at' => time()])->call($method, $url);
             expect(in_array($response->getStatusCode(), [403, 404], true))->toBeFalse("{$id} owner got {$response->getStatusCode()}");

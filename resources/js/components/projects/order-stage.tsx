@@ -3,9 +3,10 @@ import type { FormEvent } from 'react';
 import { useRef, useState } from 'react';
 import ClientOrderController from '@/actions/App/Http/Controllers/ClientOrderController';
 import DocumentController from '@/actions/App/Http/Controllers/DocumentController';
-import { SelectField, TextField } from '@/components/companies/fields';
+import { FileField, SelectField, TextField } from '@/components/companies/fields';
 import type { Availability } from '@/components/companies/types';
 import { DocumentStatusBadge, DriftBadge } from '@/components/documents/badges';
+import { UploadsSection } from '@/components/projects/uploads-section';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -21,8 +22,9 @@ import { actions } from '@/lib/actions';
 import { formKeyDown } from '@/lib/forms';
 import { fillCopy } from '@/lib/copy';
 import { formatDate, formatRupiah } from '@/lib/format';
+import { UPLOAD_ACCEPT, prepareUpload } from '@/lib/upload';
 import { newUuid } from '@/lib/uuid';
-import type { OrderView, ProjectDetail } from '@/types/project';
+import type { OrderView, ProjectDetail, UploadsView } from '@/types/project';
 
 /**
  * S-24 Penawaran & Pesanan. *Penawaran* creates the quotation draft (A-DOC-02) or lists its versions and opens the
@@ -36,6 +38,9 @@ export function OrderStage({
     record,
     remove,
     create,
+    uploads,
+    upload,
+    removeUpload,
 }: {
     project: ProjectDetail;
     label: string;
@@ -44,6 +49,11 @@ export function OrderStage({
     remove: Availability;
     /** A-DOC-02 *Buat penawaran*. */
     create: Availability;
+    /** The project's uploads (A-DOC-15); null when the page sent none. */
+    uploads: UploadsView | null;
+    /** A-DOC-14 *Unggah dokumen* and A-DOC-16 *Hapus unggahan*. */
+    upload: Availability;
+    removeUpload: Availability;
 }) {
     const [dialog, setDialog] = useState(order.open_dialog && record.visible && record.enabled);
     const [removing, setRemoving] = useState(false);
@@ -196,6 +206,16 @@ export function OrderStage({
                 )}
             </section>
 
+            {uploads && (
+                <UploadsSection
+                    project={project}
+                    uploads={uploads}
+                    today={order.today}
+                    upload={upload}
+                    remove={removeUpload}
+                />
+            )}
+
             <Dialog open={dialog} onOpenChange={setDialog}>
                 <DialogContent className={sheetClass} data-test="order-dialog">
                     {dialog && <OrderForm project={project} order={order} onClose={() => setDialog(false)} />}
@@ -206,7 +226,14 @@ export function OrderStage({
 }
 
 function OrderForm({ project, order, onClose }: { project: ProjectDetail; order: OrderView; onClose: () => void }) {
-    const form = useForm({ client_order_kind: '', client_order_number: '', client_order_date: '' });
+    const form = useForm<{
+        client_order_kind: string;
+        client_order_number: string;
+        client_order_date: string;
+        file: File | null;
+    }>({ client_order_kind: '', client_order_number: '', client_order_date: '', file: null });
+    const [fileProblem, setFileProblem] = useState<string | undefined>(undefined);
+    const [preparing, setPreparing] = useState(false);
     const errors: Partial<Record<string, string>> = form.errors;
     const quotation = order.final_quotation;
     // *Penawaran disetujui* records the final Penawaran itself: no number to type, the date is the approval date.
@@ -214,23 +241,49 @@ function OrderForm({ project, order, onClose }: { project: ProjectDetail; order:
     const ready =
         form.data.client_order_kind !== '' &&
         (approved || form.data.client_order_number.trim() !== '') &&
-        form.data.client_order_date !== '';
+        form.data.client_order_date !== '' &&
+        !preparing;
+
+    // The optional scan: a photo is shrunk in the browser, a PDF goes as picked; anything else is refused here (A-DOC-14).
+    const pickFile = async (picked: File | null) => {
+        setFileProblem(undefined);
+        if (picked === null) {
+            form.setData('file', null);
+
+            return;
+        }
+        setPreparing(true);
+        const prepared = await prepareUpload(picked);
+        setPreparing(false);
+        if ('error' in prepared) {
+            form.setData('file', null);
+            setFileProblem(prepared.error);
+
+            return;
+        }
+        form.setData('file', prepared.file);
+    };
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         if (!ready || form.processing) {
             return;
         }
-        form.transform((data) =>
-            approved
+        form.transform((data) => {
+            const { file, ...fields } = data;
+            const base = approved
                 ? {
                       client_order_kind: data.client_order_kind,
                       quotation_id: quotation.id,
                       client_order_date: data.client_order_date,
                   }
-                : data,
-        );
+                : fields;
+
+            return file === null ? base : { ...base, file };
+        });
         form.post(ClientOrderController.store.url(project.id), {
+            // Multipart only when a scan was chosen.
+            forceFormData: form.data.file !== null,
             preserveScroll: true,
             onSuccess: (page) => {
                 if (page.flash?.toast?.type !== 'error') {
@@ -286,6 +339,14 @@ function OrderForm({ project, order, onClose }: { project: ProjectDetail; order:
                         ? 'Tanggal klien menyetujui penawaran; tidak boleh setelah hari ini.'
                         : 'Tanggal pada dokumen pesanan; tidak boleh setelah hari ini.'
                 }
+            />
+            <FileField
+                id="order-file"
+                label="Pindaian pesanan (opsional)"
+                accept={UPLOAD_ACCEPT}
+                hint={preparing ? 'Menyiapkan file…' : 'PDF, JPG, PNG atau WebP, maks. 10 MB.'}
+                error={fileProblem ?? errors.file}
+                onFileChange={(file) => void pickFile(file)}
             />
             <DialogFooter>
                 <Button

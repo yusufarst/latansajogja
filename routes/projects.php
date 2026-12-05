@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\ClientOrderController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectDuplicateController;
@@ -15,6 +16,11 @@ Route::middleware(['auth'])->group(function () {
     Route::get('projects/{project}', [ProjectWorkspaceController::class, 'show'])->name('projects.show');
     Route::get('projects/{project}/items', [ProjectWorkspaceController::class, 'show'])->defaults('stage', 'items')->name('projects.items');
     Route::get('projects/{project}/order', [ProjectWorkspaceController::class, 'show'])->defaults('stage', 'order')->name('projects.order');
+    // S-29 Biaya & Pembelian: purchase prices, so purchases.manage only (VR-03)
+    Route::get('projects/{project}/costs', [ProjectWorkspaceController::class, 'show'])->defaults('stage', 'costs')
+        ->middleware('can:purchases.manage')->name('projects.costs');
+    // A-DOC-15 Lihat unggahan: company and project uploads, scoped
+    Route::get('attachments/{attachment}', [AttachmentController::class, 'show'])->name('attachments.show');
 
     Route::middleware('can:projects.manage')->group(function () {
         Route::post('projects', [ProjectController::class, 'store'])->name('projects.store');
@@ -23,5 +29,8 @@ Route::middleware(['auth'])->group(function () {
         Route::put('projects/{project}/items', [ProjectItemsController::class, 'update'])->name('projects.items.update');
         Route::post('projects/{project}/client-order', [ClientOrderController::class, 'store'])->name('projects.client-order.store');
         Route::delete('projects/{project}/client-order', [ClientOrderController::class, 'destroy'])->name('projects.client-order.destroy');
+        Route::post('projects/{project}/attachments', [AttachmentController::class, 'store'])
+            ->middleware('throttle:60,1')->name('projects.attachments.store'); // A-DOC-14
+        Route::delete('attachments/{attachment}', [AttachmentController::class, 'destroy'])->name('attachments.destroy'); // A-DOC-16
     });
 });

@@ -116,7 +116,9 @@ class DemoSeeder extends Seeder
             $contact->save();
         }
         Client::query()->firstOrCreate(['name' => 'SMA Contoh Mandiri'], ['kind' => 'sekolah', 'city' => 'Sleman']);
-        Supplier::query()->firstOrCreate(['name' => 'CV Pemasok Contoh'], ['city' => 'Sleman', 'contact_name' => 'Ibu Contoh']);
+        Supplier::query()->firstOrCreate(['name' => 'CV Pemasok Contoh'], ['address' => 'Jl. Pemasok Contoh No. 5', 'city' => 'Sleman', 'contact_name' => 'Ibu Contoh']);
+        // A second supplier without an address: its PO shows *Alamat supplier* missing (docs/09 §4.9).
+        Supplier::query()->firstOrCreate(['name' => 'UD Grosir Contoh'], ['city' => 'Bantul']);
 
         $items = [
             ['P000101', 'Kertas A4 80 g', 'rim', 58_000, null],

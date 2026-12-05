@@ -16,6 +16,8 @@ export type ProductResult = {
     thumb_url: string | null;
     /** Present when the lookup was made for a project (S-23): the last selling price to that project's client. */
     last_price_to_client?: number | null;
+    /** Present with `purchases.manage` (S-42): the unit price of the latest purchase that is not cancelled. */
+    last_purchase_price?: number | null;
 };
 
 export type LookupOutcome = { ok: true; match: ProductResult | null } | { ok: false; message: string };

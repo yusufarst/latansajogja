@@ -1417,6 +1417,18 @@ export const actions = {
         "success": "List shown; five distinct list states.",
         "failure": "Gagal memuat data. Coba lagi."
     },
+    "A-PUR-11": {
+        "label": "Buat PO",
+        "page": "S-42 Pembelian",
+        "kind": "create",
+        "permission": "purchases.manage",
+        "method": "POST",
+        "route": "/purchases/{purchase}/po",
+        "confirmation": null,
+        "disabled_reason": "Isi barang pembelian terlebih dahulu.",
+        "success": "Editor opens with the live preview.",
+        "failure": "422 when the purchase is Batal or has no lines."
+    },
     "A-STK-01": {
         "label": "Simpan penerimaan",
         "page": "S-45 Terima barang",
