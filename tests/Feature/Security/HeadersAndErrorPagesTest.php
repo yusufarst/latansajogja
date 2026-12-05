@@ -97,6 +97,8 @@ test('/up checks the database without a session and /version returns the build',
     $up->assertOk()->assertSeeText('OK');
     expect(collect($up->headers->getCookies())->map->getName()->all())->toBe([]);
 
+    // CI sets APP_VERSION for the whole job, which overrides phpunit.xml: pin the value here.
+    config(['app.version' => 'test-sha']);
     $this->get('/version')->assertOk()->assertExactJson(['version' => 'test-sha']);
 })->group('T-SEC-05');
 
