@@ -16,12 +16,12 @@ This document owns the build order (vertical slices), daily checkpoints, the sco
 | # | Step | Who |
 | --- | --- | --- |
 | PRE-0 | **Done 2026-12-05 (owner-authorized).** **Visual approval** (owner checkpoint 1): the owner opens the standalone interactive preview `LATANSA-JOGJA-INTERACTIVE-PREVIEW.html` (private, never committed; [04 §14](04-UI-UX.md#14-desainpakeai-briefs)) on a PC and a phone, tries both roles, and approves it or lists adjustments. The DesainPakeAI prototype is reference only. Nothing is coded before this approval | Owner |
-| PRE-1 | Review docs 01–09 and the contracts; answer or accept the defaults of the Day-1 questions (Q-13, Q-14, Q-15, Q-16, Q-21) | Owner |
+| PRE-1 | **Done 2026-12-05: the documented defaults apply.** Review docs 01–09 and the contracts; answer or accept the defaults of the Day-1 questions (Q-13, Q-14, Q-15, Q-16, Q-21) | Owner |
 | PRE-2 | **Authorized 2026-12-05 by the owner.** **Final execution authorization** (owner checkpoint 2): the owner authorizes publishing the planning package and starting the build. Then: `git init`, check `.gitignore`, inspect the staged files, Gitleaks scan, first commit of the planning files on `main`, push to the public repository | Owner authorizes; planning session or owner pushes |
-| PRE-3 | Repository settings GH-1, GH-2 and GH-4 ([07 §3](07-DEPLOYMENT.md#3-one-time-setup-owner-or-hostinger-agent)) | Owner |
-| PRE-4 | Confirm that the Kasir Latansa repository is public with COMMON-STANDARD at the version recorded in §10 on `main`, so the build session can read it | Owner |
-| PRE-5 | Create the cloud environment for the build session: access to the `latansajogja` repository; a setup script installing PHP 8.4 (with `pdo_pgsql`, `gd` with WebP, `exif`, `intl`, `zip`), Composer, Node LTS and PostgreSQL 18 where the environment allows it (verified in S1; otherwise database tests run in CI only) | Owner with the build session |
-| PRE-6 | Start the build session with the bootstrap prompt (§11) | Owner |
+| PRE-3 | **Done 2026-12-05.** Repository settings GH-1, GH-2 and GH-4 ([07 §3](07-DEPLOYMENT.md#3-one-time-setup-owner-or-hostinger-agent)) | Owner |
+| PRE-4 | **Done 2026-12-05** (read and verified by the build session, SHA-256 in §10). Confirm that the Kasir Latansa repository is public with COMMON-STANDARD at the version recorded in §10 on `main`, so the build session can read it | Owner |
+| PRE-5 | **Done 2026-12-05: this cloud session** (PHP 8.4 and `postgres:18` run as Docker containers inside it, so Pest and Playwright run before every push). Create the cloud environment for the build session: access to the `latansajogja` repository; a setup script installing PHP 8.4 (with `pdo_pgsql`, `gd` with WebP, `exif`, `intl`, `zip`), Composer, Node LTS and PostgreSQL 18 where the environment allows it (verified in S1; otherwise database tests run in CI only) | Owner with the build session |
+| PRE-6 | **Done 2026-12-05: this cloud session.** Start the build session with the bootstrap prompt (§11) | Owner |
 
 ## 3. Slices
 
@@ -179,13 +179,13 @@ Filled by the build session in each slice's pull request; the owner reads it at 
   - S19 needs the owner's release-specific authorization.
   - The release is not before 7 December 2026 and needs Kasir Latansa confirmed stable (Q-20).
   - The other blocking release inputs remain: Q-01, Q-11, and Concurrent builds = 1.
-- Open: PRE-3 to PRE-6, then S1.
+- Done since (build session, S1 pull request): PRE-1 with the documented defaults, PRE-3 and PRE-4; the cloud session that builds S1 is PRE-5 and PRE-6. GH-4 (Codespaces spending limit 0, no prebuilds) stays an owner check.
 
 Standard read: COMMON-STANDARD 1.4.1, SHA-256 `ff1051a1819d37d1b6f176245fd7f3b4df316518c70e3fc1b92ac36899678f74` (2026-12-05). The build session compares the file it reads with this value and reports a difference before S1.
 
 | Slice | Pull request | Merged | `gate` | Notes (cuts, defaults used, open issues) |
 | --- | --- | --- | --- | --- |
-| S1 | — | — | — | — |
+| S1 | S1 pull request (see GitHub) | 2026-12-05, squash | green | Shared `tokens.css`, `format.ts` and `scanner.ts` written from COMMON-STANDARD 1.4.1 because Kasir Latansa has no copy yet (same header, to be kept identical); `brand.css` from the Latansa Jogja column of §6.3. `fortify_routes` added to `contracts/actions.json` (the Fortify 2FA and password-confirmation routes T-SEC-01 compares). No `jobs` or password-reset tables (sync queue, no e-mailed reset). T-SCAN-01 vectors delivered with `scanner.ts`. Contract routes and scenario IDs of later slices are tracked in `tests/contract-pending.json`. Defaults used: Q-13 text wordmark, Q-21 Codespace preview. Open: none |
 
 ## 11. Cloud execution bootstrap prompt
 

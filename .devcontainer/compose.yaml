@@ -1,0 +1,34 @@
+# Codespace services. The database password is a fixed, synthetic value valid only inside this Codespace.
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/php:1-8.4-bookworm
+    command: sleep infinity
+    volumes:
+      - ../..:/workspaces:cached
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: '5432'
+      DB_DATABASE: latansajogja
+      DB_USERNAME: latansajogja
+      DB_PASSWORD: codespace-only-synthetic
+
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: latansajogja
+      POSTGRES_PASSWORD: codespace-only-synthetic
+      POSTGRES_DB: latansajogja
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U latansajogja']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:

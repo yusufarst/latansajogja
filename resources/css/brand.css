@@ -1,0 +1,20 @@
+/* COMMON-STANDARD 1.4.1 §6.3 brand: Latansa Jogja (Latansa Corporate Navy) */
+/* Written from the Latansa Jogja column of the standard; never copied from another app. */
+
+:root {
+    --primary: #294a66;
+    --primary-foreground: #ffffff;
+    --sidebar-primary: #294a66;
+    --sidebar-primary-foreground: #ffffff;
+    --primary-strong: #203b52;
+    --secondary: #e4edf4;
+    --secondary-foreground: #203b52;
+    --sidebar-accent: #e4edf4;
+    --accent: #eef2f6;
+    --accent-foreground: #1b2733;
+    --ring: #294a66;
+    --sidebar-ring: #294a66;
+    --highlight: #e8f0f7;
+    --chart-1: #294a66;
+    --chart-2: #7a95af;
+}

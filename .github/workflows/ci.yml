@@ -1,0 +1,202 @@
+# CI for every slice pull request and for main (docs/07-DEPLOYMENT.md §2, COMMON-STANDARD 1.4.1 §12).
+# `gate` is the only required status check. Actions are pinned by commit SHA; the default token is read-only.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  PHP_VERSION: '8.4'
+  NODE_VERSION: '24'
+  APP_VERSION: ${{ github.sha }}
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: latansajogja
+          POSTGRES_PASSWORD: ci-only-synthetic
+          POSTGRES_DB: latansajogja_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U latansajogja" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USERNAME: latansajogja
+      DB_PASSWORD: ci-only-synthetic
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: pdo_pgsql, pgsql, gd, exif, intl, zip, bcmath
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install
+        run: |
+          composer install --no-interaction --no-progress --prefer-dist
+          npm ci --no-audit --no-fund
+
+      - name: Environment
+        run: |
+          cp .env.example .env
+          sed -i -e 's/^APP_ENV=.*/APP_ENV=testing/' -e 's/^DB_USERNAME=.*/DB_USERNAME=latansajogja/' .env
+          php artisan key:generate --no-interaction
+
+      - name: Generated files (contracts, route helpers)
+        run: |
+          npm run contracts:check
+          php artisan wayfinder:generate --with-form
+
+      - name: Pint
+        run: vendor/bin/pint --test
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Prettier
+        run: npm run format:check
+
+      - name: TypeScript
+        run: npm run types:check
+
+      - name: Vitest
+        run: npm run test:js
+
+      - name: Pest
+        run: php artisan test --compact
+
+      - name: Build
+        run: npm run build
+
+      - name: Audits
+        run: |
+          composer audit --no-interaction
+          npm audit --audit-level=high
+
+  e2e:
+    name: e2e
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: latansajogja
+          POSTGRES_PASSWORD: ci-only-synthetic
+          POSTGRES_DB: latansajogja
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U latansajogja" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DEMO_PASSWORD: e2e-${{ github.run_id }}-synthetic
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: pdo_pgsql, pgsql, gd, exif, intl, zip, bcmath
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install
+        run: |
+          composer install --no-interaction --no-progress --prefer-dist
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: App with synthetic data
+        run: |
+          cp .env.example .env
+          sed -i -e 's/^APP_ENV=.*/APP_ENV=local/' -e 's/^APP_URL=.*/APP_URL=http:\/\/127.0.0.1:8000/' \
+            -e 's/^SESSION_SECURE_COOKIE=.*/SESSION_SECURE_COOKIE=false/' -e 's/^DB_USERNAME=.*/DB_USERNAME=latansajogja/' \
+            -e 's/^DB_PASSWORD=.*/DB_PASSWORD=ci-only-synthetic/' -e 's/^LOG_CHANNEL=.*/LOG_CHANNEL=single/' .env
+          php artisan key:generate --no-interaction
+          npm run build
+          php artisan migrate --force --no-interaction
+          php artisan db:seed --class=DemoSeeder --force --no-interaction
+
+      - name: Playwright (phone and desktop)
+        run: npx playwright test --trace off
+        env:
+          CI: 'true'
+
+      - name: Report and screenshot pack (synthetic data)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-report-and-screenshots
+          path: |
+            reports/playwright
+            reports/screenshots
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: App log on failure
+        if: ${{ failure() }}
+        run: tail -n 200 storage/logs/laravel.log || true
+
+  secrets:
+    name: secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Gitleaks (full history, redacted)
+        run: |
+          curl -sSfL -o gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tgz" | sha256sum --check --strict
+          tar -xzf gitleaks.tgz gitleaks
+          ./gitleaks git --redact --no-banner --exit-code 1 .
+
+  gate:
+    name: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs: [checks, e2e, secrets]
+    if: ${{ always() }}
+    steps:
+      - name: All required jobs passed
+        run: |
+          echo "checks=${{ needs.checks.result }} e2e=${{ needs.e2e.result }} secrets=${{ needs.secrets.result }}"
+          test "${{ needs.checks.result }}" = success
+          test "${{ needs.e2e.result }}" = success
+          test "${{ needs.secrets.result }}" = success
