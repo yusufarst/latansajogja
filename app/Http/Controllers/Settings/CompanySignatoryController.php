@@ -20,7 +20,7 @@ class CompanySignatoryController extends Controller
     {
         $data = $this->validated($request, creating: true);
         DB::transaction(function () use ($company, $data) {
-            Company::query()->whereKey($company->id)->lockForUpdate()->first();
+            Company::query()->whereKey($company->id)->lock('for no key update')->first();
             $signatory = new CompanySignatory([...$data, 'is_active' => true]);
             $signatory->company_id = $company->id;
             $hasDefault = $company->signatories()->where('is_default', true)->where('is_active', true)->exists();
@@ -40,7 +40,7 @@ class CompanySignatoryController extends Controller
         abort_unless($signatory->company_id === $company->id, 404);
         $data = $this->validated($request, creating: false);
         DB::transaction(function () use ($company, $signatory, $data) {
-            Company::query()->whereKey($company->id)->lockForUpdate()->first();
+            Company::query()->whereKey($company->id)->lock('for no key update')->first();
             $before = $signatory->default_for_types;
             $signatory->fill($data);
             if (! $signatory->is_active) {

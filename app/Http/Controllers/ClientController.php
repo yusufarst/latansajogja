@@ -108,7 +108,7 @@ class ClientController extends Controller
     {
         $data = $this->validated($request, creating: false);
         DB::transaction(function () use ($client, $data) {
-            $locked = Client::query()->whereKey($client->id)->lockForUpdate()->firstOrFail();
+            $locked = Client::query()->whereKey($client->id)->lock('for no key update')->firstOrFail();
             StaleVersion::check((int) $data['version'], $locked->version, User::query()->whereKey($locked->updated_by)->value('name'));
             unset($data['version']);
             $locked->fill($data);

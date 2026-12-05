@@ -76,7 +76,7 @@ class SupplierController extends Controller
     {
         $data = $this->validated($request, creating: false);
         DB::transaction(function () use ($supplier, $data) {
-            $locked = Supplier::query()->whereKey($supplier->id)->lockForUpdate()->firstOrFail();
+            $locked = Supplier::query()->whereKey($supplier->id)->lock('for no key update')->firstOrFail();
             StaleVersion::check((int) $data['version'], $locked->version, User::query()->whereKey($locked->updated_by)->value('name'));
             unset($data['version']);
             $locked->fill($data);

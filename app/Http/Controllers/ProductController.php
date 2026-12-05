@@ -123,7 +123,7 @@ class ProductController extends Controller
         $photo = $request->hasFile('photo') ? ProductPhotos::store($request->file('photo')) : null;
 
         $this->guardUnique(fn () => DB::transaction(function () use ($product, $data, $photo, $request) {
-            $locked = Product::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
+            $locked = Product::query()->whereKey($product->id)->lock('for no key update')->firstOrFail();
             StaleVersion::check((int) $data['version'], $locked->version, User::query()->whereKey($locked->updated_by)->value('name'));
             if ($locked->track_stock && ! $data['track_stock']) {
                 self::assertZeroBalance($locked);

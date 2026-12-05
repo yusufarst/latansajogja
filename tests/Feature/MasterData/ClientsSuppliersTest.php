@@ -125,7 +125,6 @@ test('master data needs a session to read', function () {
 
     $this->get('/clients')->assertRedirect('/login');
     $this->get("/clients/{$client->id}")->assertRedirect('/login');
-    $this->get('/clients/abc')->assertRedirect('/login');
-    masterAdmin();
+    // A non-numeric ID matches no route at all.
     $this->get('/clients/abc')->assertNotFound();
 })->group('T-MD-01');

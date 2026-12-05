@@ -135,7 +135,7 @@ class CompanyController extends Controller
         ], ['code.unique' => __('companies.code_taken'), 'code.regex' => __('companies.code_format'), 'npwp.regex' => __('companies.npwp_format')]);
 
         DB::transaction(function () use ($company, $data) {
-            $locked = Company::query()->whereKey($company->id)->lockForUpdate()->firstOrFail();
+            $locked = Company::query()->whereKey($company->id)->lock('for no key update')->firstOrFail();
             StaleVersion::check((int) $data['version'], $locked->version, User::query()->whereKey($locked->updated_by)->value('name'));
             unset($data['version']);
             if ($data['code'] !== $locked->code && $locked->codeLocked()) {
