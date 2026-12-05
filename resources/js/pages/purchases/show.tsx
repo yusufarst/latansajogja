@@ -44,6 +44,7 @@ import {
 } from '@/lib/purchase';
 import type { LineIssues, PurchaseLine } from '@/lib/purchase';
 import { newUuid } from '@/lib/uuid';
+import { create as receiptCreate } from '@/routes/stock/receipts';
 import type { PurchaseShowProps } from '@/types/purchase';
 
 /** S-42 Pembelian: the form is keyed by purchase, so the page after a first save starts afresh. */
@@ -84,6 +85,7 @@ function Editor(props: PurchaseShowProps) {
     const ordered = availability?.['A-PUR-03'];
     const cancel = availability?.['A-PUR-07'];
     const makePo = availability?.['A-PUR-11'];
+    const receive = availability?.['A-PUR-04'];
 
     useLeaveGuard(dirty);
 
@@ -583,6 +585,42 @@ function Editor(props: PurchaseShowProps) {
         </section>
     );
 
+    const receiveCard = purchase && receive?.visible && (
+        <section
+            aria-labelledby="purchase-receive-heading"
+            className="grid gap-3 rounded-lg border border-border p-4"
+            data-test="purchase-receive"
+        >
+            <h2 id="purchase-receive-heading" className="font-medium">
+                Penerimaan
+            </h2>
+            <div className="grid justify-items-start gap-1">
+                {receive.enabled && !dirty ? (
+                    <Button asChild className="min-h-11 md:min-h-9">
+                        <Link href={receiptCreate({ query: { purchase: purchase.id } })} data-action="A-PUR-04">
+                            {actions['A-PUR-04'].label}
+                        </Link>
+                    </Button>
+                ) : (
+                    <Button
+                        type="button"
+                        className="min-h-11 md:min-h-9"
+                        disabled
+                        aria-describedby="receive-reason"
+                        data-action="A-PUR-04"
+                    >
+                        {actions['A-PUR-04'].label}
+                    </Button>
+                )}
+                {(dirty || !receive.enabled) && (
+                    <p id="receive-reason" className="text-sm text-muted-foreground">
+                        {dirty ? 'Simpan perubahan terlebih dahulu.' : receive.reason}
+                    </p>
+                )}
+            </div>
+        </section>
+    );
+
     const poCard = purchase && (
         <section
             aria-labelledby="purchase-po-heading"
@@ -906,6 +944,7 @@ function Editor(props: PurchaseShowProps) {
                     <aside className="grid content-start gap-4 lg:sticky lg:top-4" aria-label="Ringkasan dan aksi">
                         {summary}
                         {poCard}
+                        {receiveCard}
                         {desktop && (
                             <div className="grid gap-3" data-test="purchase-actions">
                                 {message && (

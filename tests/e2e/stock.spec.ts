@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page, TestInfo } from '@playwright/test';
+import { actions } from '../../resources/js/lib/actions';
 import { expectNoAxeViolations, hidScan, snap } from './support';
 
 /** The seeded tracked products (DemoSeeder): each viewport and test uses its own, so runs never depend on each other. */
@@ -28,9 +29,9 @@ const toNumber = (text: string): number =>
     );
 
 /** The balance of C001 for a product on S-43. */
-async function balanceOf(page: Page, code: string): Promise<number> {
+async function balanceOf(page: Page, code: string, company: string = 'C001'): Promise<number> {
     await page.goto(`/stock?q=${code}`);
-    const row = page.locator('[data-test^="stock-row-"]').filter({ hasText: 'C001' }).first();
+    const row = page.locator('[data-test^="stock-row-"]').filter({ hasText: company }).first();
     await expect(row).toBeVisible();
 
     return toNumber(await row.locator('[data-test="stock-quantity"]').innerText());
@@ -113,6 +114,72 @@ test.describe('T-STK-02 Terima barang and Stok', () => {
         await expect(page.locator('[data-test="balance-C001"] [data-test="balance-quantity"]')).toContainText(
             new RegExp(`^${(before + 5).toLocaleString('id-ID')}`),
         );
+    });
+
+    test('T-STK-02 Terima barang opens from the purchase page, receives part of a line and the purchase becomes Diterima sebagian', async ({
+        page,
+    }, testInfo) => {
+        // PT Contoh Abadi (C002) buys 3 rim of Kertas A4 80 g (P000101); the purchase is marked ordered, 2 are received.
+        const code = 'P000101';
+        const before = await balanceOf(page, code, 'C002');
+
+        await page.goto('/purchases/create');
+        await page.locator('#purchase-company').click();
+        await page.getByRole('option', { name: /^C002/ }).click();
+        await page.locator('#purchase-supplier').click();
+        await page.getByRole('option', { name: 'CV Pemasok Contoh' }).click();
+        await page.locator('#purchase-product-search').fill('Kertas');
+        await page
+            .getByRole('button', { name: /Kertas A4 80 g/ })
+            .first()
+            .click();
+        await expect(page.locator('[data-test="purchase-line"]')).toHaveCount(1);
+        await page.getByLabel('Qty baris 1', { exact: true }).fill('3');
+        await page.getByLabel('Harga satuan baris 1', { exact: true }).fill('54000');
+        const create = page.getByRole('button', { name: new RegExp(`^${actions['A-PUR-01'].label}`) });
+        await expect(create).toBeEnabled();
+        await create.evaluate((element) => (element as HTMLElement).click());
+        await expect(page).toHaveURL(/\/purchases\/\d+$/);
+        const purchaseUrl = page.url();
+
+        // A draft cannot be received yet: the card is not offered.
+        await expect(page.locator('[data-test="purchase-receive"]')).toHaveCount(0);
+        const order = page.getByRole('button', { name: actions['A-PUR-03'].label, exact: true });
+        await expect(order).toBeEnabled();
+        await order.evaluate((element) => (element as HTMLElement).click());
+        await expect(page.locator('[data-test="purchase-status"]')).toHaveText('Dipesan');
+
+        const receive = page
+            .locator('[data-test="purchase-receive"]')
+            .getByRole('link', { name: actions['A-PUR-04'].label });
+        await expect(receive).toBeVisible();
+        await expectNoAxeViolations(page);
+        await snap(page, testInfo, 'pembelian-terima-barang');
+        await receive.click();
+        await expect(page).toHaveURL(/\/stock\/receipts\/create\?purchase=\d+$/);
+        await expect(page.getByRole('heading', { level: 1, name: 'Terima barang' })).toBeVisible();
+
+        const line = page.locator('[data-test="receipt-line-1"]');
+        await expect(line).toContainText('Kertas A4 80 g');
+        const quantity = line.locator('[data-test="receipt-quantity"]');
+        await quantity.fill('2');
+        await expect(quantity).toHaveValue('2');
+        const save = page.getByRole('button', { name: 'Simpan penerimaan' });
+        await expect(save).toBeEnabled();
+        await save.click();
+        const result = page.locator('[data-test="receipt-result"]');
+        await expect(result).toContainText(/Penerimaan TB-C002-\d{4}-\d+ tersimpan\./);
+
+        await page.goto(purchaseUrl);
+        await expect(page.locator('[data-test="purchase-status"]')).toHaveText('Diterima sebagian');
+        await expect(page.locator('[data-test="line-received"]').first()).toContainText('Diterima 2 dari 3');
+        // One rim is left, so *Terima barang* stays available.
+        await expect(
+            page.locator('[data-test="purchase-receive"]').getByRole('link', { name: actions['A-PUR-04'].label }),
+        ).toBeVisible();
+        await expectNoAxeViolations(page);
+        await snap(page, testInfo, 'pembelian-diterima-sebagian');
+        await expect.poll(async () => balanceOf(page, code, 'C002')).toBe(before + 2);
     });
 
     test('T-STK-02 Terima barang keeps the commit disabled with its reason until a line has a quantity', async ({
