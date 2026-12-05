@@ -1,11 +1,23 @@
 import type { InertiaLinkProps } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
-import { Building2, House, Package, ScanLine, Truck, UserRound, Users, UsersRound } from 'lucide-react';
+import {
+    Building2,
+    FolderKanban,
+    FolderPlus,
+    House,
+    Package,
+    ScanLine,
+    Truck,
+    UserRound,
+    Users,
+    UsersRound,
+} from 'lucide-react';
 import type { Auth, ScopedCompany } from '@/types/auth';
 import { dashboard, device } from '@/routes';
 import { index as clientsIndex } from '@/routes/clients';
 import { index as companiesIndex } from '@/routes/companies';
 import { index as productsIndex } from '@/routes/products';
+import { index as projectsIndex } from '@/routes/projects';
 import { edit as profileEdit } from '@/routes/profile';
 import { index as suppliersIndex } from '@/routes/suppliers';
 import { index as usersIndex } from '@/routes/users';
@@ -18,7 +30,12 @@ import { index as usersIndex } from '@/routes/users';
 
 export type NavEntry = {
     title: string;
-    href: NonNullable<InertiaLinkProps['href']>;
+    /** The page the entry opens; an action entry (`command`) has none. */
+    href?: NonNullable<InertiaLinkProps['href']>;
+    /** An action entry opens a dialog over the current page, has no route and never takes the active state (§7.1). */
+    command?: 'new-project';
+    /** The label in the phone bottom bar when it differs from the title (*Semua proyek* → *Proyek*). */
+    bottomBarTitle?: string;
     icon: LucideIcon;
     /** Section label shown above the entry in the expanded sidebar. */
     section?: string;
@@ -39,6 +56,25 @@ export const mainNav: NavEntry[] = [
         icon: House,
         bottomBar: true,
         activePrefix: '/dashboard',
+        requiresCompany: true,
+    },
+    // Proyek ▸ Proyek baru (dialog S-21, projects.manage), Semua proyek (S-20). Dokumen arrives with S6.
+    {
+        title: 'Proyek baru',
+        command: 'new-project',
+        icon: FolderPlus,
+        section: 'Proyek',
+        capability: 'projects.manage',
+        requiresCompany: true,
+    },
+    {
+        title: 'Semua proyek',
+        href: projectsIndex(),
+        icon: FolderKanban,
+        section: 'Proyek',
+        bottomBar: true,
+        bottomBarTitle: 'Proyek',
+        activePrefix: '/projects',
         requiresCompany: true,
     },
     // Data ▸ Klien, Supplier, Barang & Jasa: visible to every signed-in user (docs/05-FLOWS.md §1); changing needs masterdata.manage.

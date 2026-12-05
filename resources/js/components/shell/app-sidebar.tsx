@@ -16,6 +16,7 @@ import {
     SidebarRail,
     useSidebar,
 } from '@/components/ui/sidebar';
+import { openNewProject } from '@/hooks/use-new-project';
 import { mainNav, visibleEntries } from '@/lib/navigation';
 import type { NavEntry } from '@/lib/navigation';
 import { dashboard } from '@/routes';
@@ -57,7 +58,25 @@ export function AppSidebar() {
                         {group.section && <SidebarGroupLabel>{group.section}</SidebarGroupLabel>}
                         <SidebarMenu>
                             {group.entries.map((entry) => {
-                                const active = isActivePath(path, entry.activePrefix ?? String(entry.href));
+                                if (entry.command === 'new-project') {
+                                    return (
+                                        <SidebarMenuItem key={entry.title}>
+                                            <SidebarMenuButton
+                                                tooltip={entry.title}
+                                                data-test="nav-new-project"
+                                                onClick={() => {
+                                                    setOpenMobile(false);
+                                                    openNewProject();
+                                                }}
+                                            >
+                                                <entry.icon aria-hidden="true" />
+                                                <span>{entry.title}</span>
+                                            </SidebarMenuButton>
+                                        </SidebarMenuItem>
+                                    );
+                                }
+                                const href = entry.href ?? '';
+                                const active = isActivePath(path, entry.activePrefix ?? String(href));
 
                                 return (
                                     <SidebarMenuItem key={entry.title}>
@@ -68,7 +87,7 @@ export function AppSidebar() {
                                             className="data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground"
                                         >
                                             <Link
-                                                href={entry.href}
+                                                href={href}
                                                 prefetch
                                                 aria-current={active ? 'page' : undefined}
                                                 onClick={() => setOpenMobile(false)}

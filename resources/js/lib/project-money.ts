@@ -27,7 +27,7 @@ const QUANTITY = /^\d{1,11}(\.\d{1,3})?$/;
  * (`2.5`, `1250`, `1250.75`, `3`); null when invalid, zero or with more than 3 decimals.
  */
 export function toQuantity(input: string): string | null {
-    const text = input.trim().replace(/[\s ]/g, '');
+    const text = input.trim().replace(/[\s\u00a0]/g, '');
     if (!/^(\d+|\d{1,3}(\.\d{3})+)(,\d{1,3})?$/.test(text)) {
         return null;
     }

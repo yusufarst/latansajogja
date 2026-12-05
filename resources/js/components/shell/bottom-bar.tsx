@@ -10,7 +10,7 @@ export function BottomBar() {
     const { url, props } = usePage();
     const path = new URL(url, 'http://x').pathname;
     const { setOpenMobile } = useSidebar();
-    const entries = visibleEntries(mainNav, props.auth, props.companies).filter((e) => e.bottomBar);
+    const entries = visibleEntries(mainNav, props.auth, props.companies).filter((e) => e.bottomBar && e.href);
 
     const item = 'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs';
 
@@ -21,12 +21,13 @@ export function BottomBar() {
         >
             <ul className="flex">
                 {entries.map((entry) => {
-                    const active = isActivePath(path, entry.activePrefix ?? String(entry.href));
+                    const href = entry.href ?? '';
+                    const active = isActivePath(path, entry.activePrefix ?? String(href));
 
                     return (
                         <li key={entry.title} className="flex flex-1">
                             <Link
-                                href={entry.href}
+                                href={href}
                                 prefetch
                                 aria-current={active ? 'page' : undefined}
                                 className={cn(item, active ? 'font-semibold text-foreground' : 'text-muted-foreground')}
@@ -39,7 +40,7 @@ export function BottomBar() {
                                 >
                                     <entry.icon className="size-5" aria-hidden="true" />
                                 </span>
-                                {entry.title}
+                                {entry.bottomBarTitle ?? entry.title}
                             </Link>
                         </li>
                     );

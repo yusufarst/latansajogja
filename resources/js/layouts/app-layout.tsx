@@ -3,6 +3,7 @@ import type { InertiaLinkProps } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { AppSidebar } from '@/components/shell/app-sidebar';
+import { NewProjectHost } from '@/components/projects/new-project-host';
 import { BottomBar } from '@/components/shell/bottom-bar';
 import { PageHeader } from '@/components/shell/page-header';
 import { PhoneTopBar } from '@/components/shell/phone-top-bar';
@@ -14,6 +15,10 @@ type Props = {
     /** Page title: the h1, the phone top bar and the tab title `{title} · Latansa Jogja`. */
     title: string;
     context?: ReactNode;
+    /** The phone top bar text when it differs from the title (a project shows its number). */
+    topBarTitle?: string;
+    /** Shown at the right of the phone top bar (a page's `⋯` menu); the page then keeps it out of `actions` on phones. */
+    topBarAction?: ReactNode;
     actions?: ReactNode;
     topBar?: TopBarMode;
     backHref?: NonNullable<InertiaLinkProps['href']>;
@@ -30,6 +35,8 @@ type Props = {
 export default function AppLayout({
     title,
     context,
+    topBarTitle,
+    topBarAction,
     actions,
     topBar = 'title',
     backHref,
@@ -51,7 +58,7 @@ export default function AppLayout({
             </a>
             <AppSidebar />
             <SidebarInset className="min-w-0 overflow-x-clip">
-                <PhoneTopBar mode={topBar} title={title} backHref={backHref} />
+                <PhoneTopBar mode={topBar} title={topBarTitle ?? title} backHref={backHref} action={topBarAction} />
                 <div
                     id="konten"
                     tabIndex={-1}
@@ -64,6 +71,7 @@ export default function AppLayout({
                 </div>
             </SidebarInset>
             {!hideBottomBar && <BottomBar />}
+            <NewProjectHost />
         </SidebarProvider>
     );
 }

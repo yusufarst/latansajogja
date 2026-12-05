@@ -1,0 +1,118 @@
+import { Link, router } from '@inertiajs/react';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
+import type { RailItem } from '@/types/project';
+
+/** Status is a symbol plus text, never colour alone (§8.4). */
+const STATE = {
+    done: { symbol: '✓', text: 'Selesai' },
+    current: { symbol: '▸', text: 'Berjalan' },
+    todo: { symbol: '○', text: 'Belum' },
+} as const;
+
+/** The stage on view: the one the URL names, otherwise the current stage (the one holding the next step). */
+export function viewedKey(rail: RailItem[], stage: string | null): string | undefined {
+    return stage ?? rail.find((item) => item.state === 'current')?.key;
+}
+
+/**
+ * The stage rail from 1024 px: a navigation list (`aria-current="step"` on the stage on view). Only stages that apply
+ * are listed; a stage whose page does not exist yet is shown without a link.
+ */
+export function StageRail({ rail, viewing }: { rail: RailItem[]; viewing: string | undefined }) {
+    return (
+        <nav aria-label="Alur proyek" data-test="stage-rail">
+            <p className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">Alur</p>
+            <ol className="grid gap-0.5">
+                {rail.map((item) => {
+                    const state = STATE[item.state];
+                    const on = item.key === viewing;
+                    const body = (
+                        <>
+                            <span className="w-4 shrink-0 text-center" aria-hidden="true">
+                                {state.symbol}
+                            </span>
+                            <span className="grid min-w-0">
+                                <span className="font-medium break-words">{item.label}</span>
+                                <span className="text-xs text-muted-foreground">
+                                    {state.text}
+                                    {item.meta ? ` · ${item.meta}` : ''}
+                                </span>
+                            </span>
+                        </>
+                    );
+                    const box = cn(
+                        'flex min-h-11 items-start gap-2 rounded-md border-l-2 py-2 pr-2 pl-2 text-sm',
+                        on ? 'border-primary bg-secondary' : 'border-transparent',
+                    );
+
+                    return (
+                        <li key={item.key} data-test={`stage-${item.key}`} data-state={item.state}>
+                            {item.href ? (
+                                <Link
+                                    href={item.href}
+                                    aria-current={on ? 'step' : undefined}
+                                    className={cn(
+                                        box,
+                                        'outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                                    )}
+                                >
+                                    {body}
+                                </Link>
+                            ) : (
+                                <div
+                                    aria-current={on ? 'step' : undefined}
+                                    className={cn(box, 'text-muted-foreground')}
+                                >
+                                    {body}
+                                </div>
+                            )}
+                        </li>
+                    );
+                })}
+            </ol>
+        </nav>
+    );
+}
+
+/** Below 1024 px the rail becomes the *Tahap* selector (§10): one control, the same stages and states. */
+export function StageSelect({ rail, viewing }: { rail: RailItem[]; viewing: string | undefined }) {
+    const position =
+        Math.max(
+            0,
+            rail.findIndex((item) => item.key === viewing),
+        ) + 1;
+
+    return (
+        <div className="grid content-start gap-2 lg:hidden" data-test="stage-select">
+            <Label htmlFor="project-stage">Tahap</Label>
+            <Select
+                value={viewing}
+                onValueChange={(key) => {
+                    const target = rail.find((item) => item.key === key);
+                    if (target?.href && key !== viewing) {
+                        router.visit(target.href);
+                    }
+                }}
+            >
+                <SelectTrigger
+                    id="project-stage"
+                    className="w-full data-[size=default]:h-11 md:data-[size=default]:h-9"
+                >
+                    <SelectValue placeholder="Pilih tahap" />
+                </SelectTrigger>
+                <SelectContent>
+                    {rail.map((item) => (
+                        <SelectItem key={item.key} value={item.key} disabled={!item.href && item.key !== viewing}>
+                            {STATE[item.state].symbol} {item.label} · {STATE[item.state].text}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+            <p className="sr-only">
+                Tahap {position} dari {rail.length}
+            </p>
+        </div>
+    );
+}

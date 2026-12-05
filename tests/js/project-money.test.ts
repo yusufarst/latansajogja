@@ -5,7 +5,9 @@ import { computeTotals, lineAmount, subtotalOf, toQuantity, type TaxMode } from 
 describe('T-ITEM-01 project money in the browser equals the server', () => {
     it('T-ITEM-01 line amounts round half up like LineAmount', () => {
         for (const line of vectors.lines) {
-            expect(lineAmount(line.quantity, line.unit_price), `${line.quantity} × ${line.unit_price}`).toBe(line.amount);
+            expect(lineAmount(line.quantity, line.unit_price), `${line.quantity} × ${line.unit_price}`).toBe(
+                line.amount,
+            );
         }
     });
 
