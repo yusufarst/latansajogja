@@ -1,8 +1,9 @@
 import { Link, router } from '@inertiajs/react';
+import { ChevronRight } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import type { RailItem } from '@/types/project';
+import type { ProjectLink, RailItem } from '@/types/project';
 
 /** Status is a symbol plus text, never colour alone (§8.4). */
 const STATE = {
@@ -114,5 +115,41 @@ export function StageSelect({ rail, viewing }: { rail: RailItem[]; viewing: stri
                 Tahap {position} dari {rail.length}
             </p>
         </div>
+    );
+}
+
+/**
+ * Pages of the project beside its stages (docs/04-UI-UX.md §8.4): *Biaya & Pembelian*, only with `purchases.manage`.
+ * One list, placed under the rail from 1024 px (after a divider) and under the *Tahap* selector below it.
+ */
+export function ProjectLinks({ links }: { links: ProjectLink[] }) {
+    if (links.length === 0) {
+        return null;
+    }
+
+    return (
+        <nav aria-label="Halaman proyek" data-test="project-links" className="lg:border-t lg:border-border lg:pt-3">
+            <ul className="grid gap-0.5">
+                {links.map((link) => (
+                    <li key={link.key}>
+                        <Link
+                            href={link.href}
+                            aria-current={link.current ? 'page' : undefined}
+                            data-test={`project-link-${link.key}`}
+                            className={cn(
+                                'flex min-h-11 items-center justify-between gap-2 rounded-md border-l-2 py-2 pr-2 pl-2 text-sm font-medium outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                                link.current ? 'border-primary bg-secondary' : 'border-transparent',
+                            )}
+                        >
+                            {link.label}
+                            <ChevronRight
+                                className="size-4 shrink-0 text-muted-foreground lg:hidden"
+                                aria-hidden="true"
+                            />
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+        </nav>
     );
 }

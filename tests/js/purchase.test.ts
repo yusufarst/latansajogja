@@ -14,7 +14,14 @@ import {
     toPayloadLines,
 } from '@/lib/purchase';
 
-const tracked = { id: 7, code: 'P000101', name: 'Kertas A4 80 g', unit: 'rim', track_stock: true, last_purchase_price: 54_000 };
+const tracked = {
+    id: 7,
+    code: 'P000101',
+    name: 'Kertas A4 80 g',
+    unit: 'rim',
+    track_stock: true,
+    last_purchase_price: 54_000,
+};
 
 // T-PUR-01: the purchase form's lines (A-PUR-01, A-PUR-02, BR-80).
 describe('purchase.ts', () => {

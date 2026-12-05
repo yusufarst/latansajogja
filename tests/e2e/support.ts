@@ -55,8 +55,12 @@ export async function signIn(page: Page, email: string = demo.email): Promise<vo
     await expect(page).toHaveURL(/\/dashboard$/);
 }
 
-/** Axe (WCAG 2.2 AA tags) must find nothing on the page. */
+/**
+ * Axe (WCAG 2.2 AA tags) must find nothing on the page. It measures the settled page: finite animations (the
+ * 180 ms page-enter fade) finish first, because axe reads the computed opacity and a half-faded page fails contrast.
+ */
 export async function expectNoAxeViolations(page: Page): Promise<void> {
+    await settleAnimations(page);
     const results = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze();
@@ -83,4 +87,16 @@ export async function hidScan(
 /** IS-20: types like a person (gaps of at least 80 ms). */
 export async function humanType(page: Page, text: string): Promise<void> {
     await page.keyboard.type(text, { delay: 90 });
+}
+
+/** Waits for every finite animation on the page to finish; infinite ones (spinners) are left running. */
+export async function settleAnimations(page: Page): Promise<void> {
+    await page.evaluate(() =>
+        Promise.all(
+            document
+                .getAnimations()
+                .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+                .map((a) => a.finished.catch(() => undefined)),
+        ),
+    );
 }
