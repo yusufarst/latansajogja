@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Documents\DriftDetector;
 use App\Domain\Projects\NextStep;
 use App\Domain\Projects\ProjectProgress;
 use App\Domain\Projects\ProjectStateBuilder;
@@ -10,6 +11,7 @@ use App\Domain\Projects\StageRail;
 use App\Domain\Projects\StepTargets;
 use App\Enums\Capability;
 use App\Enums\TaxMode;
+use App\Models\Document;
 use App\Models\Project;
 use App\Models\ProjectItem;
 use App\Support\Availability;
@@ -71,6 +73,8 @@ class ProjectWorkspaceController extends Controller
                 'A-PRJ-07' => $project->status->value === 'quotation'
                     ? Availability::for('A-PRJ-07', $manage, $state->itemCount > 0)
                     : Availability::hidden(),
+                'A-DOC-02' => Availability::for('A-DOC-02', $manage && $project->status->value !== 'cancelled', $state->itemCount > 0,
+                    ['sumber' => 'Barang dan harga', 'aksi pembuat sumber' => 'Isi barang dan harga terlebih dahulu']),
                 'A-PRJ-08' => $project->status->value === 'active'
                     ? Availability::for('A-PRJ-08', $manage, self::orderRemovable($project))
                     : Availability::hidden(),
@@ -83,7 +87,11 @@ class ProjectWorkspaceController extends Controller
                 'totals' => $totals->toArray(),
             ] : null,
             'order' => $stage === 'order' ? [
-                'kinds' => array_diff_key(Project::ORDER_KINDS, ['penawaran_disetujui' => true]),
+                'kinds' => self::quotationFinal($project) !== null
+                    ? Project::ORDER_KINDS
+                    : array_diff_key(Project::ORDER_KINDS, ['penawaran_disetujui' => true]),
+                'quotation' => self::quotation($project),
+                'final_quotation' => self::quotationFinal($project),
                 'today' => BusinessDate::today(),
                 'open_dialog' => $request->boolean('catat'),
             ] : null,
@@ -120,6 +128,44 @@ class ProjectWorkspaceController extends Controller
             'delivered' => $delivered[$item->id] ?? null,
             'locked' => isset($delivered[$item->id]) || isset($invoiced[$item->id]),
         ])->values()->all();
+    }
+
+    /**
+     * The Penawaran of the project (S-24): every version, newest first, with the one the page opens.
+     *
+     * @return array{open_id: int, versions: list<array<string, mixed>>}|null
+     */
+    private static function quotation(Project $project): ?array
+    {
+        $versions = Document::query()->where('project_id', $project->id)->where('type', 'PNW')
+            ->orderByDesc('revision')->orderByDesc('id')->get();
+        if ($versions->isEmpty()) {
+            return null;
+        }
+        $open = $versions->firstWhere('status', 'draft') ?? $versions->firstWhere('status', 'final') ?? $versions->first();
+
+        return [
+            'open_id' => $open->id,
+            'versions' => $versions->map(fn (Document $d) => [
+                'id' => $d->id,
+                'revision' => $d->revision,
+                'status' => $d->status,
+                'status_label' => Document::STATUS_LABELS[$d->status],
+                'number' => $d->printedNumber(),
+                'document_date' => $d->document_date->toDateString(),
+                'total' => $d->snapshot['totals']['total'] ?? null,
+                'drift' => $d->status === 'final' && DriftDetector::drifted($d),
+            ])->values()->all(),
+        ];
+    }
+
+    /** The current final Penawaran a client order can be recorded from (BR-13). @return array{id: int, number: string|null}|null */
+    public static function quotationFinal(Project $project): ?array
+    {
+        $final = Document::query()->where('project_id', $project->id)->where('type', 'PNW')->where('status', 'final')
+            ->orderByDesc('revision')->first();
+
+        return $final ? ['id' => $final->id, 'number' => $final->printedNumber()] : null;
     }
 
     /** A-PRJ-08 needs no delivery and no invoice; both tables arrive with later slices (S9, S11), which refine this. */

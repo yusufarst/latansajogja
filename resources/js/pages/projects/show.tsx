@@ -1,6 +1,6 @@
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { ChevronDown, EllipsisVertical } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { CompanyBadge, StatusBadge } from '@/components/projects/badges';
 import { ItemGrid } from '@/components/projects/item-grid/item-grid';
 import { OrderStage } from '@/components/projects/order-stage';
@@ -18,7 +18,8 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import AppLayout from '@/layouts/app-layout';
 import { actions } from '@/lib/actions';
 import { formatRupiah } from '@/lib/format';
-import type { ProjectShowProps } from '@/types/project';
+import { newUuid } from '@/lib/uuid';
+import type { NextStepButton, ProjectShowProps } from '@/types/project';
 
 /** What a stage whose page is not built yet says: the plain fact, never a fabricated record. */
 const EMPTY_STAGE: Record<string, string> = {
@@ -43,6 +44,9 @@ export default function ProjectShow({
     order,
 }: ProjectShowProps) {
     const wide = useMediaQuery('(min-width: 768px)');
+    // A next step that posts (rule 3 *Buat penawaran*) keeps one client_uuid for the page visit.
+    const stepUuid = useRef(newUuid());
+    const [posting, setPosting] = useState(false);
     const [dialog, setDialog] = useState<ProjectDialogMode | null>(null);
     const viewing = viewedKey(rail, stage);
     const viewed = rail.find((item) => item.key === viewing);
@@ -50,6 +54,41 @@ export default function ProjectShow({
     const edit = availability['A-PRJ-03'];
     const duplicate = availability['A-PRJ-02'];
     const hasMenu = edit.visible || duplicate.visible;
+
+    const stepButton = (step: NextStepButton, primary: boolean) => {
+        const size = 'min-h-11 md:min-h-9';
+        if (step.method === 'post') {
+            return (
+                <Button
+                    type="button"
+                    variant={primary ? 'default' : 'outline'}
+                    className={size}
+                    disabled={posting}
+                    data-test={primary ? 'next-step-button' : undefined}
+                    onClick={() =>
+                        router.post(
+                            step.href,
+                            { ...step.data, client_uuid: stepUuid.current },
+                            { onStart: () => setPosting(true), onFinish: () => setPosting(false) },
+                        )
+                    }
+                >
+                    {step.label}
+                </Button>
+            );
+        }
+
+        return (
+            <Button
+                asChild
+                variant={primary ? 'default' : 'outline'}
+                className={size}
+                data-test={primary ? 'next-step-button' : undefined}
+            >
+                <Link href={step.href}>{step.label}</Link>
+            </Button>
+        );
+    };
 
     const menuItems = (
         <>
@@ -170,16 +209,8 @@ export default function ProjectShow({
                     </div>
                     {(nextStep.button || nextStep.secondary) && (
                         <div className="flex flex-wrap items-center gap-2">
-                            {nextStep.secondary && (
-                                <Button asChild variant="outline" className="min-h-11 md:min-h-9">
-                                    <Link href={nextStep.secondary.href}>{nextStep.secondary.label}</Link>
-                                </Button>
-                            )}
-                            {nextStep.button && (
-                                <Button asChild className="min-h-11 md:min-h-9" data-test="next-step-button">
-                                    <Link href={nextStep.button.href}>{nextStep.button.label}</Link>
-                                </Button>
-                            )}
+                            {nextStep.secondary && stepButton(nextStep.secondary, false)}
+                            {nextStep.button && stepButton(nextStep.button, true)}
                         </div>
                     )}
                 </section>
@@ -213,6 +244,7 @@ export default function ProjectShow({
                             order={order}
                             record={availability['A-PRJ-07']}
                             remove={availability['A-PRJ-08']}
+                            create={availability['A-DOC-02']}
                         />
                     ) : (
                         <div className="grid gap-2" data-test="stage-empty">

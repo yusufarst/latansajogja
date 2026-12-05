@@ -160,6 +160,7 @@ jobs:
           path: |
             reports/playwright
             reports/screenshots
+            reports/samples
           retention-days: 7
           if-no-files-found: ignore
 

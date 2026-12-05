@@ -43,6 +43,13 @@ final class ProjectStateBuilder
             $perProject[$item->project_id] = $entry;
         }
 
+        // The Penawaran of each project: final when a current final exists, else draft when one is open (rules 3–5).
+        $quotations = DB::table('documents')->whereIn('project_id', array_keys($byId))->where('type', 'PNW')
+            ->whereIn('status', ['draft', 'final'])
+            ->groupBy('project_id')
+            ->selectRaw("project_id, bool_or(status = 'final') as has_final")
+            ->pluck('has_final', 'project_id');
+
         $states = [];
         foreach ($byId as $id => $project) {
             $entry = $perProject[$id] ?? ['count' => 0, 'goods' => 0, 'remaining' => null];
@@ -50,6 +57,7 @@ final class ProjectStateBuilder
                 closed: $project->status->isClosed(),
                 itemCount: $entry['count'],
                 serviceOnly: $entry['count'] > 0 && $entry['goods'] === 0,
+                quotation: isset($quotations[$id]) ? ($quotations[$id] ? 'final' : 'draft') : null,
                 hasClientOrder: $project->hasClientOrder(),
                 remaining: $entry['remaining'],
                 // Nothing is invoiced before S11, so every running project still needs an invoice.

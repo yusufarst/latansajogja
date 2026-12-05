@@ -5,11 +5,13 @@ use App\Models\Client;
 use App\Models\ClientContact;
 use App\Models\ClientUnit;
 use App\Models\Company;
+use App\Models\Document;
 use App\Models\Product;
 use App\Models\Project;
 use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 /*
 | T-SEC-01 (authorization part): the capability enum equals permissions.json, and every implemented action route
@@ -69,9 +71,19 @@ function masterDataRecords(?Company $company = null): array
         $contact->client_id = $client->id;
         $contact->save();
 
-        return ['{client}' => $client->id, '{unit}' => $unit->id, '{contact}' => $contact->id,
-            '{supplier}' => Supplier::factory()->create()->id, '{product}' => Product::factory()->create()->id,
-            ...($company ? ['{project}' => Project::factory()->for($company)->withItems([['Barang Contoh', '1', 1000]])->create()->id] : [])];
+        $records = ['{client}' => $client->id, '{unit}' => $unit->id, '{contact}' => $contact->id,
+            '{supplier}' => Supplier::factory()->create()->id, '{product}' => Product::factory()->create()->id];
+        if ($company) {
+            $project = Project::factory()->for($company)->withItems([['Barang Contoh', '1', 1000]])->create();
+            $records['{project}'] = $project->id;
+            $records['{document}'] = Document::query()->create([
+                'company_id' => $company->id, 'project_id' => $project->id, 'type' => 'PNW', 'source_type' => 'project',
+                'source_id' => $project->id, 'lineage_id' => (string) Str::uuid(), 'number_code' => 'PNW',
+                'document_date' => '2026-06-01', 'client_uuid' => (string) Str::uuid(),
+            ])->id;
+        }
+
+        return $records;
     })();
 }
 
@@ -119,6 +131,14 @@ test('every implemented action route answers guest, admin without capability and
                 expect($response->getStatusCode())->not->toBe(403, "{$id} admin with {$permission}");
             }
 
+            // A record the admin's call deleted (a draft, A-DOC-12) is put back so the owner's call reaches it too.
+            if ($method === 'DELETE' && str_contains($uri, '{document}') && ! Document::query()->whereKey($records['{document}'])->exists()) {
+                (new Document)->forceFill([
+                    'id' => $records['{document}'], 'company_id' => $company->id, 'project_id' => $records['{project}'], 'type' => 'PNW',
+                    'source_type' => 'project', 'source_id' => $records['{project}'], 'lineage_id' => (string) Str::uuid(),
+                    'number_code' => 'PNW', 'document_date' => '2026-06-01', 'client_uuid' => (string) Str::uuid(),
+                ])->save();
+            }
             $response = $this->actingAs($owner)->withSession(['auth.password_confirmed_at' => time()])->call($method, $url);
             expect(in_array($response->getStatusCode(), [403, 404], true))->toBeFalse("{$id} owner got {$response->getStatusCode()}");
         }

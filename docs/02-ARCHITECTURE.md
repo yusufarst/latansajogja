@@ -38,10 +38,10 @@ Latansa Jogja adds only these extensions, each registered in [COMMON-STANDARD §
 | Concern | Choice | Version | Licence | Notes |
 | --- | --- | --- | --- | --- |
 | PDF files | `barryvdh/laravel-dompdf` → `dompdf/dompdf` | v3.1.2 → v3.1.6 (observed 2026-12-04) | MIT → LGPL-2.1 | Pure PHP, no extra process (AD-02) |
-| In-app PDF preview | `pdfjs-dist` | locked in S6 | Apache-2.0 | Lazy-loaded with its worker from the app's own origin |
+| In-app PDF preview | `pdfjs-dist` | 6.5.438 (locked in S6) | Apache-2.0 | Lazy-loaded with its worker from the app's own origin |
 | PDF fonts | Liberation Sans 2.x, DejaVu Sans | — | Liberation Sans: SIL OFL 1.1. DejaVu Sans: Bitstream Vera licence, with the DejaVu changes in the public domain | In the image; Inter stays the UI font |
 | Search | PostgreSQL `pg_trgm` extension | bundled with PostgreSQL 18 | PostgreSQL | Trusted extension, created by a migration |
-| PDF text in tests | `smalot/pdfparser` | locked in S6, dev only | LGPL-3.0 | Never in the image |
+| PDF text in tests | `smalot/pdfparser` | v2.14.0 (locked in S6), dev only | LGPL-3.0 | Never in the image |
 
 Company scope (§5) and final PDFs and business uploads on the files volume (§11) are the other registered extensions. The files volume, the scheduled task and the file backup are shared rules (COMMON-STANDARD §3.6, §3.7, §12.3, §12.5).
 
@@ -136,7 +136,7 @@ Conventions: controllers hold no business rules; templates never query; each Act
 
 The sequence is drawn in [05-FLOWS §5.2](05-FLOWS.md#52-finalize-one-document). Technical rules:
 
-1. A repeat of the same `client_uuid` returns the stored result before any lock is taken (idempotent).
+1. A repeat of the same `client_uuid` returns the stored result before any lock is taken (idempotent). The finalize key is stored as `documents.finalize_uuid`; the create key of a draft is `documents.client_uuid`.
 2. Locks follow the order of §9: the project row, then (Surat Jalan) the stock balances of its *Dari stok* lines in ascending product ID, then the document row, all under `SET LOCAL lock_timeout = '5s'`; a timeout becomes 503 `BUSY` (*Sedang diproses pengguna lain. Coba lagi.*).
 3. Under the document lock the draft must still be a draft at the version previewed (else 409 `STALE_VERSION`); permission, readiness and source rules are re-checked (else 422).
 4. For a Surat Jalan, `StockLedger` issues every *Dari stok* line at moving-average value (BR-102); a shortage while the company blocks negative stock aborts with 422 `INSUFFICIENT_STOCK` and the shortage per line.

@@ -18,15 +18,17 @@ use Inertia\Inertia;
 /**
  * A-PRJ-07 *Catat pesanan klien* and A-PRJ-08 *Batalkan pesanan klien* (BR-13): the client order (P-07) moves the
  * project from Penawaran to Berjalan and back while nothing was delivered or invoiced. Recording it from a final
- * Penawaran arrives with documents (S6) and the scan upload with uploads (S7).
+ * Penawaran (`penawaran_disetujui`) needs its current final version and the approval date; the scan upload arrives
+ * with uploads (S7).
  */
 class ClientOrderController extends Controller
 {
     public function store(Request $request, Project $project): RedirectResponse
     {
         $data = $request->validate([
-            'client_order_kind' => ['required', Rule::in(array_keys(array_diff_key(Project::ORDER_KINDS, ['penawaran_disetujui' => true])))],
-            'client_order_number' => ['required', 'string', 'max:100', 'not_regex:/^\s*$/'],
+            'client_order_kind' => ['required', Rule::in(array_keys(Project::ORDER_KINDS))],
+            'client_order_number' => ['exclude_if:client_order_kind,penawaran_disetujui', 'required', 'string', 'max:100', 'not_regex:/^\s*$/'],
+            'quotation_id' => ['exclude_unless:client_order_kind,penawaran_disetujui', 'required', 'integer'],
             'client_order_date' => ['required', 'date_format:Y-m-d'],
         ]);
         if (BusinessDate::isFuture($data['client_order_date'])) {
@@ -44,9 +46,12 @@ class ClientOrderController extends Controller
             if (! $locked->items()->exists()) {
                 throw ValidationException::withMessages(['client_order_kind' => Copy::action('A-PRJ-07', 'disabled_reason')]);
             }
+            $number = $data['client_order_kind'] === 'penawaran_disetujui'
+                ? self::approvedQuotation($locked, (int) $data['quotation_id'])
+                : trim($data['client_order_number']);
             $locked->fill([
                 'client_order_kind' => $data['client_order_kind'],
-                'client_order_number' => trim($data['client_order_number']),
+                'client_order_number' => $number,
                 'client_order_date' => $data['client_order_date'],
                 'order_recorded_at' => now(),
                 'status' => ProjectStatus::Active,
@@ -60,6 +65,17 @@ class ClientOrderController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => Copy::action('A-PRJ-07', 'success')]);
 
         return redirect()->route('projects.order', $project, 303);
+    }
+
+    /** BR-13: the order is the project's current final Penawaran plus the approval date; its number is kept as reference. */
+    private static function approvedQuotation(Project $project, int $documentId): string
+    {
+        $final = ProjectWorkspaceController::quotationFinal($project);
+        if ($final === null || $final['id'] !== $documentId) {
+            throw ValidationException::withMessages(['quotation_id' => __('documents.quotation_final_missing')]);
+        }
+
+        return (string) $final['number'];
     }
 
     public function destroy(Request $request, Project $project): RedirectResponse

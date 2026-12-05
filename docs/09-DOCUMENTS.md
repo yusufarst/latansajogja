@@ -167,7 +167,7 @@ Each fact has one owner and one place where it is entered. Documents only read i
 | --- | --- | --- | --- | --- |
 | C-01 | Legal name | Company | Pengaturan › Perusahaan | All |
 | C-02 | Company code (BR-34) | Company | Pengaturan › Perusahaan | Document, project and stock-record numbers; company badge |
-| C-03 | Legal form (CV, PT, …) | Company | Pengaturan › Perusahaan | Letterhead |
+| C-03 | Legal form (CV, PT, …) | Company | Pengaturan › Perusahaan | Completeness of letters; the letterhead prints the legal name (C-01) as entered, which already carries the form |
 | C-04 / C-05 | Address / city | Company | Pengaturan › Perusahaan | Letterhead, place of signature |
 | C-06 / C-07 | Phone / e-mail | Company | Pengaturan › Perusahaan | Letterhead |
 | C-08 / C-09 | NPWP / NIB | Company | Pengaturan › Perusahaan | Letterhead, INV |

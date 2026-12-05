@@ -29,6 +29,17 @@ export function useFlashToast(): void {
                 return;
             }
 
+            if (data.link) {
+                const { label, href } = data.link;
+                // The link is a file download: a full page load, not an Inertia visit.
+                toast[data.type](data.message, {
+                    duration: 10_000,
+                    action: { label, onClick: () => window.location.assign(href) },
+                });
+
+                return;
+            }
+
             toast[data.type](data.message, data.type === 'error' ? { duration: Infinity } : undefined);
         });
     }, []);

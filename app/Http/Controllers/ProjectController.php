@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Documents\DocumentDrafts;
 use App\Domain\Numbering\RecordNumber;
 use App\Domain\Projects\NextStep;
 use App\Domain\Projects\ProjectStateBuilder;
@@ -15,6 +16,7 @@ use App\Models\Client;
 use App\Models\ClientContact;
 use App\Models\ClientUnit;
 use App\Models\Company;
+use App\Models\Document;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\Activity;
@@ -154,6 +156,11 @@ class ProjectController extends Controller
                 return;
             }
             $locked->save();
+            if (isset($changes['company_id'])) {
+                // The cascading key moved the drafts along; their signatory must belong to the new issuing company.
+                Document::query()->where('project_id', $locked->id)->where('status', 'draft')->get()
+                    ->each(fn (Document $d) => $d->forceFill(['signatory_id' => DocumentDrafts::defaultSignatory($companyId, $d->type)])->save());
+            }
             Activity::log('A-PRJ-03', $locked, $changes, companyId: $locked->company_id, projectId: $locked->id, userId: $user->id);
         });
 
@@ -162,15 +169,9 @@ class ProjectController extends Controller
         return back(303);
     }
 
-    /**
-     * BR-10: the company is fixed once any document of the project is final. Documents arrive with S6.
-     */
+    /** BR-10: the company is fixed once any document of the project is final (or revised or void). */
     public static function companyLocked(Project $project): bool
     {
-        if (DB::selectOne("select to_regclass('documents') as t")->t === null) {
-            return false;
-        }
-
         return DB::table('documents')->where('project_id', $project->id)->where('status', '<>', 'draft')->exists();
     }
 
