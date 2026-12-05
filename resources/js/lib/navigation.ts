@@ -1,6 +1,7 @@
 import type { InertiaLinkProps } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
 import {
+    Boxes,
     Building2,
     FolderKanban,
     FolderPlus,
@@ -20,6 +21,7 @@ import { index as companiesIndex } from '@/routes/companies';
 import { index as productsIndex } from '@/routes/products';
 import { index as projectsIndex } from '@/routes/projects';
 import { index as purchasesIndex } from '@/routes/purchases';
+import { index as stockIndex } from '@/routes/stock';
 import { edit as profileEdit } from '@/routes/profile';
 import { index as suppliersIndex } from '@/routes/suppliers';
 import { index as usersIndex } from '@/routes/users';
@@ -79,13 +81,23 @@ export const mainNav: NavEntry[] = [
         activePrefix: '/projects',
         requiresCompany: true,
     },
-    // Pembelian (S-41, purchases.manage): after Proyek, before Stok (docs/05-FLOWS.md §1). Tagihan and Stok arrive later.
+    // Pembelian (S-41, purchases.manage): after Proyek, before Stok (docs/05-FLOWS.md §1). Tagihan arrives later.
     {
         title: 'Pembelian',
         href: purchasesIndex(),
         icon: ShoppingCart,
         activePrefix: '/purchases',
         capability: 'purchases.manage',
+        requiresCompany: true,
+    },
+    // Stok (S-43, inventory.manage): after Pembelian, before Data; its hub holds the shortcuts (Terima barang, Riwayat stok).
+    {
+        title: 'Stok',
+        href: stockIndex(),
+        icon: Boxes,
+        bottomBar: true,
+        activePrefix: '/stock',
+        capability: 'inventory.manage',
         requiresCompany: true,
     },
     // Data ▸ Klien, Supplier, Barang & Jasa: visible to every signed-in user (docs/05-FLOWS.md §1); changing needs masterdata.manage.

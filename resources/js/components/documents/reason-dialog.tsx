@@ -18,7 +18,7 @@ import { actions } from '@/lib/actions';
 export const REASON_MIN = 10;
 export const REASON_MAX = 500;
 
-export type ReasonActionId = 'A-DOC-10' | 'A-DOC-11' | 'A-PUR-07';
+export type ReasonActionId = 'A-DOC-10' | 'A-DOC-11' | 'A-PUR-07' | 'A-STK-02';
 
 /** Whether a reason is long enough to send (10 to 500 characters once trimmed). */
 export const reasonValid = (reason: string): boolean => {
@@ -38,11 +38,17 @@ export function ReasonDialog({
     busy,
     error,
     destructive = false,
+    title,
+    buttonLabel,
     onCancel,
     onConfirm,
 }: {
     action: ReasonActionId;
     text: string;
+    /** The catalogue label with its placeholders filled (A-STK-02: *Batalkan penerimaan*); default is the label as written. */
+    title?: string;
+    /** The catalogue confirmation button with its placeholders filled. */
+    buttonLabel?: string;
     open: boolean;
     busy: boolean;
     error?: string;
@@ -71,7 +77,7 @@ export function ReasonDialog({
                 }}
             >
                 <DialogHeader>
-                    <DialogTitle>{definition.label}</DialogTitle>
+                    <DialogTitle>{title ?? definition.label}</DialogTitle>
                     <DialogDescription>{text}</DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-2">
@@ -109,7 +115,7 @@ export function ReasonDialog({
                         onClick={submit}
                     >
                         {busy && <Spinner />}
-                        {busy ? 'Memproses…' : definition.confirmation.button}
+                        {busy ? 'Memproses…' : (buttonLabel ?? definition.confirmation.button)}
                     </Button>
                 </DialogFooter>
             </DialogContent>
