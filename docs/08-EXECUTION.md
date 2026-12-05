@@ -9,7 +9,7 @@ This document owns the build order (vertical slices), daily checkpoints, the sco
 - **Who.** The owner decides, reviews at checkpoints and authorizes each production release. A Claude Code cloud session builds autonomously, slice by slice ([COMMON-STANDARD §13][cs13]); GitHub Actions is the gate.
 - **How.** Vertical slices: each slice delivers its screens, actions, rules and tests together, on its own branch and pull request, and is squash-merged by the agent when the required `gate` check is green. *Must* slices fill Days 1–3 and the release closes Day 3; *should* slices follow after go-live and are the first to cut.
 - **Where.** Nothing runs on the owner's Windows computer and nothing touches the shared server before the first release. Builds and tests run in the cloud session and CI; the owner looks at the running app in the preview Codespace ([07-DEPLOYMENT §12](07-DEPLOYMENT.md#12-preview-environment)).
-- **When.** Day 1 starts after the owner's visual approval of the interactive preview (PRE-0) and final execution authorization (PRE-2). The first release is not before 7 December 2026 (Q-20) and only when the owner authorizes it.
+- **When.** Day 1 starts after the owner's visual approval of the interactive preview (PRE-0) and final execution authorization (PRE-2). Execution is readiness-based (owner directive 2026-12-05): slices run back to back without waiting for Day 1–3 or any calendar milestone. The first release follows Kasir Latansa's release and stability check (Q-20) and only when the owner authorizes it.
 
 ## 2. Before Day 1
 
@@ -105,7 +105,7 @@ Never cut: sign-in security, permissions and company scope, numbering, snapshots
 | Scanner models unknown; scans lost or doubled on a phone | Medium | Medium | Shared `scanner.ts` with Vitest vectors; E2E with `hidScan`; HW-01…HW-05 on the real devices before go-live (Q-23) |
 | Tax treatment differs from the adviser's view | Medium | High | Per-company settings with effective dates; Q-04 before the first real invoice |
 | dompdf cannot render a specific layout | Medium | Medium | Table layouts and render tests; the renderer interface allows another engine later |
-| The release harms Kasir Latansa on the shared server | Low | High | Release after Kasir's deadline (Q-20); limits; no build on the server; Concurrent builds = 1; Kasir checked before and after; rollback by revert |
+| The release harms Kasir Latansa on the shared server | Low | High | Release only after Kasir's release passes its stability and resource checks (Q-20); limits; no build on the server; Concurrent builds = 1; Kasir checked before and after; rollback by revert |
 | Data loss after go-live | Low | High | Coolify database backups and the nightly file backup off-server; restore drill before go-live and monthly; expand-only migrations |
 | Owner unavailable at a checkpoint | Medium | Medium | Every question has a default; checkpoints take ≤ 30 minutes |
 | Kasir repository not public when the build starts | Low | Medium | PRE-4; the build session stops and reports instead of guessing the standard |
@@ -177,7 +177,7 @@ Filled by the build session in each slice's pull request; the owner reads it at 
   - Q-13 is answered: the logo stays private.
 - Release boundary unchanged:
   - S19 needs the owner's release-specific authorization.
-  - The release is not before 7 December 2026 and needs Kasir Latansa confirmed stable (Q-20).
+  - The release needs Kasir Latansa released and confirmed stable (Q-20); the 7 December 2026 minimum date was revoked by the owner on 2026-12-05.
   - The other blocking release inputs remain: Q-01, Q-11, and Concurrent builds = 1.
 - Done since (build session, S1 pull request): PRE-1 with the documented defaults, PRE-3 and PRE-4; the cloud session that builds S1 is PRE-5 and PRE-6. GH-4 (Codespaces spending limit 0, no prebuilds) stays an owner check.
 

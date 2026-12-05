@@ -108,7 +108,7 @@ Rotation: the database password and bucket keys after staff changes or any suspi
 ## 5. Release procedure
 
 1. `release.yml` opens or updates the release pull request with the digest, changes, migration flag and gate results.
-2. The owner authorizes the release, either by merging it or by telling the execution agent to merge that pull request. The first release waits for Q-20 (not before 7 December 2026, with Kasir Latansa confirmed stable).
+2. The owner authorizes the release, either by merging it or by telling the execution agent to merge that pull request. The first release waits for Q-20: Kasir Latansa released first and passing its stability and resource checks; no calendar date.
 3. Before merging, the operator checks:
    - the Coolify deployment queue is idle;
    - Kasir Latansa answers on its `/up` (G-08 baseline);

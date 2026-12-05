@@ -7,7 +7,8 @@ Claude Code notes, in addition to AGENTS.md:
 - Keep the task list current and work on one slice at a time.
 - In this folder on the owner's Windows computer, do documentation work only: no installs, local database, Docker or builds. Code is built in a cloud session and tested in CI.
 - Read the relevant document section before editing; take exact labels, confirmations, permissions and test IDs from `contracts/actions.json`.
-- Write to the owner in Indonesian.
+- Write to the owner in Indonesian: progress notes before and after tool calls, task-list entries, explanations, warnings, errors, questions, checkpoints and final reports. Pass this rule to every delegated agent whose output the owner may see. Code, technical documentation, command output and logs stay in their original language.
+- Execution is readiness-based (owner directive 2026-12-05): work through the slices back to back without calendar waiting, report each merged slice with the status labels SEDANG DIKERJAKAN · HAMBATAN — BUTUH TINDAKAN ANDA · CODING SELESAI — SIAP DEPLOYMENT · MENUNGGU OTORISASI DEPLOYMENT · VERIFIKASI PRODUCTION · PRODUCTION SELESAI — GO LIVE, and stop at MENUNGGU OTORISASI DEPLOYMENT. Production releases still need separate owner authorization, Kasir Latansa first.
 
 ## Model routing (Router Picks Adaptive v6.0.0)
 
