@@ -6,9 +6,13 @@ use App\Models\Client;
 use App\Models\ClientContact;
 use App\Models\ClientUnit;
 use App\Models\Company;
+use App\Models\Delivery;
+use App\Models\DeliveryLine;
+use App\Models\DeliveryReturn;
 use App\Models\Document;
 use App\Models\Product;
 use App\Models\Project;
+use App\Models\ProjectItem;
 use App\Models\Purchase;
 use App\Models\PurchaseLine;
 use App\Models\StockRecord;
@@ -101,6 +105,34 @@ function masterDataRecords(?Company $company = null): array
             ]);
             $record->save();
             $records['{record}'] = $record->id;
+
+            // S9: a sent goods delivery (its routes answer with validation or a no-op, never a 404) and a posted return
+            // on a received one.
+            $item = ProjectItem::query()->where('project_id', $project->id)->firstOrFail();
+            // A delivery is built as a draft with its line and then moves along its states, as the triggers require.
+            $make = function (string $status) use ($company, $project, $item): Delivery {
+                $delivery = (new Delivery)->forceFill([
+                    'company_id' => $company->id, 'project_id' => $project->id, 'kind' => 'goods', 'status' => 'draft', 'send_date' => '2026-06-01',
+                    'address' => 'Alamat Contoh', 'recipient_name' => 'Penerima Contoh', 'client_uuid' => (string) Str::uuid(),
+                ]);
+                $delivery->save();
+                (new DeliveryLine(['position' => 1, 'quantity' => '1', 'source' => 'direct']))->forceFill(['delivery_id' => $delivery->id, 'project_item_id' => $item->id])->save();
+                $delivery->forceFill(['status' => 'sent'])->save();
+                if ($status === 'received') {
+                    $delivery->forceFill(['status' => 'received', 'received_date' => '2026-06-02', 'received_by' => 'Penerima Contoh'])->save();
+                }
+
+                return $delivery;
+            };
+            $records['{delivery}'] = $make('sent')->id;
+            $received = $make('received');
+            $return = (new DeliveryReturn)->forceFill([
+                'company_id' => $company->id, 'project_id' => $project->id, 'delivery_id' => $received->id, 'number' => 'RT-'.$company->code.'-2026-0001',
+                'period_key' => '2026', 'sequence' => 1, 'return_date' => '2026-06-03', 'reason' => 'damaged', 'status' => 'posted',
+                'client_uuid' => (string) Str::uuid(),
+            ]);
+            $return->save();
+            $records['{return}'] = $return->id;
         }
 
         return $records;

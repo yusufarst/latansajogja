@@ -1099,7 +1099,7 @@ export const actions = {
         "confirmation": null,
         "disabled_reason": "Pengiriman ini sudah dipakai di {dokumen}. Batalkan atau revisi dokumen itu terlebih dahulu.",
         "success": "Konfirmasi dibatalkan.",
-        "failure": "None specific."
+        "failure": "A posted return exists: Pengiriman ini punya retur tercatat. Batalkan returnya terlebih dahulu."
     },
     "A-DLV-06": {
         "label": "Batalkan {pengiriman atau serah terima}",

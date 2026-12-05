@@ -2,6 +2,8 @@
 
 namespace App\Domain\Projects;
 
+use App\Domain\Deliveries\DeliveryStock;
+use App\Models\Delivery;
 use App\Models\Project;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +52,13 @@ final class ProjectStateBuilder
             ->selectRaw("project_id, bool_or(status = 'final') as has_final")
             ->pluck('has_final', 'project_id');
 
+        // Goods deliveries by status (rules 6 and 8): a draft one waits for its Surat Jalan, a sent one for its receipt.
+        $deliveries = DB::table('deliveries')->whereIn('project_id', array_keys($byId))->where('kind', 'goods')
+            ->whereIn('status', ['draft', 'sent'])->groupBy('project_id')
+            ->selectRaw("project_id, bool_or(status = 'draft') as has_draft, bool_or(status = 'sent') as has_sent")->get()->keyBy('project_id');
+        $waiting = DB::table('purchases')->whereIn('project_id', array_keys($byId))->whereIn('status', ['ordered', 'partially_received'])
+            ->distinct()->pluck('project_id')->flip();
+
         $states = [];
         foreach ($byId as $id => $project) {
             $entry = $perProject[$id] ?? ['count' => 0, 'goods' => 0, 'remaining' => null];
@@ -59,13 +68,33 @@ final class ProjectStateBuilder
                 serviceOnly: $entry['count'] > 0 && $entry['goods'] === 0,
                 quotation: isset($quotations[$id]) ? ($quotations[$id] ? 'final' : 'draft') : null,
                 hasClientOrder: $project->hasClientOrder(),
+                draftDelivery: (bool) ($deliveries[$id]->has_draft ?? false),
+                shortItem: ($deliveries[$id]->has_draft ?? false) ? self::shortItem($id) : null,
+                purchaseWaiting: $waiting->has($id),
                 remaining: $entry['remaining'],
+                sentNotReceived: (bool) ($deliveries[$id]->has_sent ?? false),
                 // Nothing is invoiced before S11, so every running project still needs an invoice.
                 needsInvoice: true,
             );
         }
 
         return $states;
+    }
+
+    /**
+     * The first product a draft delivery of the project cannot issue from stock while negative stock is blocked
+     * (rule 6), as `{name}`; null when every Dari stok line is covered.
+     */
+    private static function shortItem(int $projectId): ?string
+    {
+        foreach (Delivery::query()->where('project_id', $projectId)->where('kind', 'goods')->where('status', 'draft')->orderBy('id')->get() as $delivery) {
+            $short = DeliveryStock::shortages($delivery);
+            if ($short !== []) {
+                return $short[0]['name'];
+            }
+        }
+
+        return null;
     }
 
     public static function one(Project $project): ProjectState
