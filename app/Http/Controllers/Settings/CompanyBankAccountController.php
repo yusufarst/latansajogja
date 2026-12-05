@@ -18,7 +18,7 @@ class CompanyBankAccountController extends Controller
     {
         $data = $this->validated($request, creating: true);
         DB::transaction(function () use ($company, $data) {
-            Company::query()->whereKey($company->id)->lockForUpdate()->first();
+            Company::query()->whereKey($company->id)->lock('for no key update')->first();
             $account = new CompanyBankAccount([...$data, 'is_active' => true]);
             $account->company_id = $company->id;
             $hasDefault = $company->bankAccounts()->where('is_default', true)->where('is_active', true)->exists();
@@ -38,7 +38,7 @@ class CompanyBankAccountController extends Controller
         abort_unless($account->company_id === $company->id, 404);
         $data = $this->validated($request, creating: false);
         DB::transaction(function () use ($company, $account, $data) {
-            Company::query()->whereKey($company->id)->lockForUpdate()->first();
+            Company::query()->whereKey($company->id)->lock('for no key update')->first();
             $account->fill($data);
             if (! $account->is_active) {
                 $account->is_default = false;

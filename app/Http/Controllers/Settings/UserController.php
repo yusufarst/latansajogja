@@ -83,7 +83,7 @@ class UserController extends Controller
         abort_if($user->isOwner(), 403);
 
         DB::transaction(function () use ($request, $user) {
-            $user = User::query()->whereKey($user->getKey())->lockForUpdate()->firstOrFail();
+            $user = User::query()->whereKey($user->getKey())->lock('for no key update')->firstOrFail();
             StaleVersion::check((int) $request->validated('version'), $user->version, User::query()->whereKey($user->updated_by)->value('name'));
 
             $beforeCompanies = $user->companies()->orderBy('companies.id')->pluck('companies.id')->all();

@@ -3,6 +3,9 @@ import { useEffect } from 'react';
 import { toast } from 'sonner';
 import type { FlashToast } from '@/types/ui';
 
+/** COMMON-STANDARD §5.4: an undo toast stays for 6 s. */
+export const UNDO_TOAST_MS = 6000;
+
 export function useFlashToast(): void {
     useEffect(() => {
         return router.on('flash', (event) => {
@@ -10,6 +13,19 @@ export function useFlashToast(): void {
             const data = flash?.toast as FlashToast | undefined;
 
             if (!data) {
+                return;
+            }
+
+            if (data.undo) {
+                const { url } = data.undo;
+                toast[data.type](data.message, {
+                    duration: UNDO_TOAST_MS,
+                    action: {
+                        label: 'Batalkan',
+                        onClick: () => router.post(url, {}, { preserveScroll: true }),
+                    },
+                });
+
                 return;
             }
 

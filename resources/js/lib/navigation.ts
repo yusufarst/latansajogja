@@ -1,10 +1,13 @@
 import type { InertiaLinkProps } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
-import { Building2, House, UserRound, UsersRound } from 'lucide-react';
+import { Building2, House, Package, ScanLine, Truck, UserRound, Users, UsersRound } from 'lucide-react';
 import type { Auth, ScopedCompany } from '@/types/auth';
-import { dashboard } from '@/routes';
+import { dashboard, device } from '@/routes';
+import { index as clientsIndex } from '@/routes/clients';
 import { index as companiesIndex } from '@/routes/companies';
+import { index as productsIndex } from '@/routes/products';
 import { edit as profileEdit } from '@/routes/profile';
+import { index as suppliersIndex } from '@/routes/suppliers';
 import { index as usersIndex } from '@/routes/users';
 
 /*
@@ -38,6 +41,31 @@ export const mainNav: NavEntry[] = [
         activePrefix: '/dashboard',
         requiresCompany: true,
     },
+    // Data ▸ Klien, Supplier, Barang & Jasa: visible to every signed-in user (docs/05-FLOWS.md §1); changing needs masterdata.manage.
+    {
+        title: 'Klien',
+        href: clientsIndex(),
+        icon: Users,
+        section: 'Data',
+        activePrefix: '/clients',
+        requiresCompany: true,
+    },
+    {
+        title: 'Supplier',
+        href: suppliersIndex(),
+        icon: Truck,
+        section: 'Data',
+        activePrefix: '/suppliers',
+        requiresCompany: true,
+    },
+    {
+        title: 'Barang & Jasa',
+        href: productsIndex(),
+        icon: Package,
+        section: 'Data',
+        activePrefix: '/products',
+        requiresCompany: true,
+    },
 ];
 
 export type AccountEntry = {
@@ -51,6 +79,7 @@ export type AccountEntry = {
 /** Account menu: Profil & keamanan, Perusahaan and Pengguna (Owner), Perangkat ini (S-75) and Keluar; later slices add theirs. */
 export const accountNav: AccountEntry[] = [
     { title: 'Profil & keamanan', href: profileEdit(), icon: UserRound, activePrefix: '/settings' },
+    { title: 'Perangkat ini', href: device(), icon: ScanLine, activePrefix: '/device' },
     {
         title: 'Perusahaan',
         href: companiesIndex(),

@@ -657,6 +657,54 @@
       "test": ["T-PRD-02"]
     },
     {
+      "id": "A-MD-15", "page": "S-50 Klien", "label": "Simpan unit", "kind": "update", "permission": "masterdata.manage",
+      "method": "POST|PATCH", "route": "/clients/{client}/units[/{unit}]", "handler": "ClientUnitController@store|update",
+      "precondition": "Client exists.", "enabled_when": "Always.", "disabled_reason": "—",
+      "confirmation": "none",
+      "validation": "Name; optional address and city; is_active on update.",
+      "effect": "Adds or updates the client unit; units group contacts and are pickable in Data untuk dokumen.",
+      "success": "Unit disimpan.",
+      "failure": "422 beside fields.",
+      "recovery": "Deactivate a wrong unit.",
+      "test": ["T-MD-01"]
+    },
+    {
+      "id": "A-MD-16", "page": "S-50 Klien", "label": "Aktifkan klien", "kind": "command", "permission": "masterdata.manage",
+      "method": "POST", "route": "/clients/{client}/activate", "handler": "ClientActivationController@store",
+      "precondition": "Client inactive.", "enabled_when": "Always.", "disabled_reason": "—",
+      "confirmation": "none",
+      "validation": "—",
+      "effect": "is_active true; offered again in pickers; also the Batalkan of the A-MD-04 toast.",
+      "success": "Klien diaktifkan.",
+      "failure": "None specific.",
+      "recovery": "A-MD-04.",
+      "test": ["T-MD-01"]
+    },
+    {
+      "id": "A-MD-17", "page": "S-52 Supplier", "label": "Aktifkan supplier", "kind": "command", "permission": "masterdata.manage",
+      "method": "POST", "route": "/suppliers/{supplier}/activate", "handler": "SupplierActivationController@store",
+      "precondition": "Supplier inactive.", "enabled_when": "Always.", "disabled_reason": "—",
+      "confirmation": "none",
+      "validation": "—",
+      "effect": "is_active true; offered again in pickers; also the Batalkan of the A-MD-06 toast.",
+      "success": "Supplier diaktifkan.",
+      "failure": "None specific.",
+      "recovery": "A-MD-06.",
+      "test": ["T-MD-01"]
+    },
+    {
+      "id": "A-MD-18", "page": "S-53 Barang & Jasa", "label": "Aktifkan barang", "kind": "command", "permission": "masterdata.manage",
+      "method": "POST", "route": "/products/{product}/activate", "handler": "ProductActivationController@store",
+      "precondition": "Product inactive.", "enabled_when": "Always.", "disabled_reason": "—",
+      "confirmation": "none",
+      "validation": "—",
+      "effect": "is_active true; offered again in pickers and scans; also the Batalkan of the A-MD-08 toast.",
+      "success": "Barang diaktifkan.",
+      "failure": "None specific.",
+      "recovery": "A-MD-08.",
+      "test": ["T-MD-01"]
+    },
+    {
       "id": "A-IMP-01", "page": "S-54 Impor data", "label": "Unduh template", "kind": "query", "permission": "data.import",
       "method": "GET", "route": "/imports/templates/{kind}", "handler": "ImportTemplateController",
       "precondition": "kind is clients, suppliers or products.", "enabled_when": "Always.", "disabled_reason": "—",

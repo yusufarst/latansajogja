@@ -29,7 +29,7 @@ class CompanyDocumentTextController extends Controller
         ]);
 
         DB::transaction(function () use ($company, $data) {
-            $locked = Company::query()->whereKey($company->id)->lockForUpdate()->firstOrFail();
+            $locked = Company::query()->whereKey($company->id)->lock('for no key update')->firstOrFail();
             StaleVersion::check((int) $data['version'], $locked->version, User::query()->whereKey($locked->updated_by)->value('name'));
             unset($data['version']);
             if ($locked->stock_negative_allowed && ! $data['stock_negative_allowed'] && ($negative = self::negativeProducts($locked)) !== []) {
