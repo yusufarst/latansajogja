@@ -19,7 +19,7 @@ table { border-collapse: collapse; }
 .watermark { position: fixed; top: 95mm; left: 10mm; width: 170mm; text-align: center; font-size: 150pt; font-weight: bold; color: #e4e4e4; transform: rotate(-40deg); transform-origin: center center; z-index: -1; }
 
 .letterhead { width: 100%; margin-bottom: 3mm; border-bottom: 0.6mm solid #111111; }
-.letterhead td { vertical-align: top; padding: 0 0 3mm 0; }
+.letterhead td { vertical-align: top; padding: 0 0 2mm 0; }
 .letterhead .logo { width: 50%; }
 .letterhead .logo img { max-height: 14mm; }
 .letterhead .wordmark { font-size: 14pt; font-weight: bold; }
@@ -49,14 +49,14 @@ table { border-collapse: collapse; }
 .totals .label { text-align: right; }
 .totals .value { text-align: right; width: 38mm; white-space: nowrap; }
 .totals .grand td { font-weight: bold; border-top: 0.3mm solid #111111; }
-.terbilang { margin-bottom: 4mm; }
+.terbilang { margin-bottom: 3mm; }
 
 .terms { page-break-inside: avoid; }
 .terms-title { font-weight: bold; margin-bottom: 1mm; }
 .terms p { margin-bottom: 1mm; }
 
 .closing { page-break-inside: avoid; }
-.signature { margin-top: 4mm; width: 70mm; margin-left: 108mm; text-align: center; page-break-inside: avoid; }
+.signature { margin-top: 3mm; width: 70mm; margin-left: 108mm; text-align: center; page-break-inside: avoid; }
 .signature .space { height: 14mm; }
 .signature .name { font-weight: bold; text-decoration: underline; }
 </style>

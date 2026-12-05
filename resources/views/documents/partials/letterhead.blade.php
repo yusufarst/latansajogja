@@ -10,10 +10,10 @@
 </td>
 <td class="identity">
 <div class="name">{{ trim(($c['legal_form'] ?? '').' '.($c['legal_name'] ?? '')) }}</div>
-@if (! empty($c['address']))<div>{{ $c['address'] }}</div>@endif
-@if (! empty($c['city']))<div>{{ $c['city'] }}</div>@endif
-@if (! empty($c['phone']))<div>Telp. {{ $c['phone'] }}</div>@endif
-@if (! empty($c['email']))<div>{{ $c['email'] }}</div>@endif
+@php($place = implode(', ', array_filter([$c['address'] ?? null, $c['city'] ?? null])))
+@if ($place !== '')<div>{{ $place }}</div>@endif
+@php($contact = implode(' · ', array_filter([! empty($c['phone']) ? 'Telp. '.$c['phone'] : null, $c['email'] ?? null])))
+@if ($contact !== '')<div>{{ $contact }}</div>@endif
 @if (! empty($c['npwp']))<div>NPWP {{ $c['npwp'] }}</div>@endif
 </td>
 </tr>
