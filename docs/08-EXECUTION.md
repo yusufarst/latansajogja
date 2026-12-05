@@ -185,7 +185,7 @@ Standard read: COMMON-STANDARD 1.4.1, SHA-256 `ff1051a1819d37d1b6f176245fd7f3b4d
 
 | Slice | Pull request | Merged | `gate` | Notes (cuts, defaults used, open issues) |
 | --- | --- | --- | --- | --- |
-| S1 | S1 pull request (see GitHub) | 2026-12-05, squash | green | Shared `tokens.css`, `format.ts` and `scanner.ts` written from COMMON-STANDARD 1.4.1 because Kasir Latansa has no copy yet (same header, to be kept identical); `brand.css` from the Latansa Jogja column of §6.3. `fortify_routes` added to `contracts/actions.json` (the Fortify 2FA and password-confirmation routes T-SEC-01 compares). No `jobs` or password-reset tables (sync queue, no e-mailed reset). T-SCAN-01 vectors delivered with `scanner.ts`. Contract routes and scenario IDs of later slices are tracked in `tests/contract-pending.json`. Defaults used: Q-13 text wordmark, Q-21 Codespace preview. Open: none |
+| S1 | not opened yet: the build session has no push access to GitHub (2026-12-05) | not merged | not run in CI; all checks green locally | Shared `tokens.css`, `format.ts` and `scanner.ts` written from COMMON-STANDARD 1.4.1 because Kasir Latansa has no copy yet (same header, to be kept identical); `brand.css` from the Latansa Jogja column of §6.3. `fortify_routes` added to `contracts/actions.json` (the Fortify 2FA and password-confirmation routes T-SEC-01 compares). No `jobs` or password-reset tables (sync queue, no e-mailed reset). T-SCAN-01 vectors delivered with `scanner.ts`. Contract routes and scenario IDs of later slices are tracked in `tests/contract-pending.json`. Defaults used: Q-13 text wordmark, Q-21 Codespace preview. Open: none |
 
 ## 11. Cloud execution bootstrap prompt
 
