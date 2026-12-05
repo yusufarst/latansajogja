@@ -2,9 +2,9 @@
 
 use App\Models\ActivityLog;
 use App\Models\Company;
-use App\Models\Project;
 use App\Models\CompanyBankAccount;
 use App\Models\CompanySignatory;
+use App\Models\Project;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
