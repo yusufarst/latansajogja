@@ -1,0 +1,338 @@
+import { router, useForm } from '@inertiajs/react';
+import { Plus } from 'lucide-react';
+import type { FormEvent } from 'react';
+import { useState } from 'react';
+import AttachmentController from '@/actions/App/Http/Controllers/AttachmentController';
+import { ConfirmDialog } from '@/components/companies/confirm-dialog';
+import { FileField, SelectField, TextField } from '@/components/companies/fields';
+import type { Availability } from '@/components/companies/types';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
+import { sheetClass } from '@/components/users/sheet-class';
+import { actions } from '@/lib/actions';
+import { fillCopy } from '@/lib/copy';
+import { formKeyDown } from '@/lib/forms';
+import { formatDate } from '@/lib/format';
+import { UPLOAD_ACCEPT, formatFileSize, prepareUpload } from '@/lib/upload';
+import type { ProjectDetail, UploadItem, UploadsView } from '@/types/project';
+
+/** The reason a delete is blocked: the upload is the proof of a payment or receipt (A-DOC-16). */
+const proofReason = (proof: string): string =>
+    fillCopy(actions['A-DOC-16'].disabled_reason, { 'pembayaran/penerimaan': proof });
+
+/**
+ * *Dokumen dari klien dan lampiran* on S-24: the project's uploads with *Lihat unggahan* (A-DOC-15) and *Hapus unggahan*
+ * (A-DOC-16), and *Unggah dokumen* (A-DOC-14), a dialog with the kind, the file and, for client documents, their number
+ * and date. Uploads are never generated (BR-39).
+ */
+export function UploadsSection({
+    project,
+    uploads,
+    today,
+    upload,
+    remove,
+}: {
+    project: ProjectDetail;
+    uploads: UploadsView;
+    today: string;
+    upload: Availability;
+    remove: Availability;
+}) {
+    const [dialog, setDialog] = useState(false);
+    const [deleting, setDeleting] = useState<UploadItem | null>(null);
+    const [busy, setBusy] = useState(false);
+    const [failure, setFailure] = useState<string | undefined>(undefined);
+    const canUpload = upload.visible && upload.enabled;
+
+    const removeUpload = (item: UploadItem) =>
+        router.delete(AttachmentController.destroy.url(item.id), {
+            preserveScroll: true,
+            onStart: () => setBusy(true),
+            onFinish: () => setBusy(false),
+            onSuccess: (page) => {
+                if (page.flash?.toast?.type !== 'error') {
+                    setDeleting(null);
+                }
+            },
+            onError: (errors) => setFailure(errors.attachment ?? Object.values(errors)[0]),
+        });
+
+    const uploadButton = upload.visible && (
+        <div className="grid justify-items-start gap-1">
+            <Button
+                type="button"
+                variant="outline"
+                className="min-h-11 md:min-h-9"
+                disabled={!upload.enabled}
+                aria-describedby={!upload.enabled && upload.reason ? 'upload-reason' : undefined}
+                data-action="A-DOC-14"
+                onClick={() => setDialog(true)}
+            >
+                <Plus aria-hidden="true" />
+                {actions['A-DOC-14'].label}
+            </Button>
+            {!upload.enabled && upload.reason && (
+                <p id="upload-reason" className="text-sm text-muted-foreground">
+                    {upload.reason}
+                </p>
+            )}
+        </div>
+    );
+
+    return (
+        <section aria-labelledby="uploads-heading" className="grid gap-3" data-test="uploads">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 id="uploads-heading" className="font-medium">
+                    Dokumen dari klien dan lampiran
+                </h3>
+                {uploadButton}
+            </div>
+            {uploads.attachments.length === 0 ? (
+                <p className="text-sm text-muted-foreground" data-test="uploads-empty">
+                    Belum ada unggahan.
+                </p>
+            ) : (
+                <ul className="divide-y divide-border border-y border-border" data-test="upload-list">
+                    {uploads.attachments.map((item) => {
+                        const blocked = item.proof_of !== null;
+                        const reference = [
+                            item.reference_number,
+                            item.reference_date ? formatDate(item.reference_date) : null,
+                        ]
+                            .filter(Boolean)
+                            .join(' · ');
+
+                        return (
+                            <li
+                                key={item.id}
+                                className="grid gap-2 py-3 md:flex md:items-start md:justify-between md:gap-4"
+                                data-test="upload-row"
+                            >
+                                <div className="grid min-w-0 gap-0.5">
+                                    <span className="font-medium break-words" data-test="upload-kind">
+                                        {item.kind_label}
+                                    </span>
+                                    <span className="text-sm break-all" data-test="upload-name">
+                                        {item.name}
+                                    </span>
+                                    <span className="text-sm break-words text-muted-foreground">
+                                        {[reference, formatFileSize(item.size_bytes), item.uploaded_by_name]
+                                            .filter(Boolean)
+                                            .join(' · ')}
+                                    </span>
+                                    {blocked && item.proof_of && (
+                                        <span id={`upload-${item.id}-reason`} className="text-sm text-muted-foreground">
+                                            {proofReason(item.proof_of)}
+                                        </span>
+                                    )}
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Button asChild variant="outline" className="min-h-11 md:min-h-9">
+                                        <a
+                                            href={item.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            aria-label={`${actions['A-DOC-15'].label} ${item.name}`}
+                                            data-action="A-DOC-15"
+                                        >
+                                            {actions['A-DOC-15'].label}
+                                        </a>
+                                    </Button>
+                                    {remove.visible && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            className="min-h-11 md:min-h-9"
+                                            disabled={!remove.enabled || blocked}
+                                            aria-label={`${actions['A-DOC-16'].label} ${item.name}`}
+                                            aria-describedby={blocked ? `upload-${item.id}-reason` : undefined}
+                                            data-action="A-DOC-16"
+                                            onClick={() => {
+                                                setFailure(undefined);
+                                                setDeleting(item);
+                                            }}
+                                        >
+                                            {actions['A-DOC-16'].label}
+                                        </Button>
+                                    )}
+                                </div>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+
+            <Dialog open={dialog} onOpenChange={setDialog}>
+                <DialogContent className={sheetClass} data-test="upload-dialog">
+                    {dialog && (
+                        <UploadForm
+                            project={project}
+                            uploads={uploads}
+                            today={today}
+                            disabled={!canUpload}
+                            onClose={() => setDialog(false)}
+                        />
+                    )}
+                </DialogContent>
+            </Dialog>
+
+            <ConfirmDialog
+                action="A-DOC-16"
+                open={deleting !== null}
+                busy={busy}
+                destructive
+                error={failure}
+                text={fillCopy(actions['A-DOC-16'].confirmation.text, { 'nama file': deleting?.name ?? '' })}
+                onCancel={() => setDeleting(null)}
+                onConfirm={() => deleting && removeUpload(deleting)}
+            />
+        </section>
+    );
+}
+
+function UploadForm({
+    project,
+    uploads,
+    today,
+    disabled,
+    onClose,
+}: {
+    project: ProjectDetail;
+    uploads: UploadsView;
+    today: string;
+    disabled: boolean;
+    onClose: () => void;
+}) {
+    const form = useForm<{ kind: string; file: File | null; reference_number: string; reference_date: string }>({
+        kind: '',
+        file: null,
+        reference_number: '',
+        reference_date: '',
+    });
+    const [fileProblem, setFileProblem] = useState<string | undefined>(undefined);
+    const [preparing, setPreparing] = useState(false);
+    const errors: Partial<Record<string, string>> = form.errors;
+    const referenced = uploads.referenced_kinds.includes(form.data.kind);
+    const ready = form.data.kind !== '' && form.data.file !== null && !preparing && !disabled;
+
+    // A photo is shrunk in the browser, a PDF goes as picked; another type or a file over 10 MB is refused here.
+    const pick = async (picked: File | null) => {
+        setFileProblem(undefined);
+        if (picked === null) {
+            form.setData('file', null);
+
+            return;
+        }
+        setPreparing(true);
+        const prepared = await prepareUpload(picked);
+        setPreparing(false);
+        if ('error' in prepared) {
+            form.setData('file', null);
+            setFileProblem(prepared.error);
+
+            return;
+        }
+        form.setData('file', prepared.file);
+    };
+
+    const submit = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (!ready || form.processing) {
+            return;
+        }
+        form.transform((data) => ({
+            kind: data.kind,
+            file: data.file,
+            ...(referenced
+                ? { reference_number: data.reference_number.trim(), reference_date: data.reference_date }
+                : {}),
+        }));
+        form.post(AttachmentController.store.url(project.id), {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: (page) => {
+                if (page.flash?.toast?.type !== 'error') {
+                    onClose();
+                }
+            },
+        });
+    };
+
+    return (
+        <form onSubmit={submit} onKeyDown={formKeyDown} className="grid gap-4" data-test="upload-form" noValidate>
+            <DialogHeader>
+                <DialogTitle>{actions['A-DOC-14'].label}</DialogTitle>
+                <DialogDescription>
+                    PDF, JPG, PNG atau WebP, maks. 10 MB. Foto diperkecil sebelum diunggah.
+                </DialogDescription>
+            </DialogHeader>
+            <SelectField
+                id="upload-kind"
+                label="Jenis"
+                value={form.data.kind}
+                onValueChange={(value) => form.setData('kind', value)}
+                options={Object.entries(uploads.kinds).map(([value, label]) => ({ value, label }))}
+                error={errors.kind}
+                placeholder="Pilih jenis"
+            />
+            <FileField
+                id="upload-file"
+                label="File"
+                accept={UPLOAD_ACCEPT}
+                hint={preparing ? 'Menyiapkan file…' : undefined}
+                error={fileProblem ?? errors.file}
+                onFileChange={(file) => void pick(file)}
+            />
+            {referenced && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                    <TextField
+                        id="upload-number"
+                        label="Nomor (opsional)"
+                        value={form.data.reference_number}
+                        onValueChange={(value) => form.setData('reference_number', value)}
+                        error={errors.reference_number}
+                        maxLength={100}
+                        autoComplete="off"
+                    />
+                    <TextField
+                        id="upload-date"
+                        label="Tanggal (opsional)"
+                        type="date"
+                        max={today}
+                        value={form.data.reference_date}
+                        onValueChange={(value) => form.setData('reference_date', value)}
+                        error={errors.reference_date}
+                    />
+                </div>
+            )}
+            <DialogFooter>
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-11 md:min-h-9"
+                    onClick={onClose}
+                    disabled={form.processing}
+                >
+                    Batal
+                </Button>
+                <Button
+                    type="submit"
+                    className="min-h-11 md:min-h-9"
+                    disabled={!ready || form.processing}
+                    data-action="A-DOC-14"
+                >
+                    {(form.processing || preparing) && <Spinner />}
+                    {form.processing ? 'Mengunggah…' : actions['A-DOC-14'].label}
+                </Button>
+            </DialogFooter>
+        </form>
+    );
+}

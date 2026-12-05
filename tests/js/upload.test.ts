@@ -68,7 +68,9 @@ describe('upload.ts', () => {
         });
 
         const huge = { size: UPLOAD_MAX_BYTES + 1 } as File;
-        expect(await prepareUpload(file('foto.jpg', 'image/jpeg'), async () => ({ file: huge, previewUrl: '' }))).toEqual({
+        expect(
+            await prepareUpload(file('foto.jpg', 'image/jpeg'), async () => ({ file: huge, previewUrl: '' })),
+        ).toEqual({
             error: UPLOAD_FAILURE,
         });
         expect(await prepareUpload(file('x.exe', 'application/octet-stream'))).toEqual({ error: UPLOAD_FAILURE });

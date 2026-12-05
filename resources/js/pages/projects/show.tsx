@@ -2,11 +2,12 @@ import { Link, router } from '@inertiajs/react';
 import { ChevronDown, EllipsisVertical } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { CompanyBadge, StatusBadge } from '@/components/projects/badges';
+import { CostsStage } from '@/components/projects/costs-stage';
 import { ItemGrid } from '@/components/projects/item-grid/item-grid';
 import { OrderStage } from '@/components/projects/order-stage';
 import { ProjectDialog } from '@/components/projects/project-dialog';
 import type { ProjectDialogMode } from '@/components/projects/project-dialog';
-import { StageRail, StageSelect, viewedKey } from '@/components/projects/stage-rail';
+import { ProjectLinks, StageRail, StageSelect, viewedKey } from '@/components/projects/stage-rail';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -42,6 +43,9 @@ export default function ProjectShow({
     items,
     tax,
     order,
+    uploads,
+    costs,
+    links,
 }: ProjectShowProps) {
     const wide = useMediaQuery('(min-width: 768px)');
     // A next step that posts (rule 3 *Buat penawaran*) keeps one client_uuid for the page visit.
@@ -49,7 +53,9 @@ export default function ProjectShow({
     const [posting, setPosting] = useState(false);
     const [dialog, setDialog] = useState<ProjectDialogMode | null>(null);
     const viewing = viewedKey(rail, stage);
-    const viewed = rail.find((item) => item.key === viewing);
+    const costsLink = links.find((link) => link.current);
+    // Biaya & Pembelian is a page beside the stages, so the label comes from its link, not from the rail.
+    const viewed = stage === 'costs' ? costsLink : rail.find((item) => item.key === viewing);
     const grid = stage === 'items' && items !== null && tax !== null;
     const edit = availability['A-PRJ-03'];
     const duplicate = availability['A-PRJ-02'];
@@ -218,13 +224,14 @@ export default function ProjectShow({
 
             <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
                 <aside className="grid content-start gap-4">
-                    <StageSelect rail={rail} viewing={viewing} />
+                    <StageSelect rail={rail} viewing={stage === 'costs' ? undefined : viewing} />
                     <div className="hidden lg:block">
-                        <StageRail rail={rail} viewing={viewing} />
+                        <StageRail rail={rail} viewing={stage === 'costs' ? undefined : viewing} />
                     </div>
+                    <ProjectLinks links={links} />
                 </aside>
 
-                <div className="min-w-0" data-test="stage-content" data-stage={viewing}>
+                <div className="min-w-0" data-test="stage-content" data-stage={stage === 'costs' ? 'costs' : viewing}>
                     {grid ? (
                         <>
                             <h2 className="mb-3 text-lg font-semibold">{viewed?.label ?? 'Barang & Harga'}</h2>
@@ -245,7 +252,12 @@ export default function ProjectShow({
                             record={availability['A-PRJ-07']}
                             remove={availability['A-PRJ-08']}
                             create={availability['A-DOC-02']}
+                            uploads={uploads}
+                            upload={availability['A-DOC-14']}
+                            removeUpload={availability['A-DOC-16']}
                         />
+                    ) : stage === 'costs' && costs !== null ? (
+                        <CostsStage label={viewed?.label ?? 'Biaya & Pembelian'} costs={costs} />
                     ) : (
                         <div className="grid gap-2" data-test="stage-empty">
                             <h2 className="text-lg font-semibold">{viewed?.label ?? 'Proyek'}</h2>

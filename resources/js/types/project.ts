@@ -1,5 +1,6 @@
 import type { Availability } from '@/components/companies/types';
 import type { QuotationVersion } from '@/types/document';
+import type { CostsView } from '@/types/purchase';
 import type { TaxMode, TaxSettings, Totals } from '@/lib/project-money';
 
 /** The company as the project pages carry it (shared prop `companies` has the same shape). */
@@ -51,7 +52,7 @@ export type ProjectDetail = {
     company_locked: boolean;
 };
 
-export type StageKey = 'items' | 'order' | 'deliveries' | 'billing' | 'completion' | 'documents';
+export type StageKey = 'items' | 'order' | 'costs' | 'deliveries' | 'billing' | 'completion' | 'documents';
 
 export type RailItem = {
     key: string;
@@ -73,7 +74,7 @@ export type NextStepView = {
 };
 
 export type ProjectAvailability = Record<
-    'A-PRJ-03' | 'A-PRJ-02' | 'A-PRJ-04' | 'A-PRJ-07' | 'A-PRJ-08' | 'A-DOC-02',
+    'A-PRJ-03' | 'A-PRJ-02' | 'A-PRJ-04' | 'A-PRJ-07' | 'A-PRJ-08' | 'A-DOC-02' | 'A-DOC-14' | 'A-DOC-16',
     Availability
 >;
 
@@ -112,10 +113,38 @@ export type OrderView = {
     final_quotation: { id: number; number: string | null } | null;
 };
 
+/** One upload of S-24 (AttachmentController::present). */
+export type UploadItem = {
+    id: number;
+    kind: string;
+    kind_label: string;
+    name: string;
+    mime: string;
+    size_bytes: number;
+    reference_number: string | null;
+    reference_date: string | null;
+    created_at: string | null;
+    uploaded_by_name: string | null;
+    /** Same-origin URL that streams the file (A-DOC-15). */
+    url: string;
+    /** `pembayaran` or `penerimaan` when the upload is the proof of an active record; it then cannot be deleted. */
+    proof_of: string | null;
+};
+
+export type UploadsView = {
+    attachments: UploadItem[];
+    kinds: Record<string, string>;
+    /** The kinds that carry a number and a date (client documents). */
+    referenced_kinds: string[];
+};
+
+/** A page of the project beside its stages (the Biaya & Pembelian link). */
+export type ProjectLink = { key: string; label: string; href: string; current: boolean };
+
 /** The props of `projects/show`. */
 export type ProjectShowProps = {
     project: ProjectDetail;
-    stage: 'items' | 'order' | null;
+    stage: 'items' | 'order' | 'costs' | null;
     rail: RailItem[];
     nextStep: NextStepView;
     availability: ProjectAvailability;
@@ -123,5 +152,8 @@ export type ProjectShowProps = {
     items: ServerItem[] | null;
     tax: TaxView | null;
     order: OrderView | null;
+    uploads: UploadsView | null;
+    costs: CostsView | null;
+    links: ProjectLink[];
     canSeePurchasePrices: boolean;
 };

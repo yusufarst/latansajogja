@@ -13,7 +13,11 @@ const statusRole: Record<PurchaseStatus, string> = {
 
 export function PurchaseStatusBadge({ status, label }: { status: PurchaseStatus; label: string }) {
     return (
-        <Badge className={cn('border-transparent', statusRole[status])} data-test="purchase-status" data-status={status}>
+        <Badge
+            className={cn('border-transparent', statusRole[status])}
+            data-test="purchase-status"
+            data-status={status}
+        >
             {label}
         </Badge>
     );

@@ -66,7 +66,8 @@ export function lineFromServer(key: string, line: PurchaseLineView | PrefillLine
         specification: line.specification ?? '',
         quantity: formatQuantity(line.quantity),
         unit: line.unit,
-        unit_price: line.unit_price > 0 ? String(line.unit_price) : '',
+        // A saved line keeps its price, even 0; a prefilled one has none yet and asks for it.
+        unit_price: 'id' in line || line.unit_price > 0 ? String(line.unit_price) : '',
         into_stock: line.into_stock,
         last_purchase_price: null,
     };

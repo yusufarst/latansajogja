@@ -147,8 +147,9 @@ export function FinalPanel({ props }: { props: DocumentShowProps }) {
                     <div className="grid justify-items-start gap-2" data-test="drift-note">
                         <DriftBadge label={document.type === 'PO' ? 'Berbeda dengan data pembelian' : undefined} />
                         <p className="text-sm text-muted-foreground">
-                            Data {document.type === 'PO' ? 'pembelian' : 'proyek'} berubah setelah dokumen ini difinalkan. Dokumen final tetap seperti saat
-                            diterbitkan{revise.visible ? '; buat revisi bila isinya perlu diperbarui.' : '.'}
+                            Data {document.type === 'PO' ? 'pembelian' : 'proyek'} berubah setelah dokumen ini
+                            difinalkan. Dokumen final tetap seperti saat diterbitkan
+                            {revise.visible ? '; buat revisi bila isinya perlu diperbarui.' : '.'}
                         </p>
                     </div>
                 )}
