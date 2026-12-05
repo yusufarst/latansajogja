@@ -11,6 +11,14 @@ final class DateInWords
 
     private const MONTHS = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
+    /** `05 Desember 2026` (docs/09 §3 date format). */
+    public static function long(string $date): string
+    {
+        $d = CarbonImmutable::createFromFormat('!Y-m-d', $date, 'Asia/Jakarta');
+
+        return sprintf('%02d %s %d', $d->day, self::MONTHS[$d->month], $d->year);
+    }
+
     /** @param  string  $date  a business date `Y-m-d` */
     public static function sentence(string $date): string
     {

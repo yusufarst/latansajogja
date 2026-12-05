@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\DisableTwoFactorAuthentication;
+use App\Domain\Documents\DocumentRenderer;
+use App\Domain\Documents\DompdfRenderer;
 use App\Enums\Capability;
 use App\Models\User;
 use App\Support\Activity;
@@ -28,6 +30,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // The owner cannot disable 2FA while it is mandatory (A-AUTH-07, Q-15).
         $this->app->bind(FortifyDisableTwoFactorAuthentication::class, DisableTwoFactorAuthentication::class);
+
+        $this->app->bind(DocumentRenderer::class, DompdfRenderer::class);
     }
 
     /**
