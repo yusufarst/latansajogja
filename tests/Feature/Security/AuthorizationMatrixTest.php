@@ -62,11 +62,16 @@ test('every implemented action route answers guest, admin without capability and
     $admin = User::factory()->admin([$company])->create(['can_purchases' => false]);
     $owner = User::factory()->owner()->create();
     $checked = 0;
+    // A-CO-10 is otherwise refused for everyone while Q-08 stays at its default.
+    config(['app.signature_images_allowed' => true]);
 
     foreach (implementedActionRoutes() as [$id, $method, $uri, $permission]) {
         if (in_array($permission, ['guest', 'public'], true)) {
             continue;
         }
+        // An earlier owner call (A-CO-09) may have deactivated the company, which takes it out of the admin's scope.
+        Company::query()->whereKey($company->id)->update(['is_active' => true]);
+        $admin->forgetScope();
         $url = fillRoute($uri, $target, $company);
         $this->app['auth']->forgetGuards();
         $this->flushSession();

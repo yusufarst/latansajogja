@@ -19,7 +19,7 @@ test.describe('T-USR-01 Pengguna', () => {
         const dialog = page.getByRole('dialog');
         await dialog.getByLabel('Nama').fill('Admin Uji');
         await dialog.getByLabel('Email').fill(`uji-${testInfo.project.name}-${Date.now()}@example.test`);
-        await dialog.locator('[data-test="company-CJ"]').click();
+        await dialog.locator('[data-test="company-C001"]').click();
         await expectNoAxeViolations(page);
         await dialog.locator('[data-action="A-USR-01"]').click();
 

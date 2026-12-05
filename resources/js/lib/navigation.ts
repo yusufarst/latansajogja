@@ -1,8 +1,9 @@
 import type { InertiaLinkProps } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
-import { House, UserRound, UsersRound } from 'lucide-react';
+import { Building2, House, UserRound, UsersRound } from 'lucide-react';
 import type { Auth, ScopedCompany } from '@/types/auth';
 import { dashboard } from '@/routes';
+import { index as companiesIndex } from '@/routes/companies';
 import { edit as profileEdit } from '@/routes/profile';
 import { index as usersIndex } from '@/routes/users';
 
@@ -47,9 +48,16 @@ export type AccountEntry = {
     capability?: string;
 };
 
-/** Account menu: Profil & keamanan, Pengguna (Owner), Perangkat ini (S-75) and Keluar; later slices add theirs. */
+/** Account menu: Profil & keamanan, Perusahaan and Pengguna (Owner), Perangkat ini (S-75) and Keluar; later slices add theirs. */
 export const accountNav: AccountEntry[] = [
     { title: 'Profil & keamanan', href: profileEdit(), icon: UserRound, activePrefix: '/settings' },
+    {
+        title: 'Perusahaan',
+        href: companiesIndex(),
+        icon: Building2,
+        activePrefix: '/settings/companies',
+        capability: 'companies.manage',
+    },
     {
         title: 'Pengguna',
         href: usersIndex(),

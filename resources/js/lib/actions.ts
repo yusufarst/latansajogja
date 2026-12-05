@@ -317,6 +317,18 @@ export const actions = {
         "success": "{perusahaan} dinonaktifkan.",
         "failure": "None specific."
     },
+    "A-CO-12": {
+        "label": "Aktifkan perusahaan",
+        "page": "S-70 Perusahaan",
+        "kind": "command",
+        "permission": "companies.manage",
+        "method": "POST",
+        "route": "/settings/companies/{company}/activate",
+        "confirmation": null,
+        "disabled_reason": null,
+        "success": "{perusahaan} diaktifkan.",
+        "failure": "None specific."
+    },
     "A-CO-10": {
         "label": "Atur gambar tanda tangan dan stempel",
         "page": "S-70 Perusahaan",
@@ -329,7 +341,7 @@ export const actions = {
             "button": "Izinkan",
             "when": null
         },
-        "disabled_reason": null,
+        "disabled_reason": "Gambar tanda tangan dan stempel belum diizinkan (keputusan Owner Q-08).",
         "success": "Pengaturan gambar disimpan.",
         "failure": "File tidak didukung."
     },
