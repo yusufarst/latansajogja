@@ -145,10 +145,10 @@ function harness(active: ScanTargetElement | null, isScanScreen = true) {
             timer.fn();
         }
     };
-    const press = (key: string) => {
+    const press = (key: string, timeStamp: number = clock) => {
         const e = {
             key,
-            timeStamp: clock,
+            timeStamp,
             ctrlKey: false,
             altKey: false,
             metaKey: false,
@@ -190,6 +190,21 @@ describe('T-SCAN-01 dialog protection and focus routing', () => {
         expect(h.scanner.recentBurst()).toBe(true);
         h.advance(600);
         expect(h.scanner.recentBurst()).toBe(false);
+    });
+
+    test('T-SCAN-01 a busy main thread does not split a burst: gaps come from the event times, not the handler times', () => {
+        const field = new FakeInput({ 'data-scan-field': '' });
+        const h = harness(field);
+        const start = 1_000;
+        h.advance(start);
+        // The keys arrived 8 ms apart, but the handlers ran 60 ms apart because the page was busy.
+        [...'8991234500031'].forEach((ch, i) => {
+            h.press(ch, start + i * 8);
+            h.advance(i === 0 ? 0 : 60);
+        });
+        h.press('Enter', start + 13 * 8);
+        expect(h.onScan).toHaveBeenCalledTimes(1);
+        expect(h.onScan.mock.calls[0][0]).toMatchObject({ result: { ok: true, code: '8991234500031' }, field });
     });
 
     test('T-SCAN-01 a burst in a quantity field is undone and the suffix suppressed (IS-15)', () => {

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import { useDeviceSettings } from '@/hooks/use-device-settings';
 import { useLatest } from '@/hooks/use-latest';
 import { attachScanner, SCAN_FIELD_ATTRIBUTE } from '@/lib/scanner';
@@ -42,7 +42,8 @@ export function useScanner(options: ScannerHookOptions): void {
     const settingsRef = useLatest(settings);
     const optionsRef = useLatest(options);
 
-    useEffect(() => {
+    // Attached before paint, so a scan arriving right after the screen mounts never loses its first keys.
+    useLayoutEffect(() => {
         const scanner = attachScanner(document, {
             gapMs: () => optionsRef.current.gapMs?.() ?? settingsRef.current.gapMs,
             isScanScreen: () => true,
