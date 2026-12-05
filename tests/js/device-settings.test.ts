@@ -50,9 +50,12 @@ describe('device-settings.ts', () => {
     });
 
     test('each bad field falls back alone and the good ones stay', () => {
-        expect(
-            sanitizeDeviceSettings({ gapMs: 500, scannerAttached: 'ya', sound: false, labelPaper: '58' }),
-        ).toEqual({ gapMs: 35, scannerAttached: false, sound: false, labelPaper: '58' });
+        expect(sanitizeDeviceSettings({ gapMs: 500, scannerAttached: 'ya', sound: false, labelPaper: '58' })).toEqual({
+            gapMs: 35,
+            scannerAttached: false,
+            sound: false,
+            labelPaper: '58',
+        });
         expect(sanitizeDeviceSettings({ gapMs: 19 }).gapMs).toBe(35);
         expect(sanitizeDeviceSettings({ gapMs: 81 }).gapMs).toBe(35);
         expect(sanitizeDeviceSettings({ gapMs: 20.5 }).gapMs).toBe(35);

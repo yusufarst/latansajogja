@@ -36,7 +36,11 @@ export function photoType(file: { type: string; name: string }): (typeof PHOTO_T
 }
 
 /** The size to draw: the long edge at most `maxEdge`, the ratio kept, never below 1 px and never enlarged. */
-export function targetSize(width: number, height: number, maxEdge: number = PHOTO_MAX_EDGE): { width: number; height: number } {
+export function targetSize(
+    width: number,
+    height: number,
+    maxEdge: number = PHOTO_MAX_EDGE,
+): { width: number; height: number } {
     const longEdge = Math.max(width, height);
     if (longEdge <= maxEdge) {
         return { width, height };
@@ -152,9 +156,7 @@ export async function shrinkPhoto(file: File, deps: ShrinkDeps = browserDeps): P
     const sendUnchanged = (): ShrinkResult => {
         const decision = undecodableDecision(file);
 
-        return decision.action === 'send'
-            ? { file, previewUrl: deps.createUrl(file) }
-            : { error: decision.message };
+        return decision.action === 'send' ? { file, previewUrl: deps.createUrl(file) } : { error: decision.message };
     };
 
     let image: DecodedImage | null = null;
