@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Fortify\Actions\DisableTwoFactorAuthentication as FortifyDisableTwoFactorAuthentication;
@@ -37,6 +38,17 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureAuthorization();
         $this->configureAuthEvents();
+        $this->configureRouteParameters();
+    }
+
+    /** Record IDs are bigints: anything else is a 404 before it reaches PostgreSQL. */
+    private function configureRouteParameters(): void
+    {
+        Route::patterns(array_fill_keys(
+            ['user', 'company', 'account', 'signatory', 'attachment', 'client', 'contact', 'unit', 'supplier', 'product'],
+            '[0-9]{1,18}',
+        ));
+        Route::pattern('size', 'thumb|full');
     }
 
     /** One Gate ability per capability of contracts/permissions.json (T-SEC-01). */

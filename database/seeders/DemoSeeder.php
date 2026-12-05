@@ -3,11 +3,17 @@
 namespace Database\Seeders;
 
 use App\Enums\Role;
+use App\Models\Client;
+use App\Models\ClientContact;
+use App\Models\ClientUnit;
 use App\Models\Company;
 use App\Models\CompanyTaxSetting;
+use App\Models\Product;
+use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -62,10 +68,47 @@ class DemoSeeder extends Seeder
         );
         $admin->companies()->sync([$jaya->id, $abadi->id]);
 
+        $this->seedMasterData();
+
         $this->command?->info('Akun demo (sintetis): owner1@example.test (2FA aktif), admin1@example.test');
         if (! env('DEMO_PASSWORD')) {
             $this->command?->warn("Kata sandi: {$password}");
         }
+    }
+
+    /** Synthetic clients, suppliers and products (S4): 28 products so S-53 has a second page. */
+    private function seedMasterData(): void
+    {
+        $client = Client::query()->firstOrCreate(['name' => 'Dinas Pendidikan Kota Contoh'], ['kind' => 'instansi', 'city' => 'Yogyakarta']);
+        if (! $client->units()->exists()) {
+            $unit = new ClientUnit(['name' => 'SD Negeri Contoh 1', 'city' => 'Yogyakarta']);
+            $unit->client_id = $client->id;
+            $unit->save();
+            $contact = new ClientContact(['name' => 'Pejabat Contoh', 'position' => 'Pejabat Pembuat Komitmen', 'nip' => '198001012005011001', 'roles' => ['ppk']]);
+            $contact->client_id = $client->id;
+            $contact->client_unit_id = $unit->id;
+            $contact->save();
+        }
+        Client::query()->firstOrCreate(['name' => 'SMA Contoh Mandiri'], ['kind' => 'sekolah', 'city' => 'Sleman']);
+        Supplier::query()->firstOrCreate(['name' => 'CV Pemasok Contoh'], ['city' => 'Sleman', 'contact_name' => 'Ibu Contoh']);
+
+        $items = [
+            ['P000101', 'Kertas A4 80 g', 'rim', 58_000, null],
+            ['P000102', 'Pulpen Hitam', 'pcs', 4_000, null],
+            ['P000103', 'Toner Printer Laser A4', 'pcs', 450_000, '0012345678905'],
+        ];
+        foreach (range(4, 28) as $i) {
+            $items[] = [sprintf('P%06d', 100 + $i), sprintf('Alat Tulis Contoh %02d', $i), 'pcs', 1_000 * $i, null];
+        }
+        foreach ($items as [$code, $name, $unit, $price, $barcode]) {
+            $product = Product::query()->firstOrCreate(['code' => $code], ['name' => $name, 'unit' => $unit, 'default_price' => $price, 'kind' => 'goods', 'track_stock' => true]);
+            if ($barcode !== null && ! $product->barcodes()->exists()) {
+                $product->barcodes()->create(['barcode' => $barcode]);
+            }
+        }
+        Product::query()->firstOrCreate(['code' => 'J000001'], ['name' => 'Jasa Pemasangan Contoh', 'unit' => 'paket', 'default_price' => 250_000, 'kind' => 'service']);
+        // Generated codes continue after the seeded ones.
+        DB::statement("select setval('product_code_seq', greatest((select last_value from product_code_seq), 200))");
     }
 
     /** Base32 TOTP secret derived from the demo password: synthetic, never stored in the repository. */

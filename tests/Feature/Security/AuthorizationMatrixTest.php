@@ -1,7 +1,12 @@
 <?php
 
 use App\Enums\Capability;
+use App\Models\Client;
+use App\Models\ClientContact;
+use App\Models\ClientUnit;
 use App\Models\Company;
+use App\Models\Product;
+use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
@@ -51,9 +56,27 @@ function implementedActionRoutes(): array
     return $out;
 }
 
-function fillRoute(string $uri, User $target, Company $company): string
+/** @return array<string, int> one record per route parameter of the master data routes */
+function masterDataRecords(): array
 {
-    return str_replace(['{user}', '{company}'], [(string) $target->id, (string) $company->id], $uri);
+    return (function () {
+        $client = Client::factory()->create();
+        $unit = new ClientUnit(['name' => 'Unit Contoh']);
+        $unit->client_id = $client->id;
+        $unit->save();
+        $contact = new ClientContact(['name' => 'Kontak Contoh', 'roles' => []]);
+        $contact->client_id = $client->id;
+        $contact->save();
+
+        return ['{client}' => $client->id, '{unit}' => $unit->id, '{contact}' => $contact->id,
+            '{supplier}' => Supplier::factory()->create()->id, '{product}' => Product::factory()->create()->id];
+    })();
+}
+
+/** @param  array<string, int>  $records */
+function fillRoute(string $uri, User $target, Company $company, array $records = []): string
+{
+    return str_replace(['{user}', '{company}', ...array_keys($records)], [(string) $target->id, (string) $company->id, ...array_map('strval', $records)], $uri);
 }
 
 test('every implemented action route answers guest, admin without capability and owner as its permission says', function () {
@@ -61,6 +84,7 @@ test('every implemented action route answers guest, admin without capability and
     $target = User::factory()->admin([$company])->create();
     $admin = User::factory()->admin([$company])->create(['can_purchases' => false]);
     $owner = User::factory()->owner()->create();
+    $records = masterDataRecords();
     $checked = 0;
     // A-CO-10 is otherwise refused for everyone while Q-08 stays at its default.
     config(['app.signature_images_allowed' => true]);
@@ -72,7 +96,7 @@ test('every implemented action route answers guest, admin without capability and
         // An earlier owner call (A-CO-09) may have deactivated the company, which takes it out of the admin's scope.
         Company::query()->whereKey($company->id)->update(['is_active' => true]);
         $admin->forgetScope();
-        $url = fillRoute($uri, $target, $company);
+        $url = fillRoute($uri, $target, $company, $records);
         $this->app['auth']->forgetGuards();
         $this->flushSession();
 

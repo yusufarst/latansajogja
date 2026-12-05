@@ -529,6 +529,54 @@ export const actions = {
         "success": "Foto akan dihapus setelah Anda menekan Simpan barang atau jasa.",
         "failure": "None specific."
     },
+    "A-MD-15": {
+        "label": "Simpan unit",
+        "page": "S-50 Klien",
+        "kind": "update",
+        "permission": "masterdata.manage",
+        "method": "POST|PATCH",
+        "route": "/clients/{client}/units[/{unit}]",
+        "confirmation": null,
+        "disabled_reason": null,
+        "success": "Unit disimpan.",
+        "failure": "422 beside fields."
+    },
+    "A-MD-16": {
+        "label": "Aktifkan klien",
+        "page": "S-50 Klien",
+        "kind": "command",
+        "permission": "masterdata.manage",
+        "method": "POST",
+        "route": "/clients/{client}/activate",
+        "confirmation": null,
+        "disabled_reason": null,
+        "success": "Klien diaktifkan.",
+        "failure": "None specific."
+    },
+    "A-MD-17": {
+        "label": "Aktifkan supplier",
+        "page": "S-52 Supplier",
+        "kind": "command",
+        "permission": "masterdata.manage",
+        "method": "POST",
+        "route": "/suppliers/{supplier}/activate",
+        "confirmation": null,
+        "disabled_reason": null,
+        "success": "Supplier diaktifkan.",
+        "failure": "None specific."
+    },
+    "A-MD-18": {
+        "label": "Aktifkan barang",
+        "page": "S-53 Barang & Jasa",
+        "kind": "command",
+        "permission": "masterdata.manage",
+        "method": "POST",
+        "route": "/products/{product}/activate",
+        "confirmation": null,
+        "disabled_reason": null,
+        "success": "Barang diaktifkan.",
+        "failure": "None specific."
+    },
     "A-IMP-01": {
         "label": "Unduh template",
         "page": "S-54 Impor data",
