@@ -6,7 +6,7 @@ This document owns Latansa Jogja's technical design: how it uses the shared stac
 
 ## 1. System context
 
-Latansa Jogja runs on the existing Coolify of the shared VPS as its own Coolify project `latansajogja`, on its own destination network `latansajogja-net` ([COMMON-STANDARD §12.3][cs123]): one application resource (the image pulled by digest), one standalone PostgreSQL 18 resource without a public port, one private file volume and one Coolify scheduled task. No Redis, no queue worker, no separate PDF service. Kasir Latansa runs beside it in its own project and network and is never touched.
+Latansa Jogja runs on the existing Coolify of the shared VPS as its own Coolify project `latansajogja`, on its own destination network `latansajogja-net` ([COMMON-STANDARD §12.3][cs123]): two application resources from the same image digest (the web app, and `latansajogja-ops` for the schedule, backups, recovery and authorized migrations), one standalone PostgreSQL 18 resource without a public port with separate database identities, a private file volume and a backup volume ([10-DATA-PROTECTION](10-DATA-PROTECTION.md)). No Redis, no queue service, no separate PDF service. Kasir Latansa runs beside it in its own project and network and is never touched.
 
 ```mermaid
 flowchart LR
@@ -15,14 +15,19 @@ flowchart LR
   PROXY --> APP["App resource: nginx, PHP-FPM, Laravel, dompdf"]
   APP --> DB[("Standalone PostgreSQL 18, network latansajogja-net, no public port")]
   APP --> VOL[("Private file volume")]
-  TASK["Coolify scheduled task: schedule:run every minute"] --> APP
-  DB -->|Coolify scheduled backup 02:30 WIB| BUCKET[("Private off-server bucket")]
-  VOL -->|app:backup-files with rclone 03:00 WIB| BUCKET
+  OPS["Ops resource: ops:work (schedule, backups, recovery, app:migrate)"] --> DB
+  OPS --> VOL
+  OPS --> BAK[("Backup volume: encrypted packages")]
+  APP --> BAK
+  BAK -.->|Owner saves and verifies an external copy| EXT[("Owner's external drive")]
+  BAK -.->|optional, Q-11| BUCKET[("Private off-server bucket")]
   REPO["GitHub repository"] --> CI["GitHub Actions: ci.yml, release.yml"]
   CI -->|Image by digest from main| GHCR["GHCR public package"]
   CI -->|Release pull request changes deploy/Dockerfile| REPO
-  REPO -->|Merge of the release PR, watch path deploy/**| COOLIFY["Coolify GitHub App source"]
+  REPO -->|Merged release PR| DEP["deploy.yml, environment production, owner review"]
+  DEP -->|Coolify deploy API| COOLIFY["Coolify"]
   COOLIFY -->|Pull by digest, rolling update| APP
+  COOLIFY --> OPS
   KASIR["Kasir Latansa, own project and network, untouched"]
   PROXY -.-> KASIR
 ```
@@ -42,6 +47,10 @@ Latansa Jogja adds only these extensions, each registered in [COMMON-STANDARD §
 | PDF fonts | Liberation Sans 2.x, DejaVu Sans | — | Liberation Sans: SIL OFL 1.1. DejaVu Sans: Bitstream Vera licence, with the DejaVu changes in the public domain | In the image; Inter stays the UI font |
 | Search | PostgreSQL `pg_trgm` extension | bundled with PostgreSQL 18 | PostgreSQL | Trusted extension, created by a migration |
 | PDF text in tests | `smalot/pdfparser` | v2.14.0 (locked in S6), dev only | LGPL-3.0 | Never in the image |
+| Backup encryption | `age` binary ([age-encryption.org/v1](https://age-encryption.org/v1)) | pinned with checksum in S15 | BSD-3-Clause | X25519 recipients, ChaCha20-Poly1305 STREAM; decryptable without the app ([10 §8](10-DATA-PROTECTION.md#8-backup-package)) |
+| Database dump and restore | PostgreSQL 18 client (`pg_dump`, `pg_restore`) | major version of the server, in S15 | PostgreSQL | Ops container only |
+| Recovery key in the browser | `age-encryption` (typage) | locked in S20 | BSD-3-Clause | Generates the owner's key pair on the device; the private key never reaches the server |
+| Hashing external copies | `@noble/hashes` | locked in S20 | MIT | Incremental SHA-256 to read back a saved package (audited) |
 
 Company scope (§5) and final PDFs and business uploads on the files volume (§11) are the other registered extensions. The files volume, the scheduled task and the file backup are shared rules (COMMON-STANDARD §3.6, §3.7, §12.3, §12.5).
 
@@ -62,7 +71,7 @@ Company scope (§5) and final PDFs and business uploads on the files volume (§1
 | AD-11 | Money | Integer rupiah, `brick/math` for tax and valuation | Floats or decimal strings | Exact, testable rounding |
 | AD-12 | Scanners | HID keyboard-wedge scanners through the shared `lib/scanner.ts` | Camera scanning (ZXing; slower, needs good light, R2); vendor SDKs (paid, device-bound) | Works with cheap USB and Bluetooth scanners in every browser; identical to Kasir (D-20) |
 | AD-13 | Production layout and delivery | Dockerfile application resource deployed by digest through a release pull request + standalone PostgreSQL resource | One Docker Compose resource (no rolling update in Coolify, no Coolify backups of its database); building on the server; digest edits in Coolify | COMMON-STANDARD §12.2–§12.4: protects the shared server, failed starts keep the old container, rollback = revert |
-| AD-14 | Backups | Coolify scheduled database backups + a nightly rclone file backup, both to one private off-server bucket | Own dump and encryption commands; whole-VPS snapshots only | Nothing new to operate; same pattern as Kasir (COMMON-STANDARD §12.5, D-19) |
+| AD-14 | Backups (owner directive 2026-12-05, supersedes D-19) | App-made encrypted packages of the database and files (`pg_dump`, tar, `age`) on a backup volume, external copies verified by the owner, guided recovery into an isolated database ([10](10-DATA-PROTECTION.md)); Coolify database backups stay as an extra layer | Coolify backups plus rclone file sync alone (database and files restored separately, no owner-held key, no in-app recovery); whole-VPS snapshots only | One package restores everything consistently on any compatible server; the owner holds the only key |
 | AD-15 | Preview environment | GitHub Codespace from `.devcontainer/`, synthetic data | Early deployment on the shared server; screenshots only | The owner judges the real app without touching the server (COMMON-STANDARD §12.6); not a staging environment |
 
 ## 4. Code structure
@@ -85,7 +94,7 @@ app/
   Models/              company-owned models resolve route bindings inside the user's scope
   Policies/
   Support/             ActivityLogger, BusinessDate, CanonicalJson, Idempotency, Locks
-  Console/Commands/    app:create-owner, app:integrity, app:backup-files, app:prune, app:numbering-reconcile
+  Console/Commands/    app:create-owner, app:integrity, app:prune, app:numbering-reconcile, app:migrate, ops:work, ops:backup, ops:lock (S15, S20)
 resources/js/pages/       one Inertia page per screen (S-xx)
 resources/js/components/  ui/ (shadcn) and app/ (AppShell, BottomNav, StageRail, NextStep, ItemGrid, DocumentEditor, PdfPreview,
                           ScanField, ResultPanel, ActionButton, ConfirmDialog, ListState, StatusBadge, MoneyInput, QuantityInput, DateInput, ProductPhoto)
@@ -292,12 +301,11 @@ Write transactions go through `App\Support\Tx`: it sets `lock_timeout` 5 s and `
 ## 13. Background work and observability
 
 - `QUEUE_CONNECTION=sync`; no worker. Bulk finalize, ZIP and import run in the request within the 60-second execution limit (`PHP_MAX_EXECUTION_TIME=60`; the image's FastCGI read timeout is set at least as long, checked in S1): the page sends a larger selection to *Finalkan terpilih* in consecutive requests of at most 10 drafts, ZIPs stop at 200 MB, imports at 5,000 rows.
-- The Laravel schedule (`routes/console.php`, times in WIB) runs through one Coolify scheduled task, `php artisan schedule:run` every minute (COMMON-STANDARD §3.6, §12.3); long jobs use `withoutOverlapping()` and `runInBackground()`, so each run returns at once. Jobs:
-  - `app:backup-files` at 03:00 WIB: `rclone sync` of the file volume, without `preview-cache/` and `tmp/`, to `files/current/` in the app's private bucket, with files removed or replaced on the volume moved to `files/deleted/<date>/` and purged there after 90 days; result in `system_runs`;
-  - `app:prune` at 04:00 WIB: preview cache older than 7 days, `tmp/` older than 1 day, expired import previews, unreferenced files older than 24 hours, expired sessions; result in `system_runs`.
-
-  The database backup is Coolify's own schedule at 02:30 WIB, not a Laravel job.
-- A missing or failed file backup for 26 hours appears in the owner's *Perlu perhatian* ([05-FLOWS §6](05-FLOWS.md#6-failure-and-recovery-matrix)).
+- The Laravel schedule (`routes/console.php`, times in WIB) runs inside the ops container (`php artisan ops:work`, S15), never in the web container; long jobs use `withoutOverlapping()` and the operations lock ([10 §10](10-DATA-PROTECTION.md#10-operations-lock)). Jobs:
+  - the backup package at 02:30 WIB and its retention ([10 §8.2](10-DATA-PROTECTION.md#82-schedule-retention-and-copies)), plus the optional off-site upload of the newest package (Q-11); result in `system_runs`;
+  - owner requests queued in `ops_requests` (*Cadangkan sekarang*, recovery steps), picked up within seconds;
+  - `app:prune` at 04:00 WIB: preview cache older than 7 days, `tmp/` older than 1 day, expired import previews, unreferenced files older than 24 hours (suspended while a recovery is open), expired sessions; result in `system_runs`.
+- A missing or failed backup package for 26 hours, and an external copy older than 7 days, appear in the owner's *Perlu perhatian* ([05-FLOWS §6](05-FLOWS.md#6-failure-and-recovery-matrix)).
 - Logs go to stderr at `warning` level, one line per event with the request ID, never request bodies, passwords, tokens or document content (COMMON-STANDARD §3.6). Every response carries `X-Request-Id`; error pages show it as the reference code. `/up` checks the database; `/version` returns the build SHA only.
 
 ## 14. Starter-kit adjustments
@@ -320,14 +328,16 @@ Write transactions go through `App\Support\Tx`: it sets `lock_timeout` 5 s and `
 | `APP_VERSION` | Baked into the image at build (the commit SHA) and returned by `/version`; never set in Coolify |
 | `APP_KEY`, `APP_PREVIOUS_KEYS` | Secret, generated once; rotation keeps sessions and 2FA secrets readable |
 | `APP_LOCALE`, `APP_FALLBACK_LOCALE`, `APP_FAKER_LOCALE` | `id`, `id`, `id_ID` |
-| `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | `pgsql`, the standalone resource's internal host name, `5432`, `latansajogja`, `latansajogja_app` (no superuser, create-database or create-role rights), secret |
+| `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | `pgsql`, the standalone resource's internal host name, `5432`, `latansajogja`, `latansajogja_app` (data rights only: no ownership, DDL, `TRUNCATE`, create-database or create-role rights, [10 §2](10-DATA-PROTECTION.md#2-database-identities)), secret |
 | `SESSION_DRIVER`, `SESSION_LIFETIME`, `SESSION_COOKIE`, `SESSION_SECURE_COOKIE`, `SESSION_SAME_SITE` | `database`, `120`, `latansajogja_session`, `true`, `lax` (host-only cookie: no `SESSION_DOMAIN`) |
 | `CACHE_STORE`, `CACHE_PREFIX`, `QUEUE_CONNECTION` | `database`, `latansajogja_`, `sync` |
 | `LOG_CHANNEL`, `LOG_LEVEL` | `stderr`, `warning` |
 | `TRUSTED_PROXIES` | The proxy network only |
 | `SIGNATURE_IMAGES_ALLOWED` | `false` until the owner decides Q-08; while false A-CO-10 is disabled with its reason and the server answers 403 |
 | `MAIL_MAILER` and SMTP keys | `log` unless an SMTP account exists (Q-12) |
-| `BACKUP_FILES_REMOTE` | rclone target `offsite:<bucket>/files` of this app's private bucket (Q-11) |
+| `BACKUP_OFFSITE_REMOTE` | Optional rclone target `offsite:<bucket>/packages` of this app's private bucket (Q-11); empty means no automatic off-site copy |
+| `DB_DISPOSABLE` | `false` in production (never set); `true` only for disposable CI, cloud-session and preview databases ([10 §3](10-DATA-PROTECTION.md#3-prohibited-operations-and-guards)) |
+| `DB_BACKUP_*`, `DB_RECOVERY_*`, `DB_MIGRATOR_*` | Ops container only: user names `latansajogja_backup`, `latansajogja_recovery`, `latansajogja_migrator` and their secret passwords ([10 §2](10-DATA-PROTECTION.md#2-database-identities)) |
 | `RCLONE_CONFIG_OFFSITE_*` | rclone S3 settings of the shared provider (`TYPE=s3`, provider, endpoint, region, access key, secret key); secrets, set in Coolify only |
 | Image runtime | `AUTORUN_ENABLED=true`, `AUTORUN_LARAVEL_MIGRATION_ISOLATION=true`, `HEALTHCHECK_PATH=/up`, `SSL_MODE=off`, `PHP_OPCACHE_ENABLE=1`, `PHP_FPM_PM_MAX_CHILDREN=6`, `PHP_MEMORY_LIMIT=256M`, `PHP_MAX_EXECUTION_TIME=60` |
 

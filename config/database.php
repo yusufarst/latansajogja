@@ -20,6 +20,12 @@ return [
     'default' => env('DB_CONNECTION', 'pgsql'),
 
     /*
+    | Disposable database (docs/10-DATA-PROTECTION.md §3): only CI, cloud sessions and previews set DB_DISPOSABLE=true.
+    | Destructive commands, seeding and plain `migrate` also need APP_ENV local/testing and an unmarked database.
+    */
+    'disposable' => filter_var(env('DB_DISPOSABLE', false), FILTER_VALIDATE_BOOL),
+
+    /*
     |--------------------------------------------------------------------------
     | Database Connections
     |--------------------------------------------------------------------------

@@ -1,136 +1,204 @@
 # STATUS — Latansa Jogja
 
-Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, isu yang masih terbuka, tindakan pemilik, dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
+Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-06 00:20 WIB
+**Terakhir diperbarui:** 2026-12-06 00:45 WIB
 
-Status bukti selalu disebut terpisah: **lokal** (hanya di sesi cloud), **di-push** (ada di cabang GitHub), **tergabung** (masuk `main`), **terverifikasi CI** (`gate` hijau), dan **terverifikasi production**. Belum ada yang berjalan di production.
+Status bukti selalu disebut terpisah:
+- **lokal**: hanya di sesi cloud;
+- **di-push**: ada di cabang GitHub;
+- **tergabung**: sudah masuk `main`;
+- **terverifikasi CI**: `gate` hijau;
+- **terverifikasi production**.
+
+Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisnis nyata, identitas server, kredensial, isi backup atau kunci pemulihan.
 
 ## 1. Status eksekusi
 
-**SEDANG DIKERJAKAN** — S7 *Pesanan, unggahan, pembelian* di pull request [#8](https://github.com/yusufarst/latansajogja/pull/8), menunggu `gate`. S8 sedang dikerjakan paralel di cabang `s8-stock`.
+**SEDANG DIKERJAKAN.**
+
+Pull request yang sedang berjalan:
+- Pull request perlindungan data production (arahan pemilik 2026-12-05) berisi:
+  - kebijakan baru [10-DATA-PROTECTION](10-DATA-PROTECTION.md);
+  - aturan agen di AGENTS.md dan CLAUDE.md;
+  - pengaman perintah destruktif;
+  - skrip hak akses database;
+  - slice baru **S20 Backup & Pemulihan**, wajib sebelum rilis pertama.
+- S8 *Ledger stok dan penerimaan* sudah siap di cabang `s8-stock` dan akan dibuka sebagai pull request berikutnya.
 
 ## 2. Slice
 
 | Kelompok | Slice |
 | --- | --- |
-| Tergabung dan terverifikasi CI | S1, S2, S3, S4, S5, S6 |
-| Pull request terbuka | S7 ([#8](https://github.com/yusufarst/latansajogja/pull/8)): semua pemeriksaan lulus di lokal |
-| Sedang dikerjakan | S8: backend dan feature test lulus di lokal dan di-push (`s8-stock`); antarmuka sedang dibangun |
-| Belum dimulai | S9, S10, S11, S12, S13, S14, S15 |
+| Tergabung dan terverifikasi CI | S1, S2, S3, S4, S5, S6, S7 |
+| Siap pull request | S8: semua pemeriksaan lulus di lokal |
+| Belum dimulai | S9, S10, S11, S12, S13, S14, S15, **S20** |
 | Butuh pemilik | S19 Rilis (keputusan go-live, penyiapan server, otorisasi rilis) |
 | *Should* (setelah R1) | S16, S17, S18 |
 
 ## 3. Kemajuan nyata
 
-**40%**: 6 dari 15 slice coding R1 (S1–S15) tergabung dengan `gate` hijau. S7 (pull request terbuka) dan S8 (di-push) belum dihitung. CI `main` kembali hijau setelah perbaikan LJ-001.
+**44%**: 7 dari 16 slice coding R1 (S1–S15 ditambah S20) tergabung dengan `gate` hijau.
+- Angkanya turun dibanding laporan lalu karena S20 Backup & Pemulihan menambah lingkup wajib.
+- S8 belum dihitung karena belum tergabung.
 
 ## 4. Tugas sekarang dan berikutnya
 
-- **Sekarang:** menunggu `gate` S7; menyelesaikan antarmuka S8; memverifikasi perbaikan scanner LJ-002 di E2E penuh.
-- **Berikutnya:** S9 *Pengiriman* (Surat Jalan, pengeluaran stok saat final, konfirmasi terima, retur).
+- **Sekarang:**
+  - pull request perlindungan data;
+  - pull request S8;
+  - koordinasi desain backup bersama dengan sesi Kasir Latansa.
+- **Berikutnya:** S9 *Pengiriman*, lalu S10–S15 dan S20 secara berurutan.
 
 ## 5. Fungsi terbaru
 
-- S7 (pull request terbuka):
-  - *Daftar pembelian* dan halaman *Pembelian*: catat, ubah, *Tandai dipesan*, *Batalkan pembelian*;
-  - dokumen PO / Surat Pesanan;
-  - *Biaya & Pembelian* di ruang kerja proyek;
-  - unggahan proyek dan scan pesanan klien.
-- S8 (di-push, belum tergabung):
-  - ledger stok append-only dengan nilai rata-rata bergerak (BR-102);
-  - *Terima barang* dari pembelian, *Stok awal* dan *Tanpa PO*, bernomor TB;
+- **S7 (tergabung):** daftar dan halaman *Pembelian*, dokumen PO, *Biaya & Pembelian*, unggahan proyek dan scan pesanan klien.
+- **Perbaikan scanner LJ-002 (tergabung, [#9](https://github.com/yusufarst/latansajogja/pull/9)):** jeda antartombol scan diukur dari waktu event, sehingga scan tidak terpecah saat halaman sibuk.
+- **Pengaman data (pull request):**
+  - Perintah `migrate:fresh`, `migrate:refresh`, `migrate:reset`, `migrate:rollback`, `db:wipe`, `db:seed`, `DemoSeeder` dan `migrate` biasa ditolak kecuali database terbukti sekali-pakai.
+  - Database dianggap sekali-pakai hanya bila ketiga syarat ini terpenuhi: `APP_ENV` local/testing, `DB_DISPOSABLE=true`, dan database tanpa tanda production.
+- **S8 (siap pull request):**
+  - ledger stok append-only dengan nilai rata-rata bergerak;
+  - *Terima barang* dari pembelian, *Stok awal* dan *Tanpa PO*;
   - *Batalkan penerimaan*;
-  - *Stok*, *Kartu stok*, *Riwayat stok* dengan tampilan cetak.
+  - *Stok*, *Kartu stok* dan *Riwayat stok*.
 
-## 6. Tautan
+## 6. Perlindungan data production
+
+| Hal | Status | Bukti |
+| --- | --- | --- |
+| Kebijakan Zero Destructive Access | Ditulis di [10](10-DATA-PROTECTION.md), AGENTS.md, CLAUDE.md | Pull request, belum tergabung |
+| Penolakan perintah destruktif | **Lulus di lokal** (T-DP-01, Pest), juga dicoba lewat `php artisan` sungguhan pada database percobaan: `db:wipe`, `migrate:fresh` dan `db:seed` ditolak dan 25 tabel tetap utuh; database bertanda production tetap ditolak walau `DB_DISPOSABLE=true` | Lokal; CI menyusul di pull request |
+| Hak akses database terpisah | `database/sql/roles.sql` diuji di PostgreSQL 18 (T-DP-02): runtime hanya mengubah data, tidak bisa CREATE/ALTER/TRUNCATE/DROP/menonaktifkan trigger; peran backup hanya membaca | Lokal; CI menyusul |
+| Verifikasi hak akses di production | **Belum.** Server belum disiapkan (S19) | — |
+| Migrasi tidak berjalan saat kontainer start; `app:migrate` terbatas | Dirancang; dibangun di S15 (T-DP-03, T-DP-04) | — |
+
+## 7. Backup dan pemulihan
+
+| Hal | Status |
+| --- | --- |
+| Modul *Pengaturan › Backup & Pemulihan* | Dirancang ([10 §6–§9](10-DATA-PROTECTION.md#6-pengaturan--backup--pemulihan-s-76)); dibangun di S20 |
+| Backup otomatis | Dirancang: 02:30 WIB setiap hari; retensi 7 harian, 4 mingguan dan 12 bulanan; dibangun di S20 |
+| Backup eksternal | Dirancang. Di Chrome/Edge desktop, file ditulis langsung ke lokasi pilihan pemilik lalu dibaca ulang dan dicek SHA-256. Browser lain memakai unduhan biasa, lalu dicek dengan *Periksa file cadangan*. **Batasan:** browser tidak bisa memastikan lokasi itu flashdisk atau SSD eksternal, jadi pemilik yang mengonfirmasi. Verifikasi di perangkat fisik adalah HW-08, bukan tes otomatis |
+| Enkripsi | `age`, dengan kunci pemulihan yang dibuat di browser pemilik. Server hanya menyimpan kunci publik. **Tanpa kunci pemulihan, cadangan tidak bisa dipulihkan oleh siapa pun** |
+| Uji pemulihan terakhir | Belum ada (S20) |
+| 3-2-1 | **Belum dipenuhi.** Klaim kepatuhan penuh baru dibuat setelah salinan eksternal di lokasi lain terverifikasi |
+
+## 8. Hostinger, Coolify dan CI/CD
+
+- **Konektor Hostinger:**
+  - Tersedia di sesi cloud ini. Atas permintaan pemilik, saya memakainya **hanya untuk membaca**.
+  - Temuannya:
+    - VPS berjalan normal;
+    - pemakaian memori sekitar 12%, CPU sekitar 5% dan disk sekitar 5%, jadi ruang sumber dayanya masih besar;
+    - ada backup mesin mingguan dari penyedia;
+    - belum ada snapshot;
+    - Docker Manager tidak didukung oleh template OS-nya.
+  - Rincian identitas server tidak dicatat di repositori.
+  - **Perhatian:** konektor ini juga membuka operasi destruktif, misalnya membangun ulang VPS atau me-restore snapshot. Saran: batasi konektor itu ke sesi operasional terpisah.
+- **Coolify:** versi dan konfigurasinya belum diperiksa. Pemeriksaan butuh API Coolify, yang sengaja tidak diberikan ke sesi coding. Bisa dilakukan oleh pemilik atau sesi operasional.
+- **CI/CD:**
+  - Alurnya: GitHub Actions → GHCR → Coolify, dengan deploy lewat API Coolify memakai token ber-scope `deploy` di environment GitHub `production` yang wajib disetujui pemilik.
+  - Dirancang di [10 §11](10-DATA-PROTECTION.md#11-delivery-pipeline-and-data-safety) dan dibangun di S15.
+  - CI `checks`, `e2e`, `secrets` dan `gate` sudah berjalan di setiap pull request.
+- **Deploy dan kesehatan production:** belum ada deploy.
+
+## 9. Tautan
 
 | Hal | Tautan |
 | --- | --- |
-| Pull request S1–S6 | [#1](https://github.com/yusufarst/latansajogja/pull/1) · [#2](https://github.com/yusufarst/latansajogja/pull/2) · [#3](https://github.com/yusufarst/latansajogja/pull/3) · [#4](https://github.com/yusufarst/latansajogja/pull/4) · [#5](https://github.com/yusufarst/latansajogja/pull/5) · [#6](https://github.com/yusufarst/latansajogja/pull/6) |
-| Perbaikan LJ-001 | [#7](https://github.com/yusufarst/latansajogja/pull/7), squash `5070be4` |
-| S7 | [#8](https://github.com/yusufarst/latansajogja/pull/8), cabang `s7-purchases` |
-| Commit `main` terakhir | `5070be4` |
-| CI `main` terakhir | [run 47545371079](https://github.com/yusufarst/latansajogja/actions/runs/47545371079): **hijau** (`checks`, `e2e`, `secrets`, `gate`) |
-| Cabang kerja lain | `s8-stock` (S8), `fix-scan-timestamp` (LJ-002) |
+| Pull request S1–S7 | [#1](https://github.com/yusufarst/latansajogja/pull/1) · [#2](https://github.com/yusufarst/latansajogja/pull/2) · [#3](https://github.com/yusufarst/latansajogja/pull/3) · [#4](https://github.com/yusufarst/latansajogja/pull/4) · [#5](https://github.com/yusufarst/latansajogja/pull/5) · [#6](https://github.com/yusufarst/latansajogja/pull/6) · [#8](https://github.com/yusufarst/latansajogja/pull/8) |
+| Perbaikan | LJ-001 [#7](https://github.com/yusufarst/latansajogja/pull/7) · LJ-002 [#9](https://github.com/yusufarst/latansajogja/pull/9) |
+| Commit `main` terakhir | `ea53b68` (#9) |
+| CI `main` | `6245298` (S7): **hijau** ([run 47548340026](https://github.com/yusufarst/latansajogja/actions/runs/47548340026)); `ea53b68`: sedang berjalan |
 
-## 7. Hasil tes dan bukti
+## 10. Hasil tes dan bukti
 
-- S1–S6: `gate` hijau di setiap pull request (rincian di 08 §10).
-- `main` @ `5070be4`: `gate` hijau (run 47545371079); kegagalan run sebelumnya @ `65da9da` tidak terulang.
-- S7, lokal:
-  - `lint`, `format:check`, `types:check`, `contracts:check`, Pint: lulus;
-  - Vitest 130 lulus; Pest 254 lulus;
-  - E2E penuh (dijalankan worker): 91 lulus, 3 dilewati sesuai rencana, 1 gagal di tiap run, dan tes yang gagal berbeda di kedua run:
-    - run pertama: T-ATT-01 di ponsel; klik dibuat lebih stabil, lalu lulus 3× tersendiri;
-    - run kedua: T-UI-01 *Keluar* di desktop, tertahan di tantangan 2FA; lulus saat spesifikasinya dijalankan tersendiri.
-  - Keduanya dicatat sebagai LJ-003 sampai CI membuktikannya.
+- S1–S7: `gate` hijau di setiap pull request.
+- Perbaikan scanner #9:
+  - lokal: Vitest lulus dan E2E penuh 80 lulus, 3 dilewati, 0 gagal;
+  - `gate` pull request: hijau.
+- S7, lokal: worker mencatat dua kegagalan E2E tunggal yang berbeda di dua run (LJ-003). `gate` pull request #8 hijau pada run pertama, dan kegagalan itu tidak muncul di CI.
 - S8, lokal:
-  - 18 tes stok lulus (valuasi BR-102, penerimaan, pembatalan, ledger append-only, kartu stok, cakupan perusahaan, jumlah kueri daftar);
-  - Pest lengkap 269 lulus, dengan 2 kegagalan yang bukan cacat S8: satu menunggu halaman S7 di cabang S8, satu tes produk yang sudah diperbaiki dan lulus saat dijalankan ulang tersendiri.
+  - Pint, Prettier, ESLint, `tsc` dan `contracts:check` lulus;
+  - Vitest 138 lulus; Pest 272 lulus;
+  - E2E penuh 102 lulus, 3 dilewati sesuai rencana, 0 gagal.
+- Pengaman data, lokal: T-DP-01 dan T-DP-02 lulus (4 tes), ditambah uji CLI sungguhan pada database percobaan.
 
-## 8. Isu, bug, dan hambatan
+## 11. Isu, bug, dan hambatan
 
 ### LJ-002 — Karakter awal scan bisa hilang saat halaman sibuk
 
 | Kolom | Isi |
 | --- | --- |
-| Tingkat | Sedang (belum terlihat di CI Latansa Jogja; pola kode sama dengan KL-001) |
-| Status | **VERIFYING**: perbaikan di cabang `fix-scan-timestamp`; E2E penuh lokal sedang berjalan |
-| Fungsi terdampak | Semua layar scan (IS-03), dan helper E2E `hidScan` |
-| Gejala dan bukti | Temuan sesi Kasir Latansa (KL-001) diperiksa di kode ini: `lib/scanner.ts` mengukur jeda dengan `performance.now()` saat handler berjalan, dan `hidScan` memakai `keyboard.type` yang menunggu tiap tombol |
-| Akar masalah | **Terkonfirmasi lewat uji unit:** saat main thread sibuk, tombol yang mengantre diproses berdempet, sehingga jeda menurut waktu handler tampak lebih panjang dan burst dimulai ulang. Vektor Vitest baru (jeda event 8 ms, handler 60 ms) **gagal** dengan kode lama dan **lulus** dengan perbaikan |
-| Solusi | Jeda diambil dari `e.timeStamp` (waktu event tiba); listener dipasang di `useLayoutEffect`; `hidScan` mengirim satu burst lewat CDP tanpa menunggu tiap tombol |
-| Verifikasi | Vitest: lulus. E2E penuh lokal: sedang berjalan. CI: belum |
-| Butuh pemilik / tinjauan kedua | Tidak / ya: `scanner.ts` adalah salinan COMMON-STANDARD §8, jadi perubahan ini harus sama dengan perbaikan Kasir Latansa (PR #10 di repositori Kasir) |
+| Tingkat | Sedang |
+| Status | **VERIFYING**: perbaikan tergabung di [#9](https://github.com/yusufarst/latansajogja/pull/9) (`ea53b68`) dengan `gate` pull request hijau. Status menjadi SOLVED setelah CI `main` @ `ea53b68` hijau |
+| Akar masalah | **Terkonfirmasi lewat uji unit.** Saat main thread sibuk, tombol yang mengantre diproses berdempet, sehingga jeda menurut waktu handler tampak panjang dan burst dimulai ulang |
+| Solusi | Jeda diambil dari `e.timeStamp`; listener dipasang di `useLayoutEffect`; `hidScan` E2E mengirim burst tanpa menunggu tiap tombol |
+| Verifikasi | Vektor Vitest gagal dengan kode lama dan lulus dengan perbaikan; E2E penuh lokal 80/80 (3 dilewati); `gate` PR hijau |
+| Butuh pemilik / tinjauan kedua | Ya: `scanner.ts` adalah salinan COMMON-STANDARD §8, jadi perubahan ini perlu dicatat di standar agar sama dengan perbaikan Kasir Latansa |
 
-### LJ-003 — Kegagalan E2E tunggal yang berbeda di dua run lokal S7
+### LJ-003 — Kegagalan E2E tunggal di run lokal S7
 
 | Kolom | Isi |
 | --- | --- |
 | Tingkat | Rendah |
-| Status | **INVESTIGATING** |
-| Fungsi terdampak | T-ATT-01 (ponsel, toast menutupi tombol *Hapus unggahan*) dan T-UI-01 *Keluar* (desktop, tertahan di tantangan 2FA) |
-| Akar masalah | Dugaan, belum terkonfirmasi: (a) toast ponsel menutupi bilah aksi bawah; (b) kode TOTP pada langkah yang sama dipakai dua kali oleh `signIn` |
-| Tindakan berikutnya | Lihat hasil `gate` S7; bila muncul lagi, perbaiki akar masalahnya tanpa melemahkan tes |
-| Butuh pemilik | Tidak |
+| Status | **VERIFYING**: tidak muncul di `gate` #8, di E2E penuh perbaikan scanner, maupun di E2E penuh S8 |
+| Akar masalah | Dugaan, belum terkonfirmasi: (a) toast menutupi bilah aksi di ponsel; (b) kode TOTP pada langkah waktu yang sama dipakai dua kali |
+| Tindakan berikutnya | Bila tidak muncul lagi sampai S9 tergabung, ditutup sebagai tidak dapat direproduksi |
+
+### LJ-004 — Server E2E lokal memakai database yang salah
+
+| Kolom | Isi |
+| --- | --- |
+| Tingkat | Rendah (hanya lingkungan uji di sesi cloud; tidak menyentuh production) |
+| Status | **SOLVED** |
+| Gejala | E2E perbaikan scanner gagal massal karena sesi login hilang |
+| Akar masalah | **Terkonfirmasi:** `php artisan serve` meneruskan ke proses anaknya hanya variabel yang tidak ada di `.env`, sehingga `DB_DATABASE` yang diset dari luar diabaikan dan server memakai database dev utama |
+| Solusi | Server uji dijalankan langsung dengan server bawaan PHP, dan `.env` worktree menunjuk database sendiri |
+| Verifikasi | E2E penuh ulang: 80 lulus, 0 gagal |
 
 ### KL-001 — Kasir Latansa: karakter pertama hasil scan hilang
 
 | Kolom | Isi |
 | --- | --- |
-| Tingkat | Tinggi untuk Kasir Latansa |
-| Status | Di luar sesi ini. Sesi Kasir Latansa melaporkan akar masalah terukur dan perbaikannya di PR #10 repositori Kasir. Sesi ini tidak mengubah Kasir Latansa |
-| Temuan yang dipakai ulang | Lihat LJ-002 |
-| Butuh pemilik | Ya: putuskan penggabungan PR Kasir dan pembaruan COMMON-STANDARD §8 agar salinan `scanner.ts` tetap identik |
+| Status | Di luar sesi ini. Kasir menangani perbaikannya di PR #10 repositori Kasir. Hasil verifikasi dari repositori ini sudah dikirim ke sesi Kasir |
+| Butuh pemilik | Ya: putuskan pembaruan COMMON-STANDARD §8 agar salinan `scanner.ts` tetap identik |
 
-## 9. Tindakan pemilik
+## 12. Tindakan pemilik
 
-- Tidak ada yang menghambat coding saat ini.
-- KL-001 / LJ-002: setujui agar perbaikan `scanner.ts` dicatat di COMMON-STANDARD §8, agar kedua aplikasi tetap memakai salinan yang sama.
-- Sebelum rilis: keputusan go-live dan penyiapan server (S19, [07-DEPLOYMENT §3](07-DEPLOYMENT.md#3-one-time-setup-owner-or-hostinger-agent)); otorisasi rilis terpisah, Kasir Latansa lebih dulu.
+- **Tidak ada yang menghambat coding saat ini.**
+- **Q-24:** sesi coding memakai akun GitHub yang sama dengan pemilik, sehingga GitHub tidak bisa membedakan persetujuan deploy pemilik dan agen. Usulan: buat akun GitHub atau identitas aplikasi terpisah untuk agen. Sampai dijawab, agen tidak pernah menyetujui deploy.
+- **Konektor Hostinger:** pertimbangkan untuk tidak mengaktifkannya di sesi coding, dan memakainya di sesi operasional terpisah.
+- **Sebelum rilis:**
+  - membuat kunci pemulihan dan menyimpannya di dua tempat;
+  - menyimpan dan memeriksa salinan eksternal (HW-08);
+  - keputusan go-live dan penyiapan server (S19);
+  - otorisasi rilis terpisah, Kasir Latansa lebih dulu.
+- **Q-11 kini opsional:** bucket gratis untuk salinan off-site otomatis. Default-nya tanpa bucket, cukup salinan eksternal mingguan yang disimpan di luar kantor.
+- **Q-25:** setujui kebijakan deploy tetap setelah rilis pertama berhasil. Kebijakan ini belum aktif.
 
-## 10. Pertanyaan untuk tinjauan kedua eksternal
+## 13. Pertanyaan untuk tinjauan kedua eksternal
 
-1. LJ-001: apakah menunggu animasi selesai sebelum axe dapat diterima, atau E2E juga perlu dijalankan dengan `reducedMotion: 'reduce'` sebagai jaring kedua?
-2. Apakah kontras `--muted-foreground` sebaiknya dinaikkan agar ada margin di atas 4,5:1?
-3. LJ-002: apakah `e.timeStamp` cukup andal di semua browser ponsel target (Chrome Android, Safari iOS), atau perlu cadangan `performance.now()` bila nilainya 0?
+1. LJ-001: apakah menunggu animasi selesai sebelum axe dapat diterima, atau E2E juga perlu dijalankan dengan `reducedMotion: 'reduce'`?
+2. LJ-002: apakah `e.timeStamp` cukup andal di Chrome Android dan Safari iOS? Cadangan `performance.now()` dipakai bila nilainya 0.
+3. Backup: apakah `age` dengan kunci X25519 yang dibuat di browser pemilik dapat diterima untuk paket berisi database dan file? Bagaimana dengan verifikasi otomatis server yang hanya mencakup isi sebelum enkripsi plus hash file terenkripsi, karena server sengaja tidak memegang kunci privat?
+4. Pemulihan: apakah cutover dengan mengganti nama database (yang lama disimpan sebagai `_pre_restore_`) dan pemulihan file secara aditif cukup aman, atau perlu volume file terpisah per pemulihan?
+5. Satu akun GitHub untuk pemilik dan agen (Q-24): apakah ada kontrol teknis lain yang lebih ringan selain akun terpisah?
 
-## 11. Biaya tambahan dan kesiapan production
+## 14. Biaya tambahan dan kesiapan production
 
-- Biaya tambahan: **Rp0** (GitHub Actions di runner GitHub; tidak ada layanan berbayar).
-- Production: **belum siap**, karena R1 belum selesai (S7–S15).
+- **Biaya tambahan: Rp0.** GitHub Actions berjalan di runner GitHub; tidak ada layanan berbayar; `age` dan klien PostgreSQL gratis.
+- **Production: belum siap.** R1 belum selesai (S8–S15, S20). Modul backup dan pemulihan wajib lulus sebelum CODING SELESAI — SIAP DEPLOYMENT.
 
-## 12. Artefak rilis
+## 15. Artefak rilis
 
-Belum ada: `Dockerfile`, `release.yml`, dan digest image datang dengan S15.
+Belum ada. `Dockerfile`, `release.yml`, `deploy.yml` dan digest image datang dengan S15.
 
 ## Riwayat terselesaikan
 
-- **LJ-001** E2E `main` gagal: kontras axe di T-CO-01 (ponsel). **SOLVED.**
+- **LJ-001** E2E `main` gagal karena kontras axe di T-CO-01 (ponsel). **SOLVED.**
   - Akar masalah: axe mengukur selama animasi `page-enter`.
-  - Perbaikan: [#7](https://github.com/yusufarst/latansajogja/pull/7), yaitu `expectNoAxeViolations` menunggu animasi selesai.
-  - Bukti:
-    - uji pembuktian deterministik (animasi diperlambat: helper lama gagal, helper baru lulus);
-    - `gate` PR #7 hijau;
-    - CI `main` run 47545371079 @ `5070be4` hijau.
+  - Perbaikan: [#7](https://github.com/yusufarst/latansajogja/pull/7).
+  - Bukti: `gate` PR #7 hijau dan CI `main` run 47545371079 hijau.
+- **LJ-004** server E2E lokal memakai database yang salah. **SOLVED** (lihat §11).

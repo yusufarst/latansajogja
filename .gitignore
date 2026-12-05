@@ -25,6 +25,7 @@ handoff/
 *.tgz
 *.gz
 *.sql
+!/database/sql/roles.sql
 *.sql.gz
 *.dump
 *.backup
