@@ -1,0 +1,15 @@
+# codebase-memory-mcp index exclusions (gitignore syntax; AGENTS.md "Code graph"). .gitignore applies first, so secrets,
+# .env files, keys, dumps, backups, private references, brand assets, vendor/, node_modules/, build output and test
+# reports are never indexed. These rules add tracked files that are noise in a code graph.
+composer.lock
+package-lock.json
+public/
+storage/
+bootstrap/cache/
+tests/fixtures/
+resources/fonts/
+**/*.png
+**/*.jpg
+**/*.jpeg
+**/*.webp
+**/*.svg
