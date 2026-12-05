@@ -5,4 +5,6 @@ export type FlashToast = {
     code?: string;
     /** A reversible command (a deactivation): the toast offers Batalkan for 6 s, which posts to `url` (COMMON-STANDARD §5.4). */
     undo?: { url: string; action: string; data?: Record<string, string | number | null> };
+    /** A link in the toast (a file to download): the action navigates to `href` with a full page load. */
+    link?: { label: string; href: string };
 };

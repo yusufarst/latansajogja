@@ -1,4 +1,5 @@
 import type { Availability } from '@/components/companies/types';
+import type { QuotationVersion } from '@/types/document';
 import type { TaxMode, TaxSettings, Totals } from '@/lib/project-money';
 
 /** The company as the project pages carry it (shared prop `companies` has the same shape). */
@@ -60,15 +61,21 @@ export type RailItem = {
     meta: string | null;
 };
 
+/** A next-step button: a link, or (rule 3, *Buat penawaran*) a POST that creates the document. */
+export type NextStepButton = { label: string; href: string; method?: 'post'; data?: Record<string, string> };
+
 export type NextStepView = {
     rule: number;
     text: string | null;
     stage: string;
-    button: { label: string; href: string } | null;
-    secondary: { label: string; href: string } | null;
+    button: NextStepButton | null;
+    secondary: NextStepButton | null;
 };
 
-export type ProjectAvailability = Record<'A-PRJ-03' | 'A-PRJ-02' | 'A-PRJ-04' | 'A-PRJ-07' | 'A-PRJ-08', Availability>;
+export type ProjectAvailability = Record<
+    'A-PRJ-03' | 'A-PRJ-02' | 'A-PRJ-04' | 'A-PRJ-07' | 'A-PRJ-08' | 'A-DOC-02',
+    Availability
+>;
 
 /** One saved row of the item grid (ProjectWorkspaceController::items). */
 export type ServerItem = {
@@ -99,6 +106,10 @@ export type OrderView = {
     /** Today's business date, `YYYY-MM-DD`: the latest date a client order may carry. */
     today: string;
     open_dialog: boolean;
+    /** The project's Penawaran: its versions (newest first) and the one *Buka penawaran* opens; null before it exists. */
+    quotation: { open_id: number; versions: QuotationVersion[] } | null;
+    /** The current final Penawaran a client order can be recorded from. */
+    final_quotation: { id: number; number: string | null } | null;
 };
 
 /** The props of `projects/show`. */
