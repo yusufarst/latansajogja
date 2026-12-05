@@ -323,6 +323,7 @@ Drawing from a sequence takes no lock, so rendering inside the transaction (abou
 | `CACHE_STORE`, `CACHE_PREFIX`, `QUEUE_CONNECTION` | `database`, `latansajogja_`, `sync` |
 | `LOG_CHANNEL`, `LOG_LEVEL` | `stderr`, `warning` |
 | `TRUSTED_PROXIES` | The proxy network only |
+| `SIGNATURE_IMAGES_ALLOWED` | `false` until the owner decides Q-08; while false A-CO-10 is disabled with its reason and the server answers 403 |
 | `MAIL_MAILER` and SMTP keys | `log` unless an SMTP account exists (Q-12) |
 | `BACKUP_FILES_REMOTE` | rclone target `offsite:<bucket>/files` of this app's private bucket (Q-11) |
 | `RCLONE_CONFIG_OFFSITE_*` | rclone S3 settings of the shared provider (`TYPE=s3`, provider, endpoint, region, access key, secret key); secrets, set in Coolify only |

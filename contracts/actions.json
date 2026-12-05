@@ -453,9 +453,21 @@
       "test": ["T-CO-01"]
     },
     {
+      "id": "A-CO-12", "page": "S-70 Perusahaan", "label": "Aktifkan perusahaan", "kind": "command", "permission": "companies.manage",
+      "method": "POST", "route": "/settings/companies/{company}/activate", "handler": "Settings\\CompanyActivationController@store",
+      "precondition": "Company inactive.", "enabled_when": "Always.", "disabled_reason": "—",
+      "confirmation": "none",
+      "validation": "Password confirmation within 15 minutes.",
+      "effect": "is_active true; offered again in the new-project company picker; activity logged.",
+      "success": "{perusahaan} diaktifkan.",
+      "failure": "None specific.",
+      "recovery": "A-CO-09.",
+      "test": ["T-CO-01"]
+    },
+    {
       "id": "A-CO-10", "page": "S-70 Perusahaan", "label": "Atur gambar tanda tangan dan stempel", "kind": "update", "permission": "companies.manage",
       "method": "POST", "route": "/settings/companies/{company}/signature-images", "handler": "Settings\\CompanySignatureImageController@store",
-      "precondition": "Owner decision Q-08 allows it.", "enabled_when": "Image chosen or per-type switch changed.", "disabled_reason": "—",
+      "precondition": "Owner decision Q-08 allows it (setting SIGNATURE_IMAGES_ALLOWED; default off).", "enabled_when": "Image chosen or per-type switch changed.", "disabled_reason": "Gambar tanda tangan dan stempel belum diizinkan (keputusan Owner Q-08).",
       "confirmation": "Izinkan gambar tanda tangan dan stempel dicetak pada dokumen final {jenis}? Button: Izinkan",
       "validation": "PNG with transparency up to 1 MB, sent as picked without the browser shrink and refused above 24 megapixels from its header; re-encoded; per-type switches.",
       "effect": "Stores images privately; finals of enabled types print them (BR-38); drafts never do.",

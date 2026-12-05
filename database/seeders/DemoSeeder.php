@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Enums\Role;
 use App\Models\Company;
+use App\Models\CompanyTaxSetting;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
@@ -27,8 +28,19 @@ class DemoSeeder extends Seeder
 
         $password = (string) (env('DEMO_PASSWORD') ?: Str::password(16, symbols: false));
 
-        $jaya = Company::query()->updateOrCreate(['code' => 'CJ'], ['legal_name' => 'CV Contoh Jaya', 'legal_form' => 'CV', 'city' => 'Yogyakarta']);
-        $abadi = Company::query()->updateOrCreate(['code' => 'CA'], ['legal_name' => 'PT Contoh Abadi', 'legal_form' => 'PT', 'city' => 'Sleman']);
+        $jaya = Company::query()->updateOrCreate(['code' => 'C001'], ['legal_name' => 'CV Contoh Jaya', 'legal_form' => 'CV', 'city' => 'Yogyakarta']);
+        $abadi = Company::query()->updateOrCreate(['code' => 'C002'], ['legal_name' => 'PT Contoh Abadi', 'legal_form' => 'PT', 'city' => 'Sleman']);
+        // Every company starts with a non-PKP tax version, as A-CO-01 creates it; PT Contoh Abadi is PKP from 2026.
+        foreach ([$jaya, $abadi] as $company) {
+            CompanyTaxSetting::query()->firstOrCreate(
+                ['company_id' => $company->id, 'effective_from' => Company::FIRST_TAX_DATE],
+                ['is_pkp' => false, 'ppn_rate' => '0.00', 'dpp_numerator' => 1, 'dpp_denominator' => 1, 'rounding' => 'half_up'],
+            );
+        }
+        CompanyTaxSetting::query()->firstOrCreate(
+            ['company_id' => $abadi->id, 'effective_from' => '2026-01-01'],
+            ['is_pkp' => true, 'ppn_rate' => '12.00', 'dpp_numerator' => 11, 'dpp_denominator' => 12, 'rounding' => 'half_up'],
+        );
 
         User::query()->updateOrCreate(
             ['email' => 'owner1@example.test'],

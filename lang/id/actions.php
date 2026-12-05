@@ -165,11 +165,18 @@ return [
         'disabled_reason' => null,
         'success' => '{perusahaan} dinonaktifkan.',
     ],
+    'A-CO-12' => [
+        'label' => 'Aktifkan perusahaan',
+        'confirm' => null,
+        'confirm_button' => null,
+        'disabled_reason' => null,
+        'success' => '{perusahaan} diaktifkan.',
+    ],
     'A-CO-10' => [
         'label' => 'Atur gambar tanda tangan dan stempel',
         'confirm' => 'Izinkan gambar tanda tangan dan stempel dicetak pada dokumen final {jenis}?',
         'confirm_button' => 'Izinkan',
-        'disabled_reason' => null,
+        'disabled_reason' => 'Gambar tanda tangan dan stempel belum diizinkan (keputusan Owner Q-08).',
         'success' => 'Pengaturan gambar disimpan.',
     ],
     'A-CO-11' => [

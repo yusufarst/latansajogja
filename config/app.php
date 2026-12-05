@@ -31,6 +31,9 @@ return [
     // Build SHA baked into the image (docs/02-ARCHITECTURE.md §15); returned by /version only.
     'version' => env('APP_VERSION', 'dev'),
 
+    // Q-08 (default off): may final PDFs carry scanned signature and stamp images? (A-CO-10, BR-38)
+    'signature_images_allowed' => (bool) env('SIGNATURE_IMAGES_ALLOWED', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application Debug Mode
