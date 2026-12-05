@@ -12,12 +12,12 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@/c
 import { useInitials } from '@/hooks/use-initials';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { actions } from '@/lib/actions';
-import { accountNav } from '@/lib/navigation';
+import { accountNav, visibleEntries } from '@/lib/navigation';
 import { logout } from '@/routes';
 
 /** The account block at the foot of the sidebar, the rail and the phone drawer (docs/05-FLOWS.md §1). */
 export function AccountMenu() {
-    const { auth } = usePage().props;
+    const { auth, companies } = usePage().props;
     const { state, setOpenMobile } = useSidebar();
     const isMobile = useIsMobile();
     const getInitials = useInitials();
@@ -27,6 +27,7 @@ export function AccountMenu() {
     }
 
     const close = () => setOpenMobile(false);
+    const entries = visibleEntries(accountNav, auth, companies);
 
     return (
         <SidebarMenu>
@@ -58,10 +59,13 @@ export function AccountMenu() {
                     >
                         <DropdownMenuLabel className="font-normal">
                             <span className="block truncate font-medium">{auth.user.name}</span>
+                            <span className="block truncate text-xs text-muted-foreground" data-test="role-label">
+                                {auth.user.role_label}
+                            </span>
                             <span className="block truncate text-xs text-muted-foreground">{auth.user.email}</span>
                         </DropdownMenuLabel>
                         <DropdownMenuSeparator />
-                        {accountNav.map((entry) => (
+                        {entries.map((entry) => (
                             <DropdownMenuItem key={entry.title} asChild>
                                 <Link href={entry.href} prefetch onClick={close} className="w-full cursor-pointer">
                                     <entry.icon aria-hidden="true" />

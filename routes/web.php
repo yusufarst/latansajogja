@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ForcedPasswordChangeController;
 use App\Http\Controllers\HealthController;
 use Illuminate\Support\Facades\Route;
 
@@ -16,6 +17,12 @@ Route::middleware(['auth'])->group(function () {
     // S-10 Beranda
     Route::get('/', fn () => redirect('/dashboard'))->name('home');
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    // S-03 Buat kata sandi baru; A-AUTH-04
+    Route::get('account/password/new', [ForcedPasswordChangeController::class, 'edit'])->name('password.forced.edit');
+    Route::put('account/password/new', [ForcedPasswordChangeController::class, 'update'])
+        ->middleware('throttle:6,1')
+        ->name('password.forced.update');
 });
 
 require __DIR__.'/settings.php';

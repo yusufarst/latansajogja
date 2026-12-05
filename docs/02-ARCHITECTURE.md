@@ -215,7 +215,7 @@ Drawing from a sequence takes no lock, so rendering inside the transaction (abou
 | --- | --- |
 | Double submit or a retry after a lost response | The form or dialog creates its `client_uuid` when it opens and keeps it until the outcome is known (CS-04); a unique column turns a repeat into the first result; the same key with a different payload returns 409 `IDEMPOTENCY_MISMATCH` |
 | Unknown outcome (timeout, network error, 5xx) | `lib/commit.ts` keeps the form locked and repeats the idempotent request with the same key until it gets a definite answer (CS-05); no status endpoint is needed |
-| Two users edit the same record | `version` column; a stale save returns 409 `STALE_VERSION` with the last editor's name and the user's input kept |
+| Two users edit the same record | `version` column; a stale save writes nothing and returns 409 `STALE_VERSION` with the last editor's name (JSON callers); an Inertia form goes back with the same message as an error toast with code `STALE_VERSION`, and the open form keeps the user's input (`App\Exceptions\StaleVersion`) |
 | Double finalize, revise, void | State check under the document lock; a repeat returns the first result |
 | Over-delivery, over-receiving and over-invoicing races | Project or purchase row locked before remainders and caps are computed |
 | Stock going negative between check and write | Balance rows locked (ascending product ID) before the check; the check and the movement share the transaction |

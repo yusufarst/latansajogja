@@ -181,8 +181,15 @@ return [
     */
 
     'custom' => [
-        'attribute-name' => [
-            'rule-name' => 'custom-message',
+        'password' => [
+            'different_from_temporary' => 'Kata sandi baru harus berbeda dari kata sandi sementara.',
+        ],
+        'email' => [
+            'taken' => 'Email sudah dipakai.',
+        ],
+        'company_ids' => [
+            'required' => 'Pilih minimal satu perusahaan.',
+            'min' => 'Pilih minimal satu perusahaan.',
         ],
     ],
 

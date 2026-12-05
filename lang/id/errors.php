@@ -12,4 +12,5 @@ return [
     '429' => ['title' => 'Terlalu banyak permintaan'], // message: actions.errors.THROTTLED
     '500' => ['title' => 'Terjadi kesalahan', 'message' => 'Terjadi kesalahan di server. Coba lagi. Jika berulang, sampaikan kode referensi ke Owner.'],
     '503' => ['title' => 'Sedang tidak tersedia', 'message' => 'Aplikasi sedang tidak tersedia. Coba lagi beberapa saat lagi.'],
+    'someone' => 'pengguna lain',
 ];

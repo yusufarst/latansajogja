@@ -16,17 +16,19 @@ import {
     SidebarRail,
     useSidebar,
 } from '@/components/ui/sidebar';
-import { mainNav } from '@/lib/navigation';
+import { mainNav, visibleEntries } from '@/lib/navigation';
 import type { NavEntry } from '@/lib/navigation';
 import { dashboard } from '@/routes';
 
 /** Sidebar from 1280 px, 64 px rail from 768 px, drawer (sheet) on phones: one component, three widths. */
 export function AppSidebar() {
-    const { url } = usePage();
+    const { url, props } = usePage();
     const path = new URL(url, 'http://x').pathname;
     const { setOpenMobile, open, toggleSidebar } = useSidebar();
 
-    const groups = mainNav.reduce<{ section?: string; entries: NavEntry[] }[]>((acc, entry) => {
+    const groups = visibleEntries(mainNav, props.auth, props.companies).reduce<
+        { section?: string; entries: NavEntry[] }[]
+    >((acc, entry) => {
         const last = acc[acc.length - 1];
         if (last && last.section === entry.section) {
             last.entries.push(entry);
