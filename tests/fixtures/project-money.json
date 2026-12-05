@@ -1,0 +1,1347 @@
+{
+    "lines": [
+        {
+            "quantity": "1",
+            "unit_price": 12500000,
+            "amount": 12500000
+        },
+        {
+            "quantity": "2.5",
+            "unit_price": 3333,
+            "amount": 8333
+        },
+        {
+            "quantity": "0.001",
+            "unit_price": 499,
+            "amount": 0
+        },
+        {
+            "quantity": "0.001",
+            "unit_price": 500,
+            "amount": 1
+        },
+        {
+            "quantity": "0.333",
+            "unit_price": 1501,
+            "amount": 500
+        },
+        {
+            "quantity": "1250.75",
+            "unit_price": 4000,
+            "amount": 5003000
+        },
+        {
+            "quantity": "3.125",
+            "unit_price": 7,
+            "amount": 22
+        },
+        {
+            "quantity": "99999999999.999",
+            "unit_price": 0,
+            "amount": 0
+        },
+        {
+            "quantity": "7.777",
+            "unit_price": 128571,
+            "amount": 999897
+        }
+    ],
+    "totals": [
+        {
+            "subtotal": 0,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 0,
+                "dpp": 0,
+                "ppn": 0,
+                "total": 0,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 0,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "11.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 0,
+                "dpp": 0,
+                "ppn": 0,
+                "total": 0,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 0,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "down"
+            },
+            "expected": {
+                "subtotal": 0,
+                "dpp": 0,
+                "ppn": 0,
+                "total": 0,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 0,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": false,
+                "ppn_rate": "0.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 0,
+                "dpp": null,
+                "ppn": 0,
+                "total": 0,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 0,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 0,
+                "dpp": 0,
+                "ppn": 0,
+                "total": 0,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 0,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "11.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 0,
+                "dpp": 0,
+                "ppn": 0,
+                "total": 0,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 0,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "down"
+            },
+            "expected": {
+                "subtotal": 0,
+                "dpp": 0,
+                "ppn": 0,
+                "total": 0,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 0,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": false,
+                "ppn_rate": "0.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 0,
+                "dpp": null,
+                "ppn": 0,
+                "total": 0,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 0,
+            "mode": "none",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 0,
+                "dpp": null,
+                "ppn": 0,
+                "total": 0,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 0,
+            "mode": "none",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "11.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 0,
+                "dpp": null,
+                "ppn": 0,
+                "total": 0,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 0,
+            "mode": "none",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "down"
+            },
+            "expected": {
+                "subtotal": 0,
+                "dpp": null,
+                "ppn": 0,
+                "total": 0,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 0,
+            "mode": "none",
+            "settings": {
+                "is_pkp": false,
+                "ppn_rate": "0.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 0,
+                "dpp": null,
+                "ppn": 0,
+                "total": 0,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 1,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 1,
+                "dpp": 1,
+                "ppn": 0,
+                "total": 1,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 1,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "11.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 1,
+                "dpp": 1,
+                "ppn": 0,
+                "total": 1,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 1,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "down"
+            },
+            "expected": {
+                "subtotal": 1,
+                "dpp": 0,
+                "ppn": 0,
+                "total": 1,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 1,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": false,
+                "ppn_rate": "0.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 1,
+                "dpp": null,
+                "ppn": 0,
+                "total": 1,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 1,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 1,
+                "dpp": 1,
+                "ppn": 0,
+                "total": 1,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 1,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "11.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 1,
+                "dpp": 1,
+                "ppn": 0,
+                "total": 1,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 1,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "down"
+            },
+            "expected": {
+                "subtotal": 1,
+                "dpp": 0,
+                "ppn": 1,
+                "total": 1,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 1,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": false,
+                "ppn_rate": "0.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 1,
+                "dpp": null,
+                "ppn": 0,
+                "total": 1,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 1,
+            "mode": "none",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 1,
+                "dpp": null,
+                "ppn": 0,
+                "total": 1,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 1,
+            "mode": "none",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "11.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 1,
+                "dpp": null,
+                "ppn": 0,
+                "total": 1,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 1,
+            "mode": "none",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "down"
+            },
+            "expected": {
+                "subtotal": 1,
+                "dpp": null,
+                "ppn": 0,
+                "total": 1,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 1,
+            "mode": "none",
+            "settings": {
+                "is_pkp": false,
+                "ppn_rate": "0.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 1,
+                "dpp": null,
+                "ppn": 0,
+                "total": 1,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 28200000,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 28200000,
+                "dpp": 25850000,
+                "ppn": 3102000,
+                "total": 31302000,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 28200000,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "11.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 28200000,
+                "dpp": 28200000,
+                "ppn": 3102000,
+                "total": 31302000,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 28200000,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "down"
+            },
+            "expected": {
+                "subtotal": 28200000,
+                "dpp": 25850000,
+                "ppn": 3102000,
+                "total": 31302000,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 28200000,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": false,
+                "ppn_rate": "0.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 28200000,
+                "dpp": null,
+                "ppn": 0,
+                "total": 28200000,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 28200000,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 28200000,
+                "dpp": 23288288,
+                "ppn": 2794595,
+                "total": 28200000,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 28200000,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "11.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 28200000,
+                "dpp": 25405405,
+                "ppn": 2794595,
+                "total": 28200000,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 28200000,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "down"
+            },
+            "expected": {
+                "subtotal": 28200000,
+                "dpp": 23288287,
+                "ppn": 2794595,
+                "total": 28200000,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 28200000,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": false,
+                "ppn_rate": "0.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 28200000,
+                "dpp": null,
+                "ppn": 0,
+                "total": 28200000,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 28200000,
+            "mode": "none",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 28200000,
+                "dpp": null,
+                "ppn": 0,
+                "total": 28200000,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 28200000,
+            "mode": "none",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "11.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 28200000,
+                "dpp": null,
+                "ppn": 0,
+                "total": 28200000,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 28200000,
+            "mode": "none",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "down"
+            },
+            "expected": {
+                "subtotal": 28200000,
+                "dpp": null,
+                "ppn": 0,
+                "total": 28200000,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 28200000,
+            "mode": "none",
+            "settings": {
+                "is_pkp": false,
+                "ppn_rate": "0.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 28200000,
+                "dpp": null,
+                "ppn": 0,
+                "total": 28200000,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 31302000,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 31302000,
+                "dpp": 28693500,
+                "ppn": 3443220,
+                "total": 34745220,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 31302000,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "11.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 31302000,
+                "dpp": 31302000,
+                "ppn": 3443220,
+                "total": 34745220,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 31302000,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "down"
+            },
+            "expected": {
+                "subtotal": 31302000,
+                "dpp": 28693500,
+                "ppn": 3443220,
+                "total": 34745220,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 31302000,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": false,
+                "ppn_rate": "0.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 31302000,
+                "dpp": null,
+                "ppn": 0,
+                "total": 31302000,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 31302000,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 31302000,
+                "dpp": 25850000,
+                "ppn": 3102000,
+                "total": 31302000,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 31302000,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "11.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 31302000,
+                "dpp": 28200000,
+                "ppn": 3102000,
+                "total": 31302000,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 31302000,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "down"
+            },
+            "expected": {
+                "subtotal": 31302000,
+                "dpp": 25850000,
+                "ppn": 3102000,
+                "total": 31302000,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 31302000,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": false,
+                "ppn_rate": "0.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 31302000,
+                "dpp": null,
+                "ppn": 0,
+                "total": 31302000,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 31302000,
+            "mode": "none",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 31302000,
+                "dpp": null,
+                "ppn": 0,
+                "total": 31302000,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 31302000,
+            "mode": "none",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "11.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 31302000,
+                "dpp": null,
+                "ppn": 0,
+                "total": 31302000,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 31302000,
+            "mode": "none",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "down"
+            },
+            "expected": {
+                "subtotal": 31302000,
+                "dpp": null,
+                "ppn": 0,
+                "total": 31302000,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 31302000,
+            "mode": "none",
+            "settings": {
+                "is_pkp": false,
+                "ppn_rate": "0.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 31302000,
+                "dpp": null,
+                "ppn": 0,
+                "total": 31302000,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 999999,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 999999,
+                "dpp": 916666,
+                "ppn": 110000,
+                "total": 1109999,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 999999,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "11.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 999999,
+                "dpp": 999999,
+                "ppn": 110000,
+                "total": 1109999,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 999999,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "down"
+            },
+            "expected": {
+                "subtotal": 999999,
+                "dpp": 916665,
+                "ppn": 109999,
+                "total": 1109998,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 999999,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": false,
+                "ppn_rate": "0.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 999999,
+                "dpp": null,
+                "ppn": 0,
+                "total": 999999,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 999999,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 999999,
+                "dpp": 825825,
+                "ppn": 99099,
+                "total": 999999,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 999999,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "11.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 999999,
+                "dpp": 900900,
+                "ppn": 99099,
+                "total": 999999,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 999999,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "down"
+            },
+            "expected": {
+                "subtotal": 999999,
+                "dpp": 825825,
+                "ppn": 99099,
+                "total": 999999,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 999999,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": false,
+                "ppn_rate": "0.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 999999,
+                "dpp": null,
+                "ppn": 0,
+                "total": 999999,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 999999,
+            "mode": "none",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 999999,
+                "dpp": null,
+                "ppn": 0,
+                "total": 999999,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 999999,
+            "mode": "none",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "11.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 999999,
+                "dpp": null,
+                "ppn": 0,
+                "total": 999999,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 999999,
+            "mode": "none",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "down"
+            },
+            "expected": {
+                "subtotal": 999999,
+                "dpp": null,
+                "ppn": 0,
+                "total": 999999,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 999999,
+            "mode": "none",
+            "settings": {
+                "is_pkp": false,
+                "ppn_rate": "0.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 999999,
+                "dpp": null,
+                "ppn": 0,
+                "total": 999999,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 123456789,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 123456789,
+                "dpp": 113168723,
+                "ppn": 13580247,
+                "total": 137037036,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 123456789,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "11.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 123456789,
+                "dpp": 123456789,
+                "ppn": 13580247,
+                "total": 137037036,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 123456789,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "down"
+            },
+            "expected": {
+                "subtotal": 123456789,
+                "dpp": 113168723,
+                "ppn": 13580246,
+                "total": 137037035,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 123456789,
+            "mode": "exclusive",
+            "settings": {
+                "is_pkp": false,
+                "ppn_rate": "0.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 123456789,
+                "dpp": null,
+                "ppn": 0,
+                "total": 123456789,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 123456789,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 123456789,
+                "dpp": 101953804,
+                "ppn": 12234457,
+                "total": 123456789,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 123456789,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "11.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 123456789,
+                "dpp": 111222332,
+                "ppn": 12234457,
+                "total": 123456789,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 123456789,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "down"
+            },
+            "expected": {
+                "subtotal": 123456789,
+                "dpp": 101953804,
+                "ppn": 12234457,
+                "total": 123456789,
+                "shows_dpp": true
+            }
+        },
+        {
+            "subtotal": 123456789,
+            "mode": "inclusive",
+            "settings": {
+                "is_pkp": false,
+                "ppn_rate": "0.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 123456789,
+                "dpp": null,
+                "ppn": 0,
+                "total": 123456789,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 123456789,
+            "mode": "none",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 123456789,
+                "dpp": null,
+                "ppn": 0,
+                "total": 123456789,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 123456789,
+            "mode": "none",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "11.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 123456789,
+                "dpp": null,
+                "ppn": 0,
+                "total": 123456789,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 123456789,
+            "mode": "none",
+            "settings": {
+                "is_pkp": true,
+                "ppn_rate": "12.00",
+                "dpp_numerator": 11,
+                "dpp_denominator": 12,
+                "rounding": "down"
+            },
+            "expected": {
+                "subtotal": 123456789,
+                "dpp": null,
+                "ppn": 0,
+                "total": 123456789,
+                "shows_dpp": false
+            }
+        },
+        {
+            "subtotal": 123456789,
+            "mode": "none",
+            "settings": {
+                "is_pkp": false,
+                "ppn_rate": "0.00",
+                "dpp_numerator": 1,
+                "dpp_denominator": 1,
+                "rounding": "half_up"
+            },
+            "expected": {
+                "subtotal": 123456789,
+                "dpp": null,
+                "ppn": 0,
+                "total": 123456789,
+                "shows_dpp": false
+            }
+        }
+    ]
+}

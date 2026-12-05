@@ -1,0 +1,239 @@
+import { Link } from '@inertiajs/react';
+import { ChevronDown, EllipsisVertical } from 'lucide-react';
+import { useState } from 'react';
+import { CompanyBadge, StatusBadge } from '@/components/projects/badges';
+import { ItemGrid } from '@/components/projects/item-grid/item-grid';
+import { OrderStage } from '@/components/projects/order-stage';
+import { ProjectDialog } from '@/components/projects/project-dialog';
+import type { ProjectDialogMode } from '@/components/projects/project-dialog';
+import { StageRail, StageSelect, viewedKey } from '@/components/projects/stage-rail';
+import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import AppLayout from '@/layouts/app-layout';
+import { actions } from '@/lib/actions';
+import { formatRupiah } from '@/lib/format';
+import type { ProjectShowProps } from '@/types/project';
+
+/** What a stage whose page is not built yet says: the plain fact, never a fabricated record. */
+const EMPTY_STAGE: Record<string, string> = {
+    deliveries: 'Belum ada pengiriman.',
+    billing: 'Belum ada tagihan.',
+    completion: 'Proyek belum diselesaikan.',
+    documents: 'Belum ada dokumen proyek.',
+};
+
+/**
+ * S-22 Proyek (A-PRJ-13): the header, *Langkah berikutnya*, the stage rail (a *Tahap* selector below 1024 px) and the
+ * stage on view: S-23 Barang & Harga or S-24 Penawaran & Pesanan.
+ */
+export default function ProjectShow({
+    project,
+    stage,
+    rail,
+    nextStep,
+    availability,
+    items,
+    tax,
+    order,
+}: ProjectShowProps) {
+    const wide = useMediaQuery('(min-width: 768px)');
+    const [dialog, setDialog] = useState<ProjectDialogMode | null>(null);
+    const viewing = viewedKey(rail, stage);
+    const viewed = rail.find((item) => item.key === viewing);
+    const grid = stage === 'items' && items !== null && tax !== null;
+    const edit = availability['A-PRJ-03'];
+    const duplicate = availability['A-PRJ-02'];
+    const hasMenu = edit.visible || duplicate.visible;
+
+    const menuItems = (
+        <>
+            {edit.visible && (
+                <DropdownMenuItem
+                    disabled={!edit.enabled}
+                    data-action="A-PRJ-03"
+                    onSelect={() => setDialog('edit')}
+                    className="min-h-11 items-start py-2 md:min-h-0"
+                >
+                    <span className="grid gap-0.5">
+                        <span>{actions['A-PRJ-03'].label}</span>
+                        {!edit.enabled && edit.reason && (
+                            <span className="text-xs whitespace-normal text-muted-foreground">{edit.reason}</span>
+                        )}
+                    </span>
+                </DropdownMenuItem>
+            )}
+            {duplicate.visible && (
+                <DropdownMenuItem
+                    disabled={!duplicate.enabled}
+                    data-action="A-PRJ-02"
+                    onSelect={() => setDialog('duplicate')}
+                    className="min-h-11 items-start py-2 md:min-h-0"
+                >
+                    <span>{actions['A-PRJ-02'].label}</span>
+                </DropdownMenuItem>
+            )}
+        </>
+    );
+
+    const overflow = hasMenu ? (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                {wide ? (
+                    <Button type="button" variant="outline" className="min-h-9" data-test="overflow-menu">
+                        Lainnya
+                        <ChevronDown aria-hidden="true" />
+                    </Button>
+                ) : (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="size-11"
+                        aria-label="Lainnya"
+                        data-test="overflow-menu"
+                    >
+                        <EllipsisVertical aria-hidden="true" />
+                    </Button>
+                )}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64 max-w-[calc(100vw-2rem)]">
+                {menuItems}
+            </DropdownMenuContent>
+        </DropdownMenu>
+    ) : undefined;
+
+    return (
+        <AppLayout
+            title={project.title}
+            topBarTitle={viewed && stage ? `${viewed.label} · ${project.number}` : project.number}
+            topBar="back"
+            backHref="/projects"
+            hideBottomBar={grid && availability['A-PRJ-04'].enabled}
+            context={
+                <>
+                    <Link href="/projects" className="underline-offset-4 hover:underline focus-visible:underline">
+                        Proyek
+                    </Link>{' '}
+                    › <span data-test="project-number">{project.number}</span>
+                </>
+            }
+            actions={wide ? overflow : undefined}
+            topBarAction={wide ? undefined : overflow}
+        >
+            <section aria-label="Data proyek" className="grid gap-2 text-sm" data-test="project-header">
+                <p className="break-words">
+                    <span data-test="project-client">{project.client.name}</span>
+                    {project.unit && <> · {project.unit.name}</>}
+                </p>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <CompanyBadge company={project.company} withName />
+                    <StatusBadge status={project.status} label={project.status_label} />
+                    <span className="text-muted-foreground" data-test="project-channel">
+                        {project.channel_label}
+                    </span>
+                </div>
+                {project.contact && (
+                    <p className="break-words text-muted-foreground">
+                        PIC:{' '}
+                        {[project.contact.name, project.contact.position, project.contact.phone]
+                            .filter(Boolean)
+                            .join(' · ')}
+                    </p>
+                )}
+                <p className="flex items-baseline justify-between gap-4 md:justify-start">
+                    <span className="text-muted-foreground">Nilai proyek</span>
+                    <span className="text-base font-semibold tabular-nums" data-test="project-value">
+                        {formatRupiah(project.value)}
+                    </span>
+                </p>
+            </section>
+
+            {nextStep.text && (
+                <section
+                    aria-labelledby="next-step-heading"
+                    data-test="next-step"
+                    className="grid gap-2 border-y border-border py-3 md:flex md:flex-wrap md:items-center md:justify-between md:gap-4"
+                >
+                    <div className="grid gap-0.5">
+                        <h2 id="next-step-heading" className="text-sm font-medium text-muted-foreground">
+                            Langkah berikutnya
+                        </h2>
+                        <p className="font-medium break-words" data-test="next-step-text">
+                            {nextStep.text}
+                        </p>
+                    </div>
+                    {(nextStep.button || nextStep.secondary) && (
+                        <div className="flex flex-wrap items-center gap-2">
+                            {nextStep.secondary && (
+                                <Button asChild variant="outline" className="min-h-11 md:min-h-9">
+                                    <Link href={nextStep.secondary.href}>{nextStep.secondary.label}</Link>
+                                </Button>
+                            )}
+                            {nextStep.button && (
+                                <Button asChild className="min-h-11 md:min-h-9" data-test="next-step-button">
+                                    <Link href={nextStep.button.href}>{nextStep.button.label}</Link>
+                                </Button>
+                            )}
+                        </div>
+                    )}
+                </section>
+            )}
+
+            <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
+                <aside className="grid content-start gap-4">
+                    <StageSelect rail={rail} viewing={viewing} />
+                    <div className="hidden lg:block">
+                        <StageRail rail={rail} viewing={viewing} />
+                    </div>
+                </aside>
+
+                <div className="min-w-0" data-test="stage-content" data-stage={viewing}>
+                    {grid ? (
+                        <>
+                            <h2 className="mb-3 text-lg font-semibold">{viewed?.label ?? 'Barang & Harga'}</h2>
+                            <ItemGrid
+                                key={project.id}
+                                project={project}
+                                items={items}
+                                tax={tax}
+                                availability={availability['A-PRJ-04']}
+                            />
+                        </>
+                    ) : stage === 'order' && order !== null ? (
+                        <OrderStage
+                            key={project.id}
+                            project={project}
+                            label={viewed?.label ?? 'Penawaran & Pesanan'}
+                            order={order}
+                            record={availability['A-PRJ-07']}
+                            remove={availability['A-PRJ-08']}
+                        />
+                    ) : (
+                        <div className="grid gap-2" data-test="stage-empty">
+                            <h2 className="text-lg font-semibold">{viewed?.label ?? 'Proyek'}</h2>
+                            <p className="text-sm text-muted-foreground">
+                                {EMPTY_STAGE[viewing ?? ''] ?? 'Belum ada yang perlu dilakukan di tahap ini.'}
+                            </p>
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {dialog && (
+                <ProjectDialog
+                    key={dialog}
+                    open
+                    mode={dialog}
+                    project={project}
+                    onOpenChange={(open) => !open && setDialog(null)}
+                />
+            )}
+        </AppLayout>
+    );
+}

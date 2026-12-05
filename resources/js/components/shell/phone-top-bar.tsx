@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import type { InertiaLinkProps } from '@inertiajs/react';
+import type { ReactNode } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { Wordmark } from '@/components/shell/wordmark';
 
@@ -13,10 +14,13 @@ export function PhoneTopBar({
     mode,
     title,
     backHref,
+    action,
 }: {
     mode: TopBarMode;
     title: string;
     backHref?: NonNullable<InertiaLinkProps['href']>;
+    /** A page's overflow menu (`⋯`) at the right end of the bar. */
+    action?: ReactNode;
 }) {
     return (
         <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-border bg-background px-4 md:hidden">
@@ -32,10 +36,11 @@ export function PhoneTopBar({
             {mode === 'wordmark' ? (
                 <Wordmark className="text-base" />
             ) : (
-                <span className="truncate text-base font-semibold" aria-hidden="true">
+                <span className="min-w-0 truncate text-base font-semibold" aria-hidden="true">
                     {title}
                 </span>
             )}
+            {action && <div className="ml-auto shrink-0">{action}</div>}
         </header>
     );
 }

@@ -17,12 +17,12 @@ export function useFlashToast(): void {
             }
 
             if (data.undo) {
-                const { url } = data.undo;
+                const { url, data: payload } = data.undo;
                 toast[data.type](data.message, {
                     duration: UNDO_TOAST_MS,
                     action: {
                         label: 'Batalkan',
-                        onClick: () => router.post(url, {}, { preserveScroll: true }),
+                        onClick: () => router.post(url, payload ?? {}, { preserveScroll: true }),
                     },
                 });
 

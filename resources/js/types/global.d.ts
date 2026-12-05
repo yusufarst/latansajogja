@@ -13,6 +13,8 @@ declare module '@inertiajs/core' {
         flashDataType: {
             toast?: FlashToast;
             temporary_password?: TemporaryPasswordFlash;
+            /** A-PRJ-04: the project version after the grid was saved. */
+            saved?: { version: number };
         };
         sharedPageProps: {
             name: string;

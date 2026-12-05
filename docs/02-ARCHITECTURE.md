@@ -223,6 +223,8 @@ Drawing from a sequence takes no lock, so rendering inside the transaction (abou
 | Lost payment updates | Payments are insert-only and voided, never edited; statuses are derived in SQL |
 | Lock contention | `SET LOCAL lock_timeout = '5s'`; a timeout returns 503 `BUSY`, never a partial write |
 
+Write transactions go through `App\Support\Tx`: it sets `lock_timeout` 5 s and `statement_timeout` 15 s, repeats the whole transaction on a deadlock or serialization failure (`40P01`, `40001`; at most 3 attempts), and turns a lock or statement timeout into `App\Exceptions\Busy` (503 `BUSY`, the form keeps its input and its `client_uuid`). `IdempotencyMismatch` (409) and `Busy` share `CodedFailure`, which answers JSON callers with the code and Inertia forms with the error toast. Hashing, file and image work stay outside the transaction. A create with a record number (projects first) reads the `client_uuid` first, then draws the number and inserts the row in one transaction; when a concurrent request inserted the same key, the unique violation rolls the transaction back, so the counter gets its value back, and the first record is returned, or 409 when it was created with a different company, client or title.
+
 ## 10. Shared platform with Kasir Latansa
 
 - **Conformance.** Latansa Jogja conforms to **COMMON-STANDARD 1.4.1**, kept in the Kasir Latansa repository ([link][cs]); the README states it. Jogja adopted 1.4.1 on 2026-12-05 and records its SHA-256 in [08 §10](08-EXECUTION.md#10-progress-log), so the two apps are consistent at 1.4.1 ([COMMON-STANDARD §15][cs15]).

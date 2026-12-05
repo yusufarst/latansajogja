@@ -18,7 +18,7 @@ export function ListPagination({ meta, onPage }: { meta: PageMeta; onPage: (page
                 Menampilkan {meta.from}–{meta.to} dari {meta.total}
             </p>
             {meta.last_page > 1 && (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <Button
                         type="button"
                         variant="outline"
