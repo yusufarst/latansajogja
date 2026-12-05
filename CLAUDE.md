@@ -13,6 +13,8 @@ Claude Code notes, in addition to AGENTS.md:
 
 - Production data protection (owner directive 2026-12-05): follow AGENTS.md *Production data protection* and [docs/10](docs/10-DATA-PROTECTION.md) in every session and pass it to every delegated agent. No agent touches production data, credentials or servers; destructive commands only on disposable databases; never weaken the guards or their tests. Backup and recovery acceptance (T-DP, T-BAK) must pass before CODING SELESAI — SIAP DEPLOYMENT.
 
+- Code graph (owner directive 2026-12-05): follow AGENTS.md *Code graph*. In a cloud session run `scripts/agent/cbm-install.sh` once, then `$HOME/.local/share/cbm/cbm cli <tool>`; no MCP registration in the repository (the owner's local user-level install would be duplicated), no hooks.
+
 ## Model routing (Router Picks Adaptive v6.0.0)
 
 This replaces any earlier routing guidance. It never overrides AGENTS.md, the contracts, COMMON-STANDARD or an owner approval gate.

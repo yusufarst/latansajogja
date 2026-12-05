@@ -173,7 +173,7 @@ erDiagram
   - `posted_at`, `posted_by`; `cancel_reason`, `cancelled_at`, `cancelled_by`; `client_uuid`; `version`; `updated_by`; `created_by`; timestamps.
   - Checks: posted and cancelled rows have a number; cancelled rows have a reason; a count is never cancelled after posting (a later count corrects it).
 - **stock_record_lines** — `stock_record_id`; `product_id` (nullable only for a receipt line of a free-text purchase line); `purchase_line_id` (same purchase as the record, checked by trigger); `quantity` (> 0; receipts and issues); `unit_cost` (≥ 0, nullable; receipts); `counted_quantity` (≥ 0), `system_quantity`, `counted_at`, `counted_by` (counts: the system quantity at the moment of counting, BR-106); `cost_incomplete` (flag *HPP belum lengkap*). Unique `(stock_record_id, product_id)` for counts.
-- **stock_balances** — primary key `(company_id, product_id)`; `quantity` (`numeric(14,3)`); `value` (`bigint`); `last_cost` (unit cost of the latest active receipt line with a cost, nullable, BR-102); `updated_at`. Written only by `StockLedger`, in the same transaction as its movements, under a row lock.
+- **stock_balances** — primary key `(company_id, product_id)`; `quantity` (`numeric(14,3)`); `value` (`bigint`); `last_cost` (unit cost of the latest active receipt line with a cost, nullable, BR-102); `cost_incomplete` (*HPP belum lengkap*: set by a removal without cost history or beyond a positive balance, cleared by a receipt with a cost that leaves the balance at or above zero); `updated_at`. Written only by `StockLedger`, in the same transaction as its movements, under a row lock.
 - **stock_movements** — append-only ledger: `company_id`; `product_id`; `occurred_at`; `business_date`; `kind` (`receipt`, `receipt_cancel`, `delivery`, `delivery_cancel`, `issue`, `issue_cancel`, `count`, `return`, `return_cancel`); `quantity` (signed, ≠ 0); `value` (signed); `stock_record_line_id`, `delivery_line_id` or `delivery_return_line_id` (exactly one, `CHECK`); `project_id` (deliveries, returns and project issues, for project cost); `reverses_movement_id` (cancellations); `cost_incomplete`; `created_by`. Triggers reject `UPDATE`, `DELETE` and `TRUNCATE`.
 
 ### 3.10 Activity, runs, imports and framework tables
@@ -197,6 +197,7 @@ erDiagram
 | payments, purchase_payments | `active` → (shown) · `void` → Dibatalkan |
 | stock records | `draft` → Sedang dihitung (counts) · `posted` → Tercatat · `cancelled` → Dibatalkan |
 | stock receipt sources | `purchase` → Dari pembelian · `opening` → Stok awal · `no_po` → Tanpa PO |
+| stock movements | `receipt` → Penerimaan · `receipt_cancel` → Batal penerimaan · `delivery` → Pengiriman · `delivery_cancel` → Batal pengiriman · `issue` → Pengeluaran · `issue_cancel` → Batal pengeluaran · `count` → Penyesuaian hitung · `return` → Retur · `return_cancel` → Batal retur |
 | stock issue reasons | `project` → Untuk proyek · `own_use` → Dipakai sendiri · `damaged` → Rusak · `lost` → Hilang · `sample` → Sampel · `other` → Lainnya |
 | delivery returns | `posted` → Tercatat · `cancelled` → Dibatalkan |
 | return reasons | `damaged` → Rusak · `wrong_item` → Salah kirim · `excess` → Kelebihan kirim · `other` → Lainnya |

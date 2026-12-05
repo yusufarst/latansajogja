@@ -1,3 +1,4 @@
+import type { ReceiptResult } from '@/components/stock/types';
 import type { Auth, ScopedCompany, TemporaryPasswordFlash } from '@/types/auth';
 import type { FlashToast } from '@/types/ui';
 
@@ -15,6 +16,8 @@ declare module '@inertiajs/core' {
             temporary_password?: TemporaryPasswordFlash;
             /** A-PRJ-04: the project version after the grid was saved. */
             saved?: { version: number };
+            /** A-STK-01: the receipt that was just saved (S-45 result panel). */
+            result?: ReceiptResult;
         };
         sharedPageProps: {
             name: string;

@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\Project;
 use App\Models\Purchase;
 use App\Models\PurchaseLine;
+use App\Models\StockRecord;
 use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
@@ -93,6 +94,13 @@ function masterDataRecords(?Company $company = null): array
             $line->purchase_id = $purchase->id;
             $line->save();
             $records['{purchase}'] = $purchase->id;
+            $record = (new StockRecord)->forceFill([
+                'company_id' => $company->id, 'type' => 'receipt', 'status' => 'posted', 'number' => 'TB-'.$company->code.'-2026-0001',
+                'period_key' => '2026', 'sequence' => 1, 'record_date' => '2026-06-01', 'source' => 'opening',
+                'posted_at' => now(), 'client_uuid' => (string) Str::uuid(),
+            ]);
+            $record->save();
+            $records['{record}'] = $record->id;
         }
 
         return $records;

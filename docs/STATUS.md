@@ -2,7 +2,7 @@
 
 Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-06 00:45 WIB
+**Terakhir diperbarui:** 2026-12-06 01:15 WIB
 
 Status bukti selalu disebut terpisah:
 - **lokal**: hanya di sesi cloud;
@@ -17,22 +17,23 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 
 **SEDANG DIKERJAKAN.**
 
-Pull request yang sedang berjalan:
-- Pull request perlindungan data production (arahan pemilik 2026-12-05) berisi:
-  - kebijakan baru [10-DATA-PROTECTION](10-DATA-PROTECTION.md);
-  - aturan agen di AGENTS.md dan CLAUDE.md;
+- Perlindungan data production **tergabung** ([#10](https://github.com/yusufarst/latansajogja/pull/10), `9d92820`, `gate` hijau). Isinya:
+  - kebijakan [10-DATA-PROTECTION](10-DATA-PROTECTION.md);
+  - aturan agen;
   - pengaman perintah destruktif;
   - skrip hak akses database;
-  - slice baru **S20 Backup & Pemulihan**, wajib sebelum rilis pertama.
-- S8 *Ledger stok dan penerimaan* sudah siap di cabang `s8-stock` dan akan dibuka sebagai pull request berikutnya.
+  - rencana slice **S20 Backup & Pemulihan**.
+- Pull request berjalan: **S8** *Ledger stok dan penerimaan*. Pull request ini juga membawa panduan code graph (§8a).
+- S9 *Pengiriman* sedang dibangun di cabang `s9-deliveries`.
 
 ## 2. Slice
 
 | Kelompok | Slice |
 | --- | --- |
 | Tergabung dan terverifikasi CI | S1, S2, S3, S4, S5, S6, S7 |
-| Siap pull request | S8: semua pemeriksaan lulus di lokal |
-| Belum dimulai | S9, S10, S11, S12, S13, S14, S15, **S20** |
+| Pull request | S8 |
+| Sedang dibangun | S9 |
+| Belum dimulai | S10, S11, S12, S13, S14, S15, **S20** |
 | Butuh pemilik | S19 Rilis (keputusan go-live, penyiapan server, otorisasi rilis) |
 | *Should* (setelah R1) | S16, S17, S18 |
 
@@ -45,8 +46,8 @@ Pull request yang sedang berjalan:
 ## 4. Tugas sekarang dan berikutnya
 
 - **Sekarang:**
-  - pull request perlindungan data;
   - pull request S8;
+  - S9;
   - koordinasi desain backup bersama dengan sesi Kasir Latansa.
 - **Berikutnya:** S9 *Pengiriman*, lalu S10–S15 dan S20 secara berurutan.
 
@@ -54,10 +55,10 @@ Pull request yang sedang berjalan:
 
 - **S7 (tergabung):** daftar dan halaman *Pembelian*, dokumen PO, *Biaya & Pembelian*, unggahan proyek dan scan pesanan klien.
 - **Perbaikan scanner LJ-002 (tergabung, [#9](https://github.com/yusufarst/latansajogja/pull/9)):** jeda antartombol scan diukur dari waktu event, sehingga scan tidak terpecah saat halaman sibuk.
-- **Pengaman data (pull request):**
+- **Pengaman data (tergabung, [#10](https://github.com/yusufarst/latansajogja/pull/10)):**
   - Perintah `migrate:fresh`, `migrate:refresh`, `migrate:reset`, `migrate:rollback`, `db:wipe`, `db:seed`, `DemoSeeder` dan `migrate` biasa ditolak kecuali database terbukti sekali-pakai.
   - Database dianggap sekali-pakai hanya bila ketiga syarat ini terpenuhi: `APP_ENV` local/testing, `DB_DISPOSABLE=true`, dan database tanpa tanda production.
-- **S8 (siap pull request):**
+- **S8 (pull request):**
   - ledger stok append-only dengan nilai rata-rata bergerak;
   - *Terima barang* dari pembelian, *Stok awal* dan *Tanpa PO*;
   - *Batalkan penerimaan*;
@@ -67,9 +68,9 @@ Pull request yang sedang berjalan:
 
 | Hal | Status | Bukti |
 | --- | --- | --- |
-| Kebijakan Zero Destructive Access | Ditulis di [10](10-DATA-PROTECTION.md), AGENTS.md, CLAUDE.md | Pull request, belum tergabung |
-| Penolakan perintah destruktif | **Lulus di lokal** (T-DP-01, Pest), juga dicoba lewat `php artisan` sungguhan pada database percobaan: `db:wipe`, `migrate:fresh` dan `db:seed` ditolak dan 25 tabel tetap utuh; database bertanda production tetap ditolak walau `DB_DISPOSABLE=true` | Lokal; CI menyusul di pull request |
-| Hak akses database terpisah | `database/sql/roles.sql` diuji di PostgreSQL 18 (T-DP-02): runtime hanya mengubah data, tidak bisa CREATE/ALTER/TRUNCATE/DROP/menonaktifkan trigger; peran backup hanya membaca | Lokal; CI menyusul |
+| Kebijakan Zero Destructive Access | Ditulis di [10](10-DATA-PROTECTION.md), AGENTS.md, CLAUDE.md | Tergabung (#10) |
+| Penolakan perintah destruktif | **Lulus di lokal** (T-DP-01, Pest), juga dicoba lewat `php artisan` sungguhan pada database percobaan: `db:wipe`, `migrate:fresh` dan `db:seed` ditolak dan 25 tabel tetap utuh; database bertanda production tetap ditolak walau `DB_DISPOSABLE=true` | Terverifikasi CI (`gate` #10 hijau) |
+| Hak akses database terpisah | `database/sql/roles.sql` diuji di PostgreSQL 18 (T-DP-02): runtime hanya mengubah data, tidak bisa CREATE/ALTER/TRUNCATE/DROP/menonaktifkan trigger; peran backup hanya membaca | Terverifikasi CI (`gate` #10 hijau) |
 | Verifikasi hak akses di production | **Belum.** Server belum disiapkan (S19) | — |
 | Migrasi tidak berjalan saat kontainer start; `app:migrate` terbatas | Dirancang; dibangun di S15 (T-DP-03, T-DP-04) | — |
 
@@ -103,14 +104,43 @@ Pull request yang sedang berjalan:
   - CI `checks`, `e2e`, `secrets` dan `gate` sudah berjalan di setiap pull request.
 - **Deploy dan kesehatan production:** belum ada deploy.
 
+## 8a. Alat agen: code graph dan routing model
+
+**codebase-memory-mcp** (arahan pemilik 2026-12-05):
+
+| Hal | Hasil |
+| --- | --- |
+| Sumber dan rilis | Repositori resmi `DeusData/codebase-memory-mcp`, lisensi MIT. Dipakai rilis **v0.12.1** (terbaru), biner Linux x86_64 statis tanpa runtime tambahan |
+| Integritas | **SHA-256 cocok** dengan `checksums.txt` rilis. Verifikasi provenance Sigstore/SLSA **belum bisa** dijalankan: verifier Sigstore tidak dapat dimuat lewat jaringan sesi ini. Batasan ini dicatat, bukan dilewati |
+| Pemasangan | **Hanya di sesi cloud**, lewat `scripts/agent/cbm-install.sh` (versi dan hash dipatok). Tidak di laptop pemilik, tidak di VPS. Perintah `install` bawaan sengaja tidak dipakai karena memasang hook, skill dan profil agen |
+| Mode | CLI saja: tanpa hook, watcher, UI maupun indeks otomatis. Setelah perintah selesai tidak ada daemon yang tetap jalan (sudah dicek) |
+| Cakupan indeks | Hanya repositori ini (`CBM_ALLOWED_ROOT`). `.gitignore` ditambah `.cbmignore` mengecualikan `.env`, kunci, dump, backup, aset privat, `vendor`, `node_modules`, hasil build, gambar dan font. Indeks dan cache disimpan di luar repositori |
+| Verifikasi | Indeks `s8-stock` selesai dalam ±3 detik: 4.318 simpul dan 15.469 relasi, cache ±6 MB. Hasil `search_graph` cocok dengan baris di kode sumber, misalnya `StockLedger::receive` di baris 84–100. **Batasan:** callback yang didaftarkan sebagai array atau string tidak terlacak, contohnya `DataProtection::guard` lewat `Event::listen`. Karena itu setiap temuan graph dicek ulang di kode |
+| Registrasi MCP | **Ditunda.** Mengaktifkan MCP butuh restart sesi, dan file `.mcp.json` di repositori akan menggandakan instalasi lokal pemilik. Sampai checkpoint aman dipakai mode CLI, yang memberi ke-17 alat yang sama |
+| Graphify | Tidak dipasang (COMMON-STANDARD §13.1: S) |
+| Koordinasi | Temuan dan skrip pemasang dikirim ke sesi Kasir Latansa. Usulan menambah baris ke tabel COMMON-STANDARD §13.1 menunggu Kasir |
+| Biaya | Rp0 |
+
+**Router Picks Adaptive v6.0.0** (diverifikasi dari catatan sesi ini, tanpa agen uji):
+
+| Hal | Hasil |
+| --- | --- |
+| Plugin | **Terpasang dan aktif** di sesi cloud ini: `router-picks-adaptive` versi 6.0.0. Ke-12 profil (`haiku-55-*`, `sonnet-55-*`) tersedia sebagai agen kustom. Ini bukan fallback bawaan |
+| Instruksi routing | Ada di CLAUDE.md (*Model routing*), dan dipatuhi bersama definisi profil plugin |
+| Pemimpin | `claude-opus-5-5`, effort `high` (dari sesi) |
+| Worker yang benar-benar berjalan | 12 delegasi. Model runtime menurut catatan tiap agen: **11× `claude-sonnet-5-5`** (8× `sonnet-55-high`, 2× `sonnet-55-xhigh`, 1× `sonnet-55-medium`) untuk UI, E2E dan slice; **1× `claude-haiku-5-5`** (`haiku-55-medium-edit`) untuk terjemahan file bahasa |
+| Effort | Diambil dari definisi profil plugin (`effort: high`/`xhigh`/…). Catatan sesi tidak mencatat effort per panggilan, jadi effort runtime **tidak terverifikasi langsung**; yang terverifikasi hanya profil dan modelnya |
+| Batasan | Haiku tidak memegang logika kritis. Invarian uang, stok, penomoran, otorisasi dan migrasi ditulis atau ditinjau oleh pemimpin. Tidak ada agen bertingkat, Fast mode, maupun penggunaan berbayar |
+
 ## 9. Tautan
 
 | Hal | Tautan |
 | --- | --- |
 | Pull request S1–S7 | [#1](https://github.com/yusufarst/latansajogja/pull/1) · [#2](https://github.com/yusufarst/latansajogja/pull/2) · [#3](https://github.com/yusufarst/latansajogja/pull/3) · [#4](https://github.com/yusufarst/latansajogja/pull/4) · [#5](https://github.com/yusufarst/latansajogja/pull/5) · [#6](https://github.com/yusufarst/latansajogja/pull/6) · [#8](https://github.com/yusufarst/latansajogja/pull/8) |
 | Perbaikan | LJ-001 [#7](https://github.com/yusufarst/latansajogja/pull/7) · LJ-002 [#9](https://github.com/yusufarst/latansajogja/pull/9) |
-| Commit `main` terakhir | `ea53b68` (#9) |
-| CI `main` | `6245298` (S7): **hijau** ([run 47548340026](https://github.com/yusufarst/latansajogja/actions/runs/47548340026)); `ea53b68`: sedang berjalan |
+| Perlindungan data | [#10](https://github.com/yusufarst/latansajogja/pull/10) |
+| Commit `main` terakhir | `9d92820` (#10) |
+| CI `main` | `ea53b68` (#9): **hijau** ([run 47549432176](https://github.com/yusufarst/latansajogja/actions/runs/47549432176)); `9d92820`: berjalan setelah penggabungan |
 
 ## 10. Hasil tes dan bukti
 
@@ -123,20 +153,9 @@ Pull request yang sedang berjalan:
   - Pint, Prettier, ESLint, `tsc` dan `contracts:check` lulus;
   - Vitest 138 lulus; Pest 272 lulus;
   - E2E penuh 102 lulus, 3 dilewati sesuai rencana, 0 gagal.
-- Pengaman data, lokal: T-DP-01 dan T-DP-02 lulus (4 tes), ditambah uji CLI sungguhan pada database percobaan.
+- Pengaman data: T-DP-01 dan T-DP-02 lulus di lokal (4 tes) dan di `gate` #10. Uji CLI sungguhan pada database percobaan juga lulus.
 
 ## 11. Isu, bug, dan hambatan
-
-### LJ-002 — Karakter awal scan bisa hilang saat halaman sibuk
-
-| Kolom | Isi |
-| --- | --- |
-| Tingkat | Sedang |
-| Status | **VERIFYING**: perbaikan tergabung di [#9](https://github.com/yusufarst/latansajogja/pull/9) (`ea53b68`) dengan `gate` pull request hijau. Status menjadi SOLVED setelah CI `main` @ `ea53b68` hijau |
-| Akar masalah | **Terkonfirmasi lewat uji unit.** Saat main thread sibuk, tombol yang mengantre diproses berdempet, sehingga jeda menurut waktu handler tampak panjang dan burst dimulai ulang |
-| Solusi | Jeda diambil dari `e.timeStamp`; listener dipasang di `useLayoutEffect`; `hidScan` E2E mengirim burst tanpa menunggu tiap tombol |
-| Verifikasi | Vektor Vitest gagal dengan kode lama dan lulus dengan perbaikan; E2E penuh lokal 80/80 (3 dilewati); `gate` PR hijau |
-| Butuh pemilik / tinjauan kedua | Ya: `scanner.ts` adalah salinan COMMON-STANDARD §8, jadi perubahan ini perlu dicatat di standar agar sama dengan perbaikan Kasir Latansa |
 
 ### LJ-003 — Kegagalan E2E tunggal di run lokal S7
 
@@ -185,10 +204,11 @@ Pull request yang sedang berjalan:
 3. Backup: apakah `age` dengan kunci X25519 yang dibuat di browser pemilik dapat diterima untuk paket berisi database dan file? Bagaimana dengan verifikasi otomatis server yang hanya mencakup isi sebelum enkripsi plus hash file terenkripsi, karena server sengaja tidak memegang kunci privat?
 4. Pemulihan: apakah cutover dengan mengganti nama database (yang lama disimpan sebagai `_pre_restore_`) dan pemulihan file secara aditif cukup aman, atau perlu volume file terpisah per pemulihan?
 5. Satu akun GitHub untuk pemilik dan agen (Q-24): apakah ada kontrol teknis lain yang lebih ringan selain akun terpisah?
+6. codebase-memory-mcp: apakah verifikasi SHA-256 dari `checksums.txt` rilis cukup, selama provenance Sigstore belum bisa diverifikasi di sesi cloud?
 
 ## 14. Biaya tambahan dan kesiapan production
 
-- **Biaya tambahan: Rp0.** GitHub Actions berjalan di runner GitHub; tidak ada layanan berbayar; `age` dan klien PostgreSQL gratis.
+- **Biaya tambahan: Rp0.** GitHub Actions berjalan di runner GitHub; tidak ada layanan berbayar; `age`, klien PostgreSQL dan codebase-memory-mcp gratis.
 - **Production: belum siap.** R1 belum selesai (S8–S15, S20). Modul backup dan pemulihan wajib lulus sebelum CODING SELESAI — SIAP DEPLOYMENT.
 
 ## 15. Artefak rilis
@@ -201,4 +221,9 @@ Belum ada. `Dockerfile`, `release.yml`, `deploy.yml` dan digest image datang den
   - Akar masalah: axe mengukur selama animasi `page-enter`.
   - Perbaikan: [#7](https://github.com/yusufarst/latansajogja/pull/7).
   - Bukti: `gate` PR #7 hijau dan CI `main` run 47545371079 hijau.
+- **LJ-002** karakter awal scan bisa hilang saat halaman sibuk. **SOLVED.**
+  - Akar masalah (terkonfirmasi lewat uji unit): tombol yang mengantre saat main thread sibuk diproses berdempet.
+  - Perbaikan: [#9](https://github.com/yusufarst/latansajogja/pull/9). Jeda diambil dari `e.timeStamp`.
+  - Bukti: vektor Vitest gagal dengan kode lama dan lulus dengan perbaikan; `gate` PR #9 hijau; CI `main` @ `ea53b68` hijau (run 47549432176).
+  - Masih terbuka untuk pemilik: catat perubahan ini di COMMON-STANDARD §8 agar `scanner.ts` tetap identik dengan Kasir Latansa.
 - **LJ-004** server E2E lokal memakai database yang salah. **SOLVED** (lihat §11).

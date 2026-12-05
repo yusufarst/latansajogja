@@ -48,13 +48,9 @@ class CompanyDocumentTextController extends Controller
         return to_route('companies.show', [$company, 'tab' => 'teks']);
     }
 
-    /** @return list<string> names of products with a negative balance (stock arrives in S8). */
+    /** @return list<string> names of products with a negative balance. */
     private static function negativeProducts(Company $company): array
     {
-        if (DB::selectOne("select to_regclass('public.stock_balances') as t")->t === null) {
-            return [];
-        }
-
         return DB::table('stock_balances')->join('products', 'products.id', '=', 'stock_balances.product_id')
             ->where('stock_balances.company_id', $company->id)->where('stock_balances.quantity', '<', 0)
             ->orderBy('products.name')->limit(10)->pluck('products.name')->all();

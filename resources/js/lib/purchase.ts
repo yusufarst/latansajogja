@@ -22,6 +22,8 @@ export type PurchaseLine = {
     unit: string;
     unit_price: string;
     into_stock: boolean;
+    /** Received so far (decimal string), shown on a read-only line; never sent. */
+    received?: string;
     /** A hint from the product search; never sent. */
     last_purchase_price: number | null;
 };
@@ -69,6 +71,7 @@ export function lineFromServer(key: string, line: PurchaseLineView | PrefillLine
         // A saved line keeps its price, even 0; a prefilled one has none yet and asks for it.
         unit_price: 'id' in line || line.unit_price > 0 ? String(line.unit_price) : '',
         into_stock: line.into_stock,
+        received: 'received' in line ? line.received : undefined,
         last_purchase_price: null,
     };
 }
