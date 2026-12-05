@@ -72,16 +72,35 @@ export async function snap(page: Page, testInfo: TestInfo, name: string): Promis
     await page.screenshot({ path: `reports/screenshots/${testInfo.project.name}-${name}.png`, fullPage: true });
 }
 
-/** IS-20: types a code the way a HID scanner does (8 ms gaps, Enter suffix). */
+/** IS-20: sends a code the way a HID scanner does (one burst, Enter suffix); `gapMs` types it slower instead. */
 export async function hidScan(
     page: Page,
     code: string,
     options: { gapMs?: number; suffix?: 'Enter' | null } = {},
 ): Promise<void> {
-    await page.keyboard.type(code, { delay: options.gapMs ?? 8 });
-    if (options.suffix !== null) {
-        await page.keyboard.press(options.suffix ?? 'Enter');
+    if (options.gapMs !== undefined) {
+        await page.keyboard.type(code, { delay: options.gapMs });
+        if (options.suffix !== null) {
+            await page.keyboard.press(options.suffix ?? 'Enter');
+        }
+
+        return;
     }
+    // Like a real scanner, the burst is sent without waiting for the page: `keyboard.type` waits for each key to be
+    // handled, so a busy page stretched the gaps past the burst limit (findings shared from Kasir Latansa, KL-001).
+    const cdp = await page.context().newCDPSession(page);
+    const sent: Promise<unknown>[] = [];
+    for (const ch of code) {
+        sent.push(cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: ch, text: ch, unmodifiedText: ch }));
+        sent.push(cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ch }));
+    }
+    if (options.suffix !== null) {
+        const enter = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 };
+        sent.push(cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', text: '\r', ...enter }));
+        sent.push(cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...enter }));
+    }
+    await Promise.all(sent);
+    await cdp.detach();
 }
 
 /** IS-20: types like a person (gaps of at least 80 ms). */

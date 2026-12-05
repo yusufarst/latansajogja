@@ -334,7 +334,9 @@ export function attachScanner(target: ScanEventTarget, options: ScannerOptions):
         if (options.gapMs) {
             classifier.setGap(options.gapMs());
         }
-        const t = now();
+        // The event's own arrival time, not the handler's: while the main thread is busy, queued keys of one burst run
+        // back to back and handler times would show false gaps, restarting the burst and losing its first characters.
+        const t = e.timeStamp > 0 ? e.timeStamp : now();
         const gs = e.key === GROUP_SEPARATOR || (e.ctrlKey && e.key === ']');
         if (e.ctrlKey && !gs) {
             return;
