@@ -18,6 +18,8 @@ env:
   PHP_VERSION: '8.4'
   NODE_VERSION: '24'
   APP_VERSION: ${{ github.sha }}
+  # CI databases are disposable and synthetic (docs/10-DATA-PROTECTION.md §3).
+  DB_DISPOSABLE: 'true'
 
 jobs:
   checks:

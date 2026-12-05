@@ -8,8 +8,10 @@ use App\Domain\Documents\DompdfRenderer;
 use App\Enums\Capability;
 use App\Models\User;
 use App\Support\Activity;
+use App\Support\DataProtection;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -91,6 +93,14 @@ class AppServiceProvider extends ServiceProvider
         DB::prohibitDestructiveCommands(
             app()->isProduction(),
         );
+        // A second, stronger guard that does not trust APP_ENV alone (docs/10-DATA-PROTECTION.md §3).
+        if ($this->app->runningInConsole()) {
+            Event::listen(CommandStarting::class, [DataProtection::class, 'guard']);
+            // Also when called programmatically (Artisan::call), decided each time the command is resolved.
+            foreach (DataProtection::PROHIBITABLE as $command) {
+                $this->app->afterResolving($command, fn () => $command::prohibit(! DataProtection::disposable()));
+            }
+        }
 
         // Latansa Jogja: at least 10 characters (docs/02-ARCHITECTURE.md §10; the standard's floor is 8).
         Password::defaults(fn (): Password => Password::min(10)->max(255));

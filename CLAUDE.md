@@ -11,6 +11,8 @@ Claude Code notes, in addition to AGENTS.md:
 - Execution is readiness-based (owner directive 2026-12-05): work through the slices back to back without calendar waiting, report each merged slice with the status labels SEDANG DIKERJAKAN · HAMBATAN — BUTUH TINDAKAN ANDA · CODING SELESAI — SIAP DEPLOYMENT · MENUNGGU OTORISASI DEPLOYMENT · VERIFIKASI PRODUCTION · PRODUCTION SELESAI — GO LIVE, and stop at MENUNGGU OTORISASI DEPLOYMENT. Production releases still need separate owner authorization, Kasir Latansa first.
 - Status reporting (owner directive 2026-12-05): keep `docs/STATUS.md` current in Indonesian (execution status, slices, real progress, links, test evidence, issue records with ID, severity, status OPEN · INVESTIGATING · FIXING · VERIFYING · SOLVED · BLOCKED, owner actions, questions for the external second review, cost, release readiness). Update it inside the milestone's own pull request, never as report-only commits; SOLVED needs verification evidence; say whether a fact is local, pushed, merged, CI-verified or production-verified. `docs/08` §10 stays the technical log.
 
+- Production data protection (owner directive 2026-12-05): follow AGENTS.md *Production data protection* and [docs/10](docs/10-DATA-PROTECTION.md) in every session and pass it to every delegated agent. No agent touches production data, credentials or servers; destructive commands only on disposable databases; never weaken the guards or their tests. Backup and recovery acceptance (T-DP, T-BAK) must pass before CODING SELESAI — SIAP DEPLOYMENT.
+
 ## Model routing (Router Picks Adaptive v6.0.0)
 
 This replaces any earlier routing guidance. It never overrides AGENTS.md, the contracts, COMMON-STANDARD or an owner approval gate.

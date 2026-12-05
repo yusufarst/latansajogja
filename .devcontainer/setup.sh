@@ -13,7 +13,7 @@ npm ci --no-audit --no-fund
 if [ ! -f .env ]; then
     cp .env.example .env
     sed -i -e 's/^APP_ENV=.*/APP_ENV=local/' -e 's/^APP_DEBUG=.*/APP_DEBUG=true/' \
-        -e 's/^SESSION_SECURE_COOKIE=.*/SESSION_SECURE_COOKIE=true/' -e 's/^LOG_CHANNEL=.*/LOG_CHANNEL=single/' .env
+        -e 's/^SESSION_SECURE_COOKIE=.*/SESSION_SECURE_COOKIE=true/' -e 's/^LOG_CHANNEL=.*/LOG_CHANNEL=single/' -e 's/^DB_DISPOSABLE=.*/DB_DISPOSABLE=true/' .env
     if [ -n "${CODESPACE_NAME:-}" ]; then
         sed -i "s#^APP_URL=.*#APP_URL=https://${CODESPACE_NAME}-8000.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}#" .env
         # The Codespace port forwarder terminates HTTPS in front of `artisan serve`.
