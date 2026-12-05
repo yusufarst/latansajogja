@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { Download, Printer, Share2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import DocumentController from '@/actions/App/Http/Controllers/DocumentController';
 import { DriftBadge } from '@/components/documents/badges';
@@ -13,12 +13,7 @@ import type { DocumentShowProps } from '@/types/document';
 
 /** Whether this browser shares PDF files (P-SHARE); checked after mount with an empty probe file. */
 function useCanShare(fileName: string): boolean {
-    const [can, setCan] = useState(false);
-    useEffect(() => {
-        setCan(canSharePdf(navigator, new File([], fileName, { type: 'application/pdf' })));
-    }, [fileName]);
-
-    return can;
+    return useMemo(() => canSharePdf(navigator, new File([], fileName, { type: 'application/pdf' })), [fileName]);
 }
 
 /**
@@ -138,7 +133,9 @@ export function FinalPanel({ props }: { props: DocumentShowProps }) {
                     {document.status === 'void' && (
                         <>
                             <dt className="text-muted-foreground">Dibatalkan</dt>
-                            <dd data-test="voided-at">{document.voided_at ? formatDateTime(document.voided_at) : '—'}</dd>
+                            <dd data-test="voided-at">
+                                {document.voided_at ? formatDateTime(document.voided_at) : '—'}
+                            </dd>
                             <dt className="text-muted-foreground">Alasan pembatalan</dt>
                             <dd className="break-words" data-test="void-reason">
                                 {document.void_reason}

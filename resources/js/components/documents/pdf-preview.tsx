@@ -37,7 +37,9 @@ class PreviewFailed extends Error {
 }
 
 /** Fetches the PDF from our own origin (the session cookie rides along); a failure keeps the request ID as reference. */
-async function loadDocument(lib: Pdfjs, url: string): Promise<PDFDocumentProxy> {
+type OpenDocument = { doc: PDFDocumentProxy; close: () => void };
+
+async function loadDocument(lib: Pdfjs, url: string): Promise<OpenDocument> {
     let response: Response;
     try {
         response = await fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/pdf' } });
@@ -48,7 +50,9 @@ async function loadDocument(lib: Pdfjs, url: string): Promise<PDFDocumentProxy> 
         throw new PreviewFailed(response.headers.get('X-Request-Id'));
     }
     try {
-        return await lib.getDocument({ data: new Uint8Array(await response.arrayBuffer()) }).promise;
+        const task = lib.getDocument({ data: new Uint8Array(await response.arrayBuffer()) });
+
+        return { doc: await task.promise, close: () => void task.destroy() };
     } catch {
         throw new PreviewFailed(response.headers.get('X-Request-Id'));
     }
@@ -101,7 +105,7 @@ type Phase = 'loading' | 'ready' | 'error';
 export function PdfPreview({ url }: { url: string }) {
     const scroller = useRef<HTMLDivElement>(null);
     const holder = useRef<HTMLDivElement>(null);
-    const docs = useRef(new Map<string, Promise<PDFDocumentProxy>>());
+    const docs = useRef(new Map<string, Promise<OpenDocument>>());
     const [width, setWidth] = useState(0);
     const [zoom, setZoom] = useState(1);
     const [phase, setPhase] = useState<Phase>('loading');
@@ -135,8 +139,8 @@ export function PdfPreview({ url }: { url: string }) {
         const open = docs.current;
 
         return () => {
-            for (const doc of open.values()) {
-                doc.then((d) => d.destroy()).catch(() => undefined);
+            for (const entry of open.values()) {
+                entry.then((d) => d.close()).catch(() => undefined);
             }
             open.clear();
         };
@@ -161,7 +165,7 @@ export function PdfPreview({ url }: { url: string }) {
                 }
                 let doc: PDFDocumentProxy;
                 try {
-                    doc = await pending;
+                    doc = (await pending).doc;
                 } catch (error) {
                     docs.current.delete(url);
                     throw error;
@@ -178,7 +182,7 @@ export function PdfPreview({ url }: { url: string }) {
                 for (const [key, old] of docs.current) {
                     if (key !== url) {
                         docs.current.delete(key);
-                        old.then((d) => d.destroy()).catch(() => undefined);
+                        old.then((d) => d.close()).catch(() => undefined);
                     }
                 }
             } catch (error) {
@@ -274,7 +278,11 @@ export function PdfPreview({ url }: { url: string }) {
             </div>
 
             {phase === 'loading' && (
-                <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status" data-test="preview-loading">
+                <p
+                    className="flex items-center gap-2 text-sm text-muted-foreground"
+                    role="status"
+                    data-test="preview-loading"
+                >
                     <Spinner />
                     Memperbarui pratinjau…
                 </p>
@@ -307,7 +315,7 @@ export function PdfPreview({ url }: { url: string }) {
                 role="region"
                 aria-label="Pratinjau dokumen"
                 tabIndex={0}
-                className="min-h-64 overflow-auto rounded-md border border-border bg-muted/40 p-2 [scrollbar-gutter:stable] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 xl:max-h-[calc(100dvh-14rem)]"
+                className="min-h-64 [scrollbar-gutter:stable] overflow-auto rounded-md border border-border bg-muted/40 p-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 xl:max-h-[calc(100dvh-14rem)]"
             >
                 <div ref={holder} className="mx-auto w-max min-w-full [&>canvas]:mx-auto" data-test="pdf-pages" />
             </div>

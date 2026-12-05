@@ -19,6 +19,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { sheetClass } from '@/components/users/sheet-class';
 import { actions } from '@/lib/actions';
 import { formKeyDown } from '@/lib/forms';
+import { fillCopy } from '@/lib/copy';
 import { formatDate, formatRupiah } from '@/lib/format';
 import { newUuid } from '@/lib/uuid';
 import type { OrderView, ProjectDetail } from '@/types/project';
@@ -85,12 +86,14 @@ export function OrderStage({
                                     type="button"
                                     className="min-h-11 md:min-h-9"
                                     disabled={!create.enabled || creating}
-                                    aria-describedby={!create.enabled && create.reason ? 'quotation-create-reason' : undefined}
+                                    aria-describedby={
+                                        !create.enabled && create.reason ? 'quotation-create-reason' : undefined
+                                    }
                                     data-action="A-DOC-02"
                                     onClick={createQuotation}
                                 >
                                     {creating && <Spinner />}
-                                    Buat penawaran
+                                    {fillCopy(actions['A-DOC-02'].label, { 'jenis dokumen': 'penawaran' })}
                                 </Button>
                                 {!create.enabled && create.reason && (
                                     <p id="quotation-create-reason" className="text-sm text-muted-foreground">
@@ -254,13 +257,35 @@ function OrderForm({ project, order, onClose }: { project: ProjectDetail; order:
                 error={errors.client_order_kind}
                 placeholder="Pilih jenis"
             />
-XX
+            {approved ? (
+                <p className="text-sm" data-test="order-quotation">
+                    Penawaran <span className="font-medium">{quotation.number}</span>
+                </p>
+            ) : (
+                <TextField
+                    id="order-number"
+                    label="Nomor"
+                    value={form.data.client_order_number}
+                    onValueChange={(value) => form.setData('client_order_number', value)}
+                    error={errors.client_order_number}
+                    maxLength={100}
+                    autoComplete="off"
+                />
+            )}
+            {errors.quotation_id && <p className="text-sm text-destructive">{errors.quotation_id}</p>}
+            <TextField
+                id="order-date"
+                label={approved ? 'Tanggal disetujui' : 'Tanggal'}
                 type="date"
                 max={order.today}
                 value={form.data.client_order_date}
                 onValueChange={(value) => form.setData('client_order_date', value)}
                 error={errors.client_order_date}
-                hint="Tanggal pada dokumen pesanan; tidak boleh setelah hari ini."
+                hint={
+                    approved
+                        ? 'Tanggal klien menyetujui penawaran; tidak boleh setelah hari ini.'
+                        : 'Tanggal pada dokumen pesanan; tidak boleh setelah hari ini.'
+                }
             />
             <DialogFooter>
                 <Button

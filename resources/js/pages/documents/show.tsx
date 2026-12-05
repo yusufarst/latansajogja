@@ -123,11 +123,7 @@ function Editor(props: DocumentShowProps) {
     const confirmDelete = () => send((options) => router.delete(DocumentController.destroy.url(document.id), options));
     const confirmRevise = (reason: string) =>
         send((options) =>
-            router.post(
-                ReviseDocumentController.url(document.id),
-                { reason, client_uuid: uuid.current },
-                options,
-            ),
+            router.post(ReviseDocumentController.url(document.id), { reason, client_uuid: uuid.current }, options),
         );
     const confirmVoid = (reason: string) =>
         send((options) => router.post(VoidDocumentController.url(document.id), { reason }, options));
@@ -267,10 +263,21 @@ function Editor(props: DocumentShowProps) {
             errors={form.errors}
             editable={editable}
             restored={doc.restored}
-            onChange={(key, value) => form.setData(key, value)}
+            onChange={(key, value) => form.setData((data) => ({ ...data, [key]: value }))}
             onDiscard={doc.discard}
             onSubmit={doc.save}
-            footer={wide && saveButton ? <div className="flex flex-wrap items-center gap-3">{saveButton}</div> : undefined}
+            footer={
+                wide && saveButton ? (
+                    <div className="flex flex-wrap items-center gap-3">
+                        {saveButton}
+                        {dirty && (
+                            <p className="text-sm font-medium" role="status">
+                                Ada perubahan belum disimpan
+                            </p>
+                        )}
+                    </div>
+                ) : undefined
+            }
         />
     ) : (
         <FinalPanel props={props} />
@@ -311,7 +318,10 @@ function Editor(props: DocumentShowProps) {
                 </p>
             )}
 
-            <div className="grid gap-4 xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] xl:gap-6" data-test="document-editor">
+            <div
+                className="grid gap-4 xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] xl:gap-6"
+                data-test="document-editor"
+            >
                 {draft && !wide && (
                     <div
                         role="tablist"

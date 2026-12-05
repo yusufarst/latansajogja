@@ -281,7 +281,8 @@ test.describe('T-PRJ-02 the project workspace', () => {
         await page.goto(`${new URL(page.url()).pathname.replace(/\/items$/, '')}/order`);
         const button = page.getByRole('button', { name: 'Catat pesanan klien' });
         await expect(button).toBeDisabled();
-        await expect(page.getByText('Isi barang dan harga terlebih dahulu.')).toBeVisible();
+        // *Buat penawaran* (A-DOC-02) carries a reason of its own, so the one beside Catat pesanan klien is named by its id.
+        await expect(page.locator('#order-record-reason')).toHaveText('Isi barang dan harga terlebih dahulu.');
     });
 
     test('T-PRJ-02 a project with a client order shows it, with Batalkan pesanan klien', async ({ page }, testInfo) => {

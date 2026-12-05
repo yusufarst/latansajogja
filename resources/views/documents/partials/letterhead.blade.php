@@ -9,7 +9,7 @@
 @endif
 </td>
 <td class="identity">
-<div class="name">{{ trim(($c['legal_form'] ?? '').' '.($c['legal_name'] ?? '')) }}</div>
+<div class="name">{{ $c['legal_name'] ?? '' }}</div>
 @php($place = implode(', ', array_filter([$c['address'] ?? null, $c['city'] ?? null])))
 @if ($place !== '')<div>{{ $place }}</div>@endif
 @php($contact = implode(' · ', array_filter([! empty($c['phone']) ? 'Telp. '.$c['phone'] : null, $c['email'] ?? null])))

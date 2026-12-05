@@ -28,7 +28,9 @@ export function ReadinessList({ readiness, editable }: { readiness: Readiness; e
                             data-ok={check.ok ? 'true' : 'false'}
                         >
                             <span
-                                className={check.ok ? 'w-4 text-center text-success' : 'w-4 text-center text-destructive'}
+                                className={
+                                    check.ok ? 'w-4 text-center text-success' : 'w-4 text-center text-destructive'
+                                }
                                 aria-hidden="true"
                             >
                                 {check.ok ? '✓' : '✕'}

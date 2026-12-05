@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Domain\Numbering\NumberingGuard;
 use App\Enums\ProjectStatus;
 use App\Enums\Role;
 use App\Http\Controllers\ProjectController;
@@ -22,6 +23,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -87,6 +89,11 @@ class DemoSeeder extends Seeder
         $admin->companies()->sync([$jaya->id, $abadi->id]);
 
         $this->seedMasterData();
+        // A fresh demo database has an empty issuance register, while the numbering guard on the file volume survives
+        // migrate:fresh and would lock finalizing (docs/02 §6.6). Synthetic data only, never production (refused above).
+        if (! DB::table('document_issues')->exists()) {
+            Storage::disk('local')->delete(NumberingGuard::PATH);
+        }
         $this->seedProjects($owner ?? User::query()->where('email', 'owner1@example.test')->firstOrFail(), $jaya, $abadi);
 
         $this->command?->info('Akun demo (sintetis): owner1@example.test (2FA aktif), admin1@example.test');

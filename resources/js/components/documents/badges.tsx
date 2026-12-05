@@ -13,7 +13,11 @@ const statusRole: Record<DocumentStatus, string> = {
 
 export function DocumentStatusBadge({ status, label }: { status: DocumentStatus; label: string }) {
     return (
-        <Badge className={cn('border-transparent', statusRole[status])} data-test="document-status" data-status={status}>
+        <Badge
+            className={cn('border-transparent', statusRole[status])}
+            data-test="document-status"
+            data-status={status}
+        >
             {label}
         </Badge>
     );

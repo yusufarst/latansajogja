@@ -46,7 +46,7 @@ final class DocumentFixtures
                 'finalized_at' => '2026-12-05T08:00:00+07:00',
             ],
             'company' => [
-                'legal_name' => 'Contoh Sentosa',
+                'legal_name' => 'CV Contoh Sentosa',
                 'code' => 'CS',
                 'legal_form' => 'CV',
                 'address' => 'Jalan Contoh No. 1',
