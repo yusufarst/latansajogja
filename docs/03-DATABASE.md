@@ -1,0 +1,271 @@
+# 03 — Database
+
+Status: PROPOSED for owner review · Updated: 2026-12-04 (document number sequence and issuance register; product photos; delivery returns; conventions per COMMON-STANDARD 1.4.1 §3.4–§3.5)
+
+This document owns: the PostgreSQL 18 schema (tables, columns, constraints, triggers, views, indexes), stored status values, migration and seeding rules, the clean-start versus migration audit, and data retention. Business meaning is in [01-PRODUCT](01-PRODUCT.md); document snapshots in [09-DOCUMENTS §8](09-DOCUMENTS.md#8-snapshot); locking and idempotency design in [02-ARCHITECTURE §9](02-ARCHITECTURE.md#9-concurrency-and-idempotency).
+
+## 1. Conventions
+
+Shared rules come from [COMMON-STANDARD §3.4–§3.5](https://github.com/yusufarst/kasir-latansa/blob/main/COMMON-STANDARD.md#34-idempotency-concurrency-and-numbering); this table states Latansa Jogja's representation.
+
+| Topic | Rule |
+| --- | --- |
+| Keys | `bigint` identity `id`; foreign keys with `ON DELETE RESTRICT` unless stated |
+| Company ownership | Every company-owned table carries `company_id`. Children of a project reference `(project_id, company_id)` → `projects(id, company_id)`, so a child can never belong to a different company than its project |
+| Money | `bigint` rupiah with `CHECK (… >= 0)` or `> 0` as stated; never floats. Stock values may be negative only while a company allows negative stock (BR-103) |
+| Quantities, rates | Quantities `numeric(14,3)` (exact, at most 3 decimals, computed with `brick/math`); rates `numeric(5,2)` |
+| Dates | Business dates `date` (WIB calendar); system times `timestamptz` (UTC) |
+| Text uniqueness | Case-insensitive through unique indexes on `lower(…)` (e-mail, product code); barcodes are unique as stored (case-sensitive, leading zeros kept) |
+| Enumerations | `text` with a `CHECK` list; stored values in English, UI labels in Indonesian (§4) |
+| Edit conflicts | `version integer NOT NULL DEFAULT 1` and `updated_by` on editable records; a stale save returns 409 with the other editor's name |
+| Idempotency | `client_uuid uuid UNIQUE` on every record created by a create or commit; a repeat returns the first result, a different payload with the same key returns 409. The request trace ID (`X-Request-Id`) is stored only as `activity_log.request_id` |
+| Deletion | No soft deletes. Masters and users are deactivated (`is_active`); drafts and unused uploads are hard-deleted (logged); finals, posted stock records and movements are never deleted |
+| Flexible facts | `jsonb` only for project facts, document fields, packs and snapshots, each validated by a schema in the application |
+
+## 2. Entity overview
+
+Access, companies and shared master data:
+
+```mermaid
+erDiagram
+  USERS ||--o{ COMPANY_USER : "is granted"
+  COMPANIES ||--o{ COMPANY_USER : "grants"
+  COMPANIES ||--o{ COMPANY_BANK_ACCOUNTS : "has"
+  COMPANIES ||--o{ COMPANY_SIGNATORIES : "has"
+  COMPANIES ||--o{ COMPANY_TAX_SETTINGS : "versions"
+  COMPANIES ||--o{ NUMBER_SEQUENCES : "counts"
+  CLIENTS ||--o{ CLIENT_UNITS : "has"
+  CLIENTS ||--o{ CLIENT_CONTACTS : "has"
+  CLIENT_UNITS |o--o{ CLIENT_CONTACTS : "groups"
+  PRODUCTS ||--o{ PRODUCT_BARCODES : "scanned by"
+```
+
+Projects, documents and money:
+
+```mermaid
+erDiagram
+  COMPANIES ||--o{ PROJECTS : "issues"
+  CLIENTS ||--o{ PROJECTS : "orders"
+  PROJECTS ||--o{ PROJECT_ITEMS : "contains"
+  PRODUCTS |o--o{ PROJECT_ITEMS : "copied from"
+  PROJECTS ||--o{ DELIVERIES : "has"
+  DELIVERIES ||--|{ DELIVERY_LINES : "contains"
+  PROJECT_ITEMS ||--o{ DELIVERY_LINES : "delivered as"
+  DELIVERIES ||--o{ DELIVERY_RETURNS : "returned in"
+  DELIVERY_RETURNS ||--|{ DELIVERY_RETURN_LINES : "contains"
+  DELIVERY_LINES ||--o{ DELIVERY_RETURN_LINES : "returned as"
+  PROJECTS ||--o{ INVOICES : "billed by"
+  INVOICES ||--o{ INVOICE_LINES : "frozen as"
+  INVOICES ||--o{ INVOICE_DELIVERIES : "covers"
+  DELIVERIES ||--o{ INVOICE_DELIVERIES : "invoiced in"
+  INVOICES ||--o{ PAYMENTS : "settled by"
+  PAYMENTS ||--o{ PAYMENT_DEDUCTIONS : "includes"
+  PROJECTS ||--o{ DOCUMENTS : "generates"
+  DOCUMENTS ||--o{ DOCUMENT_ISSUES : "registered in"
+  DOCUMENTS ||--o{ DOCUMENT_DELIVERIES : "scopes"
+  DELIVERIES ||--o{ DOCUMENT_DELIVERIES : "in scope of"
+  PROJECTS ||--o{ ATTACHMENTS : "stores"
+  COMPANIES ||--o{ ATTACHMENTS : "company documents"
+  PROJECTS ||--o{ PROJECT_COSTS : "incurs"
+```
+
+Purchasing and stock:
+
+```mermaid
+erDiagram
+  COMPANIES ||--o{ PURCHASES : "orders"
+  SUPPLIERS ||--o{ PURCHASES : "supplies"
+  PROJECTS |o--o{ PURCHASES : "for"
+  PURCHASES ||--|{ PURCHASE_LINES : "contains"
+  PURCHASES ||--o{ PURCHASE_PAYMENTS : "paid by"
+  PRODUCTS |o--o{ PURCHASE_LINES : "bought as"
+  COMPANIES ||--o{ STOCK_RECORDS : "posts"
+  STOCK_RECORDS ||--|{ STOCK_RECORD_LINES : "contains"
+  PURCHASE_LINES |o--o{ STOCK_RECORD_LINES : "received as"
+  COMPANIES ||--o{ STOCK_BALANCES : "holds"
+  PRODUCTS ||--o{ STOCK_BALANCES : "balanced in"
+  STOCK_RECORD_LINES |o--o{ STOCK_MOVEMENTS : "moves"
+  DELIVERY_LINES |o--o{ STOCK_MOVEMENTS : "issues"
+  DELIVERY_RETURN_LINES |o--o{ STOCK_MOVEMENTS : "restocks"
+```
+
+`ACTIVITY_LOG` references users, companies, projects and any subject, and is drawn in no diagram.
+
+## 3. Tables
+
+### 3.1 Access
+
+- **users** — `name`; `email` (sign-in identifier, unique on `lower(email)`); `password`; `role` (`owner`, `admin`); `is_active`; `must_change_password`; toggles `can_purchases` (default true), `can_profit` (false), `can_import` (false), `can_stock_adjust` (false); `company_filter_id` (nullable → companies); Fortify 2FA columns (`two_factor_secret`, `two_factor_recovery_codes`, `two_factor_confirmed_at`, encrypted by the application); `remember_token`; `last_sign_in_at`; `version`; `updated_by`; timestamps.
+- **company_user** — `user_id`, `company_id`, `created_at`; primary key on both. Used for admins only; the owner's scope is all companies.
+
+### 3.2 Companies
+
+- **companies** — `legal_name`; `code` (unique, `CHECK (code ~ '^[A-Z][A-Z0-9]{1,5}$')`; a trigger refuses a change once the company has a project or a final document, BR-34); `legal_form`; `address`; `city`; `phone`; `email`; `npwp` (15 or 16 digits when set); `nib`; `logo_sha256`, `stamp_sha256` (content-addressed files); `image_types` (`text[]`, document types allowed to print signature and stamp images, default empty); `payment_terms_text`; `due_days` (0–365, default 30); `quotation_validity_days` (1–365, default 14); `po_title` (`Purchase Order` or `Surat Pesanan`); `stock_negative_allowed` (default false, BR-103); `is_active`; `version`; `updated_by`; timestamps.
+- **company_bank_accounts** — `company_id`; `bank_name`; `account_number` (digits); `account_holder`; `branch`; `is_default`; `is_active`; timestamps. Partial unique index: one active default per company.
+- **company_signatories** — `company_id`; `name`; `position`; `default_for_types` (`text[]`); `signature_sha256`; `is_default`; `is_active`; timestamps. Partial unique index: one active default per company.
+- **company_tax_settings** — `company_id`; `effective_from` (date); `is_pkp`; `ppn_rate` (0–100); `dpp_numerator`, `dpp_denominator` (> 0); `rounding` (`half_up`, `down`); `created_by`; `created_at`. Unique `(company_id, effective_from)`. Append-only (trigger): a change is a newer version.
+- **number_sequences** — primary key `(company_id, number_code, period_key)`; `last_value` (≥ 0); `updated_at`. Counts only internal record numbers per company and year (`period_key` `2026`): `PRJ` (projects, BR-11) and `TB`, `BK`, `SO` (stock records, BR-101) and `RT` (returns, BR-54). Only `RecordNumber` writes it, with `INSERT … ON CONFLICT … DO UPDATE … RETURNING` inside the record's transaction, so these numbers have no gaps. Document numbers never use it (§3.6).
+
+### 3.3 Shared master data
+
+- **clients** — `name`; `kind` (`instansi`, `sekolah`, `universitas`, `perusahaan`, `perorangan`, `lainnya`); `address`; `city`; `npwp`; `phone`; `email`; `notes`; `default_pack` (`jsonb`, BR-40); `is_active`; `version`; `updated_by`; timestamps.
+- **client_units** — `client_id`; `name`; `address`; `city`; `is_active`; timestamps.
+- **client_contacts** — `client_id`; `client_unit_id` (nullable); `name`; `position`; `nip` (`CHECK (nip ~ '^[0-9]{18}$')` when set); `phone`; `email`; `roles` (`text[]` from `pic`, `ppk`, `bendahara`, `penerima`, `pemeriksa`); `is_active`; timestamps.
+- **suppliers** — `name`; `address`; `city`; `npwp`; `phone`; `email`; `contact_name`; `notes`; `is_active`; `version`; `updated_by`; timestamps.
+- **products** — `kind` (`goods`, `service`); `code` (unique on `lower(code)`, 1–64 printable characters; generated as `P` + 6 digits from the sequence `product_code_seq` when left empty, BR-107); `name`; `unit`; `default_price` (≥ 0); `specification`; `photo_sha256` (nullable `char(64)`, naming the WebP photo and its thumbnail on the file volume; bytes, Base64 and data URLs never enter the database, BR-110); `track_stock` (default false; `CHECK (kind = 'goods' OR NOT track_stock)`); `is_active`; `version`; `updated_by`; timestamps.
+- **product_barcodes** — `product_id`; `barcode` (unique as stored, `CHECK (barcode ~ '^[[:print:]]{1,64}$' AND barcode = btrim(barcode))`); `created_by`; `created_at`. A trigger refuses a barcode equal to another product's code (compared with `lower()`), and a product code equal to another product's barcode (BR-107).
+
+### 3.4 Projects and items
+
+- **projects** — `company_id`; `number` (unique, BR-11); `client_id`; `client_unit_id`; `client_contact_id` (PIC); `title`; `channel` (`reguler`, `siplah`); `tax_mode` (`exclusive`, `inclusive`, `none`); `status` (§4); `client_order_kind` (`spk`, `surat_pesanan`, `pesanan_siplah`, `po_klien`, `kontrak`, `penawaran_disetujui`); `client_order_number`; `client_order_date`; `order_recorded_at`; `facts` (`jsonb`, F-01…F-12); `pack` (`jsonb`: document types and upload kinds); `completed_at`; `completion_note`; `cancelled_at`; `cancel_reason`; `client_uuid`; `version`; `updated_by`; `created_by`; timestamps. Unique `(id, company_id)` for composite keys. Checks: an order is recorded for every status except `quotation` and `cancelled`; `cancel_reason` set when cancelled; `completion_note` set when completed with a note.
+- **project_items** — `company_id`, `project_id` (composite key); `position`; `product_id` (nullable); `kind` (`goods`, `service`); `name`; `specification`; `quantity` (> 0); `unit`; `unit_price` (≥ 0); `amount` generated as `round(quantity × unit_price)`; timestamps.
+
+### 3.5 Deliveries
+
+- **deliveries** — `company_id`, `project_id`; `kind` (`goods`, `service`); `status` (§4); `send_date`; `address`; `recipient_name`; `received_date`; `received_by`; `receipt_attachment_id`; `notes`; `cancel_reason`; `client_uuid`; `version`; `updated_by`; `created_by`; timestamps. Checks: a service handover is never `draft` or `sent`; `received_date ≥ send_date`; `cancel_reason` set when cancelled.
+- **delivery_lines** — `delivery_id`; `project_item_id` (same project, checked by trigger); `quantity` (> 0); `source` (`stock`, `direct`; BR-53; `stock` only when the item's product has `track_stock`, checked by trigger); `serial_numbers`.
+- **delivery_returns** — `company_id`, `project_id`, `delivery_id` (a received goods delivery, checked by trigger); `number` (`RT-{company code}-{year}-{sequence:4}`, BR-54); `return_date` (not before the delivery's `received_date`); `reason` (`damaged`, `wrong_item`, `excess`, `other`); `note` (required for `other`); `status` (`posted`, `cancelled`); `cancel_reason`, `cancelled_at`, `cancelled_by`; `client_uuid` (`NOT NULL UNIQUE`); `created_by`; `created_at`. A trigger allows only `posted → cancelled` with a reason; lines never change.
+- **delivery_return_lines** — `delivery_return_id`; `delivery_line_id` (same delivery, checked by trigger); `quantity` (> 0). The quantity returned per delivery line never exceeds its delivered quantity (checked in the action under the project lock, BR-54).
+
+### 3.6 Documents and uploads
+
+- **documents** — one row per **version**:
+  - identity: `company_id`, `project_id` (null for a PO of a purchase without a project); `type` (`PNW`, `SJ`, `BAST`, `BAPB`, `INV`, `NOTA`, `KW`, `LKW`, `SPP`, `PO`); `source_type` (`project`, `delivery`, `invoice`, `purchase`) and `source_id`; `parent_document_id` (a Lampiran's Kuitansi version);
+  - versioning: `lineage_id` (UUID shared by all versions of one document); `revision` (0, 1, …); `status` (`draft`, `final`, `revised`, `void`); `revision_reason`;
+  - numbering: `number` (printed text, for example `LJ/C001/INV/2026/000001`); `number_code` ([09 §1](09-DOCUMENTS.md#1-catalog-r1)); `issue_year`; `sequence` (`bigint`, shared by the revisions of one document and by a Lampiran with its Kuitansi);
+  - content: `document_date`; `signatory_id`; `fields` (`jsonb`: notes, validity date, inspection result, options, payer);
+  - freeze: `template_version`; `snapshot` (`jsonb`); `snapshot_hash`, `source_hash`, `pdf_sha256` (`char(64)`); `pdf_path`; `page_count`; `finalized_at`; `finalized_by`;
+  - void: `void_reason`, `voided_at`, `voided_by`;
+  - `client_uuid`; `version`; `updated_by`; `created_by`; timestamps.
+  - Checks: non-draft rows have number, snapshot, hashes, PDF path and finalization data; void rows have a reason and time; revisions above 0 have a reason; only `PO` rows may have no project.
+- **document_number_seq** — PostgreSQL sequence `AS bigint START 1 CACHE 1 NO CYCLE`; read only through `nextval` inside the finalize transaction (BR-33) and moved forward only by `app:numbering-reconcile`.
+- **Restore guard scope** ([COMMON-STANDARD §3.4](https://github.com/yusufarst/kasir-latansa/blob/main/COMMON-STANDARD.md#34-idempotency-concurrency-and-numbering)):
+  - The guard covers `document_number_seq`, so every document number. After a production restore no document is finalized until `app:numbering-reconcile` has run ([02 §6.6](02-ARCHITECTURE.md#66-numbering-guard-and-reconciliation)).
+  - It also covers `product_code_seq`, because generated product codes are printed on labels (BR-108). The app stays in maintenance mode until `app:numbering-reconcile` has moved it forward by 1,000 ([07 §6](07-DEPLOYMENT.md#6-backups-and-restore)), so a code that reached a label after the backup never goes to another product. Gaps in generated codes are harmless.
+  - The `number_sequences` counters (PRJ, TB, BK, SO, RT) are internal, gapless and outside the guard: they continue from their restored values.
+  - Records made after the backup time are entered again while the incident is reconciled ([07 §6](07-DEPLOYMENT.md#6-backups-and-restore)).
+  - A restore drill's temporary database is outside the guard.
+- **document_issues** — the issuance register (BR-42), append-only (triggers reject `UPDATE`, `DELETE` and `TRUNCATE`): `event` (`issued`, `voided`, `reconciled`); `document_id` (null for `reconciled`); `company_id`; `number`; `sequence`; `revision`; `number_code`; `issue_year`; `document_date`; `pdf_sha256`; `reason` (`voided`, `reconciled`); `from_sequence`, `to_sequence` (the skipped range of a `reconciled` entry); `user_id`; `created_at`. Unique `(sequence, revision)` where `event = 'issued'`.
+- **document_deliveries** — `document_id`, `delivery_id` (primary key on both): the delivery scope of a BAST or BAPB (E-04); frozen with its document.
+- **attachments** — `company_id`; `project_id` (null for company documents); `kind` — project kinds `pesanan_klien`, `hps`, `faktur_pajak`, `bukti_transfer`, `sj_bertanda_tangan`, `foto_serah_terima`, `lainnya`; company kinds `npwp`, `nib`, `dokumen_perusahaan`; `original_name`; `path`; `mime`; `size_bytes`; `sha256`; `reference_number`; `reference_date`; `uploaded_by`; `created_at`. Check: company kinds have no project and project kinds have one.
+
+### 3.7 Invoices and payments
+
+- **invoices** — `company_id`, `project_id`; `kind` (`full`, `termin`, `per_delivery`); `layout` (`invoice`, `nota`); `termin_no`, `termin_percent` (0.01–100), `termin_amount`; `status` (`draft`, `final`, `void`); `bank_account_id`; `tax_mode`; frozen totals `subtotal`, `dpp`, `ppn`, `total` (set when final, replaced when a revision is finalized); `billed_date`; `due_date`; `client_uuid`; `version`; `updated_by`; `created_by`; timestamps. Checks: a termin has a number and a percentage or amount; a final invoice has a total above 0; a due date needs a billed date and is not before it.
+- **invoice_lines** — `invoice_id`; `project_item_id` (null for termin lines); `description`; `quantity`; `unit`; `unit_price`; `amount`. Written when the invoice document is finalized; drafts compute lines live.
+- **invoice_deliveries** — `invoice_id`, `delivery_id`: deliveries covered by a per-delivery invoice.
+- **payments** — `company_id`, `project_id`, `invoice_id`; `received_date`; `cash_amount` (≥ 0); `method` (`transfer`, `tunai`, `cek_giro`, `virtual_account`, `lainnya`); `bank_account_id` (required for transfers); `reference`; `proof_attachment_id`; `overpayment_confirmed`; `status` (`active`, `void`); `void_reason`, `voided_at`, `voided_by`; `client_uuid` (`NOT NULL UNIQUE`); `created_by`; `created_at`.
+- **payment_deductions** — `payment_id`; `type` (`ppn_dipungut`, `pph_22`, `pph_23`, `pph_4_2`, `pph_lain`, `fee_marketplace`, `biaya_bank`, `pembulatan`, `penghapusan`, `lainnya`); `amount` (> 0); `reference`; `note`.
+
+### 3.8 Purchases and costs
+
+- **purchases** — `company_id`; `project_id` (nullable; composite key with `company_id` when set); `supplier_id`; `status` (§4; the received states are recomputed by the receiving actions under the purchase row lock and checked by `app:integrity`); `tax_mode`; `order_date`; `requested_delivery_date`; `delivery_address`; `po_title`; `notes`; computed `subtotal`, `dpp`, `ppn`, `total`; `cancel_reason`; `client_uuid`; `version`; `updated_by`; `created_by`; timestamps.
+- **purchase_lines** — `purchase_id`; `product_id` (nullable for free-text lines); `project_item_id` (nullable, same project as the purchase); `name`; `specification`; `quantity` (> 0); `unit`; `unit_price` (≥ 0); `amount` generated; `into_stock` (default from the product's `track_stock`; `CHECK` it is false without a product; BR-80).
+- **purchase_payments** — `company_id`, `purchase_id`; `paid_date`; `amount` (> 0); `method`; `reference`; `proof_attachment_id`; `status` (`active`, `void`); `void_reason`, `voided_at`, `voided_by`; `client_uuid`; `created_by`; `created_at`.
+- **project_costs** — `company_id`, `project_id`; `cost_date`; `category` (`pengiriman`, `perjalanan`, `biaya_bank`, `jasa_pihak_ketiga`, `lainnya`); `description`; `amount` (> 0); `proof_attachment_id`; `client_uuid`; `created_by`; `created_at`.
+
+### 3.9 Stock
+
+- **stock_records** — one TB, BK or SO record:
+  - `company_id`; `type` (`receipt`, `issue`, `count`); `status` (`draft` for counts only, `posted`, `cancelled`); `number` (unique; `TB-{company code}-{year}-{sequence:4}`, set when posted), `period_key`, `sequence`;
+  - `record_date` (business date, not in the future); receipt fields `source` (`purchase`, `opening`, `no_po`), `purchase_id`, `supplier_id`, `supplier_reference` (supplier's delivery-note number); issue fields `reason` (`project`, `own_use`, `damaged`, `lost`, `sample`, `other`) and `project_id` (required for `project`, composite key with `company_id`); count field `scope` (`all`, `selected`); `note` (required for `other`);
+  - `posted_at`, `posted_by`; `cancel_reason`, `cancelled_at`, `cancelled_by`; `client_uuid`; `version`; `updated_by`; `created_by`; timestamps.
+  - Checks: posted and cancelled rows have a number; cancelled rows have a reason; a count is never cancelled after posting (a later count corrects it).
+- **stock_record_lines** — `stock_record_id`; `product_id` (nullable only for a receipt line of a free-text purchase line); `purchase_line_id` (same purchase as the record, checked by trigger); `quantity` (> 0; receipts and issues); `unit_cost` (≥ 0, nullable; receipts); `counted_quantity` (≥ 0), `system_quantity`, `counted_at`, `counted_by` (counts: the system quantity at the moment of counting, BR-106); `cost_incomplete` (flag *HPP belum lengkap*). Unique `(stock_record_id, product_id)` for counts.
+- **stock_balances** — primary key `(company_id, product_id)`; `quantity` (`numeric(14,3)`); `value` (`bigint`); `last_cost` (unit cost of the latest active receipt line with a cost, nullable, BR-102); `updated_at`. Written only by `StockLedger`, in the same transaction as its movements, under a row lock.
+- **stock_movements** — append-only ledger: `company_id`; `product_id`; `occurred_at`; `business_date`; `kind` (`receipt`, `receipt_cancel`, `delivery`, `delivery_cancel`, `issue`, `issue_cancel`, `count`, `return`, `return_cancel`); `quantity` (signed, ≠ 0); `value` (signed); `stock_record_line_id`, `delivery_line_id` or `delivery_return_line_id` (exactly one, `CHECK`); `project_id` (deliveries, returns and project issues, for project cost); `reverses_movement_id` (cancellations); `cost_incomplete`; `created_by`. Triggers reject `UPDATE`, `DELETE` and `TRUNCATE`.
+
+### 3.10 Activity, runs, imports and framework tables
+
+- **activity_log** — `occurred_at`; `request_id` (trace ID from `X-Request-Id`); `user_id` (null for system jobs); `company_id`; `project_id`; `subject_type`, `subject_id`; `action` (action ID such as `A-DOC-06`, or a system event); `reason`; `changes` (`jsonb`, key before/after values); `ip_address` (sign-in events only). Append-only (§6).
+- **system_runs** — `task` (`backup_files`, `prune`); `started_at`; `finished_at`; `ok`; `message` (no secrets); feeds the owner's *Perlu perhatian* list (a failed or missing file backup in the last 26 hours).
+- **import_previews** — `token` (UUID primary key); `user_id`; `kind`; `file_sha256`; `rows` (`jsonb`, validated rows); `summary` (`jsonb`); `created_at`; `expires_at` (30 minutes); `applied_at`.
+- Framework: `sessions`, `cache`, `cache_locks`, `migrations` (the job tables of the default migrations stay unused at launch; `password_reset_tokens` is removed).
+
+## 4. Status values
+
+| Record | Stored value → UI label |
+| --- | --- |
+| projects | `quotation` → Penawaran · `active` → Berjalan · `completed` → Selesai · `completed_with_note` → Selesai dengan catatan · `cancelled` → Batal |
+| deliveries | `draft` → Draf · `sent` → Dikirim · `received` → Diterima · `cancelled` → Batal |
+| delivery lines | `stock` → Dari stok · `direct` → Langsung dari pemasok |
+| documents | `draft` → Draf (Siap / Kurang n data computed) · `final` → Final · `revised` → Direvisi · `void` → Batal |
+| invoices (billing) | `draft` → Draf · `final` without `billed_date` → Belum ditagihkan · with `billed_date` → Ditagihkan · `void` → Batal |
+| invoices (payment, derived) | `unpaid` → Belum dibayar · `partial` → Dibayar sebagian · `paid` → Lunas · `overpaid` → Lebih bayar · overdue flag → Terlambat |
+| purchases | `draft` → Draf · `ordered` → Dipesan · `partially_received` → Diterima sebagian · `received` → Diterima · `cancelled` → Batal |
+| payments, purchase_payments | `active` → (shown) · `void` → Dibatalkan |
+| stock records | `draft` → Sedang dihitung (counts) · `posted` → Tercatat · `cancelled` → Dibatalkan |
+| stock receipt sources | `purchase` → Dari pembelian · `opening` → Stok awal · `no_po` → Tanpa PO |
+| stock issue reasons | `project` → Untuk proyek · `own_use` → Dipakai sendiri · `damaged` → Rusak · `lost` → Hilang · `sample` → Sampel · `other` → Lainnya |
+| delivery returns | `posted` → Tercatat · `cancelled` → Dibatalkan |
+| return reasons | `damaged` → Rusak · `wrong_item` → Salah kirim · `excess` → Kelebihan kirim · `other` → Lainnya |
+
+## 5. Derived data
+
+- **invoice_balances** (view, final and non-void invoices): `total`; `cash_in` (Σ cash of active payments); `deductions` (Σ active deductions except write-off); `write_off` (Σ `penghapusan`); `settled` = cash + all deductions; `remaining` = total − settled; `payment_status` (`unpaid` when settled = 0, `partial` below total, `paid` equal, `overpaid` above); `overdue_days` (today in WIB − due date, when past due and not settled). Lists, Beranda, reports and completion checks all read this one view.
+- **purchase_balances** (view): the same for purchases and supplier payments.
+- **purchase_line_progress** (view): per purchase line, ordered and received quantity (Σ active receipt lines); drives the purchase status and *Terima barang* remainders.
+- **Item progress** (query used by `ProjectProgress`): per project item, ordered quantity, quantity in non-cancelled deliveries (drafts included, so two drafts cannot claim the same remainder) less posted returns, received quantity less returns, and invoiced quantity. Quantities are never summed across items (BR-16).
+- **Stock card** (query): a product's movements for a company in time order with a running quantity; values only for users who may see costs (VR-03).
+- **Project cost** (query, BR-83): − Σ value of the project's delivery, return and issue movements (net of cancellations) + Σ amounts of the project's purchase lines that are not `into_stock` + Σ project costs + Σ fee-type deductions.
+- **Project value** is computed from items and the tax mode (BR-22) when needed; it is not stored.
+- **Next step and completion** are computed in PHP from a handful of grouped queries per page of projects ([05-FLOWS §3](05-FLOWS.md#3-next-step-rules)).
+
+## 6. Integrity rules
+
+| Rule | Mechanism | Test |
+| --- | --- | --- |
+| No duplicate document number | `document_number_seq` never resets or cycles; unique `documents (sequence, revision)` for non-draft rows without `parent_document_id`; unique `(sequence, revision)` of `issued` register entries; no `COUNT + 1` or `MAX + 1` | T-NUM-01 |
+| No document number issued twice after a restore | The numbering guard blocks finalization until `app:numbering-reconcile` ([02 §6.6](02-ARCHITECTURE.md#66-numbering-guard-and-reconciliation)); its scope is set out in §3.6 | T-NUM-02 |
+| The issuance register is append-only | Triggers reject `UPDATE`, `DELETE` and `TRUNCATE` on `document_issues` | T-NUM-02 |
+| At most one open draft and one current final per document | Partial unique indexes on `lineage_id` where `status = 'draft'` and where `status = 'final'`; unique `(lineage_id, revision)` | T-DOC-01 |
+| Finals never change silently | Trigger on `documents`: once not a draft, only `final → revised` and `final → void` (with reason) are allowed and every content, number, hash and path column must stay equal; deleting a non-draft is refused. `document_deliveries` rows of non-drafts are frozen | T-SEC-04 |
+| Payments are facts | Trigger on `payments` and `purchase_payments`: only `active → void` with a reason; no delete. `payment_deductions`: no update or delete | T-SEC-04, T-PAY-02 |
+| Tax history | `company_tax_settings` is append-only (trigger) | T-CO-02 |
+| Activity is append-only | Triggers reject `UPDATE`, `DELETE` and `TRUNCATE` on `activity_log` | T-AUD-01 |
+| Stock ledger is append-only; posted stock records keep their content | Triggers on `stock_movements` (no update or delete) and on posted `stock_records`/`stock_record_lines` (only `posted → cancelled` with a reason) | T-STK-01 |
+| Balance equals the sum of its movements | Written together by `StockLedger` under the balance row lock; `app:integrity` recomputes every balance and every purchase status | T-STK-01, T-OPS-02 |
+| No negative stock while blocked | Checked by `StockLedger` under the balance row lock before any decrease (BR-103) | T-STK-03 |
+| Child and project share a company | Composite foreign keys `(project_id, company_id)` | T-SEC-02 |
+| Delivery lines stay inside their project; receipt lines inside their purchase | Triggers compare the item's project with the delivery's project and the purchase line's purchase with the record's | T-DLV-01, T-STK-02 |
+| No over-delivery, over-invoicing, over-receiving or over-returning | Project or purchase row lock + remainder and cap checks in the action (cross-row rules) | T-DLV-01, T-DLV-04, T-INV-01, T-STK-02 |
+| Unique codes and barcodes, no barcode equal to another product's code | Unique indexes + trigger | T-PRD-01 |
+| One record per create or commit | `client_uuid` unique | T-SEC-06 |
+| Correct line amounts | Generated `amount` columns | T-ITEM-01 |
+
+The triggers stop application mistakes. They do not stop someone who controls the database role; that risk is handled by access control, the non-superuser app role, backups and the activity log.
+
+## 7. Indexes
+
+- Trigram (GIN, `pg_trgm`): `clients.name`, `suppliers.name`, `products.name`, `products.code`, `projects.title`, `projects.number`, `documents.number`.
+- B-tree: `projects (company_id, status)`, `projects (client_id)`, `project_items (project_id)`, `deliveries (project_id, status)`, `delivery_lines (project_item_id)`, `documents (project_id, type, status)`, `documents (company_id, status, document_date)`, `invoices (project_id)`, `invoices (company_id, status, due_date)`, `payments (invoice_id, status)`, `purchases (company_id, status)`, `purchases (project_id)`, `purchase_lines (purchase_id)`, `stock_records (company_id, type, status, record_date)`, `stock_record_lines (purchase_line_id)`, `stock_movements (company_id, product_id, occurred_at)`, `stock_movements (project_id)` where set, `attachments (project_id, kind)`, `activity_log (company_id, occurred_at DESC)`, `activity_log (project_id, occurred_at DESC)`, `activity_log (subject_type, subject_id)`.
+
+## 8. Migrations, seeding and rollback
+
+- Migrations are forward-only and **additive** (COMMON-STANDARD §3.5): new tables, nullable or defaulted columns, new indexes. A rename or drop ships one release after the code stops using it, so the previous image keeps working and rollback is the previous digest ([07-DEPLOYMENT §7](07-DEPLOYMENT.md#7-rollback)). Never `migrate:rollback`, `migrate:fresh` or `db:wipe` in production.
+- PostgreSQL runs DDL inside transactions, so a failing migration leaves the schema unchanged and the new container never becomes healthy; the old one keeps serving.
+- Roles: the Coolify-managed superuser of the standalone database is used only by Coolify (backups) and by the operator; the app connects as `latansajogja_app`, owner of database `latansajogja`, without superuser, create-database or create-role rights, created once by the operator ([07-DEPLOYMENT §3](07-DEPLOYMENT.md#3-one-time-setup-owner-or-hostinger-agent)). The first migration runs `CREATE EXTENSION IF NOT EXISTS pg_trgm` (a trusted extension the database owner may create).
+- Seeders: production seeds nothing. `DemoSeeder` (synthetic companies, clients, products with barcodes, stock, projects in every state) refuses to run when `APP_ENV=production`; CI and the preview environment use it. The first owner is created with `php artisan app:create-owner`, which prints a temporary password once.
+
+## 9. Data migration: clean start versus migration
+
+| Data | Today | R1 approach | Reason |
+| --- | --- | --- | --- |
+| Legacy MultipleCorp database | Old staging (protected), synthetic and test data only; never in production | **Not migrated, not touched** | No real data; different model |
+| Companies, bank accounts, signatories, tax | Letterheads and the owner's knowledge | Entered by the owner in *Pengaturan*, each company with its permanent code | Few records that the owner must check anyway |
+| Document numbers issued before go-live | Paper and Excel | Not continued: permanent numbering starts at `000001`; old numbers stay on their documents and as reference text of their uploads (BR-34) | The `LJ/` format cannot collide with any old number |
+| Clients, units, contacts; suppliers; products, codes, barcodes and prices | Excel files | Import templates with preview (A-IMP-01…03) | Removes most typing; errors caught per row |
+| Opening stock | Shelves and notes | *Stok awal* receipts per company, scanned during the go-live week (Q-22) | A scan is faster and more accurate than a stock spreadsheet |
+| Active jobs | Excel workbooks | Entered as new projects; documents already issued on paper are uploaded, never re-created (Q-10) | Re-creating finals would invent documents (PR-03) |
+| Closed jobs and old documents | Excel and PDF archive | Not migrated; stay in the current archive | Little value, high effort, unverifiable records |
+| Open receivables and unpaid supplier bills | Excel | R1.1 opening-balance import (Q-10); tracked in Excel until then | Needs opening records that generate no document |
+
+Audit result: a **clean start with a master-data import and opening-stock receipts** is the safest and fastest option. Nothing in the legacy database is worth migrating, and migrating historical documents would create records nobody can verify.
+
+## 10. Retention and deletion
+
+- Final documents, invoices, payments, stock records and their PDFs are kept for at least 10 years (tax records, [06-TEST-SECURITY §6](06-TEST-SECURITY.md#6-privacy-uu-272022-on-personal-data-protection)).
+- Drafts, unused uploads and import previews can be deleted; each deletion is logged with the file hash. Replaced or removed product photos are deleted by `app:prune` once no product uses them.
+- Personal data in master records can be corrected or redacted on request; snapshots keep what was printed.
+- The activity log, the issuance register and the stock ledger are kept for the life of the system.
+- Backup retention is in [07-DEPLOYMENT §6](07-DEPLOYMENT.md#6-backups-and-restore).

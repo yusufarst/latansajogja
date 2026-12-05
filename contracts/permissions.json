@@ -1,0 +1,234 @@
+{
+  "version": "2",
+  "updated": "2026-12-05",
+  "status": "PROPOSED for owner review; conforms to COMMON-STANDARD 1.4.1 §3.2 and §4 (role labels Owner and Admin Operasional)",
+  "owns": "Roles, capabilities, admin toggles, company scoping and visibility rules. Actions reference capability ids from this file; see contracts/actions.json.",
+  "principles": [
+    "Exactly two roles, shown in the UI as Owner and Admin Operasional (ids owner and admin). No custom roles in R1. Platform identities (deploy key, database user, backup job, CI) are not application roles and never sign in to the app.",
+    "Every person has an individual account; shared logins are not allowed.",
+    "Authorization is checked on the server for every request (policies); the UI only hides what the server would refuse.",
+    "A missing capability hides the control. An unmet state precondition disables it and shows the reason.",
+    "Company scope is applied to every query of company-owned data; the company filter can narrow the view, never widen it.",
+    "Scope is enforced in route-model binding; a record outside scope returns 404 and never data (COMMON-STANDARD §4)."
+  ],
+  "roles": [
+    {
+      "id": "owner",
+      "label": "Owner",
+      "capabilities": [
+        "*"
+      ],
+      "company_scope": "all",
+      "notes": "Created only with the server command app:create-owner; the UI cannot grant or remove the owner role. At least one active owner always exists; an owner cannot deactivate their own account. 2FA mandatory for the owner (Q-15 default)."
+    },
+    {
+      "id": "admin",
+      "label": "Admin Operasional",
+      "capabilities": [
+        "projects.manage",
+        "documents.finalize",
+        "documents.correct",
+        "billing.manage",
+        "inventory.manage",
+        "masterdata.manage"
+      ],
+      "company_scope": "granted",
+      "notes": "Sees and acts only on companies granted in user settings. An admin with no granted company sees only Profil & keamanan. Optional capabilities come from toggles. Lands on the operational Beranda (work queue), never on the Owner dashboard."
+    }
+  ],
+  "toggles": [
+    {
+      "id": "toggle.purchases",
+      "grants": "purchases.manage",
+      "label": "Kelola pembelian dan lihat harga beli",
+      "default": true
+    },
+    {
+      "id": "toggle.profit",
+      "grants": "reports.profit",
+      "label": "Lihat laba proyek",
+      "default": false
+    },
+    {
+      "id": "toggle.import",
+      "grants": "data.import",
+      "label": "Impor data",
+      "default": false
+    },
+    {
+      "id": "toggle.reports",
+      "grants": "reports.view",
+      "label": "Lihat laporan dan angka uang di Beranda",
+      "default": false
+    },
+    {
+      "id": "toggle.stock_adjust",
+      "grants": "inventory.adjust",
+      "label": "Posting penyesuaian stok",
+      "default": false
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "projects.manage",
+      "label": "Kelola proyek",
+      "description": "Create and edit projects, items, document facts, client orders, deliveries and handovers, document drafts and packs, uploads; complete a project whose checks all pass; cancel a project.",
+      "owner_only": false,
+      "password_confirmation": false
+    },
+    {
+      "id": "documents.finalize",
+      "label": "Finalkan dokumen",
+      "description": "Finalize single or selected documents (number allocation, snapshot, PDF).",
+      "owner_only": false,
+      "password_confirmation": false
+    },
+    {
+      "id": "documents.correct",
+      "label": "Revisi dan batalkan dokumen final",
+      "description": "Revise or void final documents with a reason; cancel a sent delivery (voids its Surat Jalan and returns its stock) or a service handover that no final document uses.",
+      "owner_only": false,
+      "password_confirmation": false
+    },
+    {
+      "id": "billing.manage",
+      "label": "Kelola tagihan dan pembayaran",
+      "description": "Create invoices, mark and unmark billed, record and void payments with deductions (except write-off).",
+      "owner_only": false,
+      "password_confirmation": false
+    },
+    {
+      "id": "purchases.manage",
+      "label": "Kelola pembelian",
+      "description": "Purchases (for a project or for stock), PO, supplier payments, other project costs; see purchase prices, unit costs, stock values and the last purchase price in the item picker. Admin toggle.",
+      "owner_only": false,
+      "password_confirmation": false
+    },
+    {
+      "id": "inventory.manage",
+      "label": "Kelola stok",
+      "description": "Receive goods (Terima barang), issue goods (Keluarkan barang), count stock and save counts, cancel receipts and issues with a reason, view stock balances, stock cards and stock records, print labels. Values and unit costs only together with purchases.manage (VR-03).",
+      "owner_only": false,
+      "password_confirmation": false
+    },
+    {
+      "id": "inventory.adjust",
+      "label": "Posting penyesuaian stok",
+      "description": "Post a stock count whose counted quantities differ from the system quantities. Admin toggle.",
+      "owner_only": false,
+      "password_confirmation": false
+    },
+    {
+      "id": "masterdata.manage",
+      "label": "Kelola data klien, supplier, barang",
+      "description": "Create, edit, deactivate and reactivate clients (units, contacts, officials), suppliers and products, including product codes, barcodes and Lacak stok; link an unknown scanned code to a product.",
+      "owner_only": false,
+      "password_confirmation": false
+    },
+    {
+      "id": "data.import",
+      "label": "Impor data",
+      "description": "Download templates, preview and apply imports of clients, suppliers and products. Admin toggle.",
+      "owner_only": false,
+      "password_confirmation": false
+    },
+    {
+      "id": "reports.view",
+      "label": "Lihat laporan",
+      "description": "Receivables, sales/cash-in and (with purchases.manage) stock value reports with Excel export; money figures on the Admin Operasional Beranda. Admin toggle.",
+      "owner_only": false,
+      "password_confirmation": false
+    },
+    {
+      "id": "reports.profit",
+      "label": "Lihat laba proyek",
+      "description": "Project profit report and profit figures in Biaya & Pembelian. Admin toggle.",
+      "owner_only": false,
+      "password_confirmation": false
+    },
+    {
+      "id": "receivables.writeoff",
+      "label": "Hapuskan sisa piutang",
+      "description": "Settle the remaining receivable of an invoice as a write-off (no cash), with a reason.",
+      "owner_only": true,
+      "password_confirmation": false
+    },
+    {
+      "id": "projects.override",
+      "label": "Keputusan Owner atas proyek",
+      "description": "Complete a project with failing checks (Selesai dengan catatan) and reopen completed projects.",
+      "owner_only": true,
+      "password_confirmation": false
+    },
+    {
+      "id": "companies.manage",
+      "label": "Kelola perusahaan",
+      "description": "Company identity, logo, bank accounts, signatories, signature/stamp images, tax settings, document texts and rules (including Stok boleh minus), company documents (NPWP, NIB), activation.",
+      "owner_only": true,
+      "password_confirmation": true
+    },
+    {
+      "id": "users.manage",
+      "label": "Kelola pengguna",
+      "description": "Create admins, change company grants and toggles, reset passwords and 2FA, deactivate and reactivate users.",
+      "owner_only": true,
+      "password_confirmation": true
+    },
+    {
+      "id": "audit.view",
+      "label": "Lihat riwayat aktivitas semua",
+      "description": "Read the activity log across all companies and users.",
+      "owner_only": true,
+      "password_confirmation": false
+    }
+  ],
+  "scoping_rules": [
+    {
+      "id": "SC-01",
+      "rule": "Company-owned records are projects and everything under them (items, facts, deliveries, documents, invoices, payments, costs, uploads), purchases, stock balances, stock records and movements, plus company settings. Access requires the record's company to be in the user's scope (owner: all; admin: granted)."
+    },
+    {
+      "id": "SC-02",
+      "rule": "Clients, suppliers and products (with their codes and barcodes) are shared by all companies. Every signed-in user can read them; changing them needs masterdata.manage. Stock quantities are shown only for companies in scope."
+    },
+    {
+      "id": "SC-03",
+      "rule": "Lists, search, dashboards and reports aggregate only companies in scope, further narrowed by the user's company filter."
+    },
+    {
+      "id": "SC-04",
+      "rule": "A record outside the user's scope returns 404 for direct URLs (not 403), so its existence is not revealed."
+    },
+    {
+      "id": "SC-05",
+      "rule": "Changes to grants, toggles or activation take effect on the user's next request; deactivation also deletes the user's sessions."
+    }
+  ],
+  "visibility_rules": [
+    {
+      "id": "VR-01",
+      "rule": "Navigation entries, buttons and menu items requiring a capability the user lacks are not rendered."
+    },
+    {
+      "id": "VR-02",
+      "rule": "Controls whose state precondition fails are rendered disabled with the reason text from actions.json (disabled_reason) and, where possible, a link to the fixing action."
+    },
+    {
+      "id": "VR-03",
+      "rule": "Purchase prices, unit costs, stock values, costs and the last purchase price are omitted from server responses for users without purchases.manage; profit figures are omitted without reports.profit."
+    },
+    {
+      "id": "VR-04",
+      "rule": "Excluded or deferred features (reservations, serial or lot tracking, storage bins, transfers between companies, camera scanning, dark mode) have no navigation entry, route or placeholder."
+    }
+  ],
+  "password_confirmation": {
+    "applies_to": [
+      "companies.manage mutations",
+      "users.manage mutations",
+      "viewing 2FA recovery codes",
+      "disabling 2FA"
+    ],
+    "window_minutes": 15
+  }
+}

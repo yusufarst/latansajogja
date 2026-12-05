@@ -1,0 +1,242 @@
+# 08 — Execution plan
+
+Status: PROPOSED for owner review · Updated: 2026-12-05 (planning checkpoint in §10; the bootstrap prompt reads the standard version recorded in §10 and follows the routing policy in CLAUDE.md) · 2026-12-04 (3 build days with the release at the end of Day 3 and two owner checkpoints before coding, owner directive 2026-12-04; one pull request per slice merged after the `gate` check, per COMMON-STANDARD 1.4.1 §12.1 and §13)
+
+This document owns the build order (vertical slices), daily checkpoints, the scope-cut ladder, risks, owner inputs by date, the R1 acceptance criteria, working rules, the progress log and the cloud execution bootstrap prompt. What each slice must do is defined elsewhere (rules in [01](01-PRODUCT.md), screens in [04](04-UI-UX.md), flows in [05](05-FLOWS.md), contracts in [`contracts/`](../contracts/actions.json), tests in [06](06-TEST-SECURITY.md)); this document only orders the work.
+
+## 1. Approach
+
+- **Who.** The owner decides, reviews at checkpoints and authorizes each production release. A Claude Code cloud session builds autonomously, slice by slice ([COMMON-STANDARD §13][cs13]); GitHub Actions is the gate.
+- **How.** Vertical slices: each slice delivers its screens, actions, rules and tests together, on its own branch and pull request, and is squash-merged by the agent when the required `gate` check is green. *Must* slices fill Days 1–3 and the release closes Day 3; *should* slices follow after go-live and are the first to cut.
+- **Where.** Nothing runs on the owner's Windows computer and nothing touches the shared server before the first release. Builds and tests run in the cloud session and CI; the owner looks at the running app in the preview Codespace ([07-DEPLOYMENT §12](07-DEPLOYMENT.md#12-preview-environment)).
+- **When.** Day 1 starts after the owner's visual approval of the interactive preview (PRE-0) and final execution authorization (PRE-2). The first release is not before 7 December 2026 (Q-20) and only when the owner authorizes it.
+
+## 2. Before Day 1
+
+| # | Step | Who |
+| --- | --- | --- |
+| PRE-0 | **Done 2026-12-05 (owner-authorized).** **Visual approval** (owner checkpoint 1): the owner opens the standalone interactive preview `LATANSA-JOGJA-INTERACTIVE-PREVIEW.html` (private, never committed; [04 §14](04-UI-UX.md#14-desainpakeai-briefs)) on a PC and a phone, tries both roles, and approves it or lists adjustments. The DesainPakeAI prototype is reference only. Nothing is coded before this approval | Owner |
+| PRE-1 | Review docs 01–09 and the contracts; answer or accept the defaults of the Day-1 questions (Q-13, Q-14, Q-15, Q-16, Q-21) | Owner |
+| PRE-2 | **Authorized 2026-12-05 by the owner.** **Final execution authorization** (owner checkpoint 2): the owner authorizes publishing the planning package and starting the build. Then: `git init`, check `.gitignore`, inspect the staged files, Gitleaks scan, first commit of the planning files on `main`, push to the public repository | Owner authorizes; planning session or owner pushes |
+| PRE-3 | Repository settings GH-1, GH-2 and GH-4 ([07 §3](07-DEPLOYMENT.md#3-one-time-setup-owner-or-hostinger-agent)) | Owner |
+| PRE-4 | Confirm that the Kasir Latansa repository is public with COMMON-STANDARD at the version recorded in §10 on `main`, so the build session can read it | Owner |
+| PRE-5 | Create the cloud environment for the build session: access to the `latansajogja` repository; a setup script installing PHP 8.4 (with `pdo_pgsql`, `gd` with WebP, `exif`, `intl`, `zip`), Composer, Node LTS and PostgreSQL 18 where the environment allows it (verified in S1; otherwise database tests run in CI only) | Owner with the build session |
+| PRE-6 | Start the build session with the bootstrap prompt (§11) | Owner |
+
+## 3. Slices
+
+Estimates are agent working hours and only order the work; the checkpoints decide. Branch names follow `sN-name` (for example `s6-document-engine`).
+
+### 3.1 Day 1 — foundation and the first document journey
+
+| Slice | Delivers | Tests | Est. |
+| --- | --- | --- | --- |
+| S1 Bootstrap | Starter kit on PHP 8.4 and PostgreSQL 18; registration, reset, verification, account deletion and appearance removed; Indonesian locale; application shell per width (bottom bar, drawer, rail, sidebar) with `tokens.css`, `format.ts` and `scanner.ts` copied from the standard and `brand.css` (Corporate Navy) written from its Latansa Jogja column; `RequestId` and `SecurityHeaders`; contract generator and contract check; `ci.yml` (`checks`, `e2e`, `secrets`, `gate`); `.devcontainer` with `DemoSeeder`; the AGENTS.md command list | T-SEC-01 (base), T-SEC-03, T-SEC-05, T-UI-01 (base) | 2 h |
+| S2 Access | User fields, `app:create-owner`, forced password change, mandatory owner 2FA, deactivation, *Pengguna*; capability enum, gates, scoped route binding, `Availability`; activity logger with the append-only trigger | T-AUTH-01…T-AUTH-03, T-USR-01, T-USR-02, T-SEC-01, T-SEC-02, T-AUD-01 (base) | 2 h |
+| S3 Companies, tax, numbering | *Pengaturan › Perusahaan* (A-CO-01…A-CO-11) including the company code and the stock policy; tax versions and `TaxCalculator`; `document_number_seq`, the issuance register, the numbering guard and `app:numbering-reconcile`; `RecordNumber`; *terbilang* and dates in words | T-CO-01…T-CO-03, T-NUM-02 | 2 h |
+| S4 Master data and scanning | Clients with units and contacts, suppliers, products with codes, several barcodes and a photo (`ProductPhoto`, `lib/image.ts`) in a numbered list; lookup; `ScanField`, the unknown-code panel and *Tautkan ke barang*; *Perangkat ini* | T-MD-01, T-PRD-01, T-PRD-02, T-LIST-02 (S-53), T-SCAN-01, T-SCAN-02 (S-53, S-75) | 2.5 h |
+| S5 Projects and items | Project list, new, duplicate, edit; workspace with stage rail and *Langkah berikutnya*; item grid (desktop) and list with edit sheet (phone) with paste mapping, scan and local draft; tax modes and totals | T-PRJ-01, T-PRJ-02, T-PRJ-04, T-ITEM-01, T-ITEM-02, T-SCAN-02 (S-23) | 2.5 h |
+| S6 Document engine and Penawaran | Document table and triggers; snapshot builder; readiness; dompdf renderer with shared partials and the PNW template; preview cache; editor with the pdf.js preview (*Data · Pratinjau* on phones); finalize, download, print, share, revise, void; drift badge; first screenshot pack | T-DOC-01, T-DOC-02, T-DOC-03 (single), T-DOC-04 (download), T-DOC-05, T-DOC-06 (PNW), T-NUM-01, T-SEC-04 | 3 h |
+
+### 3.2 Day 2 — purchasing, stock and the delivery-to-payment chain
+
+| Slice | Delivers | Tests | Est. |
+| --- | --- | --- | --- |
+| S7 Orders, uploads, purchases | Client order with upload; project and company uploads; purchases with or without a project, *Tandai dipesan*, cancellation; the purchase list | T-ATT-01, T-PUR-01, T-PUR-02 | 2 h |
+| S8 Stock ledger and receiving | `StockLedger` and valuation; balances and movements; TB numbering; *Terima barang* on the phone with scanning (from a purchase, *Stok awal*, *Tanpa PO*); receipt cancellation; *Stok*, *Kartu stok*, *Riwayat stok* with print view, photo thumbnails and the No. column | T-STK-01, T-STK-02, T-SCAN-02 (S-43, S-45), T-LIST-01 (stock), T-LIST-02 (stock) | 2.5 h |
+| S9 Deliveries | Surat Jalan form (S-33) with scan mode and line source; stock issue on finalize; receipt confirmation with a photo on the phone; service handovers; cancellation returning stock; returns (*Catat retur*) reopening the remainder; SJ template | T-DLV-01…T-DLV-04, T-STK-03, T-SCAN-02 (S-33), T-DOC-06 (SJ) | 3 h |
+| S10 Pack and joint records | Document pack with presets and client memory; *Data untuk dokumen*; BAST and BAPB with delivery scope; bulk finalize; ZIP with company documents | T-PACK-01, T-DOC-03 (bulk), T-DOC-04 (ZIP), T-DOC-06 (BAST, BAPB) | 2.5 h |
+| S11 Invoices and payments | Penuh, Termin, Per pengiriman; Invoice and Nota layouts; Kuitansi with Lampiran; SPP; billing mark; cascades; payments with deductions, derived statuses, void, owner write-off | T-INV-01…T-INV-03, T-PAY-01, T-PAY-02, T-DOC-05 (cascades), T-DOC-06 (INV, NOTA, KW, LKW, SPP) | 3 h |
+
+### 3.3 Day 3 — stock control, overview, hardening, operations and release
+
+| Slice | Delivers | Tests | Est. |
+| --- | --- | --- | --- |
+| S12 Issues and counts | *Keluarkan barang* with reasons and cancellation; *Hitung stok* with *Tinjau selisih* and posting (`inventory.adjust`) | T-STK-04, T-STK-05, T-SCAN-02 (S-46, S-47) | 2 h |
+| S13 Beranda, lists, search, completion | Admin queue and owner figures with *Perlu perhatian*; company filter; document, invoice and stock-record lists; search; completion, override, reopen, cancel; project *Riwayat* | T-DASH-01, T-LIST-01, T-SRCH-01, T-PRJ-03, T-AUD-01 | 2 h |
+| S14 Hardening | E2E journeys J2–J6 and J13–J15 on `phone` and `desktop`; axe; 360 px checks; reachability crawler; list states; route inventory; rate limits; error pages; copy review; templates adjusted from samples if Q-03 arrived | T-UI-01…T-UI-04, T-SEC-01…T-SEC-06 (complete), T-PRJ-04 (complete) | 3 h |
+| S15 Operations | Root `Dockerfile`, `.dockerignore`, `deploy/` folder; `release.yml` with the image smoke and the release pull request; `smoke.yml`; `app:integrity`, `app:backup-files`, `app:prune`; `system_runs` and *Perlu perhatian*; `/up` and `/version` | T-OPS-01…T-OPS-03; T-OPS-04 ready to run | 2.5 h |
+| S19 Release | The owner gives the go-live decision; Hostinger Agent setup ([07 §3](07-DEPLOYMENT.md#3-one-time-setup-owner-or-hostinger-agent)), GH-3 after the first image push; the owner authorizes the first release pull request; go-live sequence ([07 §9](07-DEPLOYMENT.md#9-go-live-sequence)) | T-OPS-04, UAT Part B | Owner, ≈ 2 h |
+
+### 3.4 After go-live — should slices
+
+Built after the release, in this order and only when the owner says so; each ships through its own release pull request. Until a slice ships, its controls (for example *Cetak label*) are hidden, never shown as dead buttons.
+
+| Slice | Delivers | Tests | Est. |
+| --- | --- | --- | --- |
+| S16 Labels (*should*) | *Cetak label* (S-55) from products and receipts; A4 sheet and 58/80 mm roll print views; *Cetak label uji* on *Perangkat ini* | T-LBL-01, T-SCAN-02 (S-55) | 1.5 h |
+| S17 Purchasing extras (*should*) | PO / Surat Pesanan document; supplier payments; other project costs | T-PUR-03, T-DOC-06 (PO) | 1.5 h |
+| S18 Reports, import, activity (*should*) | Receivables, sales and cash-in, project profit and stock value with Excel export; master-data import; the owner's activity page | T-RPT-01, T-RPT-02, T-IMP-01, T-AUD-01 (owner page) | 2 h |
+
+## 4. Checkpoints
+
+| When | Owner does (≤ 30 minutes) | Outcome |
+| --- | --- | --- |
+| End of Day 1 | Opens the preview Codespace on a phone and a PC; looks at the shell, a project, *Barang & Harga*, the Penawaran editor and its PDF; gives **one visual verdict** against the approved preview | *Lanjut*, or a short list of adjustments within the fixed tokens (no redesign) |
+| End of Day 2 | Receives goods by scanning and delivers them from stock in the preview; reviews every document PDF from the CI sample set; answers Q-03, Q-05, Q-06, Q-17, Q-18, Q-19, Q-22, Q-23; confirms Q-01, Q-11, Q-20 | List of fixes for Day 3 |
+| End of Day 3 | Runs UAT Part A (U-01…U-13) with a new admin and a warehouse person, including HW-04…HW-07 ([06 §5](06-TEST-SECURITY.md#5-ux-validation), [UAT script](06-TEST-SECURITY.md#uat-script)); approves the server setup by the Hostinger Agent | Fix list; the Hostinger Agent setup may start |
+| End of Day 3, release (S19) | Reads the release pull request and checks gates G-01…G-12 ([06 §8](06-TEST-SECURITY.md#8-release-gate)); authorizes the release or not | Go or no-go |
+
+## 5. Scope-cut ladder
+
+When a day's slices are not green by its checkpoint, cut from the top; each cut moves to R1.1 and is recorded in [01-PRODUCT §4](01-PRODUCT.md#4-release-scope) and the release notes.
+
+| Order | Cut | Fallback until R1.1 |
+| --- | --- | --- |
+| 1 | Excel export of reports (A-RPT-04) | Reports on screen |
+| 2 | Project profit and stock value reports (A-RPT-03, A-RPT-05) | Not shown; the stock list keeps quantities |
+| 3 | Owner activity page (A-AUD-01) | Logging continues; project *Riwayat* stays |
+| 4 | Master-data import (A-IMP-01…A-IMP-03) | Masters created inline while working |
+| 5 | Supplier payments and other costs (A-PUR-05, A-PUR-06, A-PUR-08, A-PUR-09) | Outside the app, as today; project cost shows stock and purchases only |
+| 6 | PO / Surat Pesanan document | *Tandai dipesan*; the PO is written outside the app |
+| 7 | Labels (A-LBL-01, A-LBL-02, A-DEV-03) | Products are scanned by manufacturer barcode or typed by code; HW-03 and the label item of HW-01 are recorded as not applicable |
+| 8 | Bulk finalize and ZIP (A-DOC-07, A-DOC-09) — *must*, only with the owner's approval | Finalize and download one by one |
+| 9 | BAPB and SPP templates — *must*, only with the owner's approval | Removed from presets until ready |
+
+Never cut: sign-in security, permissions and company scope, numbering, snapshots and immutability, tax and totals, Penawaran, Surat Jalan, BAST, Invoice/Nota, Kuitansi with Lampiran, payments with deductions, purchases with receiving, the stock ledger (receiving, delivery issue, manual issue, counts), scanning with commit safety, the activity log, backups with a passing restore drill, and the release gate.
+
+## 6. Risks
+
+| Risk | Likelihood | Impact | Mitigation |
+| --- | --- | --- | --- |
+| No samples of the current documents, so layouts may differ from what clients expect | High | Medium | Generic layouts marked unverified; one template file per type; Q-03 by Day 2; compared in U-23 |
+| Three days are not enough for the scope | Medium | Medium | Scope-cut ladder; *should* slices last; daily checkpoints |
+| Valuation or stock rules implemented wrongly | Medium | High | Kasir Latansa's proven rules; worked examples as test vectors; `app:integrity` after every deploy |
+| Scanner models unknown; scans lost or doubled on a phone | Medium | Medium | Shared `scanner.ts` with Vitest vectors; E2E with `hidScan`; HW-01…HW-05 on the real devices before go-live (Q-23) |
+| Tax treatment differs from the adviser's view | Medium | High | Per-company settings with effective dates; Q-04 before the first real invoice |
+| dompdf cannot render a specific layout | Medium | Medium | Table layouts and render tests; the renderer interface allows another engine later |
+| The release harms Kasir Latansa on the shared server | Low | High | Release after Kasir's deadline (Q-20); limits; no build on the server; Concurrent builds = 1; Kasir checked before and after; rollback by revert |
+| Data loss after go-live | Low | High | Coolify database backups and the nightly file backup off-server; restore drill before go-live and monthly; expand-only migrations |
+| Owner unavailable at a checkpoint | Medium | Medium | Every question has a default; checkpoints take ≤ 30 minutes |
+| Kasir repository not public when the build starts | Low | Medium | PRE-4; the build session stops and reports instead of guessing the standard |
+| Cloud session cannot run PHP 8.4 or PostgreSQL | Medium | Low | CI runs every database test; slower feedback only |
+| Codespaces not available | Low | Low | Screenshot pack and sample PDFs from CI as a fallback for the verdict |
+| Something private reaches the public repository | Low | High | `.gitignore`, Gitleaks before every push and in CI, synthetic fixtures, logos only with approval (Q-13) |
+
+## 7. Owner inputs by date
+
+| Needed by | Inputs |
+| --- | --- |
+| Before Day 1 | Visual approval of the interactive preview (PRE-0); final execution authorization with publication (PRE-2); Q-13, Q-14 (before publication), Q-15, Q-16, Q-21 or their defaults |
+| Day 1 checkpoint | Visual verdict |
+| Day 2 checkpoint | Q-03, Q-05, Q-06, Q-17, Q-18, Q-19, Q-22, Q-23 |
+| Before release (blocking) | Q-01, Q-11, Q-20 |
+| Before release (defaults otherwise) | Q-04, Q-08, Q-12 |
+| R1.1 | Q-07, Q-10 |
+
+## 8. Acceptance criteria (R1)
+
+| ID | Criterion | Verified by |
+| --- | --- | --- |
+| AC-01 | A novice admin produces the full package of a 3-item project (J2→J6) in ≤ 20 minutes without typing any fact twice | UAT U-03…U-07 |
+| AC-02 | Every document type shows the issuing company's identity and correct totals, tax and *terbilang* | T-DOC-06, T-INV-03, T-CO-02 |
+| AC-03 | Every final document carries one permanent number `LJ/{company code}/{number code}/{issue year}/{sequence}` that is never issued twice: not under parallel finalization, not across a year change and not after a restore (numbering stays locked until reconciled); stock-record numbers are unique per company, type and year | T-NUM-01, T-NUM-02 |
+| AC-04 | Final documents never change; corrections happen only by revision or void with a reason and history; drafts follow project data and finals show the drift badge | T-SEC-04, T-DOC-02, T-DOC-05 |
+| AC-05 | Deliveries never exceed ordered quantities, receipts never exceed purchased quantities and invoices never exceed the project value, even under parallel requests | T-DLV-01, T-STK-02, T-INV-01 |
+| AC-06 | Payments with deductions settle invoices correctly; a repeated submission stores one payment; mistakes are reversed by voiding | T-PAY-01, T-PAY-02 |
+| AC-07 | Stock follows receipts, deliveries, issues and counts exactly; each balance equals its movements; the valuation examples hold; no balance goes negative while the company blocks it | T-STK-01…T-STK-05, T-OPS-02 |
+| AC-08 | No scan is lost, doubled or matched to the wrong product, and a scan never commits money, stock or a document | T-SCAN-01, T-SCAN-02, HW-01…HW-05 |
+| AC-09 | Beranda figures equal the reports for the same data, and the financial figures of 01 §6 are never mixed | T-DASH-01, T-RPT-01 |
+| AC-10 | Admins see only granted companies; out-of-scope records return 404; hidden actions are refused by the server | T-SEC-01, T-SEC-02, T-USR-02 |
+| AC-11 | Every visible control matches its contract: hidden without permission, disabled with its reason, confirmed only when listed; no dead controls | T-UI-01, T-UI-02 |
+| AC-12 | Every journey works on a 360×800 phone; every page is reachable; lists show five distinct states; no serious accessibility violation | T-UI-02…T-UI-04, UAT |
+| AC-13 | The owner answers "yes" to the 9 novice questions on the key screens | UAT U-13 |
+| AC-14 | Sign-in is safe: no replay after sign-in, wrong passwords always refused, 2FA mandatory for the owner | T-AUTH-01, T-AUTH-02 |
+| AC-15 | Database and file backups reach the off-server bucket nightly, and a restore drill passed before go-live | T-OPS-02, T-OPS-03, G-10 |
+| AC-16 | The release leaves Kasir Latansa working | T-OPS-04, G-08 |
+| AC-17 | No secret, real data or private file is in the repository or the image | T-OPS-01, G-04 |
+
+## 9. Working rules
+
+- One branch per slice from the latest `main` (`sN-name`) and one pull request titled `S<n>: <what the slice delivers>`; fix commits `fix: <what>`; no attribution lines. The agent squash-merges when `gate` is green and never bypasses or disables a failing check; nobody pushes to `main` directly.
+- A slice is done when its actions follow their contracts (including availability and confirmations), its scenario tests pass in CI, its Indonesian copy follows [04 §12](04-UI-UX.md#12-copy-and-terminology-indonesian), any changed rule is updated in its one authoritative document in the same pull request, and its row in the progress log (§10) is filled.
+- Gitleaks runs before every push. No production data, no connection to the server, Coolify or DNS, and no new dependency outside [02-ARCHITECTURE §2](02-ARCHITECTURE.md#2-stack) without recording it there first.
+- The release pull request is merged only when the owner authorizes that release ([07 §5](07-DEPLOYMENT.md#5-release-procedure)).
+- CI failures after a session ends are not repaired automatically; the next session starts by reading the CI status of `main` and of open pull requests.
+- The build session reports in Indonesian at each checkpoint: what works, the Codespace and CI artifact links, open questions with their defaults.
+
+## 10. Progress log
+
+Filled by the build session in each slice's pull request; the owner reads it at checkpoints.
+
+**Planning checkpoint (2026-12-05).**
+- Done:
+  - docs 01–09 and the contracts;
+  - roles Owner and Admin Operasional;
+  - the Corporate Navy identity;
+  - the private interactive preview `LATANSA-JOGJA-INTERACTIVE-PREVIEW.html`.
+- Owner decisions (2026-12-05), technical UX amendments now in COMMON-STANDARD 1.4.1 (adopted, SHA-256 below):
+  - toasts never cover a sticky action bar or the primary action;
+  - overlays and drawers start below the preview strip;
+  - no *Layar* control.
+- The preview strip (*Peran*, *Kurangi gerak*, *Atur ulang data*) is preview-only and never becomes an application feature.
+- Final owner authorization (2026-12-05):
+  - PRE-0 and PRE-2 are approved: the planning package, COMMON-STANDARD 1.4.1 and the visual direction of the interactive preview.
+  - Ordinary development is autonomous from here: branches, commits, pushes, pull requests, and squash-merges after a green `gate`.
+  - PRE-1 uses the documented defaults.
+  - Q-13 is answered: the logo stays private.
+- Release boundary unchanged:
+  - S19 needs the owner's release-specific authorization.
+  - The release is not before 7 December 2026 and needs Kasir Latansa confirmed stable (Q-20).
+  - The other blocking release inputs remain: Q-01, Q-11, and Concurrent builds = 1.
+- Open: PRE-3 to PRE-6, then S1.
+
+Standard read: COMMON-STANDARD 1.4.1, SHA-256 `ff1051a1819d37d1b6f176245fd7f3b4df316518c70e3fc1b92ac36899678f74` (2026-12-05). The build session compares the file it reads with this value and reports a difference before S1.
+
+| Slice | Pull request | Merged | `gate` | Notes (cuts, defaults used, open issues) |
+| --- | --- | --- | --- | --- |
+| S1 | — | — | — | — |
+
+## 11. Cloud execution bootstrap prompt
+
+Paste into a new Claude Code cloud session on the `latansajogja` repository after PRE-0…PRE-5:
+
+```text
+Build Latansa Jogja R1 in this repository, autonomously, slice by slice.
+Authoritative specs: AGENTS.md, docs/01-09, contracts/actions.json and contracts/permissions.json, and the
+shared standard COMMON-STANDARD.md in the public Kasir Latansa repository
+(https://github.com/yusufarst/kasir-latansa/blob/main/COMMON-STANDARD.md), at the version and SHA-256
+recorded in docs/08-EXECUTION.md section 10. Read it before S1; if it cannot be read or its SHA-256
+differs, stop and report. The legacy MultipleCorp repository is not a source: do not read or reuse it.
+
+Work through slices S1-S15 of docs/08-EXECUTION.md section 3 in order. For each slice: create branch
+sN-name from the latest main, implement it with its tests, run Gitleaks, push, open one pull request titled
+"S<n>: <what it delivers>", wait for the required gate check, fix until green, then squash-merge it and fill
+its row in the progress log. Never bypass, skip or disable a failing check. S19 is the owner's release at the
+end of Day 3; S16-S18 follow after go-live only when I say so.
+
+Rules:
+- Follow AGENTS.md. Indonesian UI text, English code and docs, integer rupiah.
+- Implement every action exactly as its contract says (permission, availability, confirmation, effect,
+  errors) and name each test after its scenario ID in docs/06-TEST-SECURITY.md.
+- Treat the approved interactive preview and the DesainPakeAI prototype as references, not pixel
+  contracts (docs/04-UI-UX.md section 14): the docs, the contracts and the standard win, and the build
+  may improve on them within the Jogja brand tokens. The preview strip (Peran, Kurangi gerak, Atur ulang
+  data) is preview-only: never build a role switcher, demo reset or simulation control into the app.
+- Route work as CLAUDE.md "Model routing" says: you stay the lead; delegate only scoped tasks to the
+  pinned worker profiles when that is cheaper overall without risking quality; keep critical invariants
+  (money, stock, numbering, authorization, company scope, migrations) under your own review.
+- Use tools only as COMMON-STANDARD section 13 allows: in this session only the tools of section 13.1
+  marked B, at pinned versions, with a SOURCE.md (repository, path, commit SHA, licence) beside each
+  vendored skill file; review what Laravel Boost writes into AGENTS.md and CLAUDE.md; nothing billable.
+- Use only the stack of COMMON-STANDARD section 2 and docs/02-ARCHITECTURE.md section 2. Copy
+  resources/js/lib/scanner.ts, resources/js/lib/format.ts and resources/css/tokens.css from the Kasir
+  Latansa repository with their COMMON-STANDARD header; if they do not exist there yet, write them from the
+  standard and say so in the pull request. Never copy Kasir's brand.css: write resources/css/brand.css
+  from the Latansa Jogja column of COMMON-STANDARD section 6.3 (Corporate Navy).
+- Synthetic data only. Never connect to production, the VPS, Coolify or DNS. Never commit secrets, real
+  data or logos.
+- Never merge the release pull request unless I tell you to in this session for that release.
+- When an owner question is open, use its documented default and say so; never invent facts, signatures,
+  documents, deliveries, stock movements or payments.
+- If a rule must change, update its one authoritative document in the same pull request.
+- After S6, S11 and S15, write an Indonesian checkpoint summary for me: what works, links to the Codespace
+  instructions and CI artifacts, open questions with defaults. Then continue unless I say otherwise.
+- Stop and ask only for missing access, risk to other applications, paid usage, an unresolved correctness
+  or security blocker, or a destructive action.
+
+Start by reading the CI status of main and open pull requests, then begin S1 (or the first slice whose row
+in the progress log is not merged).
+```
+
+[cs13]: https://github.com/yusufarst/kasir-latansa/blob/main/COMMON-STANDARD.md#13-ai-agents-and-cost-policy

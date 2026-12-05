@@ -1,0 +1,30 @@
+# CLAUDE.md
+
+@AGENTS.md
+
+Claude Code notes, in addition to AGENTS.md:
+
+- Keep the task list current and work on one slice at a time.
+- In this folder on the owner's Windows computer, do documentation work only: no installs, local database, Docker or builds. Code is built in a cloud session and tested in CI.
+- Read the relevant document section before editing; take exact labels, confirmations, permissions and test IDs from `contracts/actions.json`.
+- Write to the owner in Indonesian.
+
+## Model routing (Router Picks Adaptive v6.0.0)
+
+This replaces any earlier routing guidance. It never overrides AGENTS.md, the contracts, COMMON-STANDARD or an owner approval gate.
+
+- **Lead:** `claude-opus-5-5` at `high` effort, unchanged.
+  - The lead owns architecture, UX judgment, ambiguous requirements, cross-session coordination, integration and final acceptance.
+  - The lead defines and checks the invariants for money, stock, document numbering, authorization, company scope and migrations.
+- **Workers:** the plugin's pinned profiles, `haiku-55-{low,low-edit,medium,medium-edit,high,xhigh,max}` and `sonnet-55-{low,medium,high,xhigh,max}`.
+  - Choose a profile per task by risk, ambiguity, verification cost and likely rework.
+  - Use Low only for short, explicit, low-impact work.
+  - Haiku never owns critical logic.
+  - On failure, escalate straight to the right tier or to the lead. There is no cheap-first ladder, no silent downgrade, no older model and no extra Opus reviewer.
+- **Lean use:**
+  - Run deterministic checks with direct tools.
+  - Never start a worker just to run a command or to show routing.
+  - Prefer few, scoped workers with concise returns, and no nested agents.
+  - Read targeted sections rather than whole repositories.
+- **Fallback:** if a session does not expose the plugin's agents, the lead works directly or uses a verified equivalent and reports it. A profile name is not proof of the model or effort that actually ran.
+- **Rp0:** no Fast mode, overages or paid usage. Never change global model, effort, billing or permission settings automatically.

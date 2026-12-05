@@ -1,0 +1,630 @@
+# 05 — Flows
+
+Status: PROPOSED for owner review · Updated: 2026-12-05 (navigation per COMMON-STANDARD 1.4.1 §5.3: sidebar, rail and drawer, role labels and start pages, *Proyek › Proyek baru*; numbering guard on finalize; returns; product photo action)
+
+This document owns: the sitemap, end-to-end and per-feature flows (happy, alternate and error paths), state machines, the next-step rules, the failure/recovery matrix and the page → action map. Each action's contract (permission, route, handler, validation, effect, test) is in [`contracts/actions.json`](../contracts/actions.json); rules referenced as BR-xx are in [01-PRODUCT §5](01-PRODUCT.md#5-business-rules); screen layouts in [04-UI-UX](04-UI-UX.md).
+
+## 1. Sitemap and navigation by role
+
+Main menu (sidebar from 1280 px, 64 px icon rail from 768 px, drawer below 768 px): at most 7 entries per role ([COMMON-STANDARD §5.3](https://github.com/yusufarst/kasir-latansa/blob/main/COMMON-STANDARD.md#53-navigation)). Phones add a bottom bar **Beranda · Proyek · Tagihan · Stok · Menu**, hidden on task screens with a sticky action bar. The account menu (the account block at the foot of the sidebar, the rail or the phone drawer) holds *Profil & keamanan*, *Perangkat ini*, *Pengaturan* (Owner) and *Keluar*. The account block shows the name and the role label, *Owner* or *Admin Operasional*.
+
+Both roles land on *Beranda* after signing in, and each gets its own page, never a shared one: the Owner sees the executive dashboard, Admin Operasional the work queue with **Proyek baru** ([04-UI-UX §8.2](04-UI-UX.md#82-beranda)). *Proyek › Proyek baru* is an action sub-item: it opens the *Proyek baru* dialog (S-21, A-PRJ-01) over the current page, has no route and never takes the active state.
+
+Amber = Owner only. Blue = depends on a capability or an Admin Operasional toggle ([`contracts/permissions.json`](../contracts/permissions.json)). Everything else is visible to every signed-in user for the companies they can access.
+
+```mermaid
+flowchart TB
+  LOGIN["Masuk"] --> TFA{"2FA aktif?"}
+  TFA -->|Ya| CHALLENGE["Verifikasi dua langkah"]
+  TFA -->|Tidak| FORCE{"Wajib ganti kata sandi?"}
+  CHALLENGE --> FORCE
+  FORCE -->|Ya| NEWPWD["Buat kata sandi baru"]
+  FORCE -->|Tidak| HOME["Beranda"]
+  NEWPWD --> HOME
+  HOME --> PRJ["Proyek"]
+  PRJ --> NEWPRJ["Proyek baru (dialog)"]
+  NEWPRJ --> WS
+  PRJ --> PRJLIST["Semua proyek"]
+  PRJ --> DOCS["Dokumen"]
+  PRJLIST --> WS["Proyek: tahap saat ini"]
+  WS --> ST1["Barang & Harga"]
+  WS --> ST2["Penawaran & Pesanan"]
+  WS --> ST3["Pengiriman / Serah terima"]
+  WS --> ST4["Tagihan & Pembayaran"]
+  WS --> ST5["Selesai"]
+  WS --> PACK["Dokumen proyek"]
+  WS --> COSTS["Biaya & Pembelian"]
+  WS --> HIST["Riwayat proyek"]
+  ST2 --> EDITOR["Editor dokumen"]
+  ST3 --> SJFORM["Surat Jalan (form)"]
+  SJFORM --> EDITOR
+  ST3 --> EDITOR
+  ST4 --> EDITOR
+  PACK --> EDITOR
+  DOCS --> EDITOR
+  HOME --> INV["Tagihan"]
+  HOME --> PUR["Pembelian"]
+  PUR --> PURD["Pembelian: detail dan PO"]
+  HOME --> STK["Stok"]
+  STK --> STK1["Stok barang dan kartu stok"]
+  STK --> STK2["Terima barang"]
+  STK --> STK3["Keluarkan barang"]
+  STK --> STK4["Hitung stok"]
+  STK --> STK5["Riwayat stok"]
+  STK --> STK6["Cetak label"]
+  PURD --> STK2
+  HOME --> RPT["Laporan"]
+  HOME --> DATA["Data: Klien, Supplier, Barang & Jasa"]
+  DATA --> IMPORT["Impor data"]
+  HOME --> ACC["Menu akun"]
+  ACC --> PROFILE["Profil & keamanan"]
+  ACC --> DEVICE["Perangkat ini"]
+  ACC --> SETTINGS["Pengaturan"]
+  SETTINGS --> COMP["Perusahaan"]
+  SETTINGS --> USERS["Pengguna"]
+  SETTINGS --> ACT["Riwayat aktivitas"]
+  classDef owner fill:#FBF1DD,stroke:#8F600F,color:#1B2733
+  classDef gated fill:#E4EDF4,stroke:#294A66,color:#1B2733
+  class SETTINGS,COMP,USERS,ACT owner
+  class PUR,PURD,COSTS,RPT,IMPORT gated
+```
+
+| Role | Main menu (≤ 7) | Phone bottom bar |
+| --- | --- | --- |
+| Owner | Beranda · Proyek ▸ (Proyek baru, Semua proyek, Dokumen) · Tagihan · Pembelian · Stok ▸ (Stok barang, Terima barang, Keluarkan barang, Hitung stok, Riwayat stok, Cetak label) · Laporan ▸ (Piutang, Penjualan & uang masuk, Laba proyek, Nilai stok) · Data ▸ (Klien, Supplier, Barang & Jasa, Impor data) | Beranda · Proyek · Tagihan · Stok · Menu |
+| Admin Operasional | With the default toggles: Beranda · Proyek ▸ (Proyek baru, Semua proyek, Dokumen) · Tagihan · Pembelian · Stok ▸ (the same six) · Data ▸ (Klien, Supplier, Barang & Jasa). Capabilities hide the rest: Pembelian and *Nilai stok* need `purchases.manage`; Laporan needs `reports.view` (toggle, off by default); *Laba proyek* needs `reports.profit`; *Impor data* needs `data.import` | Beranda · Proyek · Tagihan · Stok · Menu |
+
+## 2. End-to-end project flow
+
+Happy path down the middle; alternates and errors branch off. Termin/DP invoices may be created before any delivery. Goods come from stock or straight from a supplier (§5.8).
+
+```mermaid
+flowchart TD
+  A["Proyek baru"] --> B["Isi Barang & Harga: pindai, cari atau tempel dari Excel"]
+  B --> C{"Pakai penawaran?"}
+  C -->|Ya| D["Draf Penawaran"]
+  D --> E{"Data lengkap?"}
+  E -->|Tidak| E1["Isi data di panel Kelengkapan"]
+  E1 --> E
+  E -->|Ya| F["Finalkan Penawaran: nomor dan PDF"]
+  F --> G{"Jawaban klien?"}
+  G -->|Minta ubah harga| D2["Revisi Penawaran dengan nomor sama"]
+  D2 --> E
+  G -->|Tidak jadi| X["Batalkan proyek dengan alasan"]
+  G -->|Setuju| H["Catat pesanan klien"]
+  C -->|Tidak, klien langsung memesan| H
+  H --> P1{"Barang perlu dibeli dulu?"}
+  P1 -->|Ya| P2["Catat pembelian, PO, terima barang"]
+  P2 --> I
+  P1 -->|Tidak| I{"Barang atau jasa?"}
+  I -->|Barang| J["Buat Surat Jalan"]
+  J --> J1{"Melebihi sisa?"}
+  J1 -->|Ya| J2["Ditolak: ubah jumlah"]
+  J2 --> J
+  J1 -->|Tidak| K{"Stok cukup untuk baris Dari stok?"}
+  K -->|Tidak| K1["Terima barang dulu, atau ubah baris ke Langsung dari pemasok"]
+  K1 --> K
+  K -->|Ya| K2["Finalkan Surat Jalan: stok keluar"]
+  K2 --> L["Konfirmasi diterima dan foto"]
+  L --> M{"Masih ada sisa?"}
+  M -->|Ya| J
+  I -->|Jasa| L2["Catat serah terima"]
+  M -->|Tidak| N["BAST dan BAPB dari pengiriman"]
+  L2 --> N
+  H -.->|DP atau termin| O
+  N --> O["Buat tagihan"]
+  O --> O1{"Melebihi nilai proyek?"}
+  O1 -->|Ya| O2["Ditolak dengan pesan"]
+  O2 --> O
+  O1 -->|Tidak| P["Finalkan Invoice, Kuitansi, Lampiran, SPP"]
+  P --> Q["Tandai sudah ditagihkan"]
+  Q --> R["Catat pembayaran dan potongan"]
+  R --> S{"Status pembayaran?"}
+  S -->|Sebagian| R
+  S -->|Lebih bayar| S1["Periksa: biarkan atau batalkan pembayaran"]
+  S1 --> R
+  S -->|Lunas| T{"Semua cek selesai?"}
+  T -->|Ya| U["Selesaikan proyek"]
+  T -->|Tidak| V["Lengkapi, atau Owner memilih Selesai dengan catatan"]
+  V --> U
+```
+
+## 3. Next-step rules
+
+One server-side rule set computes *Langkah berikutnya*, the current stage, the admin's *Pekerjaan* queue and the project list's *Langkah* column. Rules are evaluated in order; the first match wins. Service-only projects skip rules 6–8 and use handovers.
+
+| # | Condition | Text shown | Button → action | Stage shown |
+| --- | --- | --- | --- | --- |
+| 1 | Project *Batal* or *Selesai* | — | — | Selesai |
+| 2 | No items | Isi barang dan harga | *Isi barang* → A-PRJ-13 (stage items) | Barang & Harga |
+| 3 | No Penawaran and no client order | Buat penawaran | *Buat penawaran* → A-DOC-02; secondary *Klien langsung memesan* → A-PRJ-07 | Penawaran & Pesanan |
+| 4 | Penawaran is a draft | Finalkan penawaran | *Buka penawaran* → A-DOC-03 | Penawaran & Pesanan |
+| 5 | Penawaran final, no client order | Catat pesanan klien | *Catat pesanan* → A-PRJ-07 | Penawaran & Pesanan |
+| 6 | A delivery is a draft | Finalkan Surat Jalan; when a *Dari stok* line is short: Stok kurang: {barang} | *Buka Surat Jalan* → A-DOC-03; when short: *Terima barang* → A-PUR-04 (a purchase of the project waits) or S-45 | Pengiriman |
+| 7 | Quantity left to deliver | Kirim sisa {n} {satuan} {barang} | *Buat Surat Jalan* → A-DLV-01 | Pengiriman |
+| 8 | A delivery is *Dikirim* but not *Diterima* | Konfirmasi penerimaan barang | *Konfirmasi diterima* → A-DLV-04 | Pengiriman |
+| 9 | Nothing invoiced yet, or delivered value above invoiced value | Buat tagihan | *Buat tagihan* → A-INV-01 | Tagihan & Pembayaran |
+| 10 | An invoice is a draft | Finalkan invoice | *Buka invoice* → A-DOC-03 | Tagihan & Pembayaran |
+| 11 | Required pack documents not final | Lengkapi paket dokumen ({n}) | *Buka dokumen proyek* → A-DOC-01 page | Dokumen proyek |
+| 12 | A final invoice is not billed | Tandai sudah ditagihkan | *Tandai sudah ditagihkan* → A-INV-04 | Tagihan & Pembayaran |
+| 13 | A billed invoice is not settled | Catat pembayaran (adds *terlambat {n} hari* when overdue) | *Catat pembayaran* → A-PAY-01 | Tagihan & Pembayaran |
+| 14 | An invoice is *Lebih bayar* | Periksa lebih bayar | *Buka tagihan* → A-PRJ-13 (stage billing) | Tagihan & Pembayaran |
+| 15 | All completion checks pass (BR-90) | Selesaikan proyek | *Selesaikan proyek* → A-PRJ-09 | Selesai |
+| 16 | Otherwise | Lihat cek yang belum terpenuhi | *Buka tahap Selesai* → A-PRJ-13 (stage completion) | Selesai |
+
+The admin queue groups projects by rule (overdue first, then *Siap ditagihkan*, *Dokumen kurang data*, *Pengiriman belum dikonfirmasi*, drafts older than 3 days) and adds two company-level groups: *Barang belum diterima* (purchases *Dipesan* or *Diterima sebagian*, → A-PUR-04) and *Hitung stok menunggu posting* (counts with differences, → S-47). Rules are covered by T-PRJ-04.
+
+## 4. State machines
+
+### 4.1 Project
+
+```mermaid
+stateDiagram-v2
+  state "Penawaran" as Quote
+  state "Berjalan" as Active
+  state "Selesai" as Done
+  state "Selesai dengan catatan" as DoneNote
+  state "Batal" as Cancelled
+  [*] --> Quote: Proyek baru
+  Quote --> Active: Pesanan klien dicatat
+  Active --> Quote: Pesanan dibatalkan, belum ada pengiriman atau tagihan
+  Quote --> Cancelled: Batalkan dengan alasan
+  Active --> Cancelled: Batalkan, tanpa pembayaran aktif dan invoice final
+  Active --> Done: Semua cek lulus
+  Active --> DoneNote: Owner, dengan alasan
+  Done --> Active: Owner membuka kembali
+  DoneNote --> Active: Owner membuka kembali
+  Done --> [*]
+  Cancelled --> [*]
+```
+
+### 4.2 Document
+
+```mermaid
+stateDiagram-v2
+  state "Draf" as Draft
+  state "Final" as Final
+  state "Direvisi" as Revised
+  state "Batal" as Void
+  [*] --> Draft: Buat draf dari sumber
+  Draft --> Draft: Simpan data atau gagal finalkan, tetap tanpa nomor
+  Draft --> [*]: Hapus draf
+  Draft --> Final: Finalkan, nomor dan snapshot dan PDF
+  Final --> Revised: Revisi berikutnya difinalkan
+  Final --> Void: Batalkan dengan alasan, nomor pensiun
+  Revised --> [*]
+  Void --> [*]
+  note right of Final
+    Revisi membuat versi draf baru dengan nomor sama.
+    Versi lama tetap Final sampai revisi difinalkan.
+  end note
+```
+
+### 4.3 Delivery
+
+```mermaid
+stateDiagram-v2
+  state "Draf" as Draft
+  state "Dikirim" as Sent
+  state "Diterima" as Received
+  state "Batal" as Cancelled
+  [*] --> Draft: Buat Surat Jalan
+  Draft --> Sent: Finalkan Surat Jalan, baris Dari stok keluar dari stok
+  Draft --> [*]: Hapus draf
+  Sent --> Received: Konfirmasi diterima
+  Received --> Sent: Batalkan konfirmasi
+  Sent --> Cancelled: Batalkan pengiriman, Surat Jalan batal, stok kembali
+  [*] --> Received: Catat serah terima jasa
+  Received --> Cancelled: Batalkan serah terima jasa, belum dipakai dokumen final
+  Cancelled --> [*]
+```
+
+A *Diterima* goods delivery can have returns (BR-54): *Catat retur* records the returned quantities, puts *Dari stok* goods back into stock and reopens those quantities for a replacement delivery. The delivery stays *Diterima* and its documents never change; *Batalkan retur* reverses a return while BR-51 and the stock rules still hold.
+
+### 4.4 Invoice billing
+
+```mermaid
+stateDiagram-v2
+  state "Draf" as Draft
+  state "Belum ditagihkan" as Unbilled
+  state "Ditagihkan" as Billed
+  state "Batal" as Void
+  [*] --> Draft: Buat tagihan
+  Draft --> [*]: Hapus draf
+  Draft --> Unbilled: Finalkan invoice
+  Unbilled --> Billed: Tandai sudah ditagihkan atau pembayaran pertama
+  Billed --> Unbilled: Batalkan tanda, belum ada pembayaran
+  Unbilled --> Void: Batalkan, tanpa pembayaran aktif
+  Billed --> Void: Batalkan, tanpa pembayaran aktif
+  Void --> [*]
+```
+
+### 4.5 Invoice payment status (derived, BR-71)
+
+```mermaid
+stateDiagram-v2
+  state "Belum dibayar" as Unpaid
+  state "Dibayar sebagian" as Partial
+  state "Lunas" as Paid
+  state "Lebih bayar" as Over
+  [*] --> Unpaid: Invoice final
+  Unpaid --> Partial: Diselesaikan kurang dari total
+  Unpaid --> Paid: Diselesaikan sama dengan total
+  Partial --> Paid: Sisa diselesaikan
+  Paid --> Over: Pembayaran tambahan dikonfirmasi
+  Partial --> Unpaid: Semua pembayaran dibatalkan
+  Paid --> Partial: Sebagian pembayaran dibatalkan
+  Over --> Paid: Kelebihan dibatalkan
+```
+
+*Terlambat* is not a state: it is shown when the due date has passed and the status is not *Lunas* or *Lebih bayar*.
+
+### 4.6 Purchase
+
+```mermaid
+stateDiagram-v2
+  state "Draf" as Draft
+  state "Dipesan" as Ordered
+  state "Diterima sebagian" as Partial
+  state "Diterima" as Received
+  state "Batal" as Cancelled
+  [*] --> Draft: Catat pembelian
+  Draft --> Ordered: Finalkan PO atau tandai dipesan
+  Ordered --> Partial: Terima sebagian barang
+  Ordered --> Received: Terima semua barang
+  Partial --> Received: Terima sisa barang
+  Partial --> Ordered: Penerimaan dibatalkan
+  Received --> Partial: Sebagian penerimaan dibatalkan
+  Draft --> Cancelled: Batalkan
+  Ordered --> Cancelled: Batalkan, PO ikut batal, belum ada penerimaan
+  Cancelled --> [*]
+```
+
+Supplier payment status (*Belum dibayar*, *Dibayar sebagian*, *Lunas*) is derived like 4.5.
+
+### 4.7 Stock record
+
+```mermaid
+stateDiagram-v2
+  state "Sedang dihitung" as Counting
+  state "Tercatat" as Posted
+  state "Dibatalkan" as Cancelled
+  [*] --> Posted: Simpan penerimaan atau pengeluaran
+  [*] --> Counting: Mulai hitung
+  Counting --> Counting: Pindai dan simpan hitungan
+  Counting --> Posted: Posting penyesuaian
+  Counting --> [*]: Hapus hitungan
+  Posted --> Cancelled: Batalkan penerimaan atau pengeluaran dengan alasan
+  Posted --> [*]
+  Cancelled --> [*]
+```
+
+A posted count is never cancelled; a later count corrects it (BR-106).
+
+## 5. Key workflows
+
+### 5.1 Sign-in
+
+The session is regenerated at every sign-in; no request started before sign-in is replayed after it (legacy defect, T-AUTH-01).
+
+```mermaid
+flowchart TD
+  A["Buka aplikasi"] --> B{"Sudah masuk?"}
+  B -->|Ya| HOME["Beranda"]
+  B -->|Tidak| C["Halaman Masuk"]
+  C --> D["Isi email dan kata sandi"]
+  D --> E{"Terlalu banyak percobaan?"}
+  E -->|Ya| E1["Pesan: coba lagi dalam 60 detik"]
+  E1 --> C
+  E -->|Tidak| F{"Email dan kata sandi benar?"}
+  F -->|Tidak| F1["Pesan salah masuk, email tetap terisi"]
+  F1 --> C
+  F -->|Ya| G{"Akun aktif?"}
+  G -->|Tidak| G1["Pesan: akun dinonaktifkan, hubungi Owner"]
+  G1 --> C
+  G -->|Ya| H{"2FA aktif?"}
+  H -->|Ya| I["Kode autentikator atau kode pemulihan"]
+  I --> I1{"Kode benar?"}
+  I1 -->|Tidak| I2["Pesan salah kode"]
+  I2 --> I
+  I1 -->|Ya| J{"Wajib ganti kata sandi?"}
+  H -->|Tidak| J
+  J -->|Ya| K["Buat kata sandi baru"]
+  K --> L{"Owner tanpa 2FA wajib?"}
+  J -->|Tidak| L
+  L -->|Ya| M["Aktifkan 2FA dulu"]
+  L -->|Tidak| HOME
+  M --> HOME
+```
+
+### 5.2 Finalize one document
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as Admin
+  participant W as Peramban
+  participant A as Aplikasi
+  participant DB as PostgreSQL
+  participant R as Renderer PDF
+  participant S as Penyimpanan
+  U->>W: Klik Finalkan lalu konfirmasi
+  W->>A: POST finalize dengan versi draf
+  A->>A: Cek izin dan kelengkapan
+  alt Data belum lengkap
+    A-->>W: 422 daftar data yang kurang
+  else Draf berubah sejak dibuka
+    A-->>W: 409 muat ulang pratinjau
+  else Sudah final karena klik ganda
+    A-->>W: 200 hasil pertama dengan nomor sama
+  else Lanjut
+    A->>DB: BEGIN, kunci proyek dan saldo stok
+    A->>S: Baca penjaga nomor
+    alt Penjaga lebih tinggi dari register
+      A->>DB: ROLLBACK
+      A-->>W: 503 penomoran dikunci sampai rekonsiliasi
+    else Surat Jalan dan stok tidak cukup
+      A->>DB: ROLLBACK
+      A-->>W: 422 stok kurang per barang
+    else Stok cukup atau bukan Surat Jalan
+      DB-->>A: Nilai urutan berikutnya
+      A->>A: Susun snapshot dan hash
+      A->>R: Render PDF dari snapshot
+      alt Render gagal
+        A->>DB: ROLLBACK, nilai urutan dilewati
+        A-->>W: 500 pesan dan kode referensi
+      else Render berhasil
+        A->>S: Simpan PDF
+        A->>DB: Final, nomor, register, snapshot, gerakan stok, aktivitas, COMMIT
+        A->>S: Naikkan penjaga nomor
+        A-->>W: 200 nomor dan tautan unduh
+      end
+    end
+  end
+```
+
+### 5.3 Bulk finalize and ZIP
+
+```mermaid
+flowchart TD
+  A["Centang dokumen berstatus Siap"] --> B["Finalkan terpilih"]
+  B --> C["Dialog: daftar dokumen yang akan diberi nomor"]
+  C -->|Batal| A
+  C -->|Finalkan n dokumen| D["Proses satu per satu, transaksi terpisah"]
+  D --> E{"Semua berhasil?"}
+  E -->|Ya| F["Pesan: n dokumen difinalkan, tombol Unduh ZIP"]
+  E -->|Sebagian| G["Daftar yang gagal dan alasannya, yang berhasil tetap final"]
+  G --> H["Perbaiki lalu ulangi, dokumen final dilewati"]
+  H --> B
+  F --> I["Unduh ZIP"]
+  I --> J{"Ada dokumen final?"}
+  J -->|Tidak| J1["Tombol nonaktif dengan alasan"]
+  J -->|Ya| K["ZIP berisi PDF final dan unggahan wajib"]
+```
+
+### 5.4 Record a payment
+
+```mermaid
+flowchart TD
+  A["Catat pembayaran"] --> B["Isi tanggal, uang diterima, rekening tujuan"]
+  B --> C{"Ada potongan?"}
+  C -->|Ya| D["Tambah potongan: jenis, jumlah, nomor bukti"]
+  C -->|Tidak| E["Ringkasan: diterima ditambah potongan"]
+  D --> E
+  E --> F{"Jumlah diselesaikan nol?"}
+  F -->|Ya| F1["Tombol simpan nonaktif dengan alasan"]
+  F -->|Tidak| G{"Melebihi sisa tagihan?"}
+  G -->|Ya| G1["Konfirmasi catat sebagai lebih bayar"]
+  G1 -->|Batal| B
+  G1 -->|Catat lebih bayar| H["Simpan dengan client_uuid"]
+  G -->|Tidak| H
+  H --> I{"client_uuid sudah dipakai?"}
+  I -->|Ya| I1["Hasil pertama dikembalikan, tidak dobel"]
+  I -->|Tidak| J["Status tagihan dihitung ulang"]
+  J --> K["Pesan berhasil dan status baru"]
+  K --> L{"Ternyata salah catat?"}
+  L -->|Ya| M["Batalkan pembayaran dengan alasan"]
+  M --> J
+```
+
+### 5.5 Revise or void a final document
+
+```mermaid
+flowchart TD
+  A["Dokumen final"] --> B{"Pilih aksi"}
+  B -->|Revisi| C["Isi alasan"]
+  C --> D{"Invoice dengan total baru di bawah yang sudah dibayar?"}
+  D -->|Ya| D1["Ditolak: batalkan pembayaran dulu"]
+  D -->|Tidak| E["Versi draf baru, nomor sama, Revisi n"]
+  E --> F["Finalkan revisi"]
+  F --> G["Versi lama menjadi Direvisi"]
+  G --> H{"Dokumen invoice?"}
+  H -->|Ya| H1["Draf revisi untuk Kuitansi, Lampiran, SPP"]
+  H -->|Tidak| Z["Selesai"]
+  H1 --> Z
+  B -->|Batalkan| I["Isi alasan"]
+  I --> J{"Invoice dengan pembayaran aktif?"}
+  J -->|Ya| J1["Ditolak: batalkan pembayaran dulu"]
+  J -->|Tidak| K{"Surat Jalan?"}
+  K -->|Ya| K1["Hanya lewat Batalkan pengiriman, stok kembali"]
+  K -->|Tidak| L["Status Batal, nomor pensiun"]
+  L --> M{"Dokumen invoice?"}
+  M -->|Ya| M1["Kuitansi, Lampiran, SPP ikut dibatalkan"]
+  M -->|Tidak| N{"Dokumen kuitansi?"}
+  N -->|Ya| N1["Lampiran ikut dibatalkan"]
+  N -->|Tidak| Z
+  M1 --> Z
+  N1 --> Z
+```
+
+### 5.6 Import master data
+
+```mermaid
+flowchart TD
+  A["Impor data"] --> B["Unduh template: klien, supplier, barang"]
+  B --> C["Isi di Excel"]
+  C --> D["Unggah file xlsx"]
+  D --> E{"File dapat dibaca?"}
+  E -->|Tidak valid| E1["Pesan jelas: format, ukuran atau makro"]
+  E1 --> D
+  E -->|Ya| F["Pratinjau: baru, diperbarui, galat per baris"]
+  F --> G{"Ada galat?"}
+  G -->|Ya| G1["Perbaiki di Excel lalu unggah ulang"]
+  G1 --> D
+  G -->|Lewati baris galat| H["Terapkan impor dengan konfirmasi"]
+  G -->|Tidak| H
+  H --> I["Satu transaksi: semua atau tidak sama sekali"]
+  I --> J["Ringkasan dan catatan aktivitas"]
+```
+
+### 5.7 Save the item grid
+
+```mermaid
+flowchart TD
+  A["Ubah sel, pindai atau tempel di grid"] --> B["Draf lokal di peramban"]
+  B --> C["Simpan dengan Ctrl+S atau tombol Simpan"]
+  C --> D{"Validasi lolos?"}
+  D -->|Tidak| D1["Sel bermasalah disorot, input tetap"]
+  D1 --> A
+  D -->|Ya| E{"Versi proyek masih sama?"}
+  E -->|Tidak| E1["Pesan diubah pengguna lain, perubahan lokal disimpan"]
+  E1 --> A
+  E -->|Ya| F{"Jumlah di bawah yang sudah dikirim?"}
+  F -->|Ya| F1["Baris itu ditolak dengan alasan"]
+  F1 --> A
+  F -->|Tidak| G["Tersimpan, versi naik, draf lokal dihapus"]
+  G --> H["Draf dokumen ikut berubah, dokumen final diberi tanda berbeda"]
+  C -->|Sesi habis| S1["Masuk lagi, Draf dipulihkan"]
+  S1 --> C
+```
+
+### 5.8 Buy, receive and deliver goods
+
+A purchase is for stock or for one project; each line is *Masuk stok* or goes straight to the client.
+
+```mermaid
+flowchart TD
+  A["Catat pembelian: perusahaan, supplier, proyek opsional"] --> B["Baris barang: Masuk stok atau langsung ke klien"]
+  B --> C["Finalkan PO atau tandai dipesan"]
+  C --> D{"Barang datang ke gudang?"}
+  D -->|Ya| E["Terima barang: pindai tiap barang di ponsel"]
+  E --> E1{"Jumlah melebihi sisa pesanan?"}
+  E1 -->|Ya| E2["Ditolak di baris itu, pindaian lain tetap"]
+  E2 --> E
+  E1 -->|Tidak| F["Simpan penerimaan: nomor TB, stok bertambah"]
+  F --> G{"Semua baris diterima?"}
+  G -->|Belum| D
+  G -->|Ya| H["Pembelian Diterima"]
+  D -->|Dikirim pemasok langsung ke klien| I["Surat Jalan dengan baris Langsung dari pemasok"]
+  I --> I1["Terima barang mencatat kedatangan tanpa stok"]
+  H --> J["Surat Jalan dengan baris Dari stok"]
+  J --> K["Finalkan: stok keluar dengan nilai rata-rata"]
+  F --> L["Cetak label bila barang belum berbarcode"]
+```
+
+### 5.9 Count stock on a phone
+
+```mermaid
+flowchart TD
+  A["Hitung stok: Mulai hitung"] --> B["Pilih semua barang atau barang terpilih"]
+  B --> C["Pindai barang di rak, ulangi untuk tiap unit atau ketik n kali"]
+  C --> D["Baris tersimpan otomatis dengan jumlah sistem saat dihitung"]
+  D --> E{"Selesai menghitung?"}
+  E -->|Belum| C
+  E -->|Ya| F["Tinjau: selisih per barang baru ditampilkan"]
+  F --> G{"Ada selisih?"}
+  G -->|Tidak| H["Posting hitung stok"]
+  G -->|Ya| I{"Punya izin penyesuaian?"}
+  I -->|Ya| H
+  I -->|Tidak| J["Menunggu posting oleh Owner, tampil di Beranda"]
+  J --> H
+  H --> K["Stok disesuaikan dengan selisih saat dihitung, nomor SO"]
+```
+
+### 5.10 One scan, from device to screen
+
+Behaviour of `lib/scanner.ts` ([COMMON-STANDARD §8](https://github.com/yusufarst/kasir-latansa/blob/main/COMMON-STANDARD.md#8-barcode-scanning)); Jogja's scan screens and results are in [04-UI-UX §9.2](04-UI-UX.md#92-scanner-input).
+
+```mermaid
+flowchart TD
+  A["Pemindai USB atau Bluetooth mengetik kode lalu Enter"] --> B{"Burst: 4 karakter atau lebih, jeda maks 35 ms?"}
+  B -->|Tidak| T["Ketikan biasa: pencarian setelah jeda 300 ms"]
+  B -->|Ya| C{"Fokus di kolom uang, jumlah atau catatan dalam dialog?"}
+  C -->|Ya| C1["Nilai kolom dipulihkan, Enter ditahan, pesan Scan diabaikan"]
+  C -->|Tidak| D{"Kode sama dalam 250 ms?"}
+  D -->|Ya| D1["Diabaikan sebagai baca ganda"]
+  D -->|Tidak| E["Cocokkan barcode persis, lalu kode barang persis"]
+  E --> F{"Ketemu?"}
+  F -->|Ya| G["Baris ditambah atau jumlah naik, nada sukses, diumumkan"]
+  F -->|Tidak| H{"Data halaman mungkin lama?"}
+  H -->|Ya| I["Satu kali cek ke server"]
+  I --> F2{"Ketemu?"}
+  F2 -->|Ya| G
+  F2 -->|Tidak| J["Kode tidak dikenal: Tambah barang baru, Tautkan ke barang, Cari manual"]
+  H -->|Tidak| J
+  G --> K["Fokus kembali ke kolom pindai"]
+```
+
+## 6. Failure and recovery matrix
+
+| Failure | Detected by | User sees (Indonesian) | Recovery | Data effect |
+| --- | --- | --- | --- | --- |
+| Network drop during a save or commit | Request error or timeout | *Gagal menyimpan. Coba lagi.* with input kept; a commit stays locked until its outcome is known (CS-05) | Retry with the same `client_uuid` | None, or the first result |
+| Double submit | `client_uuid` or status check | The first result | — | One record |
+| Same `client_uuid`, different content | Idempotency check | *Data ini sudah tersimpan dengan isi berbeda. Muat ulang.* (409) | Reload | None |
+| Session expired (419) | Framework | Sign-in page, then *Draf dipulihkan* | Sign in | Local draft kept |
+| Validation (422) | Form request | Errors beside fields, summary on long forms | Fix and resubmit | None |
+| No permission (403) | Policy | *Anda tidak punya akses ke halaman ini.* | Ask the owner | None |
+| Out of scope (404) | Scoped route binding | *Halaman tidak ditemukan.* | — | None |
+| Version conflict (409) | `version` column | *Data ini baru diubah oleh {nama}. Muat ulang lalu terapkan lagi.* | Reload, re-apply | None |
+| Lock wait exceeded (503 `BUSY`) | `lock_timeout` 5 s | *Sedang diproses pengguna lain. Coba lagi.* | Retry | None |
+| Numbering locked after a database restore (503 `NUMBERING_LOCKED`) | Guard above the register ([02 §6.6](02-ARCHITECTURE.md#66-numbering-guard-and-reconciliation)) | *Penomoran dikunci sampai Owner menjalankan rekonsiliasi setelah pemulihan.* and an item in the owner's *Perlu perhatian* | Owner runs `app:numbering-reconcile` | None; drafts, payments and stock keep working |
+| Rate limit (429) | Throttle | *Terlalu banyak permintaan. Coba lagi dalam {n} detik.* | Wait | None |
+| Stock short at a Surat Jalan, issue or posting | `StockLedger` under the balance lock | *Stok tidak cukup: {barang} tersedia {n}, perlu {m}.* with *Catat penerimaan* or *Ubah ke Langsung dari pemasok* | Receive first, change the line, or (owner) allow negative stock | Rolled back |
+| Scan not recognized | Lookup miss after one server check | *Kode {kode} tidak dikenal.* with three choices | Register, link or search | None |
+| Scan lands in a money, quantity or note field of a dialog | Burst detection | *Scan diabaikan. Selesaikan atau tutup jendela ini dulu.* | Finish or close the dialog | Field restored; nothing submitted |
+| Bluetooth scanner asleep or disconnected | User notices no feedback | Nothing new; the scan field stays focused | Wake or reconnect the scanner; *Perangkat ini* test | None |
+| PDF rendering fails | Exception during finalize | *Terjadi kesalahan. Kode {ref}.* | Retry; fix template if repeated | Rolled back; the drawn value is skipped and never printed |
+| Storage not writable | Exception on write | Error with reference code | Owner checks the volume | Rolled back |
+| Database unavailable | Health check `/up` | Error page (503) | Coolify keeps the old container or restarts; restore only if data is damaged ([07-DEPLOYMENT](07-DEPLOYMENT.md)) | None |
+| Upload too large or wrong type | Validation | Message beside the file field | Choose another file | None |
+| File backup fails or is missing for 26 hours | `system_runs` | *Cadangan file gagal* in the owner's *Perlu perhatian* | Owner or Hostinger Agent checks the task log and destination | None |
+| Database backup fails | Coolify backup status | Coolify notification (e-mail when SMTP exists) | Re-run *Backup now*; fix the destination | None |
+
+## 7. Page → action map
+
+Every visible control maps to one action in [`contracts/actions.json`](../contracts/actions.json) or to one of its patterns (P-NAV, P-LIST, P-DISMISS, P-PRINT, P-SHARE, P-DRAFT, P-UNDO, P-COPY, P-SCAN). Hidden when the permission is missing; disabled with a reason when a precondition fails.
+
+| Page | Actions |
+| --- | --- |
+| S-01 Masuk, S-02, S-03 | A-AUTH-01, A-AUTH-02, A-AUTH-04 |
+| Shell: sidebar or drawer (*Proyek › Proyek baru*), account menu, phone top bar | A-AUTH-03, A-DASH-02, A-SRCH-01, A-PRJ-01 |
+| S-10 Beranda | A-DASH-01, A-PRJ-15, A-PUR-04, A-PRJ-01 (Admin Operasional) |
+| S-20 Daftar proyek, S-21 | A-PRJ-14, A-PRJ-01, A-PRJ-02, A-MD-01 |
+| S-22 Proyek (header and stages) | A-PRJ-13, A-PRJ-15, A-PRJ-03, A-PRJ-02, A-PRJ-09, A-PRJ-10, A-PRJ-11, A-PRJ-12, A-PRJ-16 |
+| S-23 Barang & Harga | A-PRJ-04, A-PRJ-05, A-MD-09, A-MD-10 |
+| S-24 Penawaran & Pesanan | A-DOC-02, A-DOC-03, A-PRJ-07, A-PRJ-08, A-DOC-14 |
+| S-25 Pengiriman | A-DLV-01, A-DLV-03 … A-DLV-09, A-DOC-02 |
+| S-26 Tagihan & Pembayaran | A-INV-01 … A-INV-05, A-PAY-01, A-PAY-02, A-PAY-03, A-DOC-02 |
+| S-27 Selesai | A-PRJ-09, A-PRJ-10 |
+| S-28 Dokumen proyek | A-DOC-01, A-PRJ-06, A-DOC-07, A-DOC-09, A-DOC-14, A-DOC-15, A-DOC-16 |
+| S-29 Biaya & Pembelian | A-PUR-01, A-PUR-02, A-PUR-04, A-PUR-08, A-PUR-09 |
+| S-30 Editor dokumen | A-DOC-03, A-DOC-04, A-DOC-05, A-DOC-06, A-DOC-08, A-DOC-10, A-DOC-11, A-DOC-12 |
+| S-31 Daftar dokumen | A-DOC-13, A-DOC-08 |
+| S-32 Riwayat proyek | A-PRJ-16 |
+| S-33 Surat Jalan (form) | A-DLV-01, A-DLV-02, A-DLV-03, A-DOC-06, A-MD-09 |
+| S-40 Daftar tagihan | A-INV-06, A-PAY-01 |
+| S-41 Daftar pembelian, S-42 Pembelian | A-PUR-10, A-PUR-01 … A-PUR-07 |
+| S-43 Stok, S-44 Kartu stok, S-48 Riwayat stok | A-STK-08, A-STK-02, A-MD-09, A-MD-11 |
+| S-45 Terima barang | A-STK-01, A-MD-09, A-MD-10, A-LBL-02 |
+| S-46 Keluarkan barang | A-STK-03, A-MD-09, A-MD-10 |
+| S-47 Hitung stok | A-STK-04 … A-STK-07, A-STK-09, A-MD-09, A-MD-10 |
+| S-50, S-52, S-53 Data | A-MD-01 … A-MD-14, A-LBL-02 |
+| S-54 Impor | A-IMP-01, A-IMP-02, A-IMP-03 |
+| S-55 Cetak label | A-LBL-01, A-MD-09 |
+| S-60 Laporan | A-RPT-01 … A-RPT-05 |
+| S-70 Perusahaan | A-CO-01 … A-CO-11 |
+| S-72 Pengguna | A-USR-01 … A-USR-06 |
+| S-73 Profil & keamanan | A-AUTH-05 … A-AUTH-09 |
+| S-74 Riwayat aktivitas | A-AUD-01 |
+| S-75 Perangkat ini | A-DEV-01, A-DEV-02, A-DEV-03 |

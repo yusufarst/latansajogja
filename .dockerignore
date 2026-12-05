@@ -1,0 +1,58 @@
+# Keep the build context small and free of secrets/private data.
+.git
+.github
+.gitignore
+.dockerignore
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+auth.json
+
+# Private material, dumps, backups and real documents
+PRIVATE-REFERENCES
+private
+handoff
+backups
+dumps
+exports
+*.zip
+*.sql
+*.sql.gz
+*.dump
+*.bak
+*.age
+*.gpg
+
+# Dependencies and build output are produced inside the image
+node_modules
+vendor
+public/build
+public/hot
+public/storage
+
+# Runtime state
+storage/app/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/logs/*
+bootstrap/cache/*.php
+
+# Docs, tests and tool output are not needed at runtime
+docs
+contracts
+tests
+coverage
+test-results
+playwright-report
+*.md
+!README.md
+
+# Editors, OS and agent state
+.idea
+.vscode
+.claude
+.DS_Store
+Thumbs.db
