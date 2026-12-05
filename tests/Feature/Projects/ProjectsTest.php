@@ -135,9 +135,9 @@ test('editing checks the version and moves the project with its items to another
 
     $this->patch("/projects/{$project->id}", [...$payload, 'version' => 1])->assertSessionHasNoErrors();
     $project->refresh();
-    expect([$project->title, $project->company_id, $project->version])->toBe(['Judul baru', $this->other->id, 2])
+    expect([$project->title, $project->company_id, $project->version, $project->number])->toBe(['Judul baru', $this->other->id, 2, 'C002-2026-001'])
         ->and($project->items()->value('company_id'))->toBe($this->other->id)
-        ->and(ActivityLog::query()->where('action', 'A-PRJ-03')->value('changes'))->toHaveKeys(['title', 'company_id']);
+        ->and(ActivityLog::query()->where('action', 'A-PRJ-03')->value('changes'))->toHaveKeys(['title', 'company_id', 'number']);
 
     // A stale version writes nothing and says who saved last.
     $this->patch("/projects/{$project->id}", [...$payload, 'title' => 'Telat', 'version' => 1])

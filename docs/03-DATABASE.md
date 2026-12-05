@@ -118,7 +118,7 @@ erDiagram
 ### 3.4 Projects and items
 
 - **projects** — `company_id`; `number` (unique, BR-11); `client_id`; `client_unit_id`; `client_contact_id` (PIC); `title`; `channel` (`reguler`, `siplah`); `tax_mode` (`exclusive`, `inclusive`, `none`); `status` (§4); `client_order_kind` (`spk`, `surat_pesanan`, `pesanan_siplah`, `po_klien`, `kontrak`, `penawaran_disetujui`); `client_order_number`; `client_order_date`; `order_recorded_at`; `facts` (`jsonb`, F-01…F-12); `pack` (`jsonb`: document types and upload kinds); `completed_at`; `completion_note`; `cancelled_at`; `cancel_reason`; `client_uuid`; `version`; `updated_by`; `created_by`; timestamps. Unique `(id, company_id)` for composite keys. Checks: an order is recorded for every status except `quotation` and `cancelled`; `cancel_reason` set when cancelled; `completion_note` set when completed with a note.
-- **project_items** — `company_id`, `project_id` (composite key); `position`; `product_id` (nullable); `kind` (`goods`, `service`); `name`; `specification`; `quantity` (> 0); `unit`; `unit_price` (≥ 0); `amount` generated as `round(quantity × unit_price)`; timestamps.
+- **project_items** — `company_id`, `project_id` (composite key); `position`; `product_id` (nullable); `kind` (`goods`, `service`); `name`; `specification`; `quantity` (> 0); `unit`; `unit_price` (≥ 0); `amount` generated as `round(quantity × unit_price)` (PostgreSQL rounds a numeric half away from zero, which is half up for these non-negative amounts); timestamps. The composite key to `projects (id, company_id)` cascades on update, so moving a project to another company (A-PRJ-03, allowed while no document is final) carries its items; later children of a project use the same composite key.
 
 ### 3.5 Deliveries
 

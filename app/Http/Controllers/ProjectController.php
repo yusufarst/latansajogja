@@ -143,8 +143,13 @@ class ProjectController extends Controller
                 'title' => trim($data['title']),
                 'channel' => $data['channel'],
             ]);
-            $locked->company_id = $companyId;
-            $changes = Activity::diff($locked, ['company_id', 'client_id', 'client_unit_id', 'client_contact_id', 'title', 'channel']);
+            if ($companyId !== $locked->company_id) {
+                // The number starts with the company code (S-20 relies on it), so a move draws one from the new company.
+                $target = Company::query()->whereKey($companyId)->firstOrFail();
+                $locked->company_id = $companyId;
+                $locked->number = RecordNumber::project($target, (int) substr(BusinessDate::today(), 0, 4));
+            }
+            $changes = Activity::diff($locked, ['company_id', 'number', 'client_id', 'client_unit_id', 'client_contact_id', 'title', 'channel']);
             if ($changes === []) {
                 return;
             }
