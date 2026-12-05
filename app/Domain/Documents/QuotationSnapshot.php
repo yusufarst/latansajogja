@@ -149,6 +149,8 @@ final class QuotationSnapshot implements SnapshotBuilder
 
         $r->warn('npwp', 'NPWP perusahaan kosong padahal perusahaan PKP', $snapshot['tax']['is_pkp'] && $c['npwp'] === null);
         $validity = $snapshot['options']['validity_date'];
+        $r->warn('order', 'Pesanan klien sudah dicatat; revisi ini tidak mengubah pesanan itu',
+            $document->revision > 0 && Project::query()->whereKey($document->project_id)->whereNotNull('order_recorded_at')->exists());
         $r->warn('validity', 'Tanggal berlaku sebelum tanggal dokumen', $validity !== null && $validity < $snapshot['meta']['document_date']);
 
         return $r;

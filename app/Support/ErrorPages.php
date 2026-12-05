@@ -25,6 +25,10 @@ final class ErrorPages
         if (! in_array($status, self::STATUSES, true) || config('app.debug')) {
             return $response;
         }
+        // JSON callers keep their JSON answer and its error code (BUSY, NUMBERING_LOCKED, …): only pages get HTML.
+        if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+            return $response;
+        }
 
         $seconds = max(1, (int) ($response->headers->get('Retry-After') ?? 60));
 

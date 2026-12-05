@@ -21,7 +21,7 @@ final class NextStep
             return new NextStepResult(2, 'Isi barang dan harga', 'Isi barang', 'A-PRJ-13', 'items', ['stage' => 'items']);
         }
         if ($s->quotation === null && ! $s->hasClientOrder) {
-            return new NextStepResult(3, 'Buat penawaran', 'Buat penawaran', 'A-DOC-02', 'order', [],
+            return new NextStepResult(3, 'Buat penawaran', 'Buat penawaran', 'A-DOC-02', 'order', ['type' => 'PNW'],
                 ['label' => 'Klien langsung memesan', 'action' => 'A-PRJ-07', 'params' => []]);
         }
         if ($s->quotation === 'draft') {

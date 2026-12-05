@@ -9,6 +9,7 @@ use App\Models\Client;
 use App\Models\ClientContact;
 use App\Models\ClientUnit;
 use App\Models\Company;
+use App\Models\CompanySignatory;
 use App\Models\CompanyTaxSetting;
 use App\Models\Product;
 use App\Models\Project;
@@ -41,7 +42,18 @@ class DemoSeeder extends Seeder
         $password = (string) (env('DEMO_PASSWORD') ?: Str::password(16, symbols: false));
 
         $jaya = Company::query()->updateOrCreate(['code' => 'C001'], ['legal_name' => 'CV Contoh Jaya', 'legal_form' => 'CV', 'city' => 'Yogyakarta']);
-        $abadi = Company::query()->updateOrCreate(['code' => 'C002'], ['legal_name' => 'PT Contoh Abadi', 'legal_form' => 'PT', 'city' => 'Sleman']);
+        // PT Contoh Abadi has a complete identity and a signatory, so its Penawaran can be finalized; CV Contoh Jaya
+        // keeps gaps, so its documents show *Kelengkapan* with missing data (S6).
+        $abadi = Company::query()->updateOrCreate(['code' => 'C002'], [
+            'legal_name' => 'PT Contoh Abadi', 'legal_form' => 'PT', 'city' => 'Sleman', 'address' => 'Jl. Contoh Industri No. 5',
+            'phone' => '0274 000001', 'email' => 'kantor@abadi.example.test', 'npwp' => '012345678901000',
+            'payment_terms_text' => "Harga sudah termasuk ongkos kirim dalam kota.\nPembayaran 30 hari setelah tagihan diterima.",
+        ]);
+        if (! CompanySignatory::query()->where('company_id', $abadi->id)->exists()) {
+            $signatory = new CompanySignatory(['name' => 'Direktur Contoh', 'position' => 'Direktur', 'is_default' => true]);
+            $signatory->company_id = $abadi->id;
+            $signatory->save();
+        }
         // Every company starts with a non-PKP tax version, as A-CO-01 creates it; PT Contoh Abadi is PKP from 2026.
         foreach ([$jaya, $abadi] as $company) {
             CompanyTaxSetting::query()->firstOrCreate(
@@ -88,7 +100,7 @@ class DemoSeeder extends Seeder
     {
         $client = Client::query()->firstOrCreate(['name' => 'Dinas Pendidikan Kota Contoh'], ['kind' => 'instansi', 'city' => 'Yogyakarta']);
         if (! $client->units()->exists()) {
-            $unit = new ClientUnit(['name' => 'SD Negeri Contoh 1', 'city' => 'Yogyakarta']);
+            $unit = new ClientUnit(['name' => 'SD Negeri Contoh 1', 'address' => 'Jl. Contoh Pendidikan No. 1', 'city' => 'Yogyakarta']);
             $unit->client_id = $client->id;
             $unit->save();
             $contact = new ClientContact(['name' => 'Pejabat Contoh', 'position' => 'Pejabat Pembuat Komitmen', 'nip' => '198001012005011001', 'roles' => ['ppk']]);

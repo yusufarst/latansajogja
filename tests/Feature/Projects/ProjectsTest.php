@@ -155,8 +155,9 @@ test('recording the client order moves Penawaran to Berjalan; future dates are r
     $project = Project::factory()->for($this->company)->withItems([['Kertas', '1', 1000]])->create();
     $this->post("/projects/{$project->id}/client-order", [...$order, 'client_order_date' => '2026-06-11'])
         ->assertSessionHasErrors(['client_order_date' => 'Tanggal tidak boleh setelah hari ini.']);
+    // Without a final Penawaran the approved-quotation kind has nothing to point at.
     $this->post("/projects/{$project->id}/client-order", [...$order, 'client_order_kind' => 'penawaran_disetujui'])
-        ->assertSessionHasErrors('client_order_kind');
+        ->assertSessionHasErrors('quotation_id');
 
     $this->post("/projects/{$project->id}/client-order", $order)->assertRedirect("/projects/{$project->id}/order")->assertSessionHasNoErrors();
     $project->refresh();
@@ -187,9 +188,9 @@ test('closed projects cannot be edited', function () {
 test('the workspace shows the next step with a button only where the user may act and the target exists', function () {
     $project = Project::factory()->for($this->company)->withItems([['Kertas', '1', 1000]])->create();
     $page = $this->get("/projects/{$project->id}")->assertOk()->viewData('page')['props'];
-    // Rule 3: Buat penawaran waits for documents (S6), so only the secondary step has a button.
+    // Rule 3: Buat penawaran creates the Penawaran draft (A-DOC-02); the page adds the client_uuid.
     expect($page['nextStep']['rule'])->toBe(3)
-        ->and($page['nextStep']['button'])->toBeNull()
+        ->and($page['nextStep']['button'])->toBe(['label' => 'Buat penawaran', 'href' => "/projects/{$project->id}/documents", 'method' => 'post', 'data' => ['type' => 'PNW']])
         ->and($page['nextStep']['secondary'])->toBe(['label' => 'Klien langsung memesan', 'href' => "/projects/{$project->id}/order?catat=1"])
         ->and($page['stage'])->toBe('order')
         ->and(collect($page['rail'])->pluck('state', 'key')->all())
