@@ -1,0 +1,19 @@
+{
+    // Preview Codespace (docs/07-DEPLOYMENT.md §12, COMMON-STANDARD 1.4.1 §12.6): synthetic data only, no secrets,
+    // never connected to production or the shared server. PHP 8.4, Node LTS and postgres:18 through Docker Compose.
+    "name": "Latansa Jogja (pratinjau, data sintetis)",
+    "dockerComposeFile": "compose.yaml",
+    "service": "app",
+    "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+    "shutdownAction": "stopCompose",
+    "features": {
+        "ghcr.io/devcontainers/features/node:1": { "version": "24" }
+    },
+    "forwardPorts": [8000],
+    "portsAttributes": {
+        "8000": { "label": "Latansa Jogja", "onAutoForward": "openPreview" }
+    },
+    "postCreateCommand": "bash .devcontainer/setup.sh",
+    "postStartCommand": "bash .devcontainer/start.sh",
+    "hostRequirements": { "cpus": 2, "memory": "4gb" }
+}

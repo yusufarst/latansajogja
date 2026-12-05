@@ -1,0 +1,190 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/inter';
+@import './tokens.css';
+@import './brand.css';
+
+@source '../views';
+
+/* Light theme only (COMMON-STANDARD §2, §6.1). Components use roles, never raw values. */
+:root {
+    --card-foreground: var(--foreground);
+    --popover-foreground: var(--foreground);
+    --sidebar-accent-foreground: var(--foreground);
+}
+
+@theme inline {
+    --font-sans: 'Inter Variable', system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
+
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 8px;
+    --radius-xl: 12px;
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-canvas: var(--canvas);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary-strong: var(--primary-strong);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-destructive-strong: var(--destructive-strong);
+    --color-destructive-tint: var(--destructive-tint);
+    --color-success: var(--success);
+    --color-success-tint: var(--success-tint);
+    --color-warning: var(--warning);
+    --color-warning-tint: var(--warning-tint);
+    --color-highlight: var(--highlight);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+
+    --shadow-overlay: var(--shadow-overlay);
+    --shadow-bar: var(--shadow-bar);
+    --shadow-raised: var(--shadow-raised);
+
+    --ease-out: var(--ease-out);
+    --ease-in: var(--ease-in);
+    --ease-standard: var(--ease-standard);
+}
+
+@layer base {
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--color-border);
+    }
+
+    html {
+        background: var(--canvas);
+        color: var(--foreground);
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        @apply bg-background font-sans text-foreground antialiased;
+    }
+
+    @media (min-width: 768px) {
+        body {
+            background: var(--canvas);
+        }
+    }
+
+    /* A11Y-03: opaque 2 px ring with a 2 px offset in the surface colour. */
+    :focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+    }
+
+    /* Inputs use 16 px text on every device (§6.5 body role). */
+    input,
+    select,
+    textarea {
+        font-size: 16px;
+    }
+
+    button:not(:disabled),
+    [role='button']:not(:disabled) {
+        cursor: pointer;
+    }
+}
+
+@layer utilities {
+    .tabular-nums {
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Page content entry: fade with a 4 px rise (§7). */
+    .page-enter {
+        animation: page-enter var(--dur-base) var(--ease-out) both;
+    }
+
+    .highlight-flash {
+        animation: highlight-flash var(--dur-highlight) var(--ease-standard);
+    }
+
+    .pb-safe {
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+}
+
+@keyframes page-enter {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes highlight-flash {
+    from {
+        background-color: var(--highlight);
+    }
+    to {
+        background-color: transparent;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page-enter {
+        animation: fade-in var(--dur-fast) linear both;
+    }
+
+    .highlight-flash {
+        animation: none;
+        outline: 2px solid var(--primary);
+        outline-offset: -2px;
+        animation: highlight-static 1s steps(1, end);
+    }
+
+    *,
+    ::before,
+    ::after {
+        scroll-behavior: auto !important;
+    }
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes highlight-static {
+    from {
+        outline-color: var(--primary);
+    }
+    to {
+        outline-color: transparent;
+    }
+}

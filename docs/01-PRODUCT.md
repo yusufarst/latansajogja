@@ -300,7 +300,7 @@ Only questions whose answer changes what is built or released. Each has a defaul
 | Q-17 | What "Harga SPJ" and "Harga Real" meant in the old notes | Not supported: documents print the agreed transaction price only | Day 2 |
 | Q-18 | Revision label on documents and whether Lampiran Kuitansi needs its own number | "(Revisi n)"; Lampiran shares the Kuitansi number | Day 2 |
 | Q-19 | Payment-terms text and default due period on invoices | 30 days; editable text per company | Day 2 |
-| Q-20 | Release date | Not before 7 Dec 2026, after Kasir Latansa's 6 Dec deadline and with Kasir confirmed stable | Before the first release PR is merged (blocking release) |
+| Q-20 | Release date | **Answered 2026-12-05 (owner directive): readiness-based, no calendar date.** Release as soon as the release gate passes, after Kasir Latansa is released and passes its stability and resource checks; separate owner authorization still required | Before the first release PR is merged (blocking release) |
 | Q-21 | May the Day-1 visual review and UAT Part A use a private GitHub Codespace with synthetic data (free monthly allowance, nothing on the shared server)? | Yes; if not possible, screenshots and sample PDFs from CI | Day 1 |
 | Q-22 | Opening stock: record each company's current stock as *Stok awal* receipts before the first delivery from stock? | Yes, during the go-live week; a product keeps *Lacak stok* off until its opening stock is received | Go-live |
 | Q-23 | Which scanners and label printer will you use? | Any USB or Bluetooth HID scanner set to an Enter suffix; labels on A4 sheets from the office printer | Before the device checks |

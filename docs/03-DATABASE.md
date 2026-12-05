@@ -180,7 +180,7 @@ erDiagram
 - **activity_log** — `occurred_at`; `request_id` (trace ID from `X-Request-Id`); `user_id` (null for system jobs); `company_id`; `project_id`; `subject_type`, `subject_id`; `action` (action ID such as `A-DOC-06`, or a system event); `reason`; `changes` (`jsonb`, key before/after values); `ip_address` (sign-in events only). Append-only (§6).
 - **system_runs** — `task` (`backup_files`, `prune`); `started_at`; `finished_at`; `ok`; `message` (no secrets); feeds the owner's *Perlu perhatian* list (a failed or missing file backup in the last 26 hours).
 - **import_previews** — `token` (UUID primary key); `user_id`; `kind`; `file_sha256`; `rows` (`jsonb`, validated rows); `summary` (`jsonb`); `created_at`; `expires_at` (30 minutes); `applied_at`.
-- Framework: `sessions`, `cache`, `cache_locks`, `migrations` (the job tables of the default migrations stay unused at launch; `password_reset_tokens` is removed).
+- Framework: `sessions`, `cache`, `cache_locks`, `migrations`. The default job tables and `password_reset_tokens` are not created (synchronous queue, no e-mailed reset; S1).
 
 ## 4. Status values
 

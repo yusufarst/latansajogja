@@ -1,0 +1,21 @@
+<?php
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/*
+| Every test names its scenario ID with ->group('T-…') (docs/06-TEST-SECURITY.md §1).
+| Tests run against PostgreSQL 18, never SQLite.
+*/
+
+pest()->extend(TestCase::class)
+    ->use(RefreshDatabase::class)
+    ->in('Feature');
+
+pest()->extend(TestCase::class)->in('Unit');
+
+/** Reads a contract file as an array. */
+function contract(string $name): array
+{
+    return json_decode((string) file_get_contents(base_path("contracts/{$name}.json")), true, 512, JSON_THROW_ON_ERROR);
+}
