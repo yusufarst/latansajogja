@@ -30,3 +30,4 @@ require __DIR__.'/masterdata.php';
 require __DIR__.'/projects.php';
 require __DIR__.'/documents.php';
 require __DIR__.'/purchases.php';
+require __DIR__.'/stock.php';

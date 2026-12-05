@@ -164,12 +164,9 @@ class ProductController extends Controller
         return to_route('products.show', $product);
     }
 
-    /** BR-109: Lacak stok turns off only while the balance is zero in every company (stock arrives in S8). */
+    /** BR-109: Lacak stok turns off only while the balance is zero in every company. */
     private static function assertZeroBalance(Product $product): void
     {
-        if (DB::selectOne("select to_regclass('public.stock_balances') as t")->t === null) {
-            return;
-        }
         $row = DB::table('stock_balances')->join('companies', 'companies.id', '=', 'stock_balances.company_id')
             ->where('stock_balances.product_id', $product->id)->where('stock_balances.quantity', '<>', 0)
             ->orderBy('companies.code')->first(['stock_balances.quantity', 'companies.legal_name']);

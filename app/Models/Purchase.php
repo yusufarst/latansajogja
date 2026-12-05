@@ -85,7 +85,7 @@ class Purchase extends Model
         return self::STATUS_LABELS[$this->status] ?? $this->status;
     }
 
-    /** Lines may change while nothing is received (A-PUR-02); receiving arrives with S8. */
+    /** Lines may change while nothing is received (A-PUR-02): a posted receipt moves the purchase past *Dipesan*. */
     public function linesEditable(): bool
     {
         return in_array($this->status, ['draft', 'ordered'], true);
