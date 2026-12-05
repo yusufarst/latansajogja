@@ -1,0 +1,284 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Domain\Numbering\RecordNumber;
+use App\Domain\Projects\NextStep;
+use App\Domain\Projects\ProjectStateBuilder;
+use App\Domain\Projects\ProjectTotals;
+use App\Enums\Capability;
+use App\Enums\ProjectStatus;
+use App\Enums\TaxMode;
+use App\Exceptions\IdempotencyMismatch;
+use App\Exceptions\StaleVersion;
+use App\Models\Client;
+use App\Models\ClientContact;
+use App\Models\ClientUnit;
+use App\Models\Company;
+use App\Models\Project;
+use App\Models\User;
+use App\Support\Activity;
+use App\Support\BusinessDate;
+use App\Support\Copy;
+use App\Support\Listing;
+use App\Support\Tx;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/** S-20 *Semua proyek* (A-PRJ-14), S-21 *Proyek baru* (A-PRJ-01) and *Ubah data proyek* (A-PRJ-03). */
+class ProjectController extends Controller
+{
+    /** List status filter → stored statuses; `aktif` (Penawaran and Berjalan) is the default. */
+    public const STATUS_FILTERS = [
+        'aktif' => ['quotation', 'active'],
+        'penawaran' => ['quotation'],
+        'berjalan' => ['active'],
+        'selesai' => ['completed', 'completed_with_note'],
+        'batal' => ['cancelled'],
+        'semua' => [],
+    ];
+
+    public function index(Request $request): Response
+    {
+        $user = $request->user();
+        $q = trim((string) $request->query('q', ''));
+        $status = array_key_exists((string) $request->query('status'), self::STATUS_FILTERS) ? (string) $request->query('status') : 'aktif';
+        $companyId = (int) $request->query('company', 0);
+        $companyId = in_array($companyId, $user->companyIds(), true) ? $companyId : 0;
+        $clientId = (int) $request->query('client', 0);
+
+        $query = Project::query()->visibleTo($user)->with(['company:id,code,legal_name', 'client:id,name']);
+        if (self::STATUS_FILTERS[$status] !== []) {
+            $query->whereIn('status', self::STATUS_FILTERS[$status]);
+        }
+        if ($companyId > 0) {
+            $query->where('company_id', $companyId);
+        }
+        if ($clientId > 0) {
+            $query->where('client_id', $clientId);
+        }
+        if ($q !== '') {
+            $like = Listing::like($q);
+            $query->where(fn (Builder $w) => $w->whereRaw('lower(title) like ?', [$like])
+                ->orWhereRaw('lower(number) like ?', [$like])
+                ->orWhereHas('client', fn (Builder $c) => $c->whereRaw('lower(name) like ?', [$like])));
+        }
+        $query->orderByDesc('created_at')->orderByDesc('id');
+
+        $page = Listing::page($query, $request, fn (Project $p) => $p);
+        $projects = $page['data'];
+        $states = ProjectStateBuilder::build($projects);
+        $totals = ProjectTotals::many($projects);
+
+        return Inertia::render('projects/index', [
+            'projects' => [
+                'data' => array_map(fn (Project $p) => [
+                    'id' => $p->id,
+                    'number' => $p->number,
+                    'title' => $p->title,
+                    'status' => $p->status->value,
+                    'status_label' => $p->status->label(),
+                    'company' => ['id' => $p->company->id, 'code' => $p->company->code, 'legal_name' => $p->company->legal_name],
+                    'client' => ['id' => $p->client->id, 'name' => $p->client->name],
+                    'value' => $totals[$p->id]->total,
+                    'next_step' => NextStep::evaluate($states[$p->id])->text,
+                ], $projects),
+                'meta' => $page['meta'],
+            ],
+            'filters' => ['q' => $q, 'status' => $status, 'company' => $companyId ?: null, 'client' => $clientId ?: null],
+            'filterClient' => $clientId > 0 ? Client::query()->whereKey($clientId)->first(['id', 'name']) : null,
+            'statuses' => ['aktif' => 'Penawaran dan berjalan', 'penawaran' => 'Penawaran', 'berjalan' => 'Berjalan', 'selesai' => 'Selesai', 'batal' => 'Batal', 'semua' => 'Semua status'],
+            'canManage' => $user->hasCapability(Capability::ProjectsManage),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = self::validateProject($request, creating: true);
+        $user = $request->user();
+
+        $project = self::createOnce($data, $user, function (Company $company) use ($data, $user): Project {
+            $project = self::newProject($company, $data, $user);
+            Activity::log('A-PRJ-01', $project, ['number' => [null, $project->number]], companyId: $company->id, projectId: $project->id, userId: $user->id);
+
+            return $project;
+        });
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => Copy::action('A-PRJ-01', 'success', ['nomor' => $project->number])]);
+
+        return redirect()->route('projects.items', $project, 303);
+    }
+
+    public function update(Request $request, Project $project): RedirectResponse
+    {
+        if ($project->status->isClosed()) {
+            throw ValidationException::withMessages(['title' => __('projects.closed')]);
+        }
+        $data = self::validateProject($request, creating: false, project: $project);
+        $user = $request->user();
+
+        Tx::run(function () use ($project, $data, $user): void {
+            /** @var Project $locked */
+            $locked = Project::query()->whereKey($project->id)->lock('for no key update')->firstOrFail();
+            StaleVersion::check((int) $data['version'], $locked->version, $locked->editor?->name);
+            if ($locked->status->isClosed()) {
+                throw ValidationException::withMessages(['title' => __('projects.closed')]);
+            }
+            $companyId = (int) $data['company_id'];
+            if ($companyId !== $locked->company_id && self::companyLocked($locked)) {
+                throw ValidationException::withMessages(['company_id' => Copy::action('A-PRJ-03', 'disabled_reason')]);
+            }
+
+            $locked->fill([
+                'client_id' => $data['client_id'],
+                'client_unit_id' => $data['client_unit_id'] ?? null,
+                'client_contact_id' => $data['client_contact_id'] ?? null,
+                'title' => trim($data['title']),
+                'channel' => $data['channel'],
+            ]);
+            $locked->company_id = $companyId;
+            $changes = Activity::diff($locked, ['company_id', 'client_id', 'client_unit_id', 'client_contact_id', 'title', 'channel']);
+            if ($changes === []) {
+                return;
+            }
+            $locked->save();
+            Activity::log('A-PRJ-03', $locked, $changes, companyId: $locked->company_id, projectId: $locked->id, userId: $user->id);
+        });
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => Copy::action('A-PRJ-03', 'success')]);
+
+        return back(303);
+    }
+
+    /**
+     * BR-10: the company is fixed once any document of the project is final. Documents arrive with S6.
+     */
+    public static function companyLocked(Project $project): bool
+    {
+        if (DB::selectOne("select to_regclass('documents') as t")->t === null) {
+            return false;
+        }
+
+        return DB::table('documents')->where('project_id', $project->id)->where('status', '<>', 'draft')->exists();
+    }
+
+    /**
+     * The project fields shared by A-PRJ-01, A-PRJ-02 and A-PRJ-03, checked against the user's scope and the
+     * client's own units and contacts.
+     *
+     * @return array<string, mixed>
+     */
+    public static function validateProject(Request $request, bool $creating, ?Project $project = null): array
+    {
+        $user = $request->user();
+        $data = $request->validate([
+            'company_id' => ['required', 'integer', Rule::in($user->companyIds())],
+            'client_id' => ['required', 'integer', Rule::exists('clients', 'id')],
+            'client_unit_id' => ['nullable', 'integer'],
+            'client_contact_id' => ['nullable', 'integer'],
+            'title' => ['required', 'string', 'max:200', 'not_regex:/^\s*$/'],
+            'channel' => ['required', Rule::in(array_keys(Project::CHANNELS))],
+            ...($creating ? ['client_uuid' => ['required', 'uuid']] : ['version' => ['required', 'integer']]),
+        ]);
+
+        $company = Company::query()->findOrFail((int) $data['company_id']);
+        $companyChanged = $project === null || $project->company_id !== $company->id;
+        if (! $company->is_active && $companyChanged) {
+            throw ValidationException::withMessages(['company_id' => __('projects.company_inactive')]);
+        }
+        $client = Client::query()->findOrFail((int) $data['client_id']);
+        $clientChanged = $project === null || $project->client_id !== $client->id;
+        if (! $client->is_active && $clientChanged) {
+            throw ValidationException::withMessages(['client_id' => __('projects.client_inactive')]);
+        }
+        if (! empty($data['client_unit_id'])) {
+            $ok = ClientUnit::query()->whereKey($data['client_unit_id'])->where('client_id', $client->id)
+                ->where(fn ($w) => $w->where('is_active', true)->when($project, fn ($k) => $k->orWhere('id', $project->client_unit_id)))->exists();
+            if (! $ok) {
+                throw ValidationException::withMessages(['client_unit_id' => __('projects.unit_mismatch')]);
+            }
+        }
+        if (! empty($data['client_contact_id'])) {
+            $ok = ClientContact::query()->whereKey($data['client_contact_id'])->where('client_id', $client->id)
+                ->where(fn ($w) => $w->where('is_active', true)->when($project, fn ($k) => $k->orWhere('id', $project->client_contact_id)))->exists();
+            if (! $ok) {
+                throw ValidationException::withMessages(['client_contact_id' => __('projects.contact_mismatch')]);
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * One project per client_uuid (docs/02 §9): the number is drawn and the row inserted in one transaction; when the
+     * key already exists the transaction is rolled back, so the counter returns the value, and the first project is
+     * returned, or 409 `IDEMPOTENCY_MISMATCH` when it was created from a different payload.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  callable(Company): Project  $create
+     */
+    public static function createOnce(array $data, User $user, callable $create): Project
+    {
+        $existing = fn () => Project::query()->where('client_uuid', $data['client_uuid'])->first();
+        $first = $existing();
+        if ($first === null) {
+            try {
+                return Tx::run(function () use ($data, $create): Project {
+                    $company = Company::query()->whereKey($data['company_id'])->lock('for share')->firstOrFail();
+                    if (! $company->is_active) {
+                        throw ValidationException::withMessages(['company_id' => __('projects.company_inactive')]);
+                    }
+
+                    return $create($company);
+                });
+            } catch (UniqueConstraintViolationException $e) {
+                $first = $existing();
+                if ($first === null) {
+                    throw $e;
+                }
+            }
+        }
+        if (! in_array($first->company_id, $user->companyIds(), true)) {
+            throw new IdempotencyMismatch;
+        }
+        foreach (['company_id', 'client_id', 'title'] as $key) {
+            $sent = $key === 'title' ? trim((string) $data[$key]) : (int) $data[$key];
+            if ($first->{$key} !== $sent) {
+                throw new IdempotencyMismatch;
+            }
+        }
+
+        return $first;
+    }
+
+    /** @param  array<string, mixed>  $data */
+    public static function newProject(Company $company, array $data, User $user): Project
+    {
+        $project = new Project([
+            'client_id' => $data['client_id'],
+            'client_unit_id' => $data['client_unit_id'] ?? null,
+            'client_contact_id' => $data['client_contact_id'] ?? null,
+            'title' => trim((string) $data['title']),
+            'channel' => $data['channel'],
+            'status' => ProjectStatus::Quotation,
+            // BR-21: the default follows the company's PKP status.
+            'tax_mode' => $company->taxOn(BusinessDate::today())->isPkp ? TaxMode::Exclusive : TaxMode::None,
+            'facts' => $data['facts'] ?? [],
+        ]);
+        $project->company_id = $company->id;
+        $project->number = RecordNumber::project($company, (int) substr(BusinessDate::today(), 0, 4));
+        $project->client_uuid = $data['client_uuid'];
+        $project->created_by = $user->id;
+        $project->updated_by = $user->id;
+        $project->save();
+
+        return $project;
+    }
+}

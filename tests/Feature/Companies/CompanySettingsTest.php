@@ -2,6 +2,7 @@
 
 use App\Models\ActivityLog;
 use App\Models\Company;
+use App\Models\Project;
 use App\Models\CompanyBankAccount;
 use App\Models\CompanySignatory;
 use App\Models\User;
@@ -86,9 +87,8 @@ test('the code can be corrected until the first project and is refused afterward
     $this->patch("/settings/companies/{$company->id}", identity($company, ['code' => 'CJ']))->assertSessionHasNoErrors();
     expect($company->fresh()->code)->toBe('CJ');
 
-    // Projects arrive in S7: a minimal table stands in for the first project (rolled back with the test).
-    DB::statement('create table projects (id bigserial primary key, company_id bigint not null)');
-    DB::table('projects')->insert(['company_id' => $company->id]);
+    // The first project locks the code (BR-34).
+    Project::factory()->for($company)->create();
     $company->refresh();
 
     $this->patch("/settings/companies/{$company->id}", identity($company, ['code' => 'CX']))

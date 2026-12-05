@@ -22,8 +22,11 @@ use Inertia\Response;
 /** S-50 Klien; A-MD-01, A-MD-02. Clients are shared by all companies; reading needs only a session. */
 class ClientController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request): Response|JsonResponse
     {
+        if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+            return self::pick($request);
+        }
         $status = Listing::status($request);
         $q = trim((string) $request->query('q', ''));
         $kind = (string) $request->query('kind', '');
@@ -51,8 +54,17 @@ class ClientController extends Controller
         ]);
     }
 
-    public function show(Request $request, Client $client): Response
+    public function show(Request $request, Client $client): Response|JsonResponse
     {
+        if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+            // The client picker of S-21: the active units and contacts to choose from.
+            return response()->json(['data' => [
+                ...$client->only(['id', 'name', 'city', 'is_active']),
+                'units' => $client->units()->where('is_active', true)->orderBy('name')->get(['id', 'name']),
+                'contacts' => $client->contacts()->where('is_active', true)->orderBy('name')
+                    ->get(['id', 'client_unit_id', 'name', 'position', 'phone']),
+            ]]);
+        }
         $manage = $request->user()->hasCapability(Capability::MasterdataManage);
         $client->load(['units' => fn ($u) => $u->orderBy('name'), 'contacts' => fn ($c) => $c->orderBy('name')]);
 
@@ -76,6 +88,18 @@ class ClientController extends Controller
                 'A-MD-16' => $client->is_active ? Availability::hidden() : Availability::for('A-MD-16', $manage),
             ],
         ]);
+    }
+
+    /** The client picker of S-21 and the list filters: at most 20 active clients by name (JSON callers only). */
+    private static function pick(Request $request): JsonResponse
+    {
+        $q = trim((string) $request->query('q', ''));
+        $query = Client::query()->active()->orderByRaw('lower(name)')->orderBy('id')->limit(20);
+        if ($q !== '') {
+            $query->whereRaw('lower(name) like ?', [Listing::like($q)]);
+        }
+
+        return response()->json(['data' => $query->get(['id', 'name', 'city'])]);
     }
 
     public function store(Request $request): RedirectResponse|JsonResponse

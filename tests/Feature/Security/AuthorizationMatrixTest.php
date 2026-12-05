@@ -6,6 +6,7 @@ use App\Models\ClientContact;
 use App\Models\ClientUnit;
 use App\Models\Company;
 use App\Models\Product;
+use App\Models\Project;
 use App\Models\Supplier;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
@@ -57,9 +58,9 @@ function implementedActionRoutes(): array
 }
 
 /** @return array<string, int> one record per route parameter of the master data routes */
-function masterDataRecords(): array
+function masterDataRecords(?Company $company = null): array
 {
-    return (function () {
+    return (function () use ($company) {
         $client = Client::factory()->create();
         $unit = new ClientUnit(['name' => 'Unit Contoh']);
         $unit->client_id = $client->id;
@@ -69,7 +70,8 @@ function masterDataRecords(): array
         $contact->save();
 
         return ['{client}' => $client->id, '{unit}' => $unit->id, '{contact}' => $contact->id,
-            '{supplier}' => Supplier::factory()->create()->id, '{product}' => Product::factory()->create()->id];
+            '{supplier}' => Supplier::factory()->create()->id, '{product}' => Product::factory()->create()->id,
+            ...($company ? ['{project}' => Project::factory()->for($company)->withItems([['Barang Contoh', '1', 1000]])->create()->id] : [])];
     })();
 }
 
@@ -84,7 +86,7 @@ test('every implemented action route answers guest, admin without capability and
     $target = User::factory()->admin([$company])->create();
     $admin = User::factory()->admin([$company])->create(['can_purchases' => false]);
     $owner = User::factory()->owner()->create();
-    $records = masterDataRecords();
+    $records = masterDataRecords($company);
     $checked = 0;
     // A-CO-10 is otherwise refused for everyone while Q-08 stays at its default.
     config(['app.signature_images_allowed' => true]);

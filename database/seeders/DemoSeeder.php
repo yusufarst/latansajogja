@@ -2,15 +2,21 @@
 
 namespace Database\Seeders;
 
+use App\Enums\ProjectStatus;
 use App\Enums\Role;
+use App\Http\Controllers\ProjectController;
 use App\Models\Client;
 use App\Models\ClientContact;
 use App\Models\ClientUnit;
 use App\Models\Company;
 use App\Models\CompanyTaxSetting;
 use App\Models\Product;
+use App\Models\Project;
+use App\Models\ProjectItem;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Support\BusinessDate;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -69,6 +75,7 @@ class DemoSeeder extends Seeder
         $admin->companies()->sync([$jaya->id, $abadi->id]);
 
         $this->seedMasterData();
+        $this->seedProjects($owner ?? User::query()->where('email', 'owner1@example.test')->firstOrFail(), $jaya, $abadi);
 
         $this->command?->info('Akun demo (sintetis): owner1@example.test (2FA aktif), admin1@example.test');
         if (! env('DEMO_PASSWORD')) {
@@ -109,6 +116,52 @@ class DemoSeeder extends Seeder
         Product::query()->firstOrCreate(['code' => 'J000001'], ['name' => 'Jasa Pemasangan Contoh', 'unit' => 'paket', 'default_price' => 250_000, 'kind' => 'service']);
         // Generated codes continue after the seeded ones.
         DB::statement("select setval('product_code_seq', greatest((select last_value from product_code_seq), 200))");
+    }
+
+    /** Synthetic projects (S5): a quotation with goods, a running service project and one without items. */
+    private function seedProjects(User $owner, Company $jaya, Company $abadi): void
+    {
+        if (Project::query()->exists()) {
+            return;
+        }
+        $dinas = Client::query()->where('name', 'Dinas Pendidikan Kota Contoh')->firstOrFail();
+        $sma = Client::query()->where('name', 'SMA Contoh Mandiri')->firstOrFail();
+        $product = fn (string $code) => Product::query()->where('code', $code)->firstOrFail();
+
+        $make = function (Company $company, Client $client, string $title, array $items, array $extra = []) use ($owner): Project {
+            return DB::transaction(function () use ($company, $client, $title, $items, $extra, $owner) {
+                $project = ProjectController::newProject($company, [
+                    'client_id' => $client->id,
+                    'client_unit_id' => $extra['unit'] ?? null,
+                    'client_contact_id' => $extra['contact'] ?? null,
+                    'title' => $title,
+                    'channel' => 'reguler',
+                    'client_uuid' => (string) Str::uuid(),
+                ], $owner);
+                foreach ($items as $i => [$p, $quantity, $price]) {
+                    $item = new ProjectItem(['position' => $i + 1, 'product_id' => $p->id, 'kind' => $p->kind, 'name' => $p->name,
+                        'quantity' => $quantity, 'unit' => $p->unit, 'unit_price' => $price]);
+                    $item->forceFill(['company_id' => $project->company_id, 'project_id' => $project->id])->save();
+                }
+
+                return $project;
+            });
+        };
+
+        $make($abadi, $dinas, 'Pengadaan ATK Semester Genap', [
+            [$product('P000101'), '10', 58_000], [$product('P000102'), '48', 4_000], [$product('P000103'), '2', 450_000],
+        ], ['unit' => $dinas->units()->value('id'), 'contact' => $dinas->contacts()->value('id')]);
+
+        $running = $make($jaya, $sma, 'Pemasangan Jaringan Lab Komputer', [[$product('J000001'), '1', 250_000]]);
+        $running->forceFill([
+            'status' => ProjectStatus::Active,
+            'client_order_kind' => 'spk',
+            'client_order_number' => 'SPK/CONTOH/001',
+            'client_order_date' => CarbonImmutable::parse(BusinessDate::today())->subDays(3)->toDateString(),
+            'order_recorded_at' => now(),
+        ])->save();
+
+        $make($jaya, $dinas, 'Perawatan Printer Kantor', []);
     }
 
     /** Base32 TOTP secret derived from the demo password: synthetic, never stored in the repository. */
