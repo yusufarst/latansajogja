@@ -22,11 +22,11 @@ final readonly class DocumentType
         'KW' => ['label' => 'Kuitansi', 'title' => 'Kuitansi', 'source' => 'invoice', 'template' => 1, 'letter' => false],
         'LKW' => ['label' => 'Lampiran Kuitansi', 'title' => 'Lampiran Kuitansi', 'source' => 'kuitansi', 'template' => 1, 'letter' => false],
         'SPP' => ['label' => 'Surat Permintaan Pembayaran', 'title' => 'Surat Permintaan Pembayaran', 'source' => 'invoice', 'template' => 1, 'letter' => true],
-        'PO' => ['label' => 'Purchase Order', 'title' => 'Purchase Order', 'source' => 'purchase', 'template' => 1, 'letter' => true],
+        'PO' => ['label' => 'PO', 'title' => 'Purchase Order', 'source' => 'purchase', 'template' => 1, 'letter' => true],
     ];
 
-    /** Types whose snapshot builder exists (S6: the Penawaran). */
-    public const BUILT = ['PNW'];
+    /** Types whose snapshot builder exists (S6: the Penawaran; S7: the PO). */
+    public const BUILT = ['PNW', 'PO'];
 
     private function __construct(
         public string $code,
@@ -60,6 +60,7 @@ final readonly class DocumentType
     {
         return match ($this->code) {
             'PNW' => new QuotationSnapshot,
+            'PO' => new PurchaseOrderSnapshot,
             default => throw new InvalidArgumentException("No snapshot builder for {$this->code} yet."),
         };
     }

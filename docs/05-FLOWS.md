@@ -603,7 +603,7 @@ Every visible control maps to one action in [`contracts/actions.json`](../contra
 | S-20 Daftar proyek, S-21 | A-PRJ-14, A-PRJ-01, A-PRJ-02, A-MD-01 |
 | S-22 Proyek (header and stages) | A-PRJ-13, A-PRJ-15, A-PRJ-03, A-PRJ-02, A-PRJ-09, A-PRJ-10, A-PRJ-11, A-PRJ-12, A-PRJ-16 |
 | S-23 Barang & Harga | A-PRJ-04, A-PRJ-05, A-MD-09, A-MD-10 |
-| S-24 Penawaran & Pesanan | A-DOC-02, A-DOC-03, A-PRJ-07, A-PRJ-08, A-DOC-14 |
+| S-24 Penawaran & Pesanan | A-DOC-02, A-DOC-03, A-PRJ-07, A-PRJ-08, A-DOC-14, A-DOC-15, A-DOC-16 |
 | S-25 Pengiriman | A-DLV-01, A-DLV-03 … A-DLV-09, A-DOC-02 |
 | S-26 Tagihan & Pembayaran | A-INV-01 … A-INV-05, A-PAY-01, A-PAY-02, A-PAY-03, A-DOC-02 |
 | S-27 Selesai | A-PRJ-09, A-PRJ-10 |
@@ -614,7 +614,7 @@ Every visible control maps to one action in [`contracts/actions.json`](../contra
 | S-32 Riwayat proyek | A-PRJ-16 |
 | S-33 Surat Jalan (form) | A-DLV-01, A-DLV-02, A-DLV-03, A-DOC-06, A-MD-09 |
 | S-40 Daftar tagihan | A-INV-06, A-PAY-01 |
-| S-41 Daftar pembelian, S-42 Pembelian | A-PUR-10, A-PUR-01 … A-PUR-07 |
+| S-41 Daftar pembelian, S-42 Pembelian | A-PUR-10, A-PUR-01 … A-PUR-07, A-PUR-11 |
 | S-43 Stok, S-44 Kartu stok, S-48 Riwayat stok | A-STK-08, A-STK-02, A-MD-09, A-MD-11 |
 | S-45 Terima barang | A-STK-01, A-MD-09, A-MD-10, A-LBL-02 |
 | S-46 Keluarkan barang | A-STK-03, A-MD-09, A-MD-10 |

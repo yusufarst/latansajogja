@@ -7,7 +7,7 @@ use App\Domain\Numbering\NumberingGuard;
 use App\Exceptions\IdempotencyMismatch;
 use App\Exceptions\StaleVersion;
 use App\Models\Document;
-use App\Models\Project;
+use App\Models\Purchase;
 use App\Models\User;
 use App\Support\Activity;
 use App\Support\Tx;
@@ -35,9 +35,7 @@ final class FinalizeDocument
         }
 
         $final = Tx::run(function () use ($document, $version, $uuid, $user): Document {
-            if ($document->project_id !== null) {
-                Project::query()->whereKey($document->project_id)->lock('for no key update')->firstOrFail();
-            }
+            DocumentDrafts::lockProject($document);
             /** @var Document $locked */
             $locked = Document::query()->whereKey($document->id)->lockForUpdate()->firstOrFail();
             if (! $locked->isDraft()) {
@@ -121,6 +119,15 @@ final class FinalizeDocument
                     'pdf_sha256' => $rendered->sha256,
                     'user_id' => $user->id,
                 ]);
+                if ($locked->source_type === 'purchase') {
+                    // BR-80: finalizing the PO of a *Draf* purchase marks it *Dipesan*.
+                    $purchase = Purchase::query()->whereKey($locked->source_id)->firstOrFail();
+                    if ($purchase->status === 'draft') {
+                        $purchase->forceFill(['status' => 'ordered'])->save();
+                        Activity::log('A-PUR-03', $purchase, ['status' => ['draft', 'ordered']],
+                            companyId: $purchase->company_id, projectId: $purchase->project_id, userId: $user->id);
+                    }
+                }
                 Activity::log('A-DOC-06', $locked, array_filter([
                     'status' => ['draft', 'final'],
                     'number' => [null, $locked->printedNumber()],

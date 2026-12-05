@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Capability;
 use App\Models\Product;
 use App\Models\ProductBarcode;
 use App\Models\Project;
@@ -28,6 +29,9 @@ class ProductLookupController extends Controller
             ? Project::query()->visibleTo($request->user())->whereKey($data['project'])->first()
             : null;
 
+        // The last price paid appears only with purchases.manage (VR-03, docs/04 §8.5).
+        $buyer = $request->user()->hasCapability(Capability::PurchasesManage);
+
         if (($data['code'] ?? null) !== null) {
             $code = trim($data['code']);
             $product = ProductBarcode::query()->where('barcode', $code)->first()?->product
@@ -36,6 +40,9 @@ class ProductLookupController extends Controller
             $match = $product ? self::result($product->load('barcodes')) : null;
             if ($match !== null && $project !== null) {
                 $match['last_price_to_client'] = self::lastPrices($project, [$product->id])[$product->id] ?? null;
+            }
+            if ($match !== null && $buyer) {
+                $match['last_purchase_price'] = self::lastPurchasePrices([$product->id])[$product->id] ?? null;
             }
 
             return response()->json(['code' => $code, 'match' => $match]);
@@ -48,16 +55,17 @@ class ProductLookupController extends Controller
             ->orderByRaw('lower(name)')->limit(20)->get();
 
         $last = $project ? self::lastPrices($project, $results->pluck('id')->all()) : [];
+        $bought = $buyer ? self::lastPurchasePrices($results->pluck('id')->all()) : [];
 
         return response()->json(['results' => $results->map(fn (Product $p) => [
             ...self::result($p),
             ...($project ? ['last_price_to_client' => $last[$p->id] ?? null] : []),
+            ...($buyer ? ['last_purchase_price' => $bought[$p->id] ?? null] : []),
         ])->values()]);
     }
 
     /**
      * The unit price of each product on the most recent other project of the same client, within the user's scope.
-     * Purchase prices (purchases.manage) arrive with purchases (S7).
      *
      * @param  list<int>  $productIds
      * @return array<int, int>
@@ -79,6 +87,28 @@ class ProductLookupController extends Controller
             ->get();
 
         return $rows->mapWithKeys(fn ($r) => [(int) $r->product_id => (int) $r->unit_price])->all();
+    }
+
+    /**
+     * The unit price of each product on the most recent purchase that is not cancelled, within the user's scope.
+     *
+     * @param  list<int>  $productIds
+     * @return array<int, int>
+     */
+    public static function lastPurchasePrices(array $productIds): array
+    {
+        if ($productIds === []) {
+            return [];
+        }
+
+        return DB::table('purchase_lines as l')
+            ->join('purchases as p', 'p.id', '=', 'l.purchase_id')
+            ->whereIn('p.company_id', auth()->user()?->companyIds() ?? [])
+            ->where('p.status', '<>', 'cancelled')
+            ->whereIn('l.product_id', $productIds)
+            ->orderBy('l.product_id')->orderByDesc('p.order_date')->orderByDesc('p.id')
+            ->selectRaw('distinct on (l.product_id) l.product_id, l.unit_price')
+            ->get()->mapWithKeys(fn ($r) => [(int) $r->product_id => (int) $r->unit_price])->all();
     }
 
     /** @return array<string, mixed> */

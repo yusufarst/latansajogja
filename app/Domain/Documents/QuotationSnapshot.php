@@ -167,7 +167,7 @@ final class QuotationSnapshot implements SnapshotBuilder
     }
 
     /** @return array<string, mixed> */
-    private static function company(Company $company): array
+    public static function company(Company $company): array
     {
         return [
             'legal_name' => $company->legal_name,
@@ -183,7 +183,7 @@ final class QuotationSnapshot implements SnapshotBuilder
         ];
     }
 
-    private static function blank(?string $value): ?string
+    public static function blank(?string $value): ?string
     {
         $value = $value === null ? null : trim($value);
 

@@ -8,6 +8,7 @@ use App\Models\Company;
 use App\Models\CompanySignatory;
 use App\Models\Document;
 use App\Models\Project;
+use App\Models\Purchase;
 use App\Models\User;
 use App\Support\Activity;
 use App\Support\BusinessDate;
@@ -94,6 +95,67 @@ final class DocumentDrafts
         }
     }
 
+    /**
+     * A-PUR-11: the PO of a purchase, with or without a project. Opens the open draft or the current final when there
+     * is one; otherwise creates the draft under the purchase row lock. Returns [document, created].
+     *
+     * @return array{0: Document, 1: bool}
+     */
+    public static function createPurchaseOrder(Purchase $purchase, string $uuid, User $user): array
+    {
+        $first = Document::query()->where('client_uuid', $uuid)->first();
+        if ($first !== null) {
+            return $first->source_type === 'purchase' && $first->source_id === $purchase->id ? [$first, false] : throw new IdempotencyMismatch;
+        }
+        $kind = DocumentType::of('PO');
+
+        try {
+            return Tx::run(function () use ($purchase, $kind, $uuid, $user): array {
+                if ($purchase->project_id !== null) {
+                    Project::query()->whereKey($purchase->project_id)->lock('for no key update')->first();
+                }
+                /** @var Purchase $locked */
+                $locked = Purchase::query()->whereKey($purchase->id)->lockForUpdate()->firstOrFail();
+                $existing = Document::query()->where('source_type', 'purchase')->where('source_id', $locked->id)
+                    ->whereIn('status', ['draft', 'final'])->orderByRaw("status = 'draft' desc")->orderByDesc('id')->first();
+                if ($existing !== null) {
+                    return [$existing, false];
+                }
+
+                $document = new Document([
+                    'company_id' => $locked->company_id,
+                    'project_id' => $locked->project_id,
+                    'type' => 'PO',
+                    'source_type' => 'purchase',
+                    'source_id' => $locked->id,
+                    'lineage_id' => (string) Str::uuid(),
+                    'revision' => 0,
+                    'status' => 'draft',
+                    'number_code' => $kind->numberCode,
+                    'document_date' => BusinessDate::today(),
+                    'signatory_id' => self::defaultSignatory($locked->company_id, 'PO'),
+                    'fields' => ['notes' => null],
+                    'client_uuid' => $uuid,
+                    'created_by' => $user->id,
+                    'updated_by' => $user->id,
+                ]);
+                if (($missing = $kind->builder()->sourceMissing($document)) !== null) {
+                    throw ValidationException::withMessages(['purchase' => $missing]);
+                }
+                $document->save();
+                Activity::log('A-PUR-11', $document, ['status' => [null, 'draft'], 'type' => [null, 'PO']],
+                    companyId: $locked->company_id, projectId: $locked->project_id, userId: $user->id);
+
+                return [$document, true];
+            });
+        } catch (UniqueConstraintViolationException) {
+            $first = Document::query()->where('client_uuid', $uuid)->first();
+
+            return $first !== null && $first->source_type === 'purchase' && $first->source_id === $purchase->id
+                ? [$first, false] : throw new IdempotencyMismatch;
+        }
+    }
+
     /** A-DOC-10: a new draft version with the same number and revision + 1, from current data. */
     public static function revise(Document $document, string $reason, string $uuid, User $user): Document
     {
@@ -141,26 +203,36 @@ final class DocumentDrafts
             if ($locked->status !== 'final' || in_array($locked->type, ['LKW', 'SJ'], true)) {
                 throw ValidationException::withMessages(['reason' => __('documents.not_final')]);
             }
-            // An open revision draft has nothing left to revise.
-            Document::query()->where('lineage_id', $locked->lineage_id)->where('status', 'draft')->delete();
-            $locked->forceFill(['status' => 'void', 'void_reason' => $reason, 'voided_at' => now(), 'voided_by' => $user->id])->save();
-            DocumentNumber::recordVoided([
-                'document_id' => $locked->id,
-                'company_id' => $locked->company_id,
-                'number' => $locked->number,
-                'sequence' => $locked->sequence,
-                'revision' => $locked->revision,
-                'number_code' => $locked->number_code,
-                'issue_year' => $locked->issue_year,
-                'document_date' => $locked->document_date->toDateString(),
-                'pdf_sha256' => $locked->pdf_sha256,
-                'user_id' => $user->id,
-            ], $reason);
-            Activity::log('A-DOC-11', $locked, ['status' => ['final', 'void'], 'number' => [$locked->printedNumber(), null]],
-                reason: $reason, companyId: $locked->company_id, projectId: $locked->project_id, userId: $user->id);
 
-            return $locked;
+            return self::voidLocked($locked, $reason, $user);
         });
+    }
+
+    /**
+     * Voids a final document the caller has locked inside its own transaction (A-DOC-11, and the PO of a cancelled
+     * purchase, A-PUR-07).
+     */
+    public static function voidLocked(Document $locked, string $reason, User $user): Document
+    {
+        // An open revision draft has nothing left to revise.
+        Document::query()->where('lineage_id', $locked->lineage_id)->where('status', 'draft')->delete();
+        $locked->forceFill(['status' => 'void', 'void_reason' => $reason, 'voided_at' => now(), 'voided_by' => $user->id])->save();
+        DocumentNumber::recordVoided([
+            'document_id' => $locked->id,
+            'company_id' => $locked->company_id,
+            'number' => $locked->number,
+            'sequence' => $locked->sequence,
+            'revision' => $locked->revision,
+            'number_code' => $locked->number_code,
+            'issue_year' => $locked->issue_year,
+            'document_date' => $locked->document_date->toDateString(),
+            'pdf_sha256' => $locked->pdf_sha256,
+            'user_id' => $user->id,
+        ], $reason);
+        Activity::log('A-DOC-11', $locked, ['status' => ['final', 'void'], 'number' => [$locked->printedNumber(), null]],
+            reason: $reason, companyId: $locked->company_id, projectId: $locked->project_id, userId: $user->id);
+
+        return $locked;
     }
 
     /** A-DOC-12: deletes a draft (its own fields only; project data is unchanged). */
@@ -200,10 +272,14 @@ final class DocumentDrafts
         return ['validity_date' => CarbonImmutable::createFromFormat('!Y-m-d', $date)->addDays($days)->toDateString(), 'notes' => null];
     }
 
-    private static function lockProject(Document $document): void
+    /** Lock order of every document action: project, then the purchase of a PO, then the document. */
+    public static function lockProject(Document $document): void
     {
         if ($document->project_id !== null) {
             Project::query()->whereKey($document->project_id)->lock('for no key update')->firstOrFail();
+        }
+        if ($document->source_type === 'purchase') {
+            Purchase::query()->whereKey($document->source_id)->lockForUpdate()->firstOrFail();
         }
     }
 }

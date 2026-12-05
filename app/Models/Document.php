@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Domain\Documents\DocumentType;
 use App\Domain\Numbering\DocumentNumber;
+use App\Enums\Capability;
 use App\Models\Concerns\HasVersion;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -97,10 +98,17 @@ class Document extends Model
         return $this->number !== null ? DocumentNumber::printed($this->number, $this->revision) : null;
     }
 
-    /** @param  Builder<self>  $query */
+    /**
+     * Company scope; a PO also needs `purchases.manage`, because it prints purchase prices (VR-03).
+     *
+     * @param  Builder<self>  $query
+     */
     public function scopeVisibleTo(Builder $query, User $user): void
     {
         $query->whereIn('documents.company_id', $user->companyIds());
+        if (! $user->hasCapability(Capability::PurchasesManage)) {
+            $query->where('documents.type', '<>', 'PO');
+        }
     }
 
     public function resolveRouteBinding($value, $field = null): ?self

@@ -156,7 +156,7 @@ Field IDs refer to the dictionary in §5. *Required* blocks finalization (BR-36)
 | --- | --- |
 | Prints | Letterhead · title per PU-06 · Nomor · Kepada supplier PU-01 · project reference PU-05 when the purchase has one · requested delivery PU-04 · lines with prices PU-02 · totals PU-03 (tax by the purchase tax mode) · terms/notes · company signature |
 | Required | PU-01 with address, at least one line, total above 0 |
-| Versions | Revise/void with reason; voided when the purchase is cancelled |
+| Versions | Created from the purchase with *Buat PO* (A-PUR-11), with or without a project; finalizing it sets a *Draf* purchase *Dipesan*. Revise/void with reason; voiding only the PO keeps the purchase, which can get a new PO; voided with the purchase's reason when the purchase is cancelled. Once a PO number is issued the purchase's project no longer changes; the purchase's internal notes and status are not printed, so they never cause drift |
 | Tests | T-PUR-01, T-PUR-02, T-DOC-06 |
 
 ## 5. Field dictionary

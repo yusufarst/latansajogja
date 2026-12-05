@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Attachments\ProjectUploads;
 use App\Enums\ProjectStatus;
 use App\Models\Project;
 use App\Support\Activity;
@@ -18,8 +19,9 @@ use Inertia\Inertia;
 /**
  * A-PRJ-07 *Catat pesanan klien* and A-PRJ-08 *Batalkan pesanan klien* (BR-13): the client order (P-07) moves the
  * project from Penawaran to Berjalan and back while nothing was delivered or invoiced. Recording it from a final
- * Penawaran (`penawaran_disetujui`) needs its current final version and the approval date; the scan upload arrives
- * with uploads (S7).
+ * Penawaran (`penawaran_disetujui`) needs its current final version and the approval date. An optional scan picked in
+ * the dialog is stored in the same transaction as a *Pesanan klien* upload with the order's number and date; removing
+ * the order keeps the upload.
  */
 class ClientOrderController extends Controller
 {
@@ -30,13 +32,16 @@ class ClientOrderController extends Controller
             'client_order_number' => ['exclude_if:client_order_kind,penawaran_disetujui', 'required', 'string', 'max:100', 'not_regex:/^\s*$/'],
             'quotation_id' => ['exclude_unless:client_order_kind,penawaran_disetujui', 'required', 'integer'],
             'client_order_date' => ['required', 'date_format:Y-m-d'],
-        ]);
+            'file' => ['nullable', 'file'],
+        ], ['file.file' => __('uploads.refused')]);
         if (BusinessDate::isFuture($data['client_order_date'])) {
             throw ValidationException::withMessages(['client_order_date' => __('projects.future_date')]);
         }
         $user = $request->user();
 
-        Tx::run(function () use ($project, $data, $user): void {
+        $file = $request->file('file');
+
+        Tx::run(function () use ($project, $data, $user, $file): void {
             /** @var Project $locked */
             $locked = Project::query()->whereKey($project->id)->lock('for no key update')->firstOrFail();
             if ($locked->status !== ProjectStatus::Quotation) {
@@ -60,6 +65,12 @@ class ClientOrderController extends Controller
                 'status' => ['quotation', 'active'],
                 'client_order' => [null, $locked->client_order_kind.' '.$locked->client_order_number.' '.$data['client_order_date']],
             ], companyId: $locked->company_id, projectId: $locked->id, userId: $user->id);
+            if ($file !== null) {
+                ProjectUploads::store($locked, $file, 'pesanan_klien', $user, [
+                    'reference_number' => $number,
+                    'reference_date' => $data['client_order_date'],
+                ]);
+            }
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => Copy::action('A-PRJ-07', 'success')]);

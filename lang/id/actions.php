@@ -753,6 +753,13 @@ return [
         'disabled_reason' => null,
         'success' => 'List shown; five distinct list states.',
     ],
+    'A-PUR-11' => [
+        'label' => 'Buat PO',
+        'confirm' => null,
+        'confirm_button' => null,
+        'disabled_reason' => 'Isi barang pembelian terlebih dahulu.',
+        'success' => 'Editor opens with the live preview.',
+    ],
     'A-STK-01' => [
         'label' => 'Simpan penerimaan',
         'confirm' => null,

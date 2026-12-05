@@ -1,6 +1,6 @@
 {
   "version": "3",
-  "updated": "2026-12-04",
+  "updated": "2026-12-05",
   "status": "PROPOSED for owner review; conforms to COMMON-STANDARD 1.4.1 §3.2 (actions, route registry, error codes) and §5.4 (shortcuts)",
   "owns": "One contract per user-visible action: page, Indonesian label, permission, route and handler, preconditions, enabled/disabled condition, confirmation, validation, effect, feedback, recovery and test scenario ids. Trivial repeated controls are declared once in patterns. Also the route registry of pages, the keyboard shortcuts and the error codes.",
   "conventions": {
@@ -1459,6 +1459,18 @@
       "failure": "Gagal memuat data. Coba lagi.",
       "recovery": "Retry.",
       "test": ["T-LIST-01"]
+    },
+    {
+      "id": "A-PUR-11", "page": "S-42 Pembelian", "label": "Buat PO", "kind": "create", "permission": "purchases.manage",
+      "method": "POST", "route": "/purchases/{purchase}/po", "handler": "PurchaseOrderDocumentController",
+      "precondition": "Purchase not Batal.", "enabled_when": "At least one line.", "disabled_reason": "Isi barang pembelian terlebih dahulu.",
+      "confirmation": "none",
+      "validation": "client_uuid.",
+      "effect": "Creates the PO draft of the purchase, with or without a project (title from the purchase, date today, default signatory), and opens the editor; an open draft or the current final opens instead. Finalizing it (A-DOC-06) sets a Draf purchase Dipesan.",
+      "success": "Editor opens with the live preview.",
+      "failure": "422 when the purchase is Batal or has no lines.",
+      "recovery": "Retry is safe (same client_uuid).",
+      "test": ["T-PUR-01"]
     },
     {
       "id": "A-STK-01", "page": "S-45 Terima barang", "label": "Simpan penerimaan", "kind": "create", "permission": "inventory.manage",
