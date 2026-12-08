@@ -540,7 +540,7 @@ function ReceiptForm({
                 onFinish: () => setProcessing(false),
                 onSuccess: (page) => {
                     const done = page.flash?.result;
-                    if (done) {
+                    if (done && 'record' in done) {
                         playTone('success', sound);
                         onSaved(done);
                     }

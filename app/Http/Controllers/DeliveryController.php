@@ -193,7 +193,7 @@ class DeliveryController extends Controller
         $user = $request->user();
         $project->load(['company:id,code,legal_name', 'client:id,name,address,city', 'unit:id,name,address,city', 'contact:id,name,position', 'client.contacts:id,client_id,name,position']);
         $items = ProjectItem::query()->where('project_id', $project->id)->where('kind', 'goods')
-            ->with(['product:id,code,track_stock,is_active', 'product.barcodes:id,product_id,barcode'])->orderBy('position')->orderBy('id')->get();
+            ->with(['product:id,code,track_stock,is_active,photo_sha256', 'product.barcodes:id,product_id,barcode'])->orderBy('position')->orderBy('id')->get();
         $remaining = DeliveryProgress::remaining($items, $delivery?->id);
         $stock = DB::table('stock_balances')->where('company_id', $project->company_id)
             ->whereIn('product_id', $items->pluck('product_id')->filter()->all())->pluck('quantity', 'product_id');
@@ -244,7 +244,9 @@ class DeliveryController extends Controller
                         'remaining' => $remaining[$i->id],
                         'tracked' => $tracked,
                         'stock' => $tracked ? (string) BigDecimal::of((string) ($stock[$i->product_id] ?? '0'))->toScale(3) : null,
+                        'product_id' => $i->product_id,
                         'product_code' => $i->product?->code,
+                        'photo_url' => $i->product?->photoUrl('thumb'),
                         'barcodes' => $i->product ? $i->product->barcodes->pluck('barcode')->values()->all() : [],
                         'line' => $line ? [
                             'quantity' => (string) $line->quantity,
@@ -253,6 +255,14 @@ class DeliveryController extends Controller
                         ] : null,
                     ];
                 })->values()->all(),
+            // Fully delivered goods, only so a scan of one says *Melebihi sisa* (IS-08) rather than *tidak ada di proyek ini* (IS-12).
+            'delivered' => $items->filter(fn (ProjectItem $i) => ! BigDecimal::of($remaining[$i->id])->isPositive() && ! $lines?->has($i->id) && $i->product !== null)
+                ->map(fn (ProjectItem $i) => [
+                    'name' => $i->name,
+                    'unit' => $i->unit,
+                    'product_code' => $i->product->code,
+                    'barcodes' => $i->product->barcodes->pluck('barcode')->values()->all(),
+                ])->values()->all(),
             'suggestions' => ['addresses' => $addresses, 'recipients' => $recipients],
             'today' => BusinessDate::today(),
             'canFinalize' => $user->hasCapability(Capability::DocumentsFinalize),

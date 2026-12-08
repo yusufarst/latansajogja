@@ -1,4 +1,5 @@
 import type { Availability } from '@/components/companies/types';
+import type { DeliveriesView } from '@/types/delivery';
 import type { QuotationVersion } from '@/types/document';
 import type { CostsView } from '@/types/purchase';
 import type { TaxMode, TaxSettings, Totals } from '@/lib/project-money';
@@ -144,7 +145,7 @@ export type ProjectLink = { key: string; label: string; href: string; current: b
 /** The props of `projects/show`. */
 export type ProjectShowProps = {
     project: ProjectDetail;
-    stage: 'items' | 'order' | 'costs' | null;
+    stage: 'items' | 'order' | 'costs' | 'deliveries' | null;
     rail: RailItem[];
     nextStep: NextStepView;
     availability: ProjectAvailability;
@@ -154,6 +155,7 @@ export type ProjectShowProps = {
     order: OrderView | null;
     uploads: UploadsView | null;
     costs: CostsView | null;
+    deliveries: DeliveriesView | null;
     links: ProjectLink[];
     canSeePurchasePrices: boolean;
 };

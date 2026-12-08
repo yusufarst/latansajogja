@@ -64,6 +64,16 @@ test('the form defaults to the remainder and the stage shows the progress per it
             ->where('deliveries.deliveries.0.status', 'draft'));
 })->group('T-DLV-01');
 
+test('a fully delivered item leaves the form lines but stays known to the scanner', function () {
+    DeliveryActions::stock();
+    DeliveryActions::draft(lines: [['project_item_id' => $this->s->laptopItem->id, 'quantity' => '2', 'source' => 'stock']]);
+    $this->get("/projects/{$this->s->project->id}/deliveries/create")->assertOk()
+        ->assertInertia(fn ($page) => $page->component('deliveries/form')
+            ->where('items', fn ($items) => collect($items)->doesntContain('id', $this->s->laptopItem->id))
+            ->where('delivered.0.name', $this->s->laptopItem->name)
+            ->where('delivered.0.product_code', $this->s->laptopItem->product->code));
+})->group('T-DLV-01');
+
 test('a quantity above the remainder is refused with the remainder, a zero or empty delivery too, and nothing is stored', function () {
     DeliveryActions::create($this->s->payload([['project_item_id' => $this->s->laptopItem->id, 'quantity' => '2.001', 'source' => 'stock']]))
         ->assertSessionHasErrors(['lines.0.quantity' => 'Melebihi sisa yang belum dikirim (sisa 2 pcs).']);

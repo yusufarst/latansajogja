@@ -11,7 +11,8 @@ import { Spinner } from '@/components/ui/spinner';
 import { sheetClass } from '@/components/users/sheet-class';
 import { actions } from '@/lib/actions';
 
-export type ConfirmActionId = 'A-CO-06' | 'A-CO-09' | 'A-CO-10' | 'A-CO-11' | 'A-DOC-06' | 'A-DOC-12' | 'A-DOC-16';
+export type ConfirmActionId =
+    'A-CO-06' | 'A-CO-09' | 'A-CO-10' | 'A-CO-11' | 'A-DLV-03' | 'A-DOC-06' | 'A-DOC-12' | 'A-DOC-16';
 
 /** Confirmation of a contracted action: the title, text and button come from the catalogue (§9.1 Confirmations). */
 export function ConfirmDialog({
