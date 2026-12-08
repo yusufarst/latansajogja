@@ -80,7 +80,7 @@ export default function ProjectsIndex({
     ) : undefined;
 
     return (
-        <AppLayout title="Semua proyek" context="Proyek" actions={nothingYet ? undefined : newButton}>
+        <AppLayout title="Semua proyek" topBar="wordmark" context="Proyek" actions={nothingYet ? undefined : newButton}>
             <ListToolbar
                 activeFilters={activeFilters}
                 search={

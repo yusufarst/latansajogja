@@ -1,15 +1,44 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import type { InertiaLinkProps } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { Wordmark } from '@/components/shell/wordmark';
+import { cn } from '@/lib/utils';
 
 export type TopBarMode = 'wordmark' | 'title' | 'back';
 
 /**
 | Phone top bar (< 768 px): the wordmark on the bottom bar's destinations, the page title on pages opened from
 | the drawer, ‹ back and the title on child and task pages. No menu button and no avatar.
+| When the bar's title repeats the page heading, it appears only once that heading scrolls under the bar, so the two
+| are never shown twice at the top of the page (the large-title pattern); until then a drawer page shows the wordmark.
 */
+
+/** Whether the page heading with exactly this text is in view below the bar. */
+function useHeadingInView(title: string): boolean {
+    // A visit can render a new heading with the same text, so the page URL is part of the key.
+    const { url } = usePage();
+    const key = `${url}|${title}`;
+    const [seen, setSeen] = useState<{ key: string; inView: boolean } | null>(null);
+
+    useEffect(() => {
+        const heading = Array.from(document.querySelectorAll('main h1')).find(
+            (h) => h.textContent?.trim() === title.trim(),
+        );
+        if (!heading || typeof IntersectionObserver === 'undefined') {
+            return;
+        }
+        const observer = new IntersectionObserver(([entry]) => setSeen({ key, inView: entry.isIntersecting }), {
+            rootMargin: '-56px 0px 0px 0px',
+        });
+        observer.observe(heading);
+
+        return () => observer.disconnect();
+    }, [key, title]);
+
+    return seen?.key === key && seen.inView;
+}
 export function PhoneTopBar({
     mode,
     title,
@@ -22,6 +51,8 @@ export function PhoneTopBar({
     /** A page's overflow menu (`⋯`) at the right end of the bar. */
     action?: ReactNode;
 }) {
+    const headingInView = useHeadingInView(title);
+
     return (
         <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-border bg-background px-4 md:hidden">
             {mode === 'back' && backHref && (
@@ -33,10 +64,17 @@ export function PhoneTopBar({
                     <ChevronLeft className="size-5" aria-hidden="true" />
                 </Link>
             )}
-            {mode === 'wordmark' ? (
+            {mode === 'wordmark' || (mode === 'title' && headingInView) ? (
                 <Wordmark className="text-base" />
             ) : (
-                <span className="min-w-0 truncate text-base font-semibold" aria-hidden="true">
+                <span
+                    className={cn(
+                        'min-w-0 truncate text-base font-semibold transition-opacity duration-150 motion-reduce:transition-none',
+                        headingInView ? 'opacity-0' : 'opacity-100',
+                    )}
+                    aria-hidden="true"
+                    data-test="top-bar-title"
+                >
                     {title}
                 </span>
             )}
