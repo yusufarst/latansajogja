@@ -25,7 +25,7 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
   - rencana slice **S20 Backup & Pemulihan**.
 - **S8** *Ledger stok dan penerimaan* **tergabung** ([#11](https://github.com/yusufarst/latansajogja/pull/11), `63749da`, `gate` hijau), bersama panduan code graph (§8a).
 - Perbaikan desain hasil tinjauan visual sementara **tergabung** ([#12](https://github.com/yusufarst/latansajogja/pull/12), `4bccc05`, `gate` hijau), bersama pembaruan keamanan dependensi passkey (LJ-005).
-- **S9** *Pengiriman*: pull request ini. Backend, frontend dan E2E selesai; semua pemeriksaan lokal lulus (§10).
+- **S9** *Pengiriman*: pull request [#13](https://github.com/yusufarst/latansajogja/pull/13). Backend, frontend dan E2E selesai; semua pemeriksaan lokal lulus (§10).
 
 ## 2. Slice
 
