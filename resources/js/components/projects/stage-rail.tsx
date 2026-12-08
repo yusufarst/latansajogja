@@ -1,16 +1,23 @@
 import { Link, router } from '@inertiajs/react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Circle, CircleCheck, CircleDot } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import type { ProjectLink, RailItem } from '@/types/project';
 
-/** Status is a symbol plus text, never colour alone (§8.4). */
-const STATE = {
-    done: { symbol: '✓', text: 'Selesai' },
-    current: { symbol: '▸', text: 'Berjalan' },
-    todo: { symbol: '○', text: 'Belum' },
-} as const;
+/** Status is a symbol plus text, never colour alone (§8.4): ✓ selesai, ▸ berjalan, ○ belum, drawn as Lucide icons. */
+const STATE: Record<RailItem['state'], { icon: LucideIcon; text: string; tone: string }> = {
+    done: { icon: CircleCheck, text: 'Selesai', tone: 'text-primary' },
+    current: { icon: CircleDot, text: 'Berjalan', tone: 'text-primary' },
+    todo: { icon: Circle, text: 'Belum', tone: 'text-muted-foreground' },
+};
+
+function StateIcon({ state, className }: { state: RailItem['state']; className?: string }) {
+    const { icon: Icon, tone } = STATE[state];
+
+    return <Icon className={cn('size-4 shrink-0', tone, className)} aria-hidden="true" />;
+}
 
 /** The stage on view: the one the URL names, otherwise the current stage (the one holding the next step). */
 export function viewedKey(rail: RailItem[], stage: string | null): string | undefined {
@@ -31,9 +38,7 @@ export function StageRail({ rail, viewing }: { rail: RailItem[]; viewing: string
                     const on = item.key === viewing;
                     const body = (
                         <>
-                            <span className="w-4 shrink-0 text-center" aria-hidden="true">
-                                {state.symbol}
-                            </span>
+                            <StateIcon state={item.state} className="mt-0.5" />
                             <span className="grid min-w-0">
                                 <span className="font-medium break-words">{item.label}</span>
                                 <span className="text-xs text-muted-foreground">
@@ -106,7 +111,8 @@ export function StageSelect({ rail, viewing }: { rail: RailItem[]; viewing: stri
                 <SelectContent>
                     {rail.map((item) => (
                         <SelectItem key={item.key} value={item.key} disabled={!item.href && item.key !== viewing}>
-                            {STATE[item.state].symbol} {item.label} · {STATE[item.state].text}
+                            <StateIcon state={item.state} />
+                            {item.label} · {STATE[item.state].text}
                         </SelectItem>
                     ))}
                 </SelectContent>

@@ -147,6 +147,7 @@ export default function StockIndex({ balances, filters, companies, canSeeCosts, 
     return (
         <AppLayout
             title="Stok"
+            topBar="wordmark"
             context={
                 totalValue === null ? undefined : (
                     <span data-test="stock-total">

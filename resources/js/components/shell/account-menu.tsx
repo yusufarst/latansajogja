@@ -47,7 +47,7 @@ export function AccountMenu() {
                             </span>
                             <span className="grid min-w-0 flex-1 text-left text-sm leading-tight">
                                 <span className="truncate font-medium">{auth.user.name}</span>
-                                <span className="truncate text-xs text-muted-foreground">{auth.user.email}</span>
+                                <span className="truncate text-xs text-muted-foreground">{auth.user.role_label}</span>
                             </span>
                             <ChevronsUpDown className="ml-auto size-4" aria-hidden="true" />
                         </SidebarMenuButton>
