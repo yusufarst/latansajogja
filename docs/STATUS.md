@@ -2,7 +2,7 @@
 
 Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-06 01:15 WIB
+**Terakhir diperbarui:** 2026-12-09 00:05 WIB
 
 Status bukti selalu disebut terpisah:
 - **lokal**: hanya di sesi cloud;
@@ -23,15 +23,17 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
   - pengaman perintah destruktif;
   - skrip hak akses database;
   - rencana slice **S20 Backup & Pemulihan**.
-- Pull request berjalan: **S8** *Ledger stok dan penerimaan*. Pull request ini juga membawa panduan code graph (§8a).
-- S9 *Pengiriman* sedang dibangun di cabang `s9-deliveries`.
+- **S8** *Ledger stok dan penerimaan* **tergabung** ([#11](https://github.com/yusufarst/latansajogja/pull/11), `63749da`, `gate` hijau), bersama panduan code graph (§8a).
+- Pull request berjalan: perbaikan desain hasil tinjauan visual sementara (§8b, arahan pemilik tentang kualitas desain).
+- **S9** *Pengiriman*:
+  - backend dan tes Pest sudah selesai dan sudah saya tinjau;
+  - frontend dan E2E sedang dibangun di cabang `s9-deliveries`.
 
 ## 2. Slice
 
 | Kelompok | Slice |
 | --- | --- |
-| Tergabung dan terverifikasi CI | S1, S2, S3, S4, S5, S6, S7 |
-| Pull request | S8 |
+| Tergabung dan terverifikasi CI | S1, S2, S3, S4, S5, S6, S7, S8 |
 | Sedang dibangun | S9 |
 | Belum dimulai | S10, S11, S12, S13, S14, S15, **S20** |
 | Butuh pemilik | S19 Rilis (keputusan go-live, penyiapan server, otorisasi rilis) |
@@ -39,14 +41,13 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 
 ## 3. Kemajuan nyata
 
-**44%**: 7 dari 16 slice coding R1 (S1–S15 ditambah S20) tergabung dengan `gate` hijau.
-- Angkanya turun dibanding laporan lalu karena S20 Backup & Pemulihan menambah lingkup wajib.
-- S8 belum dihitung karena belum tergabung.
+**50%**: 8 dari 16 slice coding R1 (S1–S15 ditambah S20) tergabung dengan `gate` hijau.
+- Angka ini belum mencakup tinjauan visual akhir, yang wajib lulus sebelum CODING SELESAI — SIAP DEPLOYMENT (§8b).
 
 ## 4. Tugas sekarang dan berikutnya
 
 - **Sekarang:**
-  - pull request S8;
+  - pull request perbaikan desain;
   - S9;
   - koordinasi desain backup bersama dengan sesi Kasir Latansa.
 - **Berikutnya:** S9 *Pengiriman*, lalu S10–S15 dan S20 secara berurutan.
@@ -58,7 +59,7 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 - **Pengaman data (tergabung, [#10](https://github.com/yusufarst/latansajogja/pull/10)):**
   - Perintah `migrate:fresh`, `migrate:refresh`, `migrate:reset`, `migrate:rollback`, `db:wipe`, `db:seed`, `DemoSeeder` dan `migrate` biasa ditolak kecuali database terbukti sekali-pakai.
   - Database dianggap sekali-pakai hanya bila ketiga syarat ini terpenuhi: `APP_ENV` local/testing, `DB_DISPOSABLE=true`, dan database tanpa tanda production.
-- **S8 (pull request):**
+- **S8 (tergabung, [#11](https://github.com/yusufarst/latansajogja/pull/11)):**
   - ledger stok append-only dengan nilai rata-rata bergerak;
   - *Terima barang* dari pembelian, *Stok awal* dan *Tanpa PO*;
   - *Batalkan penerimaan*;
@@ -131,6 +132,56 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 | Worker yang benar-benar berjalan | 12 delegasi. Model runtime menurut catatan tiap agen: **11× `claude-sonnet-5-5`** (8× `sonnet-55-high`, 2× `sonnet-55-xhigh`, 1× `sonnet-55-medium`) untuk UI, E2E dan slice; **1× `claude-haiku-5-5`** (`haiku-55-medium-edit`) untuk terjemahan file bahasa |
 | Effort | Diambil dari definisi profil plugin (`effort: high`/`xhigh`/…). Catatan sesi tidak mencatat effort per panggilan, jadi effort runtime **tidak terverifikasi langsung**; yang terverifikasi hanya profil dan modelnya |
 | Batasan | Haiku tidak memegang logika kritis. Invarian uang, stok, penomoran, otorisasi dan migrasi ditulis atau ditinjau oleh pemimpin. Tidak ada agen bertingkat, Fast mode, maupun penggunaan berbayar |
+
+## 8b. Kepatuhan desain
+
+Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuannya:
+- [04-UI-UX](04-UI-UX.md);
+- COMMON-STANDARD 1.4.1 §5–§6;
+- [05-FLOWS §1](05-FLOWS.md#1-sitemap-and-navigation-by-role);
+- kontrak aksi.
+
+**Kolom:** D = terdokumentasi · I = terimplementasi · R = terverifikasi saat berjalan · V = terverifikasi visual · P = perlu tinjauan pemilik.
+
+| Persyaratan | D | I | R | V | P | Catatan |
+| --- | --- | --- | --- | --- | --- | --- |
+| Inter (self-hosted), ikon Lucide, komponen shadcn | ✓ | ✓ | ✓ | ✓ | — | Ikon alur proyek kini Lucide (sebelumnya karakter teks) |
+| Palet Corporate Navy, berbeda dari Warm Bronze Kasir | ✓ | ✓ | ✓ | ✓ | ✓ | Persetujuan visual palet masih menunggu pemilik (COMMON-STANDARD §6.3) |
+| Mobile-first, target sentuh ≥ 44 px, bilah aksi lengket | ✓ | ✓ | ✓ | ✓ | — | Diperiksa di lebar 390, 820 dan 1440 px. E2E memakai 360 px |
+| Daftar bernomor dan thumbnail barang | ✓ | ✓ | ✓ | ✓ | — | Data demo belum punya foto, jadi yang tampil placeholder |
+| Navigasi samping dan blok akun | ✓ | Sebagian | ✓ | ✓ | — | Blok akun kini menampilkan peran, bukan email. Grup *Stok* (S12), *Tagihan* (S11), *Dokumen* (S10) dan *Laporan* (S18) menyusul |
+| Pencarian Cepat (Ctrl K) dan pemilih perusahaan | ✓ | Belum | — | — | — | Dijadwalkan di S13 |
+| Beranda Owner dan Admin yang informatif | ✓ | Belum | — | — | ✓ | S13. Saat ini masih *Belum ada data* |
+| Bilah atas ponsel tanpa judul ganda | ✓ | ✓ | ✓ | ✓ | — | Judul baru muncul setelah judul halaman tergulir. Tujuan bilah bawah menampilkan wordmark |
+| Gerak ringan dan `prefers-reduced-motion` | ✓ | Sebagian | ✓ | Sebagian | ✓ | Fade masuk halaman 180 ms dan transisi judul 150 ms. Tinjauan gerak lengkap ada di tinjauan akhir |
+| Status kosong, memuat, galat dan sukses | ✓ | Sebagian | Sebagian | Sebagian | — | Kelengkapannya diperiksa di S14 |
+| Data sintetis yang relevan | ✓ | Sebagian | ✓ | ✓ | — | **Kurang:** nama barang masih generik, stok 0, belum ada pembelian dan foto. Diperbaiki dengan seed pratinjau sebelum tinjauan akhir |
+
+**Alat desain di sesi cloud ini** (dicek dari daftar skill dan plugin yang benar-benar dimuat):
+
+| Alat | Status | Dipakai untuk |
+| --- | --- | --- |
+| Playwright + Chromium | Tersedia | Tangkapan layar nyata di tiga lebar layar dan E2E |
+| `ui-design-review` (review, polish, compare) | Tersedia. Pembandingan dengan produk lain via UXKIN **tidak tersambung** | Rencananya di tinjauan akhir; belum dipakai |
+| `frontend-design`, `dataviz` | Tersedia | `dataviz` untuk grafik Beranda di S13 |
+| UI UX Pro Max, Review UX/UI, UX Copy, Modern Web Guidance | Tidak dimuat. Di COMMON-STANDARD §13.1 berstatus P (hanya sesi perencanaan) | Prinsipnya sudah dituangkan di 04-UI-UX |
+| UX/UI Principles, Design Taste | Tidak dimuat (status S, dilewati) | — |
+| Ponytail, Addy Osmani skills, shadcn skill, Vercel Agent Browser | Tidak dimuat. Berstatus B, tetapi tidak dipasang agar tidak redundan dan tetap Rp0 | Playwright menggantikan Agent Browser; pola shadcn sudah ada di kode |
+| DesainPakeAI CLI | Tidak ada di sesi cloud | Hanya acuan visual (COMMON-STANDARD §13.2) |
+| Pratinjau `LATANSA-JOGJA-INTERACTIVE-PREVIEW.html` | Tidak ada di sesi cloud (berkas lokal pemilik) | Tidak dibutuhkan sekarang: spesifikasi layarnya ada di 04-UI-UX. Logo dan aset privat tidak pernah masuk repositori |
+
+**Tinjauan visual sementara** (2026-12-08):
+- Diambil di S1–S8 untuk peran Owner pada lebar 390, 820 dan 1440 px, ditambah peran Admin.
+- Temuan yang sudah diperbaiki di pull request ini:
+  - **UX-01:** judul ganda di bilah atas ponsel;
+  - **UX-02:** *Semua proyek* dan *Stok* tidak menampilkan wordmark padahal tujuan bilah bawah;
+  - **UX-03:** ikon alur proyek masih karakter teks;
+  - **UX-04:** bilah aksi *Perangkat ini* dan form barang tidak seimbang di ponsel;
+  - **UX-05:** blok akun menampilkan email, bukan peran.
+- Temuan terbuka:
+  - **UX-06:** data demo kurang realistis;
+  - **UX-07:** format tanggal bawaan Chromium headless mengikuti locale `en-US`. Ini bukan cacat aplikasi, karena Chrome berbahasa Indonesia memakai DD/MM/YYYY; tinjauan akhir akan memakai locale `id-ID`.
+- **Tinjauan akhir yang wajib:** semua peran, tiga lebar layar, gerak, keyboard dan seluruh status. Dilakukan setelah S15 dan S20, sebelum CODING SELESAI.
 
 ## 9. Tautan
 

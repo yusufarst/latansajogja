@@ -96,7 +96,7 @@ export function DeviceSettingsForm({ onGapChange }: { onGapChange: (gapMs: numbe
                 onValueChange={(value) => isLabelPaper(value) && change({ labelPaper: value })}
                 options={labelPapers}
             />
-            <div className="pb-safe sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-background px-4 py-3 md:static md:mx-0 md:border-0 md:px-0">
+            <div className="pb-safe sticky bottom-0 z-10 -mx-4 grid gap-2 border-t border-border bg-background px-4 py-3 md:static md:mx-0 md:flex md:items-center md:justify-between md:gap-3 md:border-0 md:px-0">
                 <Button
                     type="button"
                     variant="outline"

@@ -136,7 +136,7 @@ Menu entries per role, the phone bottom bar and the account menu are defined onc
 
 | Width ([COMMON-STANDARD §5.2][cs52]) | Shell |
 | --- | --- |
-| Phone < 768 px | Top bar: the wordmark on the bottom bar's destinations, the page title on pages opened from the drawer, or ‹ back and the page title on child and task pages; the company switcher; a search button; no avatar. Bottom bar **Beranda · Proyek · Tagihan · Stok · Menu**. *Menu* opens the navigation drawer as a sheet, with the other entries and the account block at its foot, so the top bar has no menu button. The bottom bar is hidden on task screens with a sticky action bar and while the on-screen keyboard is open |
+| Phone < 768 px | Top bar: the wordmark on the bottom bar's destinations, the page title on pages opened from the drawer, or ‹ back and the page title on child and task pages; a bar title that repeats the page heading appears only once that heading scrolls under the bar (until then a drawer page shows the wordmark), so the title is never shown twice; the company switcher; a search button; no avatar. Bottom bar **Beranda · Proyek · Tagihan · Stok · Menu**. *Menu* opens the navigation drawer as a sheet, with the other entries and the account block at its foot, so the top bar has no menu button. The bottom bar is hidden on task screens with a sticky action bar and while the on-screen keyboard is open |
 | Tablet and desktop 768–1279 px | App shell with the 64 px icon rail: identity, company switcher, *Cari…* (Ctrl K), groups with tooltips and flyouts, and the account block. The page sits in the white inset panel |
 | Wide ≥ 1280 px | Expanded 240 px sidebar with the same parts and group labels. The user may collapse it to the rail |
 
