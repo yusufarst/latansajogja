@@ -3,6 +3,7 @@ import { ChevronDown, EllipsisVertical } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { CompanyBadge, StatusBadge } from '@/components/projects/badges';
 import { CostsStage } from '@/components/projects/costs-stage';
+import { DeliveriesStage } from '@/components/projects/deliveries-stage';
 import { ItemGrid } from '@/components/projects/item-grid/item-grid';
 import { OrderStage } from '@/components/projects/order-stage';
 import { ProjectDialog } from '@/components/projects/project-dialog';
@@ -24,7 +25,6 @@ import type { NextStepButton, ProjectShowProps } from '@/types/project';
 
 /** What a stage whose page is not built yet says: the plain fact, never a fabricated record. */
 const EMPTY_STAGE: Record<string, string> = {
-    deliveries: 'Belum ada pengiriman.',
     billing: 'Belum ada tagihan.',
     completion: 'Proyek belum diselesaikan.',
     documents: 'Belum ada dokumen proyek.',
@@ -45,6 +45,7 @@ export default function ProjectShow({
     order,
     uploads,
     costs,
+    deliveries,
     links,
 }: ProjectShowProps) {
     const wide = useMediaQuery('(min-width: 768px)');
@@ -258,6 +259,13 @@ export default function ProjectShow({
                         />
                     ) : stage === 'costs' && costs !== null ? (
                         <CostsStage label={viewed?.label ?? 'Biaya & Pembelian'} costs={costs} />
+                    ) : stage === 'deliveries' && deliveries !== null ? (
+                        <DeliveriesStage
+                            key={project.id}
+                            label={viewed?.label ?? 'Pengiriman'}
+                            project={project}
+                            view={deliveries}
+                        />
                     ) : (
                         <div className="grid gap-2" data-test="stage-empty">
                             <h2 className="text-lg font-semibold">{viewed?.label ?? 'Proyek'}</h2>

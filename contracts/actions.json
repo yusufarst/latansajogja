@@ -1175,12 +1175,12 @@
     {
       "id": "A-DLV-05", "page": "S-25 Pengiriman", "label": "Batalkan konfirmasi diterima", "kind": "command", "permission": "projects.manage",
       "method": "DELETE", "route": "/deliveries/{delivery}/receipt", "handler": "DeliveryReceiptController@destroy",
-      "precondition": "Delivery Diterima (goods).", "enabled_when": "Not in the scope of a final BAST or BAPB and not on a final per-delivery invoice.", "disabled_reason": "Pengiriman ini sudah dipakai di {dokumen}. Batalkan atau revisi dokumen itu terlebih dahulu.",
+      "precondition": "Delivery Diterima (goods).", "enabled_when": "Not in the scope of a final BAST or BAPB, not on a final per-delivery invoice and with no posted return (a return belongs to a received delivery).", "disabled_reason": "Pengiriman ini sudah dipakai di {dokumen}. Batalkan atau revisi dokumen itu terlebih dahulu.",
       "confirmation": "none",
       "validation": "—",
       "effect": "Delivery back to Dikirim; photo kept as an upload; activity logged.",
       "success": "Konfirmasi dibatalkan.",
-      "failure": "None specific.",
+      "failure": "A posted return exists: Pengiriman ini punya retur tercatat. Batalkan returnya terlebih dahulu.",
       "recovery": "Confirm again.",
       "test": ["T-DLV-02"]
     },

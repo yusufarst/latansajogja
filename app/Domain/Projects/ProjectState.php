@@ -13,6 +13,7 @@ final readonly class ProjectState
      * @param  'draft'|'final'|null  $quotation  The Penawaran of the project, if any.
      * @param  array{quantity: string, unit: string, name: string}|null  $remaining  The first item with quantity left to deliver.
      * @param  int|null  $overdueDays  For an unsettled billed invoice: days past due (0 when not overdue).
+     * @param  int  $deliveredItems  Items (goods and services) with nothing left to deliver or hand over, drafts included.
      */
     public function __construct(
         public bool $closed = false,
@@ -33,5 +34,6 @@ final readonly class ProjectState
         public ?int $overdueDays = null,
         public bool $overpaid = false,
         public bool $checksPass = false,
+        public int $deliveredItems = 0,
     ) {}
 }

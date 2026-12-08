@@ -4,6 +4,7 @@ namespace App\Domain\Projects;
 
 use App\Models\Document;
 use App\Models\Project;
+use App\Models\Purchase;
 use App\Models\User;
 
 /**
@@ -13,7 +14,7 @@ use App\Models\User;
 final class StepTargets
 {
     /** Stage pages built so far, by stage key (A-PRJ-13). */
-    public const STAGE_ROUTES = ['items' => 'projects.items', 'order' => 'projects.order'];
+    public const STAGE_ROUTES = ['items' => 'projects.items', 'order' => 'projects.order', 'deliveries' => 'projects.deliveries'];
 
     /**
      * A target is a link, or a POST with its data for A-DOC-02 (the page adds the `client_uuid`).
@@ -33,12 +34,32 @@ final class StepTargets
             'A-DOC-02' => $user->can('projects.manage') && $project->status->value !== 'cancelled'
                 ? ['href' => route('documents.store', $project, false), 'method' => 'post', 'data' => ['type' => $params['type'] ?? 'PNW']]
                 : null,
+            // Rule 7: a new Surat Jalan; rule 8: the receipt is confirmed on the deliveries stage (S-25).
+            'A-DLV-01' => $user->can('projects.manage') && $project->status->value === 'active'
+                ? ['href' => route('projects.deliveries.create', $project, false)]
+                : null,
+            'A-DLV-04' => $user->can('projects.manage') ? ['href' => route('projects.deliveries', $project, false)] : null,
+            // Rule 6 when a Dari stok line is short: receive goods (S-45), from the purchase that waits when there is one.
+            'A-PUR-04', 'S-45' => $user->can('inventory.manage')
+                ? ['href' => route('stock.receipts.create', self::waitingPurchase($project, $action), false)]
+                : null,
             'A-DOC-03' => ($draft = Document::query()->where('project_id', $project->id)->where('type', $params['type'] ?? 'PNW')
-                ->where('status', 'draft')->orderBy('id')->value('id')) !== null
+                ->where('status', 'draft')->where('revision', 0)->orderBy('id')->value('id')) !== null
                 ? ['href' => route('documents.show', $draft, false)]
                 : null,
             default => null,
         };
+    }
+
+    /** The query of S-45 for rule 6: the first waiting purchase of the project for A-PUR-04, none for the plain page. @return array<string, int> */
+    private static function waitingPurchase(Project $project, string $action): array
+    {
+        if ($action !== 'A-PUR-04') {
+            return [];
+        }
+        $id = Purchase::query()->where('project_id', $project->id)->whereIn('status', ['ordered', 'partially_received'])->orderBy('id')->value('id');
+
+        return $id === null ? [] : ['purchase' => (int) $id];
     }
 
     /**

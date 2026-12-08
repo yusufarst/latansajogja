@@ -14,6 +14,10 @@ pest()->extend(TestCase::class)
 
 pest()->extend(TestCase::class)->in('Unit');
 
+// Concurrency tests commit their data (separate processes must see it), so they bring their own clean-up: the schema is
+// rebuilt before and after each one (see tests/Concurrency).
+pest()->extend(TestCase::class)->in('Concurrency');
+
 /** Reads a contract file as an array. */
 function contract(string $name): array
 {

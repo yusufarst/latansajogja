@@ -2,10 +2,13 @@
 
 namespace App\Domain\Documents;
 
+use App\Domain\Deliveries\DeliveryStock;
 use App\Domain\Numbering\DocumentNumber;
 use App\Domain\Numbering\NumberingGuard;
 use App\Exceptions\IdempotencyMismatch;
+use App\Exceptions\InsufficientStock;
 use App\Exceptions\StaleVersion;
+use App\Models\Delivery;
 use App\Models\Document;
 use App\Models\Purchase;
 use App\Models\User;
@@ -22,6 +25,11 @@ use Throwable;
  * the previous version *Direvisi*; append the issuance register entry and the activity. Any failure rolls everything
  * back and deletes a written file, so a drawn value becomes a gap no document carries. After commit the guard is
  * raised. A repeat of the same `client_uuid` returns the first result.
+ *
+ * A Surat Jalan also issues its *Dari stok* lines in the same transaction (BR-53, BR-102) and moves its delivery to
+ * *Dikirim*. Locks run in the order of docs/02 §9: project, delivery, stock balances (ascending product), the number
+ * sequence, the document. Stock is checked before the number is drawn, so a refusal (BR-103) writes nothing and uses
+ * no number.
  */
 final class FinalizeDocument
 {
@@ -36,6 +44,12 @@ final class FinalizeDocument
 
         $final = Tx::run(function () use ($document, $version, $uuid, $user): Document {
             DocumentDrafts::lockProject($document);
+            // A first Surat Jalan issues stock: its balances are locked before the document (docs/02 §9, lock order 6).
+            $delivery = $document->type === 'SJ' && $document->revision === 0
+                ? Delivery::query()->findOrFail($document->source_id) : null;
+            if ($delivery !== null) {
+                DeliveryStock::lock($delivery);
+            }
             /** @var Document $locked */
             $locked = Document::query()->whereKey($document->id)->lockForUpdate()->firstOrFail();
             if (! $locked->isDraft()) {
@@ -49,6 +63,9 @@ final class FinalizeDocument
             $builder = $locked->type()->builder();
             if (($missing = $builder->sourceMissing($locked)) !== null) {
                 throw ValidationException::withMessages(['document' => $missing]);
+            }
+            if ($delivery !== null && ($short = DeliveryStock::shortages($delivery)) !== []) {
+                throw new InsufficientStock($short);
             }
             $snapshot = $builder->build($locked);
             $readiness = $builder->readiness($locked, $snapshot);
@@ -127,6 +144,13 @@ final class FinalizeDocument
                         Activity::log('A-PUR-03', $purchase, ['status' => ['draft', 'ordered']],
                             companyId: $purchase->company_id, projectId: $purchase->project_id, userId: $user->id);
                     }
+                }
+                if ($delivery !== null) {
+                    // BR-53: finalizing the first Surat Jalan sends the delivery and issues its Dari stok lines.
+                    DeliveryStock::issue($delivery, $user);
+                    $delivery->forceFill(['status' => 'sent', 'version' => $delivery->version + 1, 'updated_by' => $user->id])->save();
+                    Activity::log('A-DOC-06', $delivery, ['status' => ['draft', 'sent']],
+                        companyId: $delivery->company_id, projectId: $delivery->project_id, userId: $user->id);
                 }
                 Activity::log('A-DOC-06', $locked, array_filter([
                     'status' => ['draft', 'final'],

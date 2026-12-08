@@ -219,7 +219,7 @@ stateDiagram-v2
   Cancelled --> [*]
 ```
 
-A *Diterima* goods delivery can have returns (BR-54): *Catat retur* records the returned quantities, puts *Dari stok* goods back into stock and reopens those quantities for a replacement delivery. The delivery stays *Diterima* and its documents never change; *Batalkan retur* reverses a return while BR-51 and the stock rules still hold.
+A *Diterima* goods delivery can have returns (BR-54): *Catat retur* records the returned quantities, puts *Dari stok* goods back into stock and reopens those quantities for a replacement delivery. The delivery stays *Diterima* and its documents never change; *Batalkan retur* reverses a return while BR-51 and the stock rules still hold. *Batalkan konfirmasi* is refused while the delivery has a posted return (a return belongs to a received delivery): cancel the return first.
 
 ### 4.4 Invoice billing
 

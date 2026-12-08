@@ -89,6 +89,8 @@ class ProjectItemsController extends Controller
             $current = ProjectItem::query()->where('project_id', $locked->id)->get()->keyBy('id');
             $ids = $current->keys()->map(fn ($id) => (int) $id)->all();
             $delivered = ProjectProgress::delivered($ids);
+            // A line of any delivery, even a cancelled one, keeps its item (the key is restricted; BR-15).
+            $referenced = ProjectProgress::referenced($ids);
             $invoiced = ProjectProgress::invoiced($ids);
             $before = ProjectTotals::of($locked)->total;
 
@@ -112,7 +114,7 @@ class ProjectItemsController extends Controller
                 }
             }
             foreach ($current as $id => $item) {
-                if (! isset($kept[$id]) && (isset($delivered[$id]) || isset($invoiced[$id]))) {
+                if (! isset($kept[$id]) && (isset($delivered[$id]) || isset($referenced[$id]) || isset($invoiced[$id]))) {
                     $errors['items'] = __('projects.row_locked').' ('.$item->name.')';
                 }
             }

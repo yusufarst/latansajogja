@@ -10,6 +10,7 @@ use App\Domain\Numbering\DocumentNumber;
 use App\Enums\Capability;
 use App\Exceptions\StaleVersion;
 use App\Models\CompanySignatory;
+use App\Models\Delivery;
 use App\Models\Document;
 use App\Models\Project;
 use App\Models\Purchase;
@@ -63,6 +64,7 @@ class DocumentController extends Controller
         $date = $document->document_date->toDateString();
         $issueYear = $document->issue_year ?? DocumentNumber::issueYear($date);
         $projectOpen = $document->project === null || $document->project->status->value !== 'cancelled';
+        $delivery = $document->source_type === 'delivery' ? Delivery::query()->find($document->source_id) : null;
 
         return Inertia::render('documents/show', [
             'document' => [
@@ -80,7 +82,11 @@ class DocumentController extends Controller
                 'signatory_id' => $document->signatory_id,
                 'fields' => [
                     'validity_date' => $document->fields['validity_date'] ?? null,
-                    'notes' => $document->fields['notes'] ?? null,
+                    // A Surat Jalan shows what it prints: the revision's own entry, else the delivery's.
+                    'notes' => $delivery && $document->revision > 0 && ! array_key_exists('notes', $document->fields ?? [])
+                        ? $delivery->notes : ($document->fields['notes'] ?? null),
+                    'address' => $delivery && ! array_key_exists('address', $document->fields ?? [])
+                        ? $delivery->address : ($document->fields['address'] ?? null),
                 ],
                 'finalized_at' => $document->finalized_at?->toIso8601String(),
                 'finalized_by_name' => $document->finalizer?->name,
@@ -92,6 +98,18 @@ class DocumentController extends Controller
                 'file_name' => DocumentPdf::fileName($document),
                 'preview_url' => route('documents.preview', ['document' => $document, 'v' => $document->version], false),
                 'download_url' => route('documents.download', $document, false),
+                // A Surat Jalan prints its delivery: its date is the send date and, before a revision, its address and notes
+                // are edited on the delivery form (docs/09 §4.2).
+                'delivery' => $delivery ? [
+                    'id' => $delivery->id,
+                    'status' => $delivery->status,
+                    'status_label' => $delivery->statusLabel(),
+                    'send_date' => $delivery->send_date->toDateString(),
+                    'address' => $delivery->address,
+                    'notes' => $delivery->notes,
+                    'edit_href' => $delivery->status === 'draft' && $manage ? route('deliveries.edit', $delivery, false) : null,
+                    'stage_href' => route('projects.deliveries', $delivery->project_id, false),
+                ] : null,
             ],
             'project' => $document->project ? [
                 'id' => $document->project->id,
@@ -102,7 +120,7 @@ class DocumentController extends Controller
             // Where *Kembali* leads: the purchase of a PO, else the project stage of the document.
             'back' => $document->source_type === 'purchase'
                 ? ['label' => 'Pembelian', 'href' => route('purchases.show', $document->source_id, false)]
-                : ($document->project ? ['label' => $document->project->number, 'href' => route('projects.order', $document->project, false)] : null),
+                : ($document->project ? ['label' => $document->project->number, 'href' => route($document->source_type === 'delivery' ? 'projects.deliveries' : 'projects.order', $document->project, false)] : null),
             'company' => $document->company->only(['id', 'code', 'legal_name']),
             'readiness' => $readiness,
             'signatories' => CompanySignatory::query()->where('company_id', $document->company_id)->where('is_active', true)
@@ -127,7 +145,8 @@ class DocumentController extends Controller
                         : Availability::hidden())
                     : Availability::hidden(),
                 'A-DOC-08' => Availability::enabled(),
-                'A-DOC-10' => $document->status === 'final' && $type->code !== 'LKW'
+                // A Surat Jalan is revised only while its delivery is Dikirim (docs/09 §4.2).
+                'A-DOC-10' => $document->status === 'final' && $type->code !== 'LKW' && ($type->code !== 'SJ' || $delivery?->status === 'sent')
                     ? Availability::for('A-DOC-10', $user->hasCapability(Capability::DocumentsCorrect), $openRevision === null)
                     : Availability::hidden(),
                 'A-DOC-11' => $document->status === 'final' && ! in_array($type->code, ['LKW', 'SJ'], true)
@@ -146,8 +165,14 @@ class DocumentController extends Controller
             'signatory_id' => ['nullable', 'integer'],
             'validity_date' => ['nullable', 'date_format:Y-m-d'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'address' => ['nullable', 'string', 'max:1000'],
         ]);
         $errors = [];
+        if ($document->type === 'SJ') {
+            // A Surat Jalan is dated its delivery's send date (docs/09 §4.2); it is never typed here.
+            $data['document_date'] = (string) Delivery::query()->whereKey($document->source_id)->value('send_date');
+            $data['document_date'] = substr($data['document_date'], 0, 10);
+        }
         if (BusinessDate::isFuture($data['document_date'])) {
             $errors['document_date'] = __('documents.future_date');
         }
@@ -174,8 +199,15 @@ class DocumentController extends Controller
             if ($locked->type === 'PNW') {
                 $fields['validity_date'] = $data['validity_date'] ?? null;
             }
-            $notes = isset($data['notes']) ? trim($data['notes']) : '';
-            $fields['notes'] = $notes === '' ? null : $notes;
+            // The notes and the address of a first Surat Jalan belong to its delivery form; only a revision overrides them.
+            if ($locked->type !== 'SJ' || $locked->revision > 0) {
+                $notes = isset($data['notes']) ? trim($data['notes']) : '';
+                $fields['notes'] = $notes === '' ? null : $notes;
+            }
+            if ($locked->type === 'SJ' && $locked->revision > 0) {
+                $address = isset($data['address']) ? trim($data['address']) : '';
+                $fields['address'] = $address === '' ? null : $address;
+            }
             $locked->fill(['document_date' => $data['document_date'], 'signatory_id' => $data['signatory_id'], 'fields' => $fields]);
             $changes = Activity::diff($locked, ['document_date', 'signatory_id', 'fields']);
             // The version always rises, so the preview the user finalizes is the one they saw.

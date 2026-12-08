@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Deliveries\DeliveryStage;
 use App\Domain\Documents\DriftDetector;
 use App\Domain\Projects\NextStep;
 use App\Domain\Projects\ProjectProgress;
@@ -25,7 +26,7 @@ use Inertia\Response;
 
 /**
  * A-PRJ-13: the project workspace S-22 with its header, *Langkah berikutnya* and stage rail, showing one stage:
- * S-23 *Barang & Harga*, S-24 *Penawaran & Pesanan* (with the project uploads) or S-29 *Biaya & Pembelian*; without a stage, the current stage from the next-step rules.
+ * S-23 *Barang & Harga*, S-24 *Penawaran & Pesanan* (with the project uploads), S-25 *Pengiriman / Serah terima* or S-29 *Biaya & Pembelian*; without a stage, the current stage from the next-step rules.
  */
 class ProjectWorkspaceController extends Controller
 {
@@ -106,6 +107,7 @@ class ProjectWorkspaceController extends Controller
                 'referenced_kinds' => Attachment::REFERENCED_KINDS,
             ] : null,
             'costs' => $stage === 'costs' ? self::costs($project) : null,
+            'deliveries' => $stage === 'deliveries' ? DeliveryStage::for($project, $user) : null,
             // Pages of the project beside its stages (docs/04 §8.4); the others arrive with S10 and S13.
             'links' => $purchases ? [[
                 'key' => 'costs',
@@ -171,6 +173,7 @@ class ProjectWorkspaceController extends Controller
             ->orderBy('position')->orderBy('id')->get();
         $ids = $items->pluck('id')->map(fn ($id) => (int) $id)->all();
         $delivered = ProjectProgress::delivered($ids);
+        $referenced = ProjectProgress::referenced($ids);
         $invoiced = ProjectProgress::invoiced($ids);
 
         return $items->map(fn (ProjectItem $item) => [
@@ -186,7 +189,7 @@ class ProjectWorkspaceController extends Controller
             'unit_price' => $item->unit_price,
             'amount' => $item->amount,
             'delivered' => $delivered[$item->id] ?? null,
-            'locked' => isset($delivered[$item->id]) || isset($invoiced[$item->id]),
+            'locked' => isset($delivered[$item->id]) || isset($referenced[$item->id]) || isset($invoiced[$item->id]),
         ])->values()->all();
     }
 

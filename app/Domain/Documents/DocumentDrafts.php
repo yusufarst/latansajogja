@@ -6,6 +6,7 @@ use App\Domain\Numbering\DocumentNumber;
 use App\Exceptions\IdempotencyMismatch;
 use App\Models\Company;
 use App\Models\CompanySignatory;
+use App\Models\Delivery;
 use App\Models\Document;
 use App\Models\Project;
 use App\Models\Purchase;
@@ -156,6 +157,45 @@ final class DocumentDrafts
         }
     }
 
+    /**
+     * The Surat Jalan draft that goes with a new goods delivery (A-DLV-01), inside the caller's transaction. Its date is
+     * the delivery's send date (docs/09 §4.2); everything else is read live from the delivery when the snapshot is built.
+     */
+    public static function createDeliveryNote(Delivery $delivery, User $user): Document
+    {
+        $kind = DocumentType::of('SJ');
+        $document = new Document([
+            'company_id' => $delivery->company_id,
+            'project_id' => $delivery->project_id,
+            'type' => 'SJ',
+            'source_type' => 'delivery',
+            'source_id' => $delivery->id,
+            'lineage_id' => (string) Str::uuid(),
+            'revision' => 0,
+            'status' => 'draft',
+            'number_code' => $kind->numberCode,
+            'document_date' => $delivery->send_date->toDateString(),
+            'signatory_id' => self::defaultSignatory($delivery->company_id, 'SJ'),
+            'fields' => [],
+            'client_uuid' => (string) Str::uuid(),
+            'created_by' => $user->id,
+            'updated_by' => $user->id,
+        ]);
+        $document->save();
+
+        return $document;
+    }
+
+    /** Keeps the Surat Jalan draft on the delivery's send date after the delivery draft is saved (A-DLV-02). */
+    public static function syncDeliveryNote(Delivery $delivery): void
+    {
+        $document = Document::query()->where('type', 'SJ')->where('source_type', 'delivery')->where('source_id', $delivery->id)
+            ->where('status', 'draft')->first();
+        if ($document !== null) {
+            $document->forceFill(['document_date' => $delivery->send_date->toDateString(), 'version' => $document->version + 1])->save();
+        }
+    }
+
     /** A-DOC-10: a new draft version with the same number and revision + 1, from current data. */
     public static function revise(Document $document, string $reason, string $uuid, User $user): Document
     {
@@ -173,6 +213,10 @@ final class DocumentDrafts
             }
             if (Document::query()->where('lineage_id', $locked->lineage_id)->where('status', 'draft')->exists()) {
                 throw ValidationException::withMessages(['reason' => Copy::action('A-DOC-10', 'disabled_reason')]);
+            }
+            // docs/09 §4.2: a Surat Jalan is revised only while its delivery is *Dikirim*.
+            if ($locked->type === 'SJ' && Delivery::query()->whereKey($locked->source_id)->value('status') !== 'sent') {
+                throw ValidationException::withMessages(['reason' => __('deliveries.revise_not_sent')]);
             }
             $draft = new Document([
                 ...$locked->only(['company_id', 'project_id', 'type', 'source_type', 'source_id', 'parent_document_id',
@@ -272,7 +316,7 @@ final class DocumentDrafts
         return ['validity_date' => CarbonImmutable::createFromFormat('!Y-m-d', $date)->addDays($days)->toDateString(), 'notes' => null];
     }
 
-    /** Lock order of every document action: project, then the purchase of a PO, then the document. */
+    /** Lock order of every document action: project, then the purchase of a PO or the delivery of a Surat Jalan, then the document. */
     public static function lockProject(Document $document): void
     {
         if ($document->project_id !== null) {
@@ -280,6 +324,10 @@ final class DocumentDrafts
         }
         if ($document->source_type === 'purchase') {
             Purchase::query()->whereKey($document->source_id)->lockForUpdate()->firstOrFail();
+        }
+        // Lock order 3 (docs/02 §9): the delivery of a Surat Jalan comes before stock and before the document.
+        if ($document->source_type === 'delivery') {
+            Delivery::query()->whereKey($document->source_id)->lockForUpdate()->firstOrFail();
         }
     }
 }

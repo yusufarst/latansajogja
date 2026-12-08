@@ -126,6 +126,22 @@ final class StockLedger
     }
 
     /**
+     * Puts a quantity back at a value that is already decided (a return: its share of what the delivery removed, so a
+     * returned unit comes back at the value it was issued with; BR-54, BR-102). A value of an issue that had no cost
+     * history stays flagged *HPP belum lengkap*.
+     *
+     * @param  array{stock_record_line_id?: int, delivery_line_id?: int, delivery_return_line_id?: int}  $source
+     * @return array{id: int, value: int, incomplete: bool}
+     */
+    public static function increase(string $kind, array $source, int $companyId, int $productId, string $quantity, int $value, string $businessDate, ?int $userId, ?int $projectId = null, bool $incomplete = false): array
+    {
+        self::balance($companyId, $productId);
+        self::apply($companyId, $productId, $quantity, $value, $incomplete ? ['cost_incomplete' => true] : []);
+
+        return ['id' => self::move($kind, $source, $companyId, $productId, $quantity, $value, $businessDate, $userId, $projectId, $incomplete), 'value' => $value, 'incomplete' => $incomplete];
+    }
+
+    /**
      * Puts back exactly what a decrease removed (cancelling an issue, a delivery or a return; BR-102), as a new
      * movement that names the one it reverses.
      *

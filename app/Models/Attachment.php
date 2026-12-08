@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
 
 /**
  * An uploaded file (docs/03 §3.6): company documents (S3) and project uploads (S7).
@@ -56,6 +57,12 @@ class Attachment extends Model
      */
     public function proofOf(): ?string
     {
+        // S9: the photo of a receipt confirmation or a service handover (a delivery row keeps pointing at it, even a
+        // cancelled one, so it is never deleted). Payments (S11) add their check here.
+        if (DB::table('deliveries')->where('receipt_attachment_id', $this->id)->exists()) {
+            return 'penerimaan';
+        }
+
         return null;
     }
 
