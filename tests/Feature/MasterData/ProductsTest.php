@@ -81,9 +81,8 @@ test('a service cannot track stock and tracking turns off while no balance exist
     $this->patch("/products/{$product->id}", productPayload(['code' => $product->code, 'track_stock' => false, 'version' => 1]))->assertSessionHasNoErrors();
     expect($product->fresh()->track_stock)->toBeFalse();
 
-    // Stock balances arrive in S8: a minimal table stands in for a non-zero balance (rolled back with the test).
+    // A non-zero balance (written directly; the ledger is tested in T-STK-01).
     $company = Company::query()->first();
-    DB::statement('create table stock_balances (company_id bigint, product_id bigint, quantity numeric)');
     DB::table('stock_balances')->insert(['company_id' => $company->id, 'product_id' => $product->id, 'quantity' => 3]);
     $this->patch("/products/{$product->id}", productPayload(['code' => $product->code, 'track_stock' => true, 'version' => 2]))->assertSessionHasNoErrors();
     $this->patch("/products/{$product->id}", productPayload(['code' => $product->code, 'track_stock' => false, 'version' => 3]))

@@ -110,6 +110,12 @@ export function LineEditor({
                                     <span>{line.into_stock ? 'Masuk stok' : 'Langsung ke proyek atau pemakaian'}</span>
                                     {itemName && <span>Barang proyek: {itemName}</span>}
                                 </span>
+                                {line.into_stock && line.received !== undefined && Number(line.received) > 0 && (
+                                    <span className="text-sm text-muted-foreground" data-test="line-received">
+                                        Diterima {formatQuantity(line.received)} dari {line.quantity}
+                                        {line.unit ? ` ${line.unit}` : ''}
+                                    </span>
+                                )}
                             </span>
                             <span className="shrink-0 text-sm font-medium tabular-nums" data-test="row-amount">
                                 {amount === null ? '—' : formatRupiah(amount)}

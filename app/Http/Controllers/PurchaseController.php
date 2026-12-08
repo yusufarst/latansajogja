@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Domain\Documents\DriftDetector;
 use App\Domain\Purchases\PurchaseWriter;
+use App\Domain\Stock\Receiving;
+use App\Enums\Capability;
 use App\Enums\TaxMode;
 use App\Exceptions\IdempotencyMismatch;
 use App\Exceptions\StaleVersion;
@@ -21,6 +23,7 @@ use App\Support\BusinessDate;
 use App\Support\Copy;
 use App\Support\Listing;
 use App\Support\Tx;
+use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -186,6 +189,7 @@ class PurchaseController extends Controller
         $lines = PurchaseLine::query()->where('purchase_id', $purchase->id)->with('product:id,code,track_stock,photo_sha256')
             ->orderBy('position')->orderBy('id')->get();
         $po = self::purchaseOrder($purchase);
+        $received = Receiving::received($purchase->id);
         $cancelled = $purchase->status === 'cancelled';
 
         return Inertia::render('purchases/show', [
@@ -232,6 +236,7 @@ class PurchaseController extends Controller
                     'unit_price' => $l->unit_price,
                     'amount' => $l->amount,
                     'into_stock' => $l->into_stock,
+                    'received' => (string) BigDecimal::of($received[$l->id] ?? '0')->toScale(3),
                 ])->values(),
             ],
             'po' => $po,
@@ -241,7 +246,10 @@ class PurchaseController extends Controller
                 'A-PUR-03' => $purchase->status === 'draft'
                     ? Availability::for('A-PUR-03', true, $lines->isNotEmpty())
                     : Availability::hidden(),
-                // Receiving (A-PUR-04) arrives with S8; supplier payments (A-PUR-05) with T-PUR-03.
+                'A-PUR-04' => in_array($purchase->status, ['ordered', 'partially_received'], true)
+                    ? Availability::for('A-PUR-04', $user->can(Capability::InventoryManage->value), Receiving::hasRemaining($purchase))
+                    : Availability::hidden(),
+                // Supplier payments (A-PUR-05) arrive with T-PUR-03.
                 'A-PUR-07' => $cancelled ? Availability::hidden() : Availability::for('A-PUR-07', true, self::cancellable($purchase)),
                 'A-PUR-11' => $cancelled || ($po !== null && $po['status'] !== 'void')
                     ? Availability::hidden()
@@ -318,8 +326,9 @@ class PurchaseController extends Controller
     }
 
     /**
-     * Nothing received and no active supplier payment (A-PUR-07). Receipts arrive with S8 and supplier payments
-     * with T-PUR-03; each adds its check here.
+     * Nothing received and no active supplier payment (A-PUR-07). A posted receipt moves the purchase to *Diterima
+     * sebagian* or *Diterima* (BR-80), so the status carries the receipt check; supplier payments add theirs with
+     * T-PUR-03.
      */
     public static function cancellable(Purchase $purchase): bool
     {

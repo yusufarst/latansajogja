@@ -7,6 +7,11 @@ final class Quantity
 {
     public static function format(string $quantity): string
     {
+        if (str_starts_with($quantity, '-')) {
+            $positive = self::format(substr($quantity, 1));
+
+            return $positive === '0' ? '0' : '−'.$positive;
+        }
         [$whole, $fraction] = array_pad(explode('.', $quantity, 2), 2, '');
         $whole = ltrim($whole, '0') ?: '0';
         $grouped = strrev(implode('.', str_split(strrev($whole), 3)));

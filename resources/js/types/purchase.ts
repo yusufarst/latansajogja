@@ -44,6 +44,8 @@ export type PurchaseLineView = {
     unit_price: number;
     amount: number;
     into_stock: boolean;
+    /** Posted receipts so far as a decimal string with three decimals; absent on a prefilled line. */
+    received?: string;
 };
 
 /** A line of the create prefill (a project's items): no id and no amount yet. */
@@ -104,7 +106,7 @@ export type PurchaseSupplierOption = { id: number; name: string; address: string
 export type PurchaseProjectOption = { id: number; number: string; title: string; company_id: number };
 export type PurchaseItemOption = { id: number; project_id: number; name: string; unit: string };
 
-export type PurchaseActionId = 'A-PUR-02' | 'A-PUR-03' | 'A-PUR-07' | 'A-PUR-11';
+export type PurchaseActionId = 'A-PUR-02' | 'A-PUR-03' | 'A-PUR-04' | 'A-PUR-07' | 'A-PUR-11';
 
 /** The props of `purchases/show` (PurchaseController@create and @show). */
 export type PurchaseShowProps = {
