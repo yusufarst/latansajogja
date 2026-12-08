@@ -2,7 +2,7 @@
 
 Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-09 00:05 WIB
+**Terakhir diperbarui:** 2026-12-09 05:06 WIB
 
 Status bukti selalu disebut terpisah:
 - **lokal**: hanya di sesi cloud;
@@ -24,33 +24,30 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
   - skrip hak akses database;
   - rencana slice **S20 Backup & Pemulihan**.
 - **S8** *Ledger stok dan penerimaan* **tergabung** ([#11](https://github.com/yusufarst/latansajogja/pull/11), `63749da`, `gate` hijau), bersama panduan code graph (§8a).
-- Pull request berjalan: perbaikan desain hasil tinjauan visual sementara (§8b, arahan pemilik tentang kualitas desain).
-- **S9** *Pengiriman*:
-  - backend dan tes Pest sudah selesai dan sudah saya tinjau;
-  - frontend dan E2E sedang dibangun di cabang `s9-deliveries`.
+- Perbaikan desain hasil tinjauan visual sementara **tergabung** ([#12](https://github.com/yusufarst/latansajogja/pull/12), `4bccc05`, `gate` hijau), bersama pembaruan keamanan dependensi passkey (LJ-005).
+- **S9** *Pengiriman*: pull request ini. Backend, frontend dan E2E selesai; semua pemeriksaan lokal lulus (§10).
 
 ## 2. Slice
 
 | Kelompok | Slice |
 | --- | --- |
 | Tergabung dan terverifikasi CI | S1, S2, S3, S4, S5, S6, S7, S8 |
-| Sedang dibangun | S9 |
+| Pull request, menunggu `gate` | S9 |
 | Belum dimulai | S10, S11, S12, S13, S14, S15, **S20** |
 | Butuh pemilik | S19 Rilis (keputusan go-live, penyiapan server, otorisasi rilis) |
 | *Should* (setelah R1) | S16, S17, S18 |
 
 ## 3. Kemajuan nyata
 
-**50%**: 8 dari 16 slice coding R1 (S1–S15 ditambah S20) tergabung dengan `gate` hijau.
+**50%**: 8 dari 16 slice coding R1 (S1–S15 ditambah S20) tergabung dengan `gate` hijau. Menjadi 56% (9 dari 16) setelah S9 tergabung.
 - Angka ini belum mencakup tinjauan visual akhir, yang wajib lulus sebelum CODING SELESAI — SIAP DEPLOYMENT (§8b).
 
 ## 4. Tugas sekarang dan berikutnya
 
 - **Sekarang:**
-  - pull request perbaikan desain;
-  - S9;
+  - pull request S9;
   - koordinasi desain backup bersama dengan sesi Kasir Latansa.
-- **Berikutnya:** S9 *Pengiriman*, lalu S10–S15 dan S20 secara berurutan.
+- **Berikutnya:** S10 *Paket dokumen dan catatan bersama*, lalu S11–S15 dan S20 secara berurutan.
 
 ## 5. Fungsi terbaru
 
@@ -64,6 +61,14 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
   - *Terima barang* dari pembelian, *Stok awal* dan *Tanpa PO*;
   - *Batalkan penerimaan*;
   - *Stok*, *Kartu stok* dan *Riwayat stok*.
+
+- **Polesan desain (tergabung, [#12](https://github.com/yusufarst/latansajogja/pull/12)):** judul tidak lagi ganda di ponsel, ikon status Lucide di rel tahap, peran di menu akun, bilah aksi lengket yang seimbang.
+- **S9 (pull request ini):**
+  - formulir *Surat Jalan* dengan mode pindai, sumber baris (*Dari stok* / *Langsung dari pemasok*) dan pemulihan draf;
+  - stok keluar saat Surat Jalan difinalkan; kekurangan stok ditolak sebelum nomor diambil;
+  - *Konfirmasi diterima* dengan foto dari ponsel, *Catat serah terima* untuk jasa;
+  - pembatalan yang mengembalikan stok, *Catat retur* yang membuka lagi sisa kirim;
+  - rel tahap menghitung *1 dari 2* barang dan menandai *Pengiriman* selesai setelah semua diterima.
 
 ## 6. Perlindungan data production
 
@@ -172,7 +177,7 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 
 **Tinjauan visual sementara** (2026-12-08):
 - Diambil di S1–S8 untuk peran Owner pada lebar 390, 820 dan 1440 px, ditambah peran Admin.
-- Temuan yang sudah diperbaiki di pull request ini:
+- Temuan yang sudah diperbaiki (tergabung di [#12](https://github.com/yusufarst/latansajogja/pull/12)):
   - **UX-01:** judul ganda di bilah atas ponsel;
   - **UX-02:** *Semua proyek* dan *Stok* tidak menampilkan wordmark padahal tujuan bilah bawah;
   - **UX-03:** ikon alur proyek masih karakter teks;
@@ -181,6 +186,9 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 - Temuan terbuka:
   - **UX-06:** data demo kurang realistis;
   - **UX-07:** format tanggal bawaan Chromium headless mengikuti locale `en-US`. Ini bukan cacat aplikasi, karena Chrome berbahasa Indonesia memakai DD/MM/YYYY; tinjauan akhir akan memakai locale `id-ID`.
+- **Tinjauan visual S9** (Owner, 390 dan 1440 px; halaman *Pengiriman* dan formulir *Surat Jalan*). Temuan yang diperbaiki di pull request S9:
+  - **UX-08:** rel tahap tetap menampilkan *Pengiriman · Belum* walau semua barang sudah dikirim dan diterima. Sekarang rel menampilkan *1 dari 2* dan tanda selesai;
+  - **UX-09:** memindai barang yang sudah terkirim penuh menampilkan *tidak ada di proyek ini*. Sekarang pesannya *Melebihi sisa yang belum dikirim (sisa 0 …)*.
 - **Tinjauan akhir yang wajib:** semua peran, tiga lebar layar, gerak, keyboard dan seluruh status. Dilakukan setelah S15 dan S20, sebelum CODING SELESAI.
 
 ## 9. Tautan
@@ -204,18 +212,13 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
   - Pint, Prettier, ESLint, `tsc` dan `contracts:check` lulus;
   - Vitest 138 lulus; Pest 272 lulus;
   - E2E penuh 102 lulus, 3 dilewati sesuai rencana, 0 gagal.
+- S9, lokal (setelah `main` digabung ke cabang):
+  - Pint, Prettier, ESLint, `tsc` dan `contracts:check` lulus;
+  - Vitest 152 lulus; Pest 326 lulus;
+  - E2E penuh 118 lulus, 3 dilewati sesuai rencana, 0 gagal (16 tes pengiriman, ponsel dan desktop).
 - Pengaman data: T-DP-01 dan T-DP-02 lulus di lokal (4 tes) dan di `gate` #10. Uji CLI sungguhan pada database percobaan juga lulus.
 
 ## 11. Isu, bug, dan hambatan
-
-### LJ-003 — Kegagalan E2E tunggal di run lokal S7
-
-| Kolom | Isi |
-| --- | --- |
-| Tingkat | Rendah |
-| Status | **VERIFYING**: tidak muncul di `gate` #8, di E2E penuh perbaikan scanner, maupun di E2E penuh S8 |
-| Akar masalah | Dugaan, belum terkonfirmasi: (a) toast menutupi bilah aksi di ponsel; (b) kode TOTP pada langkah waktu yang sama dipakai dua kali |
-| Tindakan berikutnya | Bila tidak muncul lagi sampai S9 tergabung, ditutup sebagai tidak dapat direproduksi |
 
 ### LJ-004 — Server E2E lokal memakai database yang salah
 
@@ -227,16 +230,6 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 | Akar masalah | **Terkonfirmasi:** `php artisan serve` meneruskan ke proses anaknya hanya variabel yang tidak ada di `.env`, sehingga `DB_DATABASE` yang diset dari luar diabaikan dan server memakai database dev utama |
 | Solusi | Server uji dijalankan langsung dengan server bawaan PHP, dan `.env` worktree menunjuk database sendiri |
 | Verifikasi | E2E penuh ulang: 80 lulus, 0 gagal |
-
-### LJ-005 — `composer audit` merah karena advisory dependensi WebAuthn
-
-| Kolom | Isi |
-| --- | --- |
-| Tingkat | Sedang. Job `checks` gagal di setiap pull request dan di `main` sejak advisory terbit pada 2026-12-05. Kerentanannya pada dekoder CBOR passkey (input buatan bisa menghabiskan memori); tidak ada data yang terpapar |
-| Status | **VERIFYING**: perbaikan sudah di-push di [#12](https://github.com/yusufarst/latansajogja/pull/12); menunggu `gate` |
-| Akar masalah | **Terkonfirmasi** dari log CI: 13 advisory untuk `spomky-labs/cbor-php` <3.4.3 dan `spomky-labs/pki-framework` <1.6.4, yang ditarik oleh paket passkey/WebAuthn. Sesi Kasir Latansa melaporkan temuan yang sama |
-| Solusi | `composer update` kedua paket: cbor-php 3.5.0 dan pki-framework 1.6.4. Hanya `composer.lock` yang berubah, tanpa perubahan kode |
-| Verifikasi | Lokal: `composer audit` bersih, Pest 276 lulus. `gate` #12 menyusul |
 
 ### KL-001 — Kasir Latansa: karakter pertama hasil scan hilang
 
@@ -288,3 +281,10 @@ Belum ada. `Dockerfile`, `release.yml`, `deploy.yml` dan digest image datang den
   - Bukti: vektor Vitest gagal dengan kode lama dan lulus dengan perbaikan; `gate` PR #9 hijau; CI `main` @ `ea53b68` hijau (run 47549432176).
   - Masih terbuka untuk pemilik: catat perubahan ini di COMMON-STANDARD §8 agar `scanner.ts` tetap identik dengan Kasir Latansa.
 - **LJ-004** server E2E lokal memakai database yang salah. **SOLVED** (lihat §11).
+- **LJ-003** kegagalan E2E tunggal di run lokal S7. **SOLVED** (ditutup karena tidak dapat direproduksi).
+  - Dugaan awal: toast menutupi bilah aksi di ponsel, atau kode TOTP dipakai dua kali; tidak pernah terkonfirmasi.
+  - Bukti: tidak muncul lagi di `gate` #8, #11 dan #12, maupun di E2E penuh lokal perbaikan scanner (80 lulus), S8 (102 lulus) dan S9 (118 lulus).
+- **LJ-005** `composer audit` merah karena advisory dependensi WebAuthn. **SOLVED.**
+  - Akar masalah (terkonfirmasi dari log CI): 13 advisory untuk `spomky-labs/cbor-php` <3.4.3 dan `spomky-labs/pki-framework` <1.6.4, terbit 2026-12-05; dekoder CBOR passkey bisa dipaksa menghabiskan memori. Tidak ada data yang terpapar.
+  - Perbaikan: [#12](https://github.com/yusufarst/latansajogja/pull/12), cbor-php 3.5.0 dan pki-framework 1.6.4, hanya `composer.lock`.
+  - Bukti: `composer audit` bersih dan Pest 276 lulus di lokal; `gate` #12 hijau; CI `main` @ `4bccc05` hijau (run 48166287802).

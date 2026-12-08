@@ -64,6 +64,23 @@ test('the form defaults to the remainder and the stage shows the progress per it
             ->where('deliveries.deliveries.0.status', 'draft'));
 })->group('T-DLV-01');
 
+test('the stage rail counts items with nothing left and marks Pengiriman done only once everything is received', function () {
+    $rail = fn () => collect($this->get("/projects/{$this->s->project->id}")->assertOk()->viewData('page')['props']['rail'])->keyBy('key')['deliveries'];
+    expect($rail()['meta'])->toBeNull()->and($rail()['state'])->not->toBe('done');
+
+    DeliveryActions::stock();
+    $sent = DeliveryActions::sent();
+    $this->post("/projects/{$this->s->project->id}/handovers", [
+        'date' => '2026-06-10', 'recipient_name' => 'Bpk. Penerima', 'client_uuid' => (string) Str::uuid(),
+        'lines' => [['project_item_id' => $this->s->serviceItem->id, 'quantity' => '1']],
+    ])->assertSessionHasNoErrors();
+    // Everything is sent, but the Surat Jalan still waits for its receipt.
+    expect($rail()['meta'])->toBe('3 dari 3')->and($rail()['state'])->not->toBe('done');
+
+    DeliveryActions::receive($sent)->assertSessionHasNoErrors();
+    expect($rail()['state'])->toBe('done');
+})->group('T-DLV-02');
+
 test('a fully delivered item leaves the form lines but stays known to the scanner', function () {
     DeliveryActions::stock();
     DeliveryActions::draft(lines: [['project_item_id' => $this->s->laptopItem->id, 'quantity' => '2', 'source' => 'stock']]);

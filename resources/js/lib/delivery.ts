@@ -124,7 +124,10 @@ export function fillRemainders(items: FormItem[], values: FormValues): FormValue
 export const blankLine = (item: FormItem): LineValues => ({ quantity: '0', source: defaultSource(item), serial: '' });
 
 /** The project item whose product code (case-insensitive) or barcode (exact) is the scanned code (IS-07). */
-export function findItemByCode<T extends Pick<FormItem, 'product_code' | 'barcodes'>>(items: T[], code: string): T | undefined {
+export function findItemByCode<T extends Pick<FormItem, 'product_code' | 'barcodes'>>(
+    items: T[],
+    code: string,
+): T | undefined {
     const wanted = code.trim().toLowerCase();
 
     return items.find(

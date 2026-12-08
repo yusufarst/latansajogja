@@ -33,8 +33,11 @@ final class ProjectStateBuilder
 
         $perProject = [];
         foreach ($items as $item) {
-            $entry = $perProject[$item->project_id] ??= ['count' => 0, 'goods' => 0, 'remaining' => null];
+            $entry = $perProject[$item->project_id] ??= ['count' => 0, 'goods' => 0, 'remaining' => null, 'complete' => 0];
             $entry['count']++;
+            if (! BigDecimal::of((string) $item->quantity)->minus($delivered[(int) $item->id] ?? '0')->isPositive()) {
+                $entry['complete']++;
+            }
             if ($item->kind === 'goods') {
                 $entry['goods']++;
                 $left = BigDecimal::of((string) $item->quantity)->minus($delivered[(int) $item->id] ?? '0');
@@ -61,10 +64,11 @@ final class ProjectStateBuilder
 
         $states = [];
         foreach ($byId as $id => $project) {
-            $entry = $perProject[$id] ?? ['count' => 0, 'goods' => 0, 'remaining' => null];
+            $entry = $perProject[$id] ?? ['count' => 0, 'goods' => 0, 'remaining' => null, 'complete' => 0];
             $states[$id] = new ProjectState(
                 closed: $project->status->isClosed(),
                 itemCount: $entry['count'],
+                deliveredItems: $entry['complete'],
                 serviceOnly: $entry['count'] > 0 && $entry['goods'] === 0,
                 quotation: isset($quotations[$id]) ? ($quotations[$id] ? 'final' : 'draft') : null,
                 hasClientOrder: $project->hasClientOrder(),

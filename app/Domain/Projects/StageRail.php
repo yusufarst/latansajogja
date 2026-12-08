@@ -19,7 +19,12 @@ final class StageRail
         $stages = [
             'items' => ['Barang & Harga', $state->itemCount > 0, $state->itemCount > 0 ? "{$state->itemCount} barang" : null],
             'order' => [$directOrder ? 'Pesanan klien' : 'Penawaran & Pesanan', $project->hasClientOrder(), null],
-            'deliveries' => [$state->serviceOnly ? 'Serah terima' : 'Pengiriman', false, null],
+            // Done once every item is sent or handed over, nothing waits as a draft and every Surat Jalan is received.
+            'deliveries' => [
+                $state->serviceOnly ? 'Serah terima' : 'Pengiriman',
+                $state->itemCount > 0 && $state->deliveredItems === $state->itemCount && ! $state->draftDelivery && ! $state->sentNotReceived,
+                $state->itemCount > 0 && $state->deliveredItems > 0 ? "{$state->deliveredItems} dari {$state->itemCount}" : null,
+            ],
             'billing' => ['Tagihan & Pembayaran', false, null],
             'completion' => ['Selesai', $state->closed, null],
         ];
