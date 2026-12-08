@@ -18,6 +18,7 @@ use App\Models\ProjectItem;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Support\BusinessDate;
+use App\Support\DataProtection;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
@@ -25,11 +26,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use RuntimeException;
 
 /**
  * Synthetic demo data for the Codespace and CI (docs/07-DEPLOYMENT.md, AGENTS.md: synthetic data only).
- * Refuses to run in production. The password comes from DEMO_PASSWORD, or is generated and printed once.
+ * Runs only on a disposable database (docs/10-DATA-PROTECTION.md §3). The password comes from DEMO_PASSWORD, or is generated and printed once.
  * The demo owner's 2FA secret is derived from the same password (tests/e2e/support.ts computes the codes).
  * Later slices add their synthetic clients, products and projects here.
  */
@@ -37,9 +37,7 @@ class DemoSeeder extends Seeder
 {
     public function run(): void
     {
-        if (app()->isProduction()) {
-            throw new RuntimeException('DemoSeeder menolak berjalan di production.');
-        }
+        DataProtection::assertSyntheticAllowed();
 
         $password = (string) (env('DEMO_PASSWORD') ?: Str::password(16, symbols: false));
 

@@ -1,8 +1,8 @@
 # 07 — Deployment and operations
 
-Status: PROPOSED for owner review · Updated: 2026-12-04 (conforms to COMMON-STANDARD 1.4.1 §12: release pull request, standalone PostgreSQL, Coolify backups, Codespace preview, Hostinger Agent prompt; a restore reconciles numbering before reopening)
+Status: PROPOSED for owner review · Updated: 2026-12-05 (production data protection, separate database identities, ops container, deploy through the Coolify API from a protected environment, encrypted backup packages and safe recovery: [10-DATA-PROTECTION](10-DATA-PROTECTION.md), which overrides this file where they differ)
 
-The shared release, backup, preview and server rules are in [COMMON-STANDARD §12][cs12] and are not repeated here. This file owns Latansa Jogja's boundaries, release pipeline, one-time setup, variables, release, backup and rollback steps, monitoring, go-live sequence, preview use and Hostinger Agent prompt. Runtime design: [02-ARCHITECTURE §1](02-ARCHITECTURE.md#1-system-context); gates and device checks: [06-TEST-SECURITY](06-TEST-SECURITY.md).
+The shared release, backup, preview and server rules are in [COMMON-STANDARD §12][cs12] and are not repeated here. Data protection, database identities, backups and recovery are owned by [10-DATA-PROTECTION](10-DATA-PROTECTION.md). This file owns Latansa Jogja's boundaries, release pipeline, one-time setup, variables, release, backup and rollback steps, monitoring, go-live sequence, preview use and Hostinger Agent prompt. Runtime design: [02-ARCHITECTURE §1](02-ARCHITECTURE.md#1-system-context); gates and device checks: [06-TEST-SECURITY](06-TEST-SECURITY.md).
 
 Sanitized: host addresses, access details, resource identifiers, credentials and live inventories are never written in this repository; they stay in the owner's private runbook (§11).
 
@@ -10,7 +10,7 @@ Sanitized: host addresses, access details, resource identifiers, credentials and
 
 | Latansa Jogja may use | Never touched |
 | --- | --- |
-| Its own Coolify project `latansajogja`, destination network `latansajogja-net`, application `latansajogja`, PostgreSQL resource `latansajogja-db`, file volume `latansajogja-files`, one scheduled task and its backups | Kasir Latansa and every legacy resource on the VPS, including the MultipleCorp applications, their staging, databases, volumes and networks |
+| Its own Coolify project `latansajogja`, destination network `latansajogja-net`, applications `latansajogja` (web) and `latansajogja-ops` (schedule, backups, recovery, migrations), PostgreSQL resource `latansajogja-db`, volumes `latansajogja-files` and `latansajogja-backups`, and the shared operations lock file agreed with Kasir Latansa ([10 §10](10-DATA-PROTECTION.md#10-operations-lock)) | Kasir Latansa and every legacy resource on the VPS, including the MultipleCorp applications, their staging, databases, volumes and networks |
 | The DNS record `app.latansajogja.co.id`, after a conflict check | Any other DNS record |
 | The public repository, its Actions and its GHCR package `latansajogja` | Global Coolify, Traefik and firewall settings; Docker prune; deleting volumes or networks, except the temporary restore-drill resource of §6; host reinstall |
 | The server setting **Concurrent builds = 1**, shared with Kasir Latansa, only with owner approval | Whole-VPS restore as a routine rollback; destructive database resets in production; a permanent staging environment |
@@ -25,8 +25,9 @@ flowchart LR
   CI -->|"agent squash-merges when gate is green"| M["main"]
   M --> REL["release.yml: image, image smoke, push to GHCR by digest"]
   REL --> RPR["Release PR: deploy/Dockerfile pinned to the digest"]
-  RPR -->|"merged only on owner authorization"| W["Coolify GitHub App webhook, watch path deploy/**, queue of one"]
-  W --> C["New container: migrate isolated, caches"]
+  RPR -->|"merged only on owner authorization"| D["deploy.yml in environment production (owner review): checks digest, takes the operations lock"]
+  D --> W["Coolify deploy API (deploy-scoped token), queue of one"]
+  W --> C["New containers: caches, no migrations (an approved migration runs first through app:migrate)"]
   C --> H{"Healthy on /up?"}
   H -->|"yes"| TR["Traefik switches traffic, old container stops"]
   H -->|"no"| KEEP["Old container keeps serving, deploy marked failed"]
@@ -45,17 +46,19 @@ flowchart LR
 
 **`release.yml`** runs on pushes to `main` outside `deploy/` and `docs/`:
 
-1. Builds the root `Dockerfile` (base `serversideup/php:8.4-fpm-nginx` pinned by digest, `APP_VERSION` set to the commit SHA). Per COMMON-STANDARD §12.2 the runtime stage runs `install-php-extensions gd exif intl`, sets `PHP_OPCACHE_ENABLE=1`, adds the pinned `rclone` binary and labels the image with its source and commit.
+1. Builds the root `Dockerfile` (base `serversideup/php:8.4-fpm-nginx` pinned by digest, `APP_VERSION` set to the commit SHA). Per COMMON-STANDARD §12.2 the runtime stage runs `install-php-extensions gd exif intl`, sets `PHP_OPCACHE_ENABLE=1`, adds the pinned `rclone`, `age` and PostgreSQL 18 client binaries (`pg_dump`, `pg_restore`) and labels the image with its source and commit.
 2. Runs the image smoke (T-OPS-01) with `postgres:18` through Docker Compose: migrations from empty and again, `/up` and `/version`, `app:integrity`, non-root user, no `.env`, tests or docs in the image, then the synthetic seed and the finalize-and-download journey against the image (dompdf, fonts and the file folder as in production).
 3. Pushes `ghcr.io/yusufarst/latansajogja` and records the digest.
 4. Opens or updates the single release pull request: it changes `deploy/Dockerfile` to `FROM ghcr.io/yusufarst/latansajogja@sha256:…`, lists the commits, a migration flag and the gate results, and posts the `gate` commit status on it (a pull request opened with the workflow token starts no other workflow).
 
-**`smoke.yml`** runs on pushes touching `deploy/`, or by hand: it waits until `/version` returns the released SHA (15-minute limit), then runs the read-only checks of G-07 and G-08 ([06 §8](06-TEST-SECURITY.md#8-release-gate)).
+**`deploy.yml`** runs when a merged release pull request changes `deploy/`, in the GitHub Environment `production` (deployments from `main` only, the owner as required reviewer, the only deployment secret): it checks the digest and gate, refuses a release with a migration that has no approved migration note, takes the operations lock, calls the Coolify deploy API for `latansajogja` and `latansajogja-ops` and hands over to `smoke.yml` ([10 §11](10-DATA-PROTECTION.md#11-delivery-pipeline-and-data-safety)).
+
+**`smoke.yml`** runs after `deploy.yml`, or by hand: it waits until `/version` returns the released SHA (15-minute limit), then runs the read-only checks of G-07 and G-08 ([06 §8](06-TEST-SECURITY.md#8-release-gate)).
 
 ### Permissions and protection
 
 - Default workflow permissions `contents: read`; only the release job gets `packages: write`, `contents: write`, `pull-requests: write` and `statuses: write`. Checkout with `persist-credentials: false`; superseded runs cancelled; each job ≤ 15 minutes.
-- No `pull_request_target`, no deployment credentials or Coolify tokens in GitHub, no self-hosted runner; actions pinned by commit SHA; Dependabot security updates are never auto-merged.
+- No `pull_request_target`, no self-hosted runner, no deployment credential outside the environment `production` (one Coolify token with the `deploy` scope only); actions pinned by commit SHA; Dependabot security updates are never auto-merged.
 - `main` requires a pull request and the `gate` status; force pushes are blocked. The execution agent squash-merges slice pull requests when `gate` is green; the release pull request is merged only on owner authorization (G-12).
 - Image contents: code, `vendor`, built assets, generated contract files and fonts. Never `.env`, keys, tests, docs, `contracts/` or private files (`.dockerignore`).
 
@@ -75,20 +78,21 @@ Server steps are run by the Hostinger Agent with the prompt of §13, or by the o
 1. **Inventory, read-only.** Collect the Coolify version; free CPU, RAM and disk; existing project, destination and resource names; the server's Concurrent builds value; Kasir Latansa's health on its `/up`; DNS and CAA records for `app.latansajogja.co.id`. Stop if the headroom rule of [COMMON-STANDARD §12.8][cs128] fails or a name used in this section already exists.
 2. **Destination:** a new Docker network `latansajogja-net` on the existing server.
 3. **Project:** `latansajogja`, environment `production`.
-4. **Database:** standalone PostgreSQL 18 resource `latansajogja-db` on `latansajogja-net`; public access off; limits 1 vCPU / 768 MB; custom configuration `shared_buffers = 192MB`, `max_connections = 30`. In its terminal, create the login role `latansajogja_app` (no superuser, create-database or create-role rights) owning database `latansajogja`.
+4. **Database:** standalone PostgreSQL 18 resource `latansajogja-db` on `latansajogja-net`; public access off; limits 1 vCPU / 768 MB; custom configuration `shared_buffers = 192MB`, `max_connections = 30`. In its terminal, as the superuser: create database `latansajogja`, run `database/sql/roles.sql` connected to it, set each login's password with `\password` (generated, stored only in Coolify), and mark the database `COMMENT ON DATABASE latansajogja IS 'latansajogja:production'` ([10 §2–§3](10-DATA-PROTECTION.md#2-database-identities)). Then, in the ops container once it exists, `php artisan app:migrate --release=<sha>` creates the schema.
 5. **Source:** a Coolify GitHub App limited to `yusufarst/latansajogja`; the owner confirms the installation on GitHub. Watch paths need it; a public-URL source has none.
-6. **Application `latansajogja`:** source the GitHub App, branch `main`; build pack Dockerfile with base directory `/deploy`; destination `latansajogja-net`; port 8080; domain `https://app.latansajogja.co.id`; health check `/up`; auto-deploy on push with watch path `deploy/**`; rolling update; limits 1 vCPU / 1 GB; post-deployment command `php artisan app:integrity`. Save it without deploying: the first deployment is the merge of the first release pull request (step 13).
-7. **File volume:** persistent storage `latansajogja-files` on the application, mounted at `/var/www/html/storage/app/private`. The image creates that folder owned by its non-root user, so the new volume starts with the right owner.
+6. **Application `latansajogja`:** source the GitHub App, branch `main`; build pack Dockerfile with base directory `/deploy`; destination `latansajogja-net`; port 8080; domain `https://app.latansajogja.co.id`; health check `/up`; auto-deploy **off** (deployments come only from `deploy.yml`); rolling update; limits 1 vCPU / 1 GB; post-deployment command `php artisan app:integrity`; database login `latansajogja_app`. Create one Coolify API token with the `deploy` scope only; the owner stores it, with the Coolify URL and the two application identifiers, as secrets of the GitHub Environment `production` and sets the owner as its required reviewer.
+   - **Ops application `latansajogja-ops`:** same source and base directory, no domain and no port, command `php artisan ops:work`, limits 0.5 vCPU / 512 MB, logins `latansajogja_backup`, `latansajogja_recovery` and `latansajogja_migrator`, the two volumes below and the shared operations-lock directory as a bind mount. Save it without deploying: the first deployment is the merge of the first release pull request (step 13).
+7. **Volumes:** persistent storage `latansajogja-files` mounted at `/var/www/html/storage/app/private` and `latansajogja-backups` mounted at `/var/www/html/storage/backups`, on both applications. The image creates those folders owned by its non-root user, so new volumes start with the right owner. Deployments never remove or recreate them.
 8. **Variables:** the names of [02 §15](02-ARCHITECTURE.md#15-configuration) with production values (§4); secrets generated on the server and stored only in Coolify; the bucket keys entered by the owner (Q-11).
-9. **Scheduled task** on the application: name `scheduler`, command `php artisan schedule:run`, frequency `* * * * *`.
+9. **Schedule:** no scheduled task on the web application; `latansajogja-ops` runs the Laravel schedule itself (`ops:work`).
 10. **DNS:** confirm that no record or blocking CAA exists for `app.latansajogja.co.id`; if one exists, stop and ask the owner. Create only this record, pointing where the other subdomains point, with a short TTL for the first week. Traefik obtains the certificate.
 11. **Shared deployment lock:** Server → Advanced → **Concurrent builds = 1**. It affects Kasir Latansa too, so it needs owner approval; if Kasir's setup already set it, only confirm the value.
-12. **Backups:** `latansajogja-db` daily at 02:30 WIB (cron `30 19 * * *` when the server clock is UTC), 14 copies kept on the server; the off-server S3-compatible destination of Q-11 with 30-day retention. The file backup runs from the schedule at 03:00 WIB once the variables of step 8 exist.
+12. **Backups:** the app's encrypted packages run from `latansajogja-ops` at 02:30 WIB once the owner has created the recovery key in *Backup & Pemulihan* ([10 §8.2](10-DATA-PROTECTION.md#82-schedule-retention-and-copies)). As an extra, independent layer, Coolify's scheduled backup of `latansajogja-db` runs at 04:30 WIB (cron `30 21 * * *` when the server clock is UTC) keeping 7 copies. The optional off-site bucket of Q-11 receives the newest encrypted package.
 13. **First release**, when the owner authorizes it:
     1. Merge the first release pull request and wait until the deployment is healthy.
     2. The owner opens the application terminal in Coolify and runs `php artisan app:create-owner`; the temporary password is shown once, to the owner only.
     3. The owner signs in, sets a new password and 2FA, and stores the recovery codes offline.
-14. **Verify** G-07 to G-10 ([06 §8](06-TEST-SECURITY.md#8-release-gate)), including the first restore drill (§6), and record the setup date in the private runbook.
+14. **Verify** G-07 to G-10 ([06 §8](06-TEST-SECURITY.md#8-release-gate)), including the first recovery rehearsal (§6), and record the setup date in the private runbook.
 
 ## 4. Variables
 
@@ -96,12 +100,12 @@ Names, meanings and production values are listed once, in [02 §15](02-ARCHITECT
 
 | Where | What |
 | --- | --- |
-| Coolify, marked secret | `APP_KEY`, `APP_PREVIOUS_KEYS` (only during a rotation), `DB_PASSWORD`, `RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID`, `RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY`, SMTP password when SMTP exists (Q-12) |
+| Coolify, marked secret | Web: `APP_KEY`, `APP_PREVIOUS_KEYS` (only during a rotation), `DB_PASSWORD` of `latansajogja_app`, SMTP password when SMTP exists (Q-12). Ops: `APP_KEY` and the passwords of `latansajogja_backup`, `latansajogja_recovery` and `latansajogja_migrator`; the bucket keys when Q-11 is used. Never the same password for two roles |
 | Coolify, plain | Every other key of 02 §15, including the image runtime keys |
 | Baked into the image | `APP_VERSION` (the commit SHA) |
-| GitHub Actions | No deployment secret; the release job pushes with the workflow token |
+| GitHub Actions | The release job pushes with the workflow token; the only deployment secrets (Coolify URL, application identifiers, deploy-scoped token) live in the Environment `production` with the owner as required reviewer |
 | Codespace and CI | Generated or synthetic values only, never production values |
-| Owner, offline (password manager or a sealed paper copy) | `APP_KEY`, the bucket keys and the owner's 2FA recovery codes: needed to restore if the server is lost |
+| Owner, offline (password manager or a sealed paper copy) | `APP_KEY`, the backup recovery key, the bucket keys and the owner's 2FA recovery codes: needed to restore if the server is lost ([10 §12](10-DATA-PROTECTION.md#12-disaster-recovery-runbook-application-unavailable)) |
 
 Rotation: the database password and bucket keys after staff changes or any suspicion; `APP_KEY` with `APP_PREVIOUS_KEYS`, so sessions and 2FA secrets stay readable.
 
@@ -112,40 +116,20 @@ Rotation: the database password and bucket keys after staff changes or any suspi
 3. Before merging, the operator checks:
    - the Coolify deployment queue is idle;
    - Kasir Latansa answers on its `/up` (G-08 baseline);
-   - the latest database backup and the latest file backup are less than 26 hours old.
-4. If the release has migrations: run **Back up now** for `latansajogja-db`, wait for success, and release outside office hours.
+   - a verified backup package is less than 26 hours old.
+4. If the release has migrations: the owner authorizes the migration separately after reading its migration note; the operator runs `php artisan app:migrate --release=<sha>` in `latansajogja-ops`, which makes and verifies the pre-migration package first; release outside office hours ([10 §4](10-DATA-PROTECTION.md#4-schema-changes)).
 5. Merge the release pull request (G-12).
-6. Watch the Coolify deployment: migrations, health check, and the post-deployment `app:integrity` output.
+6. Watch the Coolify deployment: health check and the post-deployment `app:integrity` output (no migration runs at start-up).
 7. After the deployment, `smoke.yml` confirms G-07 and G-08; the operator opens Beranda and one final PDF without changing data, and records the result on the release pull request.
 8. On any failure, go to §7.
 
 ## 6. Backups and restore
 
-These follow [COMMON-STANDARD §12.5][cs125]; targets RPO 24 hours (less with a manual backup before risky work) and RTO 4 hours.
+Owned by [10-DATA-PROTECTION](10-DATA-PROTECTION.md): packages, schedule and retention (§8–§8.2), external copies (§7), the owner's recovery workflow (§9), numbering after a restore (§10.1) and the disaster runbook (§12). Targets: RPO 24 hours (less with *Cadangkan sekarang* before risky work); RTO 4 hours.
 
-- **Database:** the Coolify scheduled backup of `latansajogja-db` at 02:30 WIB, 30 minutes after Kasir Latansa's; 14 copies on the server and the off-server copy in the app's own private bucket (Q-11; provider-side encryption) with 30-day retention.
-- **Files:** `app:backup-files` at 03:00 WIB ([02 §13](02-ARCHITECTURE.md#13-background-work-and-observability)) syncs the file volume, without `preview-cache/` and `tmp/`, to `files/current/` in the same bucket; files removed or replaced on the volume move to `files/deleted/<date>/` and are purged after 90 days. Each run is recorded in `system_runs`.
-- **Before go-live:** go-live with real data waits for Q-11 (blocking); without an off-server copy there is no go-live.
-- **Before releases with migrations:** a manual **Back up now** (§5).
-- **Restore drill** (G-10; before go-live, then monthly):
-  1. Create a temporary PostgreSQL 18 resource in the project, on `latansajogja-net`, with public access off.
-  2. Import the latest database backup into it.
-  3. From the application terminal, copy the latest file backup into a temporary folder: `rclone copy offsite:<bucket>/files/current tmp/restore-drill`.
-  4. Run `php artisan app:integrity --db-url=… --files=tmp/restore-drill` against them (typed in the terminal, never pasted in chat). Besides the database checks, it confirms that every `photo_sha256` has both of its files and that every final PDF of the register is present with a matching SHA-256.
-  5. Record the result privately, then delete the temporary resource and `tmp/restore-drill`.
-
-  Never restore over production during a drill.
-- **Real data loss** (incident only, owner approval required):
-  1. Put the app in maintenance (`php artisan down`).
-  2. Back up the current database first.
-  3. Restore into a new database and verify it with `app:integrity`.
-  4. Switch `DB_HOST` or `DB_DATABASE` to it in Coolify and redeploy; keep the damaged database until the owner confirms.
-  5. Copy missing files back from the bucket into the volume; never delete files on the volume.
-  6. Reconcile anything recorded after the backup time from final PDFs, uploads and the activity log. Project and stock records are entered again; their numbers continue from the restored counters, which are outside the restore guard ([03 §3.6](03-DATABASE.md#36-documents-and-uploads)).
-  7. Run `php artisan app:numbering-reconcile`, with `--floor=` set to the highest number known only from paper or sent documents, so that no document number is issued twice and no product code printed on a label goes to another product ([02 §6.6](02-ARCHITECTURE.md#66-numbering-guard-and-reconciliation)); then `php artisan up`. The owner checks Beranda and the latest documents.
-
-  A whole-server restore is never a routine rollback.
-- **Server lost:** set up §3 on a new server with Coolify, deploy the same image digest, enter the secrets from the owner's offline copies, then follow the steps above.
+- **Recovery rehearsal** (G-10; before go-live, then monthly): the owner runs *Pulihkan dari cadangan* in rehearsal mode, which performs §9 steps 1–9 of 10-DATA-PROTECTION into the isolated database and folder, records the result and removes them; it never cuts over. Without the app, the operator follows 10 §12 steps 1–4 on a temporary database.
+- **Real data loss** (incident only, owner approval required): the owner's recovery workflow (10 §9); never a restore over the live database, never as a reaction to a failed deployment.
+- **Server lost:** 10 §12.
 
 ## 7. Rollback
 
@@ -155,7 +139,7 @@ These follow [COMMON-STANDARD §12.5][cs125]; targets RPO 24 hours (less with a 
 | Health check fails | Nothing to do for users: the old container keeps serving; fix forward |
 | Migration defect | Fix forward with a new migration; never `migrate:rollback`, `migrate:fresh` or `db:wipe` in production |
 | First release fails | Stop the `latansajogja` application in Coolify; nothing else on the server changes |
-| Data damaged | Real data loss procedure (§6) |
+| Data damaged | Real data loss procedure (§6); a failed deployment never triggers a restore |
 
 ## 8. Monitoring and incidents
 
@@ -183,9 +167,9 @@ These follow [COMMON-STANDARD §12.5][cs125]; targets RPO 24 hours (less with a 
 
 **Approvals:** the GitHub settings GH-1 to GH-4; the GitHub App installation (§3 step 5); Concurrent builds = 1 (§3 step 11); the DNS record (§3 step 10); the backup provider and bucket (Q-11); the first and each later release (G-12).
 
-**Kept offline by the owner:** `APP_KEY`, the bucket keys and the 2FA recovery codes (§4).
+**Kept offline by the owner:** `APP_KEY`, the backup recovery key, the bucket keys and the 2FA recovery codes (§4).
 
-**Then:** run `app:create-owner` personally (§3 step 13); review the restore drill result; give the visual verdict and run UAT Part A in the preview; give the go-live decision.
+**Then:** run `app:create-owner` personally (§3 step 13); create the recovery key in *Backup & Pemulihan*, save an external copy (HW-08) and review the recovery rehearsal result; give the visual verdict and run UAT Part A in the preview; give the go-live decision.
 
 ## 11. Private runbook boundary
 
@@ -220,9 +204,10 @@ Rules for every step:
    latansajogja-files. If one of these names already exists, stop and report. Treat everything else
    (Kasir Latansa, the legacy MultipleCorp applications, their databases, volumes and networks, global
    Coolify, Traefik, firewall and DNS settings) as read-only.
-3. Never run docker prune; never delete volumes or networks, except the temporary restore-drill resource of
-   section 6 once its result is recorded; never delete images you did not create; never drop or reset a
-   database or run migrate:fresh, migrate:rollback or db:wipe; never restart Coolify or Traefik; never change
+3. Never run docker prune or docker compose down -v; never delete volumes or networks; never delete images
+   you did not create; never drop, truncate, reset or restore over a database, run migrate:fresh,
+   migrate:refresh, migrate:reset, migrate:rollback, db:wipe, db:seed or DemoSeeder, or query or change
+   business data (docs/10-DATA-PROTECTION.md); never restart Coolify or Traefik; never change
    the firewall, reinstall packages or restore the whole server; never change DNS beyond the app record.
 4. Never show secrets in chat. Generate them on the server and store them only as Coolify variables. Do not
    run php artisan app:create-owner; I run it myself.
@@ -234,18 +219,21 @@ Rules for every step:
 
 Setup (docs/07-DEPLOYMENT.md section 3, steps 1-12, each after my approval): inventory; destination network
 latansajogja-net; project latansajogja; PostgreSQL 18 resource latansajogja-db (public access off,
-1 vCPU / 768 MB, shared_buffers 192MB, max_connections 30, login role latansajogja_app owning database
-latansajogja, no superuser, create-database or create-role rights); GitHub App source limited to
-yusufarst/latansajogja (I approve the installation on GitHub); application latansajogja (Dockerfile build
-pack, base directory /deploy, port 8080, health check /up, watch path deploy/**, rolling update,
-1 vCPU / 1 GB, post-deployment command php artisan app:integrity; save it without deploying, because the
-first deployment is my merge of the first release PR); persistent volume latansajogja-files at
-/var/www/html/storage/app/private; variables from docs/02-ARCHITECTURE.md section 15 (I enter the bucket
-keys myself); scheduled task "php artisan schedule:run" every minute on the application; DNS record after a
-conflict check; Concurrent builds = 1 (only after I confirm; if it is already 1, leave it); daily database
-backup at 02:30 WIB keeping 14, plus the off-server destination I provide.
+1 vCPU / 768 MB, shared_buffers 192MB, max_connections 30; database latansajogja with the roles of
+database/sql/roles.sql, passwords generated and stored only in Coolify, and the production mark of
+docs/10-DATA-PROTECTION.md section 3); GitHub App source limited to yusufarst/latansajogja (I approve the
+installation on GitHub); application latansajogja (Dockerfile build pack, base directory /deploy, port 8080,
+health check /up, auto-deploy off, rolling update, 1 vCPU / 1 GB, post-deployment command
+php artisan app:integrity; save it without deploying); application latansajogja-ops (same source, no
+domain, command php artisan ops:work, 0.5 vCPU / 512 MB); volumes latansajogja-files at
+/var/www/html/storage/app/private and latansajogja-backups at /var/www/html/storage/backups on both; the
+operations-lock directory agreed with Kasir Latansa; variables from docs/02-ARCHITECTURE.md section 15;
+one Coolify API token with the deploy scope only, handed to me privately for the GitHub environment; DNS
+record after a conflict check; Concurrent builds = 1 (only after I confirm; if it is already 1, leave it);
+extra Coolify database backup at 04:30 WIB keeping 7.
 
-Deploy: when I say a release PR is merged, watch the Coolify deployment and report the migration output,
+Deploy: deployments come from GitHub (deploy.yml). When I authorize a migration, run
+php artisan app:migrate --release=<sha> in latansajogja-ops and report its output; then report the
 health check and app:integrity result.
 
 Troubleshoot: read the logs, report the cause and propose a fix. You may restart only the latansajogja
