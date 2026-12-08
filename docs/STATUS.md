@@ -228,6 +228,16 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 | Solusi | Server uji dijalankan langsung dengan server bawaan PHP, dan `.env` worktree menunjuk database sendiri |
 | Verifikasi | E2E penuh ulang: 80 lulus, 0 gagal |
 
+### LJ-005 — `composer audit` merah karena advisory dependensi WebAuthn
+
+| Kolom | Isi |
+| --- | --- |
+| Tingkat | Sedang. Job `checks` gagal di setiap pull request dan di `main` sejak advisory terbit pada 2026-12-05. Kerentanannya pada dekoder CBOR passkey (input buatan bisa menghabiskan memori); tidak ada data yang terpapar |
+| Status | **VERIFYING**: perbaikan sudah di-push di [#12](https://github.com/yusufarst/latansajogja/pull/12); menunggu `gate` |
+| Akar masalah | **Terkonfirmasi** dari log CI: 13 advisory untuk `spomky-labs/cbor-php` <3.4.3 dan `spomky-labs/pki-framework` <1.6.4, yang ditarik oleh paket passkey/WebAuthn. Sesi Kasir Latansa melaporkan temuan yang sama |
+| Solusi | `composer update` kedua paket: cbor-php 3.5.0 dan pki-framework 1.6.4. Hanya `composer.lock` yang berubah, tanpa perubahan kode |
+| Verifikasi | Lokal: `composer audit` bersih, Pest 276 lulus. `gate` #12 menyusul |
+
 ### KL-001 — Kasir Latansa: karakter pertama hasil scan hilang
 
 | Kolom | Isi |
