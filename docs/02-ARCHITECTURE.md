@@ -236,7 +236,7 @@ Write transactions go through `App\Support\Tx`: it sets `lock_timeout` 5 s and `
 
 ## 10. Shared platform with Kasir Latansa
 
-- **Conformance.** Latansa Jogja conforms to **COMMON-STANDARD 1.4.1**, kept in the Kasir Latansa repository ([link][cs]); the README states it. Jogja adopted 1.4.1 on 2026-12-05 and records its SHA-256 in [08 §10](08-EXECUTION.md#10-progress-log), so the two apps are consistent at 1.4.1 ([COMMON-STANDARD §15][cs15]).
+- **Conformance.** Latansa Jogja conforms to **COMMON-STANDARD 1.5.0**, kept in the Kasir Latansa repository ([link][cs]); the README states it. Jogja adopted 1.5.0 with slice S10 (2026-12-09) and records its SHA-256 in [08 §10](08-EXECUTION.md#10-progress-log), so the two apps are consistent at 1.5.0 ([COMMON-STANDARD §15][cs15]).
 - **Shared, by link:** stack (§2), architecture patterns (§3), authentication foundation (§4), UX, navigation, patterns and accessibility (§5), design tokens (§6), motion (§7), scanning and commit safety (§8), printing (§9), verification (§10), security baseline (§11), delivery, releases, backups, preview and server operations (§12), agent and cost policy (§13).
 - **Shared, by copy** (with the header `COMMON-STANDARD 1.4.1 §n`): `resources/js/lib/scanner.ts`, `resources/js/lib/format.ts`, `resources/css/tokens.css` (shared tokens and motion). `resources/css/brand.css` holds Jogja's brand column and is never copied. No shared package, runtime or monorepo.
 - **Jogja extensions** (registered in [§14][cs14]):
@@ -264,6 +264,10 @@ Write transactions go through `App\Support\Tx`: it sets `lock_timeout` 5 s and `
   - the preview strip has only its three controls, and overlays, sheets, dialogs, Pencarian Cepat and toasts start below it (§13.3);
   - preview-only controls never become application features (§13.3);
   - adaptive model routing is defined in this repository's CLAUDE.md (§13).
+- **Adopted in 1.5.0** (owner directive on production data protection of 2026-12-05):
+  - database identities, start-up without migrations, owner-authorized migrations, app packages and external copies, and production data protection (§12.3–§12.5, §12.9, §12.10). Jogja's design is in [10-DATA-PROTECTION](10-DATA-PROTECTION.md); it is built in S15 and S20, and the shared ops details (worker, host paths, package format, shared ops lock) are aligned there;
+  - scanner gaps from the key event's time stamp, the listener in a layout effect and the DevTools-protocol burst helper (§8). Jogja already did this (LJ-002, [#9](https://github.com/yusufarst/latansajogja/pull/9)), so nothing changes;
+  - the code graph tool `codebase-memory-mcp`, pinned and cloud-only (§13.1). Jogja proposed it and already follows it.
 - **Change rule.** A change that affects both apps goes into the standard first (a new version), then into each app's documents. Jogja never deviates silently: a needed deviation is a proposed change to the standard.
 
 ## 11. Files, ZIP, Excel and search

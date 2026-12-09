@@ -125,7 +125,7 @@ export function StageSelect({ rail, viewing }: { rail: RailItem[]; viewing: stri
 }
 
 /**
- * Pages of the project beside its stages (docs/04-UI-UX.md §8.4): *Biaya & Pembelian*, only with `purchases.manage`.
+ * Pages of the project beside its stages (docs/04-UI-UX.md §8.4): *Dokumen proyek* with its count, and *Biaya & Pembelian* only with `purchases.manage`.
  * One list, placed under the rail from 1024 px (after a divider) and under the *Tahap* selector below it.
  */
 export function ProjectLinks({ links }: { links: ProjectLink[] }) {
@@ -147,7 +147,15 @@ export function ProjectLinks({ links }: { links: ProjectLink[] }) {
                                 link.current ? 'border-primary bg-secondary' : 'border-transparent',
                             )}
                         >
-                            {link.label}
+                            <span className="min-w-0 break-words">
+                                {link.label}
+                                {link.count !== null && (
+                                    <span className="font-normal text-muted-foreground" data-test="project-link-count">
+                                        {' '}
+                                        ({link.count})
+                                    </span>
+                                )}
+                            </span>
                             <ChevronRight
                                 className="size-4 shrink-0 text-muted-foreground lg:hidden"
                                 aria-hidden="true"

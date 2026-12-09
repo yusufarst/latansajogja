@@ -14,4 +14,16 @@ return [
     'drift' => 'Berbeda dengan data proyek',
     'saved' => 'Tersimpan.',
     'quotation_final_missing' => 'Pilih Penawaran yang sudah final.',
+    // S10: the document pack, the joint records and the package.
+    'scope_invalid' => 'Pilih pengiriman proyek ini yang sudah diterima.',
+    'result_invalid' => 'Pilih hasil pemeriksaan.',
+    'bulk_none' => 'Pilih dokumen yang berstatus Siap.',
+    'bulk_max' => 'Paling banyak :n dokumen sekali jalan.',
+    'bulk_none_done' => 'Tidak ada dokumen yang difinalkan.',
+    'bulk_partial' => ':n dokumen difinalkan, :gagal gagal.',
+    'bulk_already_final' => 'Sudah final, dilewati.',
+    'bulk_failed' => 'Gagal memfinalkan dokumen ini. Coba lagi.',
+    'zip_failed' => 'Gagal menyiapkan ZIP. Coba lagi.',
+    'name_required' => 'Nama wajib diisi bila NIP atau jabatan diisi.',
+    'pack_saved_none' => 'Paket disimpan.',
 ];

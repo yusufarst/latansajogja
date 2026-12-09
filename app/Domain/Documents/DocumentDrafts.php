@@ -45,55 +45,121 @@ final class DocumentDrafts
 
         try {
             return Tx::run(function () use ($project, $kind, $uuid, $user): array {
-                /** @var Project $locked */
-                $locked = Project::query()->whereKey($project->id)->lock('for no key update')->firstOrFail();
-                if ($locked->status->value === 'cancelled') {
-                    throw ValidationException::withMessages(['type' => __('projects.closed')]);
+                $locked = self::lockOpenProject($project);
+                $existing = self::existingOnLocked($locked, $kind);
+                if ($existing !== null) {
+                    return [$existing, false];
                 }
-                $open = Document::query()->where('project_id', $locked->id)->where('type', $kind->code)
-                    ->where('status', 'draft')->orderBy('id')->first();
-                if ($open !== null) {
-                    return [$open, false];
-                }
-                // One Penawaran per project: once there is a non-void one, changes go through its revisions (docs/09 §1).
-                $current = Document::query()->where('project_id', $locked->id)->where('type', $kind->code)
-                    ->where('status', 'final')->orderByDesc('id')->first();
-                if ($current !== null) {
-                    return [$current, false];
-                }
-
-                $document = new Document([
-                    'company_id' => $locked->company_id,
-                    'project_id' => $locked->id,
-                    'type' => $kind->code,
-                    'source_type' => 'project',
-                    'source_id' => $locked->id,
-                    'lineage_id' => (string) Str::uuid(),
-                    'revision' => 0,
-                    'status' => 'draft',
-                    'number_code' => $kind->numberCode,
-                    'document_date' => BusinessDate::today(),
-                    'signatory_id' => self::defaultSignatory($locked->company_id, $kind->code),
-                    'fields' => self::defaultFields($locked->company_id, $kind->code, BusinessDate::today()),
-                    'client_uuid' => $uuid,
-                    'created_by' => $user->id,
-                    'updated_by' => $user->id,
-                ]);
+                $document = self::candidate($locked, $kind, $uuid, $user);
                 if (($missing = $kind->builder()->sourceMissing($document)) !== null) {
                     throw ValidationException::withMessages(['type' => $missing]);
                 }
-                $document->save();
-                Activity::log('A-DOC-02', $document, ['status' => [null, 'draft'], 'type' => [null, $kind->code]],
-                    companyId: $locked->company_id, projectId: $locked->id, userId: $user->id);
+                self::persist($locked, $document, 'A-DOC-02', $user);
 
                 return [$document, true];
             });
         } catch (UniqueConstraintViolationException) {
             $first = Document::query()->where('client_uuid', $uuid)->first();
+            if ($first !== null) {
+                return $first->project_id === $project->id && $first->type === $type ? [$first, false] : throw new IdempotencyMismatch;
+            }
+            // Another request made the one open draft of this type first: open it instead (docs/09 §6, T-PACK-01).
+            $open = Document::query()->where('project_id', $project->id)->where('type', $type)->where('status', 'draft')
+                ->where('revision', 0)->orderBy('id')->first();
 
-            return $first !== null && $first->project_id === $project->id && $first->type === $type
-                ? [$first, false] : throw new IdempotencyMismatch;
+            return $open !== null ? [$open, false] : throw new IdempotencyMismatch;
         }
+    }
+
+    /**
+     * A-DOC-01: the drafts a saved pack asks for, created under the project lock the caller holds: a ticked type whose
+     * source exists and that has no draft and no final of its own yet. Never duplicates: a repeat or a concurrent save
+     * finds the first draft (and the unique index `documents_one_open_project_draft` backs it). Returns the types made.
+     *
+     * @param  list<string>  $types
+     * @return list<string>
+     */
+    public static function ensurePackDrafts(Project $locked, array $types, User $user): array
+    {
+        $made = [];
+        foreach (DocumentType::codes() as $code) {
+            $kind = DocumentType::of($code);
+            if (! in_array($code, $types, true) || ! $kind->isBuilt() || $kind->source !== 'project') {
+                continue;
+            }
+            if (Document::query()->where('project_id', $locked->id)->where('type', $code)->whereIn('status', ['draft', 'final'])->exists()) {
+                continue;
+            }
+            $document = self::candidate($locked, $kind, (string) Str::uuid(), $user);
+            if ($kind->builder()->sourceMissing($document) !== null) {
+                continue;
+            }
+            self::persist($locked, $document, 'A-DOC-01', $user);
+            $made[] = $code;
+        }
+
+        return $made;
+    }
+
+    /** The project, locked, and refused when cancelled (lock order 1, docs/02 §9). */
+    private static function lockOpenProject(Project $project): Project
+    {
+        /** @var Project $locked */
+        $locked = Project::query()->whereKey($project->id)->lock('for no key update')->firstOrFail();
+        if ($locked->status->value === 'cancelled') {
+            throw ValidationException::withMessages(['type' => __('projects.closed')]);
+        }
+
+        return $locked;
+    }
+
+    /** The open draft of the type, or for a Penawaran its current final (one per project, changes go through revisions). */
+    private static function existingOnLocked(Project $locked, DocumentType $kind): ?Document
+    {
+        $open = Document::query()->where('project_id', $locked->id)->where('type', $kind->code)
+            ->where('status', 'draft')->orderBy('id')->first();
+        if ($open !== null) {
+            return $open;
+        }
+        if ($kind->code === 'PNW') {
+            return Document::query()->where('project_id', $locked->id)->where('type', $kind->code)
+                ->where('status', 'final')->orderByDesc('id')->first();
+        }
+
+        return null;
+    }
+
+    /** A new draft with its defaults, not yet saved. */
+    private static function candidate(Project $locked, DocumentType $kind, string $uuid, User $user): Document
+    {
+        return new Document([
+            'company_id' => $locked->company_id,
+            'project_id' => $locked->id,
+            'type' => $kind->code,
+            'source_type' => 'project',
+            'source_id' => $locked->id,
+            'lineage_id' => (string) Str::uuid(),
+            'revision' => 0,
+            'status' => 'draft',
+            'number_code' => $kind->numberCode,
+            'document_date' => BusinessDate::today(),
+            'signatory_id' => self::defaultSignatory($locked->company_id, $kind->code),
+            'fields' => self::defaultFields($locked->company_id, $kind->code, BusinessDate::today()),
+            'client_uuid' => $uuid,
+            'created_by' => $user->id,
+            'updated_by' => $user->id,
+        ]);
+    }
+
+    private static function persist(Project $locked, Document $document, string $action, User $user): void
+    {
+        $document->save();
+        if (DocumentScope::has($document->type)) {
+            // E-04 starts as every received delivery this type does not cover yet; the editor changes it.
+            DocumentScope::replace($document, DocumentScope::defaultFor($locked->id, $document->type));
+        }
+        Activity::log($action, $document, ['status' => [null, 'draft'], 'type' => [null, $document->type]],
+            companyId: $locked->company_id, projectId: $locked->id, userId: $user->id);
     }
 
     /**
@@ -230,6 +296,9 @@ final class DocumentDrafts
                 'updated_by' => $user->id,
             ]);
             $draft->save();
+            if (DocumentScope::has($draft->type)) {
+                DocumentScope::copy($locked, $draft);
+            }
             Activity::log('A-DOC-10', $draft, ['revision' => [$locked->revision, $draft->revision], 'number' => [null, $locked->number]],
                 reason: $reason, companyId: $draft->company_id, projectId: $draft->project_id, userId: $user->id);
 
@@ -307,6 +376,13 @@ final class DocumentDrafts
     /** @return array<string, mixed> */
     public static function defaultFields(int $companyId, string $type, string $date): array
     {
+        // E-07 is never defaulted: the inspection result starts unset (docs/09 §4.4).
+        if ($type === 'BAST') {
+            return ['notes' => null, 'show_values' => false];
+        }
+        if ($type === 'BAPB') {
+            return ['notes' => null, 'result' => null, 'result_note' => null];
+        }
         if ($type !== 'PNW') {
             return [];
         }

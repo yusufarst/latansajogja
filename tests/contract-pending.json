@@ -20,7 +20,6 @@
         "T-OPS-02": "S15",
         "T-OPS-03": "S15",
         "T-OPS-04": "S15",
-        "T-PACK-01": "S10",
         "T-PAY-01": "S11",
         "T-PAY-02": "S11",
         "T-PRJ-03": "S13",
@@ -50,8 +49,6 @@
         "GET /projects/{}/activity": "later slice",
         "GET /projects/{}/billing": "later slice",
         "GET /projects/{}/completion": "later slice",
-        "GET /projects/{}/documents": "later slice",
-        "GET /projects/{}/documents/zip": "later slice",
         "GET /projects/{}/{}": "later slice",
         "GET /reports/project-profit": "later slice",
         "GET /reports/receivables": "later slice",
@@ -76,7 +73,6 @@
         "POST /projects/{}/complete": "later slice",
         "POST /projects/{}/complete-with-note": "later slice",
         "POST /projects/{}/costs": "later slice",
-        "POST /projects/{}/documents/finalize": "later slice",
         "POST /projects/{}/invoices": "later slice",
         "POST /projects/{}/reopen": "later slice",
         "POST /purchase-payments/{}/void": "later slice",
@@ -85,8 +81,6 @@
         "POST /stock/counts/{}/post": "later slice",
         "POST /stock/issues": "later slice",
         "PUT /preferences/company-filter": "later slice",
-        "PUT /projects/{}/document-pack": "later slice",
-        "PUT /projects/{}/facts": "later slice",
         "PUT /stock/counts/{}/lines/{}": "later slice"
     }
 }

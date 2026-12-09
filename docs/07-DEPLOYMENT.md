@@ -40,7 +40,7 @@ flowchart LR
 **`ci.yml`** runs on pull requests and on `main`:
 
 - `checks`: Pint, ESLint, Prettier and `tsc`; Vitest; Pest (unit, feature, render) with a `postgres:18` service; Vite build; `composer audit` and `npm audit --audit-level=high`; contract check (generated files current, every scenario ID has a test, route registry equals `route:list`);
-- `e2e`: Playwright Chromium on the `phone` and `desktop` projects with axe and reduced motion; uploads the report, the screenshot pack and one sample PDF per document type (kept 7 days);
+- `e2e`: Playwright Chromium on the `phone` and `desktop` projects, one parallel job each with its own seeded database, with axe and reduced motion; uploads the report, the screenshot pack and one sample PDF per document type (kept 7 days);
 - `secrets`: Gitleaks over the full history, redacted output;
 - `gate`: needs all of the above; the only required status check.
 

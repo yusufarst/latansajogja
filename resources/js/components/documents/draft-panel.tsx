@@ -1,16 +1,23 @@
-import { SelectField, TextAreaField, TextField } from '@/components/companies/fields';
+import { CheckField, SelectField, TextAreaField, TextField } from '@/components/companies/fields';
 import { ReadinessList } from '@/components/documents/readiness-list';
 import type { DocumentValues } from '@/components/documents/use-document-form';
+import { RadioField } from '@/components/forms/radio-field';
 import { Button } from '@/components/ui/button';
 import { formKeyDown } from '@/lib/forms';
-import { todayWib } from '@/lib/format';
+import { formatDateCompact, todayWib } from '@/lib/format';
 import type { DocumentShowProps } from '@/types/document';
 
 type Errors = Partial<Record<string, string>>;
 
+/** E-07: the explicit result of a Berita Acara Pemeriksaan Barang; the labels are the ones the document prints. */
+const RESULT_OPTIONS = [
+    { value: 'complete', label: 'Baik dan lengkap sesuai pesanan' },
+    { value: 'with_notes', label: 'Dengan catatan' },
+];
+
 /**
- * The *Data* of a draft: *Kelengkapan*, then the fields of the document (date, signatory, validity for a Penawaran,
- * notes). Enter inside a field never saves; Ctrl+S and Ctrl+Enter do (§9.3).
+ * The *Data* of a draft: *Kelengkapan*, then the fields of the document (date, signatory, validity for a Penawaran, the
+ * delivery scope and values of a BAST, the scope and explicit result of a BAPB, notes). Enter inside a field never saves; Ctrl+S and Ctrl+Enter do (§9.3).
  */
 export function DraftPanel({
     props,
@@ -34,8 +41,17 @@ export function DraftPanel({
     /** The *Simpan* row of the wide layout; the narrow layout keeps it in the sticky bar. */
     footer?: React.ReactNode;
 }) {
-    const { document, readiness, signatories, yearNote } = props;
+    const { document, readiness, signatories, yearNote, scope, factsHref, project } = props;
     const quotation = document.type === 'PNW';
+    const joint = scope !== null;
+    const toggleScope = (id: number, on: boolean) =>
+        onChange(
+            'scope',
+            (on
+                ? [...values.scope.filter((item) => item !== id), id]
+                : values.scope.filter((item) => item !== id)
+            ).sort((a, b) => a - b),
+        );
 
     return (
         <div className="grid gap-5" data-test="draft-panel">
@@ -61,7 +77,14 @@ export function DraftPanel({
                 </div>
             )}
 
-            {readiness && <ReadinessList readiness={readiness} editable={editable} />}
+            {readiness && (
+                <ReadinessList
+                    readiness={readiness}
+                    editable={editable}
+                    factsHref={factsHref}
+                    orderHref={project?.order_url ?? null}
+                />
+            )}
 
             {errors.document && (
                 <p className="text-sm text-destructive" role="alert" data-test="document-error">
@@ -114,6 +137,114 @@ export function DraftPanel({
                         disabled={!editable}
                         hint="Tanggal terakhir penawaran ini berlaku; tidak boleh sebelum tanggal dokumen."
                     />
+                )}
+                {joint && (
+                    <fieldset
+                        id="doc-scope"
+                        tabIndex={-1}
+                        className="grid gap-1 outline-none"
+                        aria-describedby={errors.scope ? 'doc-scope-error' : undefined}
+                        data-test="scope-field"
+                    >
+                        <legend className="mb-1 text-sm leading-none font-medium">Cakupan pengiriman</legend>
+                        {scope.options.length === 0 ? (
+                            <p className="text-sm text-muted-foreground" data-test="scope-empty">
+                                Belum ada pengiriman yang diterima.
+                            </p>
+                        ) : (
+                            scope.options.map((option, index) => (
+                                <div
+                                    key={option.id}
+                                    data-test="scope-option"
+                                    data-covered={option.covered_by ? 'true' : 'false'}
+                                >
+                                    <CheckField
+                                        id={`doc-scope-${option.id}`}
+                                        label={
+                                            <span className="grid gap-0.5">
+                                                <span className="font-medium break-words">
+                                                    <span
+                                                        className="text-muted-foreground tabular-nums"
+                                                        data-test="list-row-number"
+                                                    >
+                                                        {index + 1}.
+                                                    </span>{' '}
+                                                    {option.reference}
+                                                </span>
+                                                <span className="text-sm break-words text-muted-foreground">
+                                                    {[
+                                                        option.received_date
+                                                            ? `Diterima ${formatDateCompact(option.received_date)}`
+                                                            : option.status_label,
+                                                        option.summary,
+                                                    ]
+                                                        .filter(Boolean)
+                                                        .join(' · ')}
+                                                </span>
+                                            </span>
+                                        }
+                                        checked={values.scope.includes(option.id)}
+                                        onCheckedChange={(on) => toggleScope(option.id, on)}
+                                        disabled={!editable}
+                                    />
+                                    {option.status !== 'received' && (
+                                        <p className="pl-7 text-sm text-warning" data-test="scope-stale">
+                                            ! Belum atau tidak lagi berstatus Diterima; keluarkan dari cakupan.
+                                        </p>
+                                    )}
+                                    {option.covered_by && (
+                                        <p className="pl-7 text-sm text-warning" data-test="scope-covered">
+                                            ! Sudah tercakup di {document.type} {option.covered_by}.
+                                        </p>
+                                    )}
+                                </div>
+                            ))
+                        )}
+                        {errors.scope && (
+                            <p id="doc-scope-error" className="text-sm text-destructive" role="alert">
+                                {errors.scope}
+                            </p>
+                        )}
+                    </fieldset>
+                )}
+                {document.type === 'BAST' && (
+                    <CheckField
+                        id="doc-show-values"
+                        label="Tampilkan nilai"
+                        hint="Mencetak harga satuan, jumlah dan jumlah nilai pada daftar barang."
+                        checked={values.show_values}
+                        onCheckedChange={(on) => onChange('show_values', on)}
+                        error={errors.show_values}
+                        disabled={!editable}
+                    />
+                )}
+                {document.type === 'BAPB' && (
+                    <>
+                        <div id="doc-result" tabIndex={-1} className="outline-none">
+                            <RadioField
+                                id="doc-result-choice"
+                                legend="Hasil pemeriksaan"
+                                value={values.result}
+                                onValueChange={(value) => onChange('result', value)}
+                                options={RESULT_OPTIONS}
+                                error={errors.result}
+                                hint="Pilih sendiri; tidak ada nilai bawaan."
+                                disabled={!editable}
+                            />
+                        </div>
+                        {values.result === 'with_notes' && (
+                            <TextAreaField
+                                id="doc-result-note"
+                                label="Catatan hasil pemeriksaan"
+                                value={values.result_note}
+                                onValueChange={(value) => onChange('result_note', value)}
+                                error={errors.result_note}
+                                disabled={!editable}
+                                maxLength={1000}
+                                rows={3}
+                            />
+                        )}
+                    </>
                 )}
                 <TextAreaField
                     id="doc-notes"

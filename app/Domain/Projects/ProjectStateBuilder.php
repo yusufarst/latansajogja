@@ -3,6 +3,7 @@
 namespace App\Domain\Projects;
 
 use App\Domain\Deliveries\DeliveryStock;
+use App\Domain\Documents\DocumentPack;
 use App\Models\Delivery;
 use App\Models\Project;
 use Brick\Math\BigDecimal;
@@ -62,6 +63,14 @@ final class ProjectStateBuilder
         $waiting = DB::table('purchases')->whereIn('project_id', array_keys($byId))->whereIn('status', ['ordered', 'partially_received'])
             ->distinct()->pluck('project_id')->flip();
 
+        // Rule 11: the documents and uploads of a saved pack that are still missing (two grouped queries, never one per project).
+        $finalTypes = DB::table('documents')->whereIn('project_id', array_keys($byId))->where('status', 'final')
+            ->select('project_id', 'type')->distinct()->get()->groupBy('project_id')->map(fn ($rows) => $rows->pluck('type')->all());
+        $projectKinds = DB::table('attachments')->whereIn('project_id', array_keys($byId))->select('project_id', 'kind')->distinct()
+            ->get()->groupBy('project_id')->map(fn ($rows) => $rows->pluck('kind')->all());
+        $companyKinds = DB::table('attachments')->whereNull('project_id')->whereIn('company_id', collect($byId)->pluck('company_id')->unique()->all())
+            ->select('company_id', 'kind')->distinct()->get()->groupBy('company_id')->map(fn ($rows) => $rows->pluck('kind')->all());
+
         $states = [];
         foreach ($byId as $id => $project) {
             $entry = $perProject[$id] ?? ['count' => 0, 'goods' => 0, 'remaining' => null, 'complete' => 0];
@@ -79,6 +88,9 @@ final class ProjectStateBuilder
                 sentNotReceived: (bool) ($deliveries[$id]->has_sent ?? false),
                 // Nothing is invoiced before S11, so every running project still needs an invoice.
                 needsInvoice: true,
+                packMissing: is_array($project->pack)
+                    ? DocumentPack::missingCount($project->pack, $finalTypes[$id] ?? [], $projectKinds[$id] ?? [], $companyKinds[$project->company_id] ?? [])
+                    : 0,
             );
         }
 

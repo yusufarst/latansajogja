@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { ChevronDown, EllipsisVertical } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { CompanyBadge, StatusBadge } from '@/components/projects/badges';
+import { DocumentsStage } from '@/components/documents/pack/documents-stage';
 import { CostsStage } from '@/components/projects/costs-stage';
 import { DeliveriesStage } from '@/components/projects/deliveries-stage';
 import { ItemGrid } from '@/components/projects/item-grid/item-grid';
@@ -27,12 +28,12 @@ import type { NextStepButton, ProjectShowProps } from '@/types/project';
 const EMPTY_STAGE: Record<string, string> = {
     billing: 'Belum ada tagihan.',
     completion: 'Proyek belum diselesaikan.',
-    documents: 'Belum ada dokumen proyek.',
 };
 
 /**
  * S-22 Proyek (A-PRJ-13): the header, *Langkah berikutnya*, the stage rail (a *Tahap* selector below 1024 px) and the
- * stage on view: S-23 Barang & Harga or S-24 Penawaran & Pesanan.
+ * stage on view (S-23 Barang & Harga, S-24 Penawaran & Pesanan, S-25 Pengiriman) or a page beside the stages (S-28
+ * Dokumen proyek, S-29 Biaya & Pembelian).
  */
 export default function ProjectShow({
     project,
@@ -46,6 +47,7 @@ export default function ProjectShow({
     uploads,
     costs,
     deliveries,
+    documents,
     links,
 }: ProjectShowProps) {
     const wide = useMediaQuery('(min-width: 768px)');
@@ -54,9 +56,9 @@ export default function ProjectShow({
     const [posting, setPosting] = useState(false);
     const [dialog, setDialog] = useState<ProjectDialogMode | null>(null);
     const viewing = viewedKey(rail, stage);
-    const costsLink = links.find((link) => link.current);
-    // Biaya & Pembelian is a page beside the stages, so the label comes from its link, not from the rail.
-    const viewed = stage === 'costs' ? costsLink : rail.find((item) => item.key === viewing);
+    // Dokumen proyek and Biaya & Pembelian are pages beside the stages: their label comes from the link, not from the rail.
+    const beside = stage === 'costs' || stage === 'documents';
+    const viewed = beside ? links.find((link) => link.current) : rail.find((item) => item.key === viewing);
     const grid = stage === 'items' && items !== null && tax !== null;
     const edit = availability['A-PRJ-03'];
     const duplicate = availability['A-PRJ-02'];
@@ -160,7 +162,15 @@ export default function ProjectShow({
             topBarTitle={viewed && stage ? `${viewed.label} · ${project.number}` : project.number}
             topBar="back"
             backHref="/projects"
-            hideBottomBar={grid && availability['A-PRJ-04'].enabled}
+            hideBottomBar={
+                (grid && availability['A-PRJ-04'].enabled) ||
+                // The sticky bar of *Finalkan terpilih* takes the bottom of a phone.
+                (stage === 'documents' &&
+                    !wide &&
+                    documents !== null &&
+                    documents.availability['A-DOC-07'].visible &&
+                    documents.summary.drafts > 0)
+            }
             context={
                 <>
                     <Link href="/projects" className="underline-offset-4 hover:underline focus-visible:underline">
@@ -225,14 +235,14 @@ export default function ProjectShow({
 
             <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
                 <aside className="grid content-start gap-4">
-                    <StageSelect rail={rail} viewing={stage === 'costs' ? undefined : viewing} />
+                    <StageSelect rail={rail} viewing={beside ? undefined : viewing} />
                     <div className="hidden lg:block">
-                        <StageRail rail={rail} viewing={stage === 'costs' ? undefined : viewing} />
+                        <StageRail rail={rail} viewing={beside ? undefined : viewing} />
                     </div>
                     <ProjectLinks links={links} />
                 </aside>
 
-                <div className="min-w-0" data-test="stage-content" data-stage={stage === 'costs' ? 'costs' : viewing}>
+                <div className="min-w-0" data-test="stage-content" data-stage={beside ? stage : viewing}>
                     {grid ? (
                         <>
                             <h2 className="mb-3 text-lg font-semibold">{viewed?.label ?? 'Barang & Harga'}</h2>
@@ -265,6 +275,13 @@ export default function ProjectShow({
                             label={viewed?.label ?? 'Pengiriman'}
                             project={project}
                             view={deliveries}
+                        />
+                    ) : stage === 'documents' && documents !== null ? (
+                        <DocumentsStage
+                            key={project.id}
+                            label={viewed?.label ?? 'Dokumen proyek'}
+                            project={project}
+                            view={documents}
                         />
                     ) : (
                         <div className="grid gap-2" data-test="stage-empty">

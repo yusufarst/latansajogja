@@ -9,6 +9,12 @@ export type DocumentValues = {
     signatory_id: string;
     validity_date: string;
     notes: string;
+    /** BAST and BAPB: the ids of the deliveries in the scope, ascending. */
+    scope: number[];
+    show_values: boolean;
+    /** BAPB: `complete`, `with_notes` or empty while not chosen. */
+    result: string;
+    result_note: string;
 };
 
 export const valuesOf = (document: DocumentView): DocumentValues => ({
@@ -16,9 +22,13 @@ export const valuesOf = (document: DocumentView): DocumentValues => ({
     signatory_id: document.signatory_id === null ? '' : String(document.signatory_id),
     validity_date: document.fields.validity_date ?? '',
     notes: document.fields.notes ?? '',
+    scope: [...document.fields.scope].sort((a, b) => a - b),
+    show_values: document.fields.show_values,
+    result: document.fields.result ?? '',
+    result_note: document.fields.result_note ?? '',
 });
 
-const KEYS: (keyof DocumentValues)[] = ['document_date', 'signatory_id', 'validity_date', 'notes'];
+const TEXT_KEYS = ['document_date', 'signatory_id', 'validity_date', 'notes', 'result', 'result_note'] as const;
 
 const draftKey = (documentId: number): string => `latansajogja.draft.document.${documentId}`;
 
@@ -33,7 +43,14 @@ function readDraft(document: DocumentView): DocumentValues | null {
         }
         const stored = JSON.parse(raw) as Partial<StoredDraft>;
         const values = stored.values;
-        if (stored.version !== document.version || !values || KEYS.some((key) => typeof values[key] !== 'string')) {
+        if (
+            stored.version !== document.version ||
+            !values ||
+            TEXT_KEYS.some((key) => typeof values[key] !== 'string') ||
+            !Array.isArray(values.scope) ||
+            values.scope.some((id) => typeof id !== 'number') ||
+            typeof values.show_values !== 'boolean'
+        ) {
             window.localStorage.removeItem(draftKey(document.id));
 
             return null;
@@ -45,7 +62,15 @@ function readDraft(document: DocumentView): DocumentValues | null {
     }
 }
 
-const sameValues = (a: DocumentValues, b: DocumentValues): boolean => KEYS.every((key) => a[key] === b[key]);
+const sameScope = (a: number[], b: number[]): boolean => {
+    const left = [...a].sort((x, y) => x - y);
+    const right = [...b].sort((x, y) => x - y);
+
+    return left.length === right.length && left.every((id, index) => id === right[index]);
+};
+
+export const sameValues = (a: DocumentValues, b: DocumentValues): boolean =>
+    TEXT_KEYS.every((key) => a[key] === b[key]) && a.show_values === b.show_values && sameScope(a.scope, b.scope);
 
 /**
  * The form of S-30 for a draft (A-DOC-05): the fields, the unsaved-changes flag, the local draft (P-DRAFT) and the save
@@ -82,12 +107,23 @@ export function useDocumentForm(document: DocumentView, editable: boolean) {
         if (!dirty || form.processing) {
             return;
         }
+        const joint = document.type === 'BAST' || document.type === 'BAPB';
         form.transform((data) => ({
             version: document.version,
             document_date: data.document_date,
             signatory_id: data.signatory_id === '' ? null : Number(data.signatory_id),
             validity_date: data.validity_date === '' ? null : data.validity_date,
             notes: data.notes.trim() === '' ? null : data.notes,
+            // BAST and BAPB keep their own fields (docs/09 §4.3, §4.4); other types send none of them.
+            ...(joint ? { scope: [...data.scope].sort((a, b) => a - b) } : {}),
+            ...(document.type === 'BAST' ? { show_values: data.show_values } : {}),
+            ...(document.type === 'BAPB'
+                ? {
+                      result: data.result === '' ? null : data.result,
+                      result_note:
+                          data.result === 'with_notes' && data.result_note.trim() !== '' ? data.result_note : null,
+                  }
+                : {}),
         }));
         form.patch(DocumentController.update.url(document.id), {
             preserveScroll: true,
