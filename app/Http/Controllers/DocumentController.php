@@ -4,20 +4,25 @@ namespace App\Http\Controllers;
 
 use App\Domain\Documents\DocumentDrafts;
 use App\Domain\Documents\DocumentPdf;
+use App\Domain\Documents\DocumentScope;
 use App\Domain\Documents\DocumentType;
 use App\Domain\Documents\DriftDetector;
+use App\Domain\Documents\JointRecordSnapshot;
 use App\Domain\Numbering\DocumentNumber;
 use App\Enums\Capability;
 use App\Exceptions\StaleVersion;
 use App\Models\CompanySignatory;
 use App\Models\Delivery;
+use App\Models\DeliveryLine;
 use App\Models\Document;
 use App\Models\Project;
+use App\Models\ProjectItem;
 use App\Models\Purchase;
 use App\Support\Activity;
 use App\Support\Availability;
 use App\Support\BusinessDate;
 use App\Support\Copy;
+use App\Support\Quantity;
 use App\Support\Tx;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -81,6 +86,11 @@ class DocumentController extends Controller
                 'document_date' => $date,
                 'signatory_id' => $document->signatory_id,
                 'fields' => [
+                    // BAST and BAPB (E-04, E-07): the scope is the document's own list of deliveries.
+                    'scope' => DocumentScope::has($document->type) ? DocumentScope::ids($document) : [],
+                    'show_values' => (bool) ($document->fields['show_values'] ?? false),
+                    'result' => $document->fields['result'] ?? null,
+                    'result_note' => $document->fields['result_note'] ?? null,
                     'validity_date' => $document->fields['validity_date'] ?? null,
                     // A Surat Jalan shows what it prints: the revision's own entry, else the delivery's.
                     'notes' => $delivery && $document->revision > 0 && ! array_key_exists('notes', $document->fields ?? [])
@@ -120,7 +130,14 @@ class DocumentController extends Controller
             // Where *Kembali* leads: the purchase of a PO, else the project stage of the document.
             'back' => $document->source_type === 'purchase'
                 ? ['label' => 'Pembelian', 'href' => route('purchases.show', $document->source_id, false)]
-                : ($document->project ? ['label' => $document->project->number, 'href' => route($document->source_type === 'delivery' ? 'projects.deliveries' : 'projects.order', $document->project, false)] : null),
+                : ($document->project ? ['label' => $document->project->number, 'href' => route(match (true) {
+                    $document->source_type === 'delivery' => 'projects.deliveries',
+                    DocumentScope::has($document->type) => 'projects.documents',
+                    default => 'projects.order',
+                }, $document->project, false)] : null),
+            // BAST and BAPB: the deliveries a record may cover, and where the facts of *Data untuk dokumen* are entered.
+            'scope' => DocumentScope::has($document->type) ? $this->scopeOptions($document) : null,
+            'factsHref' => $document->project ? route('projects.documents', ['project' => $document->project, 'lengkapi' => 1], false) : null,
             'company' => $document->company->only(['id', 'code', 'legal_name']),
             'readiness' => $readiness,
             'signatories' => CompanySignatory::query()->where('company_id', $document->company_id)->where('is_active', true)
@@ -166,6 +183,11 @@ class DocumentController extends Controller
             'validity_date' => ['nullable', 'date_format:Y-m-d'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'address' => ['nullable', 'string', 'max:1000'],
+            'scope' => ['sometimes', 'array', 'max:100'],
+            'scope.*' => ['integer', 'distinct'],
+            'show_values' => ['sometimes', 'boolean'],
+            'result' => ['nullable', Rule::in(array_keys(JointRecordSnapshot::RESULTS))],
+            'result_note' => ['nullable', 'string', 'max:1000'],
         ]);
         $errors = [];
         if ($document->type === 'SJ') {
@@ -183,12 +205,19 @@ class DocumentController extends Controller
             ->where('company_id', $document->company_id)->where('is_active', true)->exists()) {
             $errors['signatory_id'] = __('documents.signatory_invalid');
         }
+        // E-04: every delivery in the scope belongs to the project and is received (A-DOC-05).
+        $scope = DocumentScope::has($document->type) && array_key_exists('scope', $data)
+            ? array_values(array_unique(array_map('intval', $data['scope']))) : null;
+        if ($scope !== null && $scope !== [] && Delivery::query()->where('project_id', $document->project_id)->where('status', 'received')
+            ->whereIn('id', $scope)->count() !== count($scope)) {
+            $errors['scope'] = __('documents.scope_invalid');
+        }
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
         $user = $request->user();
 
-        $version = Tx::run(function () use ($document, $data, $user): int {
+        $version = Tx::run(function () use ($document, $data, $scope, $user): int {
             /** @var Document $locked */
             $locked = Document::query()->whereKey($document->id)->lockForUpdate()->firstOrFail();
             if (! $locked->isDraft()) {
@@ -208,8 +237,25 @@ class DocumentController extends Controller
                 $address = isset($data['address']) ? trim($data['address']) : '';
                 $fields['address'] = $address === '' ? null : $address;
             }
+            if ($locked->type === 'BAST') {
+                $fields['show_values'] = (bool) ($data['show_values'] ?? false);
+            }
+            if ($locked->type === 'BAPB') {
+                // E-07 is never defaulted: it stays unset until the user chooses.
+                $fields['result'] = $data['result'] ?? null;
+                $note = isset($data['result_note']) ? trim($data['result_note']) : '';
+                $fields['result_note'] = $fields['result'] === 'with_notes' && $note !== '' ? $note : null;
+            }
             $locked->fill(['document_date' => $data['document_date'], 'signatory_id' => $data['signatory_id'], 'fields' => $fields]);
             $changes = Activity::diff($locked, ['document_date', 'signatory_id', 'fields']);
+            if ($scope !== null) {
+                $before = DocumentScope::ids($locked);
+                sort($scope);
+                if ($before !== $scope) {
+                    DocumentScope::replace($locked, $scope);
+                    $changes['scope'] = [$before, $scope];
+                }
+            }
             // The version always rises, so the preview the user finalizes is the one they saw.
             $locked->version = $locked->version + 1;
             $locked->save();
@@ -225,6 +271,38 @@ class DocumentController extends Controller
         Inertia::flash('saved', ['version' => $version]);
 
         return back(303);
+    }
+
+    /**
+     * The deliveries a BAST or BAPB may cover (E-04): every received delivery and handover of the project, with what it
+     * holds, and the final record of this type that already covers it (a warning, never a block). A delivery in the
+     * scope that stopped being received stays listed so the user can take it out.
+     *
+     * @return array{options: list<array<string, mixed>>}
+     */
+    private function scopeOptions(Document $document): array
+    {
+        $selected = DocumentScope::ids($document);
+        $deliveries = Delivery::query()->where('project_id', $document->project_id)->where(fn ($q) => $q->where('status', 'received')->orWhereIn('id', $selected))
+            ->with('lines')->orderBy('send_date')->orderBy('id')->get();
+        $names = ProjectItem::query()->whereIn('id', $deliveries->flatMap(fn (Delivery $d) => $d->lines->pluck('project_item_id'))->unique()->all())->pluck('name', 'id');
+        $notes = Document::query()->where('type', 'SJ')->where('source_type', 'delivery')->whereIn('source_id', $deliveries->pluck('id'))
+            ->where('status', 'final')->pluck('number', 'source_id');
+
+        return ['options' => $deliveries->map(function (Delivery $d) use ($names, $notes, $document) {
+            $covering = DocumentScope::finalCovering($d->id, $document->type, $document->id)->first(fn (Document $c) => $c->lineage_id !== $document->lineage_id);
+
+            return [
+                'id' => $d->id,
+                'kind' => $d->kind,
+                'status' => $d->status,
+                'status_label' => $d->statusLabel(),
+                'reference' => $d->kind === 'goods' ? (isset($notes[$d->id]) ? 'Surat Jalan '.$notes[$d->id] : 'Pengiriman '.$d->send_date->format('d-m-Y')) : 'Serah terima '.$d->send_date->format('d-m-Y'),
+                'received_date' => $d->received_date?->toDateString(),
+                'summary' => $d->lines->map(fn (DeliveryLine $l) => ($names[$l->project_item_id] ?? '').' × '.Quantity::format((string) $l->quantity))->implode(', '),
+                'covered_by' => $covering?->printedNumber(),
+            ];
+        })->values()->all()];
     }
 
     public function destroy(Request $request, Document $document): RedirectResponse

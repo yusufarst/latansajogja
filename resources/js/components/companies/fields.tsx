@@ -151,7 +151,13 @@ export function CheckField({
     checked,
     onCheckedChange,
     disabled,
-}: FieldBase & { checked: boolean; onCheckedChange: (checked: boolean) => void; disabled?: boolean }) {
+}: Omit<FieldBase, 'label'> & {
+    /** A string, or markup when the option needs a second line (the delivery scope of a BAST). */
+    label: ReactNode;
+    checked: boolean;
+    onCheckedChange: (checked: boolean) => void;
+    disabled?: boolean;
+}) {
     return (
         <div className={cn('grid content-start gap-1', className)}>
             <Label

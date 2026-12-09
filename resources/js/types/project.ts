@@ -1,5 +1,6 @@
 import type { Availability } from '@/components/companies/types';
 import type { DeliveriesView } from '@/types/delivery';
+import type { DocumentsView } from '@/types/document-pack';
 import type { QuotationVersion } from '@/types/document';
 import type { CostsView } from '@/types/purchase';
 import type { TaxMode, TaxSettings, Totals } from '@/lib/project-money';
@@ -139,13 +140,13 @@ export type UploadsView = {
     referenced_kinds: string[];
 };
 
-/** A page of the project beside its stages (the Biaya & Pembelian link). */
-export type ProjectLink = { key: string; label: string; href: string; current: boolean };
+/** A page of the project beside its stages (*Dokumen proyek*, *Biaya & Pembelian*); `count` is the number beside the label. */
+export type ProjectLink = { key: string; label: string; href: string; current: boolean; count: number | null };
 
 /** The props of `projects/show`. */
 export type ProjectShowProps = {
     project: ProjectDetail;
-    stage: 'items' | 'order' | 'costs' | 'deliveries' | null;
+    stage: 'items' | 'order' | 'costs' | 'deliveries' | 'documents' | null;
     rail: RailItem[];
     nextStep: NextStepView;
     availability: ProjectAvailability;
@@ -156,6 +157,7 @@ export type ProjectShowProps = {
     uploads: UploadsView | null;
     costs: CostsView | null;
     deliveries: DeliveriesView | null;
+    documents: DocumentsView | null;
     links: ProjectLink[];
     canSeePurchasePrices: boolean;
 };

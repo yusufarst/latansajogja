@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Deliveries\DeliveryStage;
 use App\Domain\Documents\DriftDetector;
+use App\Domain\Documents\ProjectDocuments;
 use App\Domain\Projects\NextStep;
 use App\Domain\Projects\ProjectProgress;
 use App\Domain\Projects\ProjectStateBuilder;
@@ -26,7 +27,7 @@ use Inertia\Response;
 
 /**
  * A-PRJ-13: the project workspace S-22 with its header, *Langkah berikutnya* and stage rail, showing one stage:
- * S-23 *Barang & Harga*, S-24 *Penawaran & Pesanan* (with the project uploads), S-25 *Pengiriman / Serah terima* or S-29 *Biaya & Pembelian*; without a stage, the current stage from the next-step rules.
+ * S-23 *Barang & Harga*, S-24 *Penawaran & Pesanan* (with the project uploads), S-25 *Pengiriman / Serah terima*, S-28 *Dokumen proyek* or S-29 *Biaya & Pembelian*; without a stage, the current stage from the next-step rules.
  */
 class ProjectWorkspaceController extends Controller
 {
@@ -108,13 +109,24 @@ class ProjectWorkspaceController extends Controller
             ] : null,
             'costs' => $stage === 'costs' ? self::costs($project) : null,
             'deliveries' => $stage === 'deliveries' ? DeliveryStage::for($project, $user) : null,
-            // Pages of the project beside its stages (docs/04 §8.4); the others arrive with S10 and S13.
-            'links' => $purchases ? [[
-                'key' => 'costs',
-                'label' => 'Biaya & Pembelian',
-                'href' => route('projects.costs', $project, false),
-                'current' => $stage === 'costs',
-            ]] : [],
+            'documents' => $stage === 'documents' ? ProjectDocuments::for($project, $user) : null,
+            // Pages of the project beside its stages (docs/04 §8.4); *Riwayat* arrives with S13.
+            'links' => [
+                [
+                    'key' => 'documents',
+                    'label' => 'Dokumen proyek',
+                    'href' => route('projects.documents', $project, false),
+                    'current' => $stage === 'documents',
+                    'count' => ProjectDocuments::count($project, $user),
+                ],
+                ...($purchases ? [[
+                    'key' => 'costs',
+                    'label' => 'Biaya & Pembelian',
+                    'href' => route('projects.costs', $project, false),
+                    'current' => $stage === 'costs',
+                    'count' => null,
+                ]] : []),
+            ],
             'canSeePurchasePrices' => $purchases,
         ]);
     }

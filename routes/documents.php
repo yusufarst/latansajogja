@@ -1,9 +1,14 @@
 <?php
 
+use App\Http\Controllers\BulkFinalizeController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentDownloadController;
+use App\Http\Controllers\DocumentPackController;
 use App\Http\Controllers\DocumentPreviewController;
+use App\Http\Controllers\DocumentZipController;
 use App\Http\Controllers\FinalizeDocumentController;
+use App\Http\Controllers\ProjectFactsController;
+use App\Http\Controllers\ProjectWorkspaceController;
 use App\Http\Controllers\ReviseDocumentController;
 use App\Http\Controllers\VoidDocumentController;
 use Illuminate\Support\Facades\Route;
@@ -15,7 +20,15 @@ Route::middleware(['auth'])->group(function () {
     Route::get('documents/{document}/preview', DocumentPreviewController::class)->name('documents.preview');
     Route::get('documents/{document}/download', DocumentDownloadController::class)->name('documents.download');
 
+    // S-28 Dokumen proyek (A-PRJ-13 stage documents) and its package (A-DOC-09), for every role (company scope applies)
+    Route::get('projects/{project}/documents', [ProjectWorkspaceController::class, 'show'])->defaults('stage', 'documents')->name('projects.documents');
+    Route::get('projects/{project}/documents/zip', DocumentZipController::class)->middleware('throttle:20,1')->name('projects.documents.zip');
+    Route::post('projects/{project}/documents/finalize', BulkFinalizeController::class)
+        ->middleware('can:documents.finalize')->name('projects.documents.finalize'); // A-DOC-07
+
     Route::middleware('can:projects.manage')->group(function () {
+        Route::put('projects/{project}/document-pack', [DocumentPackController::class, 'update'])->name('projects.document-pack.update'); // A-DOC-01
+        Route::put('projects/{project}/facts', [ProjectFactsController::class, 'update'])->name('projects.facts.update'); // A-PRJ-06
         Route::post('projects/{project}/documents', [DocumentController::class, 'store'])->name('documents.store');
         Route::patch('documents/{document}', [DocumentController::class, 'update'])->name('documents.update');
         Route::delete('documents/{document}', [DocumentController::class, 'destroy'])->name('documents.destroy');

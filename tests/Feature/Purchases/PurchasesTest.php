@@ -237,7 +237,7 @@ test('from a project the form prefills its items, Masuk stok follows Lacak stok,
             ->has('costs.purchases', 1)
             ->where('costs.purchases.0.id', $purchase->id)
             ->where('costs.summary.direct_lines_total', 1_040_000)
-            ->where('links.0.key', 'costs'));
+            ->where('links.1.key', 'costs'));
 })->group('T-PUR-01');
 
 test('Tandai dipesan needs a Draf purchase with lines; saving lines bumps the version and conflicts are 409', function () {
@@ -334,7 +334,7 @@ test('purchase prices are absent without purchases.manage (VR-03)', function () 
     $this->get("/documents/{$po->id}")->assertNotFound();
     $this->get("/documents/{$po->id}/download")->assertNotFound();
     $this->get("/projects/{$project->id}/items")->assertInertia(fn (AssertableInertia $page) => $page
-        ->where('canSeePurchasePrices', false)->where('links', []));
+        ->where('canSeePurchasePrices', false)->has('links', 1)->where('links.0.key', 'documents'));
     $lookup = $this->getJson('/products/lookup?q=Kertas')->assertOk()->json('results.0');
     expect($lookup)->not->toHaveKey('last_purchase_price');
 

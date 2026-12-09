@@ -1,11 +1,12 @@
 import { router, useForm } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { Check, Circle, Plus } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import AttachmentController from '@/actions/App/Http/Controllers/AttachmentController';
 import { ConfirmDialog } from '@/components/companies/confirm-dialog';
 import { FileField, SelectField, TextField } from '@/components/companies/fields';
 import type { Availability } from '@/components/companies/types';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -22,6 +23,7 @@ import { fillCopy } from '@/lib/copy';
 import { formKeyDown } from '@/lib/forms';
 import { formatDate } from '@/lib/format';
 import { UPLOAD_ACCEPT, formatFileSize, prepareUpload } from '@/lib/upload';
+import type { RequiredUpload } from '@/types/document-pack';
 import type { ProjectDetail, UploadItem, UploadsView } from '@/types/project';
 
 /** The reason a delete is blocked: the upload is the proof of a payment or receipt (A-DOC-16). */
@@ -31,7 +33,8 @@ const proofReason = (proof: string): string =>
 /**
  * *Dokumen dari klien dan lampiran* on S-24: the project's uploads with *Lihat unggahan* (A-DOC-15) and *Hapus unggahan*
  * (A-DOC-16), and *Unggah dokumen* (A-DOC-14), a dialog with the kind, the file and, for client documents, their number
- * and date. Uploads are never generated (BR-39).
+ * and date. Uploads are never generated (BR-39). On S-28 `required` adds the uploads the document pack needs, each
+ * *Terunggah* or *Belum ada*, with *Unggah dokumen* for a missing project file.
  */
 export function UploadsSection({
     project,
@@ -39,14 +42,17 @@ export function UploadsSection({
     today,
     upload,
     remove,
+    required,
 }: {
     project: ProjectDetail;
     uploads: UploadsView;
     today: string;
     upload: Availability;
     remove: Availability;
+    required?: RequiredUpload[];
 }) {
     const [dialog, setDialog] = useState(false);
+    const [kind, setKind] = useState('');
     const [deleting, setDeleting] = useState<UploadItem | null>(null);
     const [busy, setBusy] = useState(false);
     const [failure, setFailure] = useState<string | undefined>(undefined);
@@ -74,7 +80,11 @@ export function UploadsSection({
                 disabled={!upload.enabled}
                 aria-describedby={!upload.enabled && upload.reason ? 'upload-reason' : undefined}
                 data-action="A-DOC-14"
-                onClick={() => setDialog(true)}
+                data-test="upload-open"
+                onClick={() => {
+                    setKind('');
+                    setDialog(true);
+                }}
             >
                 <Plus aria-hidden="true" />
                 {actions['A-DOC-14'].label}
@@ -95,13 +105,80 @@ export function UploadsSection({
                 </h3>
                 {uploadButton}
             </div>
+            {required && required.length > 0 && (
+                <div className="grid gap-1" data-test="required-uploads">
+                    <h4 className="text-sm font-medium text-muted-foreground">Dibutuhkan paket dokumen</h4>
+                    <ol className="divide-y divide-border border-y border-border">
+                        {required.map((item, index) => (
+                            <li
+                                key={item.kind}
+                                className="flex items-start gap-3 py-2.5"
+                                data-test="required-upload"
+                                data-kind={item.kind}
+                                data-have={item.count > 0 ? 'true' : 'false'}
+                            >
+                                <span
+                                    className="w-8 shrink-0 pt-0.5 text-right text-sm text-muted-foreground tabular-nums"
+                                    data-test="list-row-number"
+                                >
+                                    {index + 1}.
+                                </span>
+                                <div className="grid min-w-0 flex-1 gap-1">
+                                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                        <span className="font-medium break-words">{item.label}</span>
+                                        {item.count > 0 ? (
+                                            <Badge
+                                                className="border-transparent bg-success-tint text-success"
+                                                data-test="required-state"
+                                            >
+                                                <Check aria-hidden="true" />
+                                                Terunggah{item.count > 1 ? ` (${item.count})` : ''}
+                                            </Badge>
+                                        ) : (
+                                            <Badge
+                                                variant="outline"
+                                                className="border-border text-muted-foreground"
+                                                data-test="required-state"
+                                            >
+                                                <Circle aria-hidden="true" />
+                                                Belum ada
+                                            </Badge>
+                                        )}
+                                    </div>
+                                    {item.count === 0 && item.scope === 'company' && (
+                                        <p className="text-sm text-muted-foreground">
+                                            Dokumen perusahaan; diunggah di Pengaturan, bagian Perusahaan.
+                                        </p>
+                                    )}
+                                </div>
+                                {item.count === 0 && item.scope === 'project' && canUpload && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        className="min-h-11 md:min-h-9"
+                                        data-action="A-DOC-14"
+                                        data-test="required-upload-open"
+                                        aria-label={`${actions['A-DOC-14'].label} ${item.label}`}
+                                        onClick={() => {
+                                            setKind(item.kind);
+                                            setDialog(true);
+                                        }}
+                                    >
+                                        {actions['A-DOC-14'].label}
+                                    </Button>
+                                )}
+                            </li>
+                        ))}
+                    </ol>
+                </div>
+            )}
             {uploads.attachments.length === 0 ? (
                 <p className="text-sm text-muted-foreground" data-test="uploads-empty">
                     Belum ada unggahan.
                 </p>
             ) : (
-                <ul className="divide-y divide-border border-y border-border" data-test="upload-list">
-                    {uploads.attachments.map((item) => {
+                <ol className="divide-y divide-border border-y border-border" data-test="upload-list">
+                    {uploads.attachments.map((item, index) => {
                         const blocked = item.proof_of !== null;
                         const reference = [
                             item.reference_number,
@@ -116,23 +193,34 @@ export function UploadsSection({
                                 className="grid gap-2 py-3 md:flex md:items-start md:justify-between md:gap-4"
                                 data-test="upload-row"
                             >
-                                <div className="grid min-w-0 gap-0.5">
-                                    <span className="font-medium break-words" data-test="upload-kind">
-                                        {item.kind_label}
+                                <div className="flex min-w-0 items-start gap-3">
+                                    <span
+                                        className="w-8 shrink-0 text-right text-sm text-muted-foreground tabular-nums"
+                                        data-test="list-row-number"
+                                    >
+                                        {index + 1}.
                                     </span>
-                                    <span className="text-sm break-all" data-test="upload-name">
-                                        {item.name}
-                                    </span>
-                                    <span className="text-sm break-words text-muted-foreground">
-                                        {[reference, formatFileSize(item.size_bytes), item.uploaded_by_name]
-                                            .filter(Boolean)
-                                            .join(' · ')}
-                                    </span>
-                                    {blocked && item.proof_of && (
-                                        <span id={`upload-${item.id}-reason`} className="text-sm text-muted-foreground">
-                                            {proofReason(item.proof_of)}
+                                    <div className="grid min-w-0 gap-0.5">
+                                        <span className="font-medium break-words" data-test="upload-kind">
+                                            {item.kind_label}
                                         </span>
-                                    )}
+                                        <span className="text-sm break-all" data-test="upload-name">
+                                            {item.name}
+                                        </span>
+                                        <span className="text-sm break-words text-muted-foreground">
+                                            {[reference, formatFileSize(item.size_bytes), item.uploaded_by_name]
+                                                .filter(Boolean)
+                                                .join(' · ')}
+                                        </span>
+                                        {blocked && item.proof_of && (
+                                            <span
+                                                id={`upload-${item.id}-reason`}
+                                                className="text-sm text-muted-foreground"
+                                            >
+                                                {proofReason(item.proof_of)}
+                                            </span>
+                                        )}
+                                    </div>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2">
                                     <Button asChild variant="outline" className="min-h-11 md:min-h-9">
@@ -167,7 +255,7 @@ export function UploadsSection({
                             </li>
                         );
                     })}
-                </ul>
+                </ol>
             )}
 
             <Dialog open={dialog} onOpenChange={setDialog}>
@@ -177,6 +265,7 @@ export function UploadsSection({
                             project={project}
                             uploads={uploads}
                             today={today}
+                            initialKind={kind}
                             disabled={!canUpload}
                             onClose={() => setDialog(false)}
                         />
@@ -202,17 +291,19 @@ function UploadForm({
     project,
     uploads,
     today,
+    initialKind,
     disabled,
     onClose,
 }: {
     project: ProjectDetail;
     uploads: UploadsView;
     today: string;
+    initialKind: string;
     disabled: boolean;
     onClose: () => void;
 }) {
     const form = useForm<{ kind: string; file: File | null; reference_number: string; reference_date: string }>({
-        kind: '',
+        kind: initialKind,
         file: null,
         reference_number: '',
         reference_date: '',

@@ -7,7 +7,7 @@ use InvalidArgumentException;
 
 /**
  * The document catalog (docs/09-DOCUMENTS.md §1): label, printed title, number code, source and template version.
- * Only types with a snapshot builder can be created; the others arrive with their slices (S9–S11, purchases).
+ * Only types with a snapshot builder can be created; the others arrive with their slices (S11).
  */
 final readonly class DocumentType
 {
@@ -25,8 +25,8 @@ final readonly class DocumentType
         'PO' => ['label' => 'PO', 'title' => 'Purchase Order', 'source' => 'purchase', 'template' => 1, 'letter' => true],
     ];
 
-    /** Types whose snapshot builder exists (S6: the Penawaran; S7: the PO; S9: the Surat Jalan). */
-    public const BUILT = ['PNW', 'SJ', 'PO'];
+    /** Types whose snapshot builder exists (S6: the Penawaran; S7: the PO; S9: the Surat Jalan; S10: BAST and BAPB). */
+    public const BUILT = ['PNW', 'SJ', 'BAST', 'BAPB', 'PO'];
 
     private function __construct(
         public string $code,
@@ -61,6 +61,7 @@ final readonly class DocumentType
         return match ($this->code) {
             'PNW' => new QuotationSnapshot,
             'SJ' => new DeliveryNoteSnapshot,
+            'BAST', 'BAPB' => new JointRecordSnapshot($this->code),
             'PO' => new PurchaseOrderSnapshot,
             default => throw new InvalidArgumentException("No snapshot builder for {$this->code} yet."),
         };

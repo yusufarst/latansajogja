@@ -1,14 +1,33 @@
+import { Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import type { Readiness } from '@/types/document';
 
 /** The form control that completes a missing item, by the `field` the server names. */
-const FIELD_CONTROL: Record<string, string> = { document_date: 'doc-date', signatory_id: 'doc-signatory' };
+const FIELD_CONTROL: Record<string, string> = {
+    document_date: 'doc-date',
+    signatory_id: 'doc-signatory',
+    scope: 'doc-scope',
+    result: 'doc-result',
+    result_note: 'doc-result-note',
+};
 
 /**
  * *Kelengkapan* (BR-36): every required item with ✓ (met) or ✕ (missing), then the warnings (!), which never block.
  * Status is a symbol plus text, never colour alone (§11.2).
  */
-export function ReadinessList({ readiness, editable }: { readiness: Readiness; editable: boolean }) {
+export function ReadinessList({
+    readiness,
+    editable,
+    factsHref = null,
+    orderHref = null,
+}: {
+    readiness: Readiness;
+    editable: boolean;
+    /** Where the shared facts (`facts.*` items) are entered: *Data untuk dokumen* of the project. */
+    factsHref?: string | null;
+    /** Where the client's order is recorded (the *Pesanan klien* item). */
+    orderHref?: string | null;
+}) {
     const focusControl = (id: string) => document.getElementById(id)?.focus();
 
     return (
@@ -19,6 +38,15 @@ export function ReadinessList({ readiness, editable }: { readiness: Readiness; e
             <ul className="grid gap-1 text-sm">
                 {readiness.checks.map((check) => {
                     const control = check.field ? FIELD_CONTROL[check.field] : undefined;
+                    // Facts are entered once for the whole project, not on the document (input once, generate many).
+                    const link =
+                        check.ok || !editable
+                            ? null
+                            : check.field?.startsWith('facts.') && factsHref
+                              ? { href: factsHref, text: 'Isi di Data untuk dokumen', test: 'readiness-facts-link' }
+                              : check.field === 'order' && orderHref
+                                ? { href: orderHref, text: 'Catat pesanan klien', test: 'readiness-order-link' }
+                                : null;
 
                     return (
                         <li
@@ -37,6 +65,16 @@ export function ReadinessList({ readiness, editable }: { readiness: Readiness; e
                             </span>
                             <span className="sr-only">{check.ok ? 'Lengkap:' : 'Belum lengkap:'}</span>
                             <span className="min-w-0 break-words">{check.label}</span>
+                            {link && (
+                                <Link
+                                    href={link.href}
+                                    className="inline-flex min-h-11 items-center text-sm underline underline-offset-4 md:min-h-0"
+                                    data-test={link.test}
+                                    aria-label={`${link.text}: ${check.label}`}
+                                >
+                                    {link.text}
+                                </Link>
+                            )}
                             {!check.ok && control && editable && (
                                 <Button
                                     type="button"

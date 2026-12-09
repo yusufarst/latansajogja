@@ -2,6 +2,8 @@ import type { Availability } from '@/components/companies/types';
 
 export type DocumentStatus = 'draft' | 'final' | 'revised' | 'void';
 
+export type BapbResult = 'complete' | 'with_notes';
+
 /** One row of the *Kelengkapan* list (Readiness::toArray): a required item, met or missing. */
 export type ReadinessCheck = { key: string; label: string; ok: boolean; field: string | null };
 
@@ -27,7 +29,17 @@ export type DocumentView = {
     /** `YYYY-MM-DD` */
     document_date: string;
     signatory_id: number | null;
-    fields: { validity_date: string | null; notes: string | null };
+    fields: {
+        validity_date: string | null;
+        notes: string | null;
+        /** BAST and BAPB (E-04): the deliveries the record covers; empty for other types. */
+        scope: number[];
+        /** BAST: print unit prices and the total. */
+        show_values: boolean;
+        /** BAPB (E-07): never defaulted, so null until chosen. */
+        result: BapbResult | null;
+        result_note: string | null;
+    };
     finalized_at: string | null;
     finalized_by_name: string | null;
     voided_at: string | null;
@@ -51,6 +63,21 @@ export type DocumentVersion = {
     finalized_at: string | null;
 };
 
+/** A delivery a BAST or BAPB may cover (DocumentController::scopeOptions). */
+export type ScopeOption = {
+    id: number;
+    kind: 'goods' | 'service';
+    status: string;
+    status_label: string;
+    /** `Surat Jalan LJ/...`, `Pengiriman 10-06-2026` or `Serah terima 10-06-2026`. */
+    reference: string;
+    received_date: string | null;
+    /** `Laptop 14 inci × 2, Printer × 1` */
+    summary: string;
+    /** The number of the final record of this type that already covers the delivery (a warning, never a block). */
+    covered_by: string | null;
+};
+
 export type DocumentActionId = 'A-DOC-05' | 'A-DOC-06' | 'A-DOC-08' | 'A-DOC-10' | 'A-DOC-11' | 'A-DOC-12';
 
 /** The props of `documents/show` (DocumentController@show). */
@@ -64,6 +91,10 @@ export type DocumentShowProps = {
     signatories: { id: number; name: string; position: string }[];
     versions: DocumentVersion[];
     revisionDraftId: number | null;
+    /** BAST and BAPB: the deliveries that can be in the scope; null for other types. */
+    scope: { options: ScopeOption[] } | null;
+    /** Where the facts of *Data untuk dokumen* are entered; null without a project. */
+    factsHref: string | null;
     yearNote: string | null;
     availability: Record<DocumentActionId, Availability>;
 };
