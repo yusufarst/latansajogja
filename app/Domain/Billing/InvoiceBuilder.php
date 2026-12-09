@@ -1,0 +1,248 @@
+<?php
+
+namespace App\Domain\Billing;
+
+use App\Domain\Deliveries\DeliveryProgress;
+use App\Domain\Money\LineAmount;
+use App\Domain\Money\TaxCalculator;
+use App\Domain\Money\TaxResult;
+use App\Enums\TaxMode;
+use App\Models\Company;
+use App\Models\Delivery;
+use App\Models\DeliveryLine;
+use App\Models\Invoice;
+use App\Models\Project;
+use App\Models\ProjectItem;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * The three invoice kinds of BR-60, computed from live data under the tax settings effective on a date (BR-22):
+ *
+ * - **Penuh**: every project item, only when nothing else is invoiced.
+ * - **Termin n**: a percentage of the project subtotal under the project's tax mode, or an amount that is the invoice
+ *   total (its DPP and PPN derived with the inclusive formula). The termin that completes the project value takes the
+ *   exact remainder, component by component, so all invoices add up to the project value.
+ * - **Per pengiriman**: the received, not yet invoiced deliveries picked, less their posted returns and capped per item
+ *   at the ordered quantity less what other invoices already bill, so a replacement for returned goods is never billed
+ *   twice.
+ *
+ * `$strict` is the write path (create, save, finalize): a rule that fails throws a validation error. The preview and
+ * the drift check read the same plan without throwing, so a document always shows something.
+ */
+final class InvoiceBuilder
+{
+    /**
+     * @param  array{kind: string, termin_percent?: string|null, termin_amount?: int|null, delivery_ids?: list<int>}  $input
+     */
+    public static function plan(Project $project, array $input, string $date, ?Invoice $existing, bool $strict): InvoicePlan
+    {
+        $kind = (string) $input['kind'];
+        if (! in_array($kind, ['full', 'termin', 'per_delivery'], true)) {
+            throw ValidationException::withMessages(['kind' => __('billing.kind_invalid')]);
+        }
+        $items = ProjectItem::query()->where('project_id', $project->id)->orderBy('position')->orderBy('id')->get();
+        $tax = Company::query()->findOrFail($project->company_id)->taxOn($date);
+        // The tax mode of a final invoice never changes, even when its project's does (revisions keep it).
+        $mode = $existing !== null && $existing->status !== 'draft' ? $existing->tax_mode : $project->tax_mode;
+        $counting = BillingFigures::counting($project->id, $existing?->id);
+        $projectResult = TaxCalculator::compute((int) $items->sum('amount'), $mode, $tax);
+
+        return match ($kind) {
+            'full' => self::full($items, $counting->isNotEmpty(), $mode, $projectResult, $strict),
+            'termin' => self::termin($project, $input, $existing, $counting, $mode, $tax, $projectResult, (int) $items->sum('amount'), $strict),
+            default => self::perDelivery($project, $input, $existing, $items, $mode, $tax, $strict),
+        };
+    }
+
+    /** @param  Collection<int, ProjectItem>  $items */
+    private static function full($items, bool $othersExist, TaxMode $mode, TaxResult $result, bool $strict): InvoicePlan
+    {
+        if ($strict && $othersExist) {
+            throw ValidationException::withMessages(['kind' => __('billing.full_not_allowed')]);
+        }
+        if ($strict && $items->isEmpty()) {
+            throw ValidationException::withMessages(['kind' => __('billing.no_items')]);
+        }
+        $lines = $items->map(fn (ProjectItem $item) => self::itemLine($item, (string) $item->quantity))->values()->all();
+
+        return new InvoicePlan('full', null, null, null, $mode, $result, $lines, []);
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @param  Collection<int, Invoice>  $counting
+     */
+    private static function termin(Project $project, array $input, ?Invoice $existing, $counting, TaxMode $mode, $tax, TaxResult $projectResult, int $projectSubtotal, bool $strict): InvoicePlan
+    {
+        $percent = self::percent($input['termin_percent'] ?? null);
+        $amount = isset($input['termin_amount']) && $input['termin_amount'] !== '' ? (int) $input['termin_amount'] : null;
+        if ($strict) {
+            if ($percent !== null && $amount !== null) {
+                throw ValidationException::withMessages(['termin_percent' => __('billing.termin_one_of')]);
+            }
+            if ($percent === null && $amount === null) {
+                throw ValidationException::withMessages(['termin_percent' => __('billing.termin_required')]);
+            }
+            if ($percent !== null && ($percent->isLessThan('0.01') || $percent->isGreaterThan('100'))) {
+                throw ValidationException::withMessages(['termin_percent' => __('billing.termin_percent_range')]);
+            }
+            if ($amount !== null && $amount < 1) {
+                throw ValidationException::withMessages(['termin_amount' => __('billing.termin_amount_min')]);
+            }
+        }
+        $terminNo = $existing?->termin_no ?? ((int) $counting->where('kind', 'termin')->max('termin_no')) + 1;
+        $title = $project->title;
+        // What completes the project is judged against the invoices made before this one, so a termin made later never
+        // changes the figures of an earlier invoice (its document would drift without any change to its own data).
+        $prior = $existing === null ? $counting : $counting->filter(fn (Invoice $i) => $i->id < $existing->id)->values();
+
+        if ($percent !== null) {
+            $share = BigDecimal::of($projectSubtotal)->multipliedBy($percent)->dividedBy('100', 0, RoundingMode::HalfUp)->toInt();
+            $totals = TaxCalculator::compute($share, $mode, $tax);
+            $percentSum = $prior->where('kind', 'termin')->reduce(fn (BigDecimal $sum, Invoice $i) => $sum->plus((string) ($i->termin_percent ?? '0')), BigDecimal::zero());
+            $onlyPercent = $prior->every(fn (Invoice $i) => $i->kind === 'termin' && $i->termin_percent !== null);
+            $completing = $onlyPercent && $percentSum->plus($percent)->isEqualTo('100');
+            $label = sprintf('Termin %d (%s%%) — %s', $terminNo, self::percentText($percent), $title);
+            $appliedMode = $mode;
+            $storedPercent = (string) $percent->toScale(2, RoundingMode::HalfUp);
+            $storedAmount = null;
+        } else {
+            $amount ??= 0;
+            // An amount termin is the invoice total: the tax inside it is derived with the inclusive formula (BR-60).
+            $appliedMode = $existing !== null && $existing->status !== 'draft' ? $existing->tax_mode : ($mode === TaxMode::None ? TaxMode::None : TaxMode::Inclusive);
+            $totals = TaxCalculator::compute($amount, $appliedMode, $tax);
+            $completing = $amount === max(0, $projectResult->total - (int) $prior->sum('total')) && $amount > 0;
+            $label = sprintf('Termin %d — %s', $terminNo, $title);
+            $storedPercent = null;
+            $storedAmount = $amount;
+        }
+        if ($completing) {
+            $totals = self::remainder($projectResult, $prior, $appliedMode, $totals);
+        }
+        $line = [
+            'project_item_id' => null,
+            'description' => $label,
+            'specification' => null,
+            'quantity' => '1.000',
+            'unit' => 'paket',
+            'unit_price' => $totals->subtotal,
+            'amount' => $totals->subtotal,
+        ];
+
+        return new InvoicePlan('termin', $terminNo, $storedPercent, $storedAmount, $appliedMode, $totals, [$line], [], $completing);
+    }
+
+    /**
+     * The exact remainder of the project value, component by component (BR-60). Any component that would go negative
+     * (a project value that shrank below what is invoiced) leaves the computed figures to the cap check.
+     *
+     * @param  Collection<int, Invoice>  $counting
+     */
+    private static function remainder(TaxResult $project, $counting, TaxMode $mode, TaxResult $computed): TaxResult
+    {
+        $total = $project->total - (int) $counting->sum('total');
+        $ppn = $project->ppn - (int) $counting->sum('ppn');
+        $dpp = $project->dpp === null ? null : $project->dpp - (int) $counting->sum('dpp');
+        $subtotal = $mode === TaxMode::Exclusive ? $total - $ppn : $total;
+        if ($total <= 0 || $ppn < 0 || $subtotal < 0 || ($dpp !== null && $dpp < 0)) {
+            return $computed;
+        }
+
+        return new TaxResult($subtotal, $dpp, $ppn, $total, $computed->showsDpp);
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @param  Collection<int, ProjectItem>  $items
+     */
+    private static function perDelivery(Project $project, array $input, ?Invoice $existing, $items, TaxMode $mode, $tax, bool $strict): InvoicePlan
+    {
+        $ids = array_values(array_unique(array_map('intval', (array) ($input['delivery_ids'] ?? []))));
+        if ($strict && $ids === []) {
+            throw ValidationException::withMessages(['delivery_ids' => __('billing.delivery_required')]);
+        }
+        $deliveries = Delivery::query()->where('project_id', $project->id)->whereIn('id', $ids)->with('lines')->orderBy('send_date')->orderBy('id')->get();
+        if ($strict) {
+            $claimed = BillingFigures::claimedDeliveries($project->id, $existing?->id);
+            $eligible = $deliveries->every(fn (Delivery $d) => $d->status === 'received' && ! in_array($d->id, $claimed, true));
+            if ($deliveries->count() !== count($ids) || ! $eligible) {
+                throw ValidationException::withMessages(['delivery_ids' => __('billing.delivery_invalid')]);
+            }
+        }
+        $lineIds = $deliveries->flatMap(fn (Delivery $d) => $d->lines->pluck('id'))->map(fn ($id) => (int) $id)->all();
+        $returned = DeliveryProgress::returned($lineIds);
+        $net = [];
+        foreach ($deliveries as $delivery) {
+            /** @var DeliveryLine $line */
+            foreach ($delivery->lines as $line) {
+                $left = BigDecimal::of((string) $line->quantity)->minus($returned[(int) $line->id] ?? '0');
+                if ($left->isPositive()) {
+                    $net[(int) $line->project_item_id] = ($net[(int) $line->project_item_id] ?? BigDecimal::zero())->plus($left);
+                }
+            }
+        }
+        $invoiced = BillingFigures::invoicedQuantities($project->id, $existing?->id, array_keys($net));
+        $lines = [];
+        $subtotal = 0;
+        foreach ($items as $item) {
+            if (! isset($net[(int) $item->id])) {
+                continue;
+            }
+            $cap = BigDecimal::of((string) $item->quantity)->minus($invoiced[(int) $item->id] ?? '0');
+            $quantity = $net[(int) $item->id]->isGreaterThan($cap) ? $cap : $net[(int) $item->id];
+            if (! $quantity->isPositive()) {
+                continue;
+            }
+            $line = self::itemLine($item, (string) $quantity->toScale(3));
+            $lines[] = $line;
+            $subtotal += $line['amount'];
+        }
+        if ($strict && $subtotal === 0) {
+            throw ValidationException::withMessages(['delivery_ids' => __('billing.nothing_to_invoice')]);
+        }
+
+        return new InvoicePlan('per_delivery', null, null, null, $mode, TaxCalculator::compute($subtotal, $mode, $tax), $lines, $deliveries->pluck('id')->map(fn ($id) => (int) $id)->all());
+    }
+
+    /** @return array{project_item_id: int, description: string, specification: string|null, quantity: string, unit: string, unit_price: int, amount: int} */
+    private static function itemLine(ProjectItem $item, string $quantity): array
+    {
+        $quantity = (string) BigDecimal::of($quantity)->toScale(3);
+
+        return [
+            'project_item_id' => (int) $item->id,
+            'description' => (string) $item->name,
+            'specification' => $item->specification !== null && trim((string) $item->specification) !== '' ? trim((string) $item->specification) : null,
+            'quantity' => $quantity,
+            'unit' => (string) $item->unit,
+            'unit_price' => (int) $item->unit_price,
+            'amount' => LineAmount::of($quantity, (int) $item->unit_price),
+        ];
+    }
+
+    /** `30`, `33,33` and `33.333` are read as percentages; anything else, or more than 2 decimals, is null. */
+    public static function percent(mixed $value): ?BigDecimal
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        $text = str_replace(',', '.', trim((string) $value));
+        if (preg_match('/^\d{1,3}(\.\d{1,2})?$/', $text) !== 1) {
+            throw ValidationException::withMessages(['termin_percent' => __('billing.termin_percent_range')]);
+        }
+
+        return BigDecimal::of($text);
+    }
+
+    /** `30`, `33,33`, `12,5`. */
+    public static function percentText(BigDecimal|string $percent): string
+    {
+        $text = (string) BigDecimal::of((string) $percent)->toScale(2, RoundingMode::HalfUp);
+        $trimmed = rtrim(rtrim($text, '0'), '.');
+
+        return str_replace('.', ',', $trimmed === '' ? '0' : $trimmed);
+    }
+}

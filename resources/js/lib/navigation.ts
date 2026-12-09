@@ -6,6 +6,7 @@ import {
     FolderKanban,
     FolderPlus,
     House,
+    ReceiptText,
     Package,
     ScanLine,
     ShoppingCart,
@@ -18,6 +19,7 @@ import type { Auth, ScopedCompany } from '@/types/auth';
 import { dashboard, device } from '@/routes';
 import { index as clientsIndex } from '@/routes/clients';
 import { index as companiesIndex } from '@/routes/companies';
+import { index as invoicesIndex } from '@/routes/invoices';
 import { index as productsIndex } from '@/routes/products';
 import { index as projectsIndex } from '@/routes/projects';
 import { index as purchasesIndex } from '@/routes/purchases';
@@ -81,7 +83,16 @@ export const mainNav: NavEntry[] = [
         activePrefix: '/projects',
         requiresCompany: true,
     },
-    // Pembelian (S-41, purchases.manage): after Proyek, before Stok (docs/05-FLOWS.md §1). Tagihan arrives later.
+    // Tagihan (S-40, every signed-in user with a company in scope): after Proyek, before Pembelian (docs/05-FLOWS.md §1).
+    {
+        title: 'Tagihan',
+        href: invoicesIndex(),
+        icon: ReceiptText,
+        bottomBar: true,
+        activePrefix: '/invoices',
+        requiresCompany: true,
+    },
+    // Pembelian (S-41, purchases.manage): after Tagihan, before Stok (docs/05-FLOWS.md §1).
     {
         title: 'Pembelian',
         href: purchasesIndex(),

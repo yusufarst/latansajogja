@@ -35,5 +35,9 @@ final readonly class ProjectState
         public bool $overpaid = false,
         public bool $checksPass = false,
         public int $deliveredItems = 0,
+        /** Invoices of the project that count (not void), drafts included. */
+        public int $invoiceCount = 0,
+        /** An invoice is final and every final one is billed and settled (rule 12–14 have nothing left). */
+        public bool $billingDone = false,
     ) {}
 }

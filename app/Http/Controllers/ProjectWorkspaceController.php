@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Billing\BillingStage;
 use App\Domain\Deliveries\DeliveryStage;
 use App\Domain\Documents\DriftDetector;
 use App\Domain\Documents\ProjectDocuments;
@@ -27,7 +28,7 @@ use Inertia\Response;
 
 /**
  * A-PRJ-13: the project workspace S-22 with its header, *Langkah berikutnya* and stage rail, showing one stage:
- * S-23 *Barang & Harga*, S-24 *Penawaran & Pesanan* (with the project uploads), S-25 *Pengiriman / Serah terima*, S-28 *Dokumen proyek* or S-29 *Biaya & Pembelian*; without a stage, the current stage from the next-step rules.
+ * S-23 *Barang & Harga*, S-24 *Penawaran & Pesanan* (with the project uploads), S-25 *Pengiriman / Serah terima*, S-26 *Tagihan & Pembayaran*, S-28 *Dokumen proyek* or S-29 *Biaya & Pembelian*; without a stage, the current stage from the next-step rules.
  */
 class ProjectWorkspaceController extends Controller
 {
@@ -109,6 +110,7 @@ class ProjectWorkspaceController extends Controller
             ] : null,
             'costs' => $stage === 'costs' ? self::costs($project) : null,
             'deliveries' => $stage === 'deliveries' ? DeliveryStage::for($project, $user) : null,
+            'billing' => $stage === 'billing' ? [...BillingStage::for($project, $user), 'open_dialog' => $request->boolean('buat')] : null,
             'documents' => $stage === 'documents' ? ProjectDocuments::for($project, $user) : null,
             // Pages of the project beside its stages (docs/04 §8.4); *Riwayat* arrives with S13.
             'links' => [

@@ -25,7 +25,7 @@ final class StageRail
                 $state->itemCount > 0 && $state->deliveredItems === $state->itemCount && ! $state->draftDelivery && ! $state->sentNotReceived,
                 $state->itemCount > 0 && $state->deliveredItems > 0 ? "{$state->deliveredItems} dari {$state->itemCount}" : null,
             ],
-            'billing' => ['Tagihan & Pembayaran', false, null],
+            'billing' => ['Tagihan & Pembayaran', $state->billingDone, $state->invoiceCount > 0 ? "{$state->invoiceCount} tagihan" : null],
             'completion' => ['Selesai', $state->closed, null],
         ];
 

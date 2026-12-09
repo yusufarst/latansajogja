@@ -1,3 +1,4 @@
+import type { BillingView } from '@/types/billing';
 import type { Availability } from '@/components/companies/types';
 import type { DeliveriesView } from '@/types/delivery';
 import type { DocumentsView } from '@/types/document-pack';
@@ -146,7 +147,7 @@ export type ProjectLink = { key: string; label: string; href: string; current: b
 /** The props of `projects/show`. */
 export type ProjectShowProps = {
     project: ProjectDetail;
-    stage: 'items' | 'order' | 'costs' | 'deliveries' | 'documents' | null;
+    stage: 'items' | 'order' | 'costs' | 'deliveries' | 'billing' | 'documents' | null;
     rail: RailItem[];
     nextStep: NextStepView;
     availability: ProjectAvailability;
@@ -157,6 +158,7 @@ export type ProjectShowProps = {
     uploads: UploadsView | null;
     costs: CostsView | null;
     deliveries: DeliveriesView | null;
+    billing: BillingView | null;
     documents: DocumentsView | null;
     links: ProjectLink[];
     canSeePurchasePrices: boolean;

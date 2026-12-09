@@ -16,7 +16,9 @@ use App\Models\Client;
 use App\Models\ClientContact;
 use App\Models\ClientUnit;
 use App\Models\Company;
+use App\Models\CompanyBankAccount;
 use App\Models\Document;
+use App\Models\Invoice;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\Activity;
@@ -160,6 +162,12 @@ class ProjectController extends Controller
                 // The cascading key moved the drafts along; their signatory must belong to the new issuing company.
                 Document::query()->where('project_id', $locked->id)->where('status', 'draft')->get()
                     ->each(fn (Document $d) => $d->forceFill(['signatory_id' => DocumentDrafts::defaultSignatory($companyId, $d->type)])->save());
+                // S11: draft invoices move with the project; the bank account they show must be the new company's (the
+                // key pairs an account with its company and is checked at commit).
+                Invoice::query()->where('project_id', $locked->id)->where('status', 'draft')->update([
+                    'bank_account_id' => CompanyBankAccount::query()->where('company_id', $companyId)->where('is_active', true)
+                        ->orderByDesc('is_default')->orderBy('id')->value('id'),
+                ]);
             }
             Activity::log('A-PRJ-03', $locked, $changes, companyId: $locked->company_id, projectId: $locked->id, userId: $user->id);
         });

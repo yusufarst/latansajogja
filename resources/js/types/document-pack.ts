@@ -39,6 +39,8 @@ export type PackDocument = {
 export type PackCreate = {
     label: string;
     type: string | null;
+    /** A Kuitansi or an SPP is made from one final invoice: its id (S11). */
+    source_id?: number | null;
     href: string | null;
     availability: Availability;
     link_label: string | null;
@@ -51,6 +53,8 @@ export type PackRow = {
     /** *Belum dibuat*, *Perlu {sumber}*, *Draf · Kurang n data*, *Draf · Siap*, *Final*, *Direvisi*, *Batal*. */
     state_label: string;
     note?: string;
+    /** The invoice a Kuitansi, Lampiran or SPP belongs to (`Termin 1`), when the project has several. */
+    context?: string | null;
     document: PackDocument | null;
     create: PackCreate | null;
 };

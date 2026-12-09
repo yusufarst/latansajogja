@@ -105,10 +105,9 @@ test.describe('T-PACK-01 the pack and Data untuk dokumen', () => {
         await expect(state(documentRow(page, 'BAST'))).toContainText('Draf · Kurang 1 data');
         await expect(state(documentRow(page, 'BAPB'))).toContainText('Draf · Kurang 2 data');
         await expect(state(documentRow(page, 'INV'))).toContainText('Perlu tagihan');
-        await expect(documentRow(page, 'INV').locator('[data-test="row-create"]')).toBeDisabled();
-        await expect(documentRow(page, 'INV').locator('[data-test="row-reason"]')).toHaveText(
-            'Tagihan belum tersedia di versi ini.',
-        );
+        // S11: the Invoice row waits for an invoice and its button now opens the invoice form of the project.
+        await expect(documentRow(page, 'INV').locator('[data-test="row-create"]')).toBeEnabled();
+        await expect(documentRow(page, 'INV').locator('[data-test="row-create"]')).toContainText('Buat tagihan');
         // The numbering follows the list, and only a Siap draft has a checkbox.
         const numbers = await page.locator('[data-test="document-row"] [data-test="list-row-number"]').allInnerTexts();
         expect(numbers.slice(0, 3)).toEqual(['1.', '2.', '3.']);

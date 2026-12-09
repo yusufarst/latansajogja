@@ -3,10 +3,12 @@
 namespace App\Domain\Projects;
 
 use App\Domain\Deliveries\DeliveryProgress;
+use Brick\Math\BigDecimal;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Item progress (docs/03-DATABASE.md §5): per project item the quantity in non-cancelled deliveries less posted
- * returns ({@see DeliveryProgress}, S9), and the invoiced quantity (S11: nothing is invoiced before then). Quantities
+ * returns ({@see DeliveryProgress}, S9), and the invoiced quantity (S11: invoice lines that count). Quantities
  * are never summed across items (BR-16).
  */
 final class ProjectProgress
@@ -60,7 +62,19 @@ final class ProjectProgress
         if (self::$fake !== null) {
             return array_intersect_key(self::$fake['invoiced'], array_flip($itemIds));
         }
+        if ($itemIds === []) {
+            return [];
+        }
 
-        return [];
+        // BR-60: the quantity on invoice lines that count (drafts reserve theirs; void invoices release it).
+        $rows = DB::table('invoice_lines as l')->join('invoices as i', 'i.id', '=', 'l.invoice_id')
+            ->where('i.status', '<>', 'void')->whereIn('l.project_item_id', $itemIds)
+            ->groupBy('l.project_item_id')->selectRaw('l.project_item_id as item_id, sum(l.quantity) as quantity')->get();
+        $out = [];
+        foreach ($rows as $row) {
+            $out[(int) $row->item_id] = (string) BigDecimal::of((string) $row->quantity)->toScale(3);
+        }
+
+        return $out;
     }
 }

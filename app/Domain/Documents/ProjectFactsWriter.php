@@ -64,7 +64,7 @@ final class ProjectFactsWriter
     {
         $ready = 0;
         foreach (Document::query()->where('project_id', $project->id)->where('status', 'draft')->orderBy('id')->get() as $draft) {
-            if (! $draft->type()->isBuilt() || $draft->source_type === 'purchase') {
+            if (! $draft->type()->isBuilt() || $draft->source_type === 'purchase' || $draft->type === 'LKW') {
                 continue;
             }
             $builder = $draft->type()->builder();
