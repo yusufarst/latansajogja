@@ -238,6 +238,17 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 
 ## 11. Isu, bug, dan hambatan
 
+### LJ-006 — Job e2e CI melewati batas waktu 15 menit
+
+| Kolom | Isi |
+| --- | --- |
+| Tingkat | Sedang (menahan `gate` pull request S10; tidak menyentuh production) |
+| Status | **VERIFYING** |
+| Gejala | `gate` #14 merah: job `e2e` dibatalkan tepat 15 menit setelah mulai, sementara semua tes yang sudah berjalan lulus |
+| Akar masalah | **Terkonfirmasi dari log CI:** di `main` job `e2e` sudah butuh ±11,5 menit (run 48175389116), dan tes S10 menambah ±5 menit. Tidak ada tes yang gagal |
+| Solusi | Job `e2e` dipecah menjadi dua job paralel, `phone` dan `desktop`, masing-masing dengan database sendiri; batas waktu tiap job 20 menit. `gate` tetap menunggu keduanya. Biaya tetap Rp0 karena repositori publik |
+| Verifikasi | Lokal: proyek `desktop` saja pada database yang baru di-seed lulus 66 dari 66, jadi tidak bergantung pada data dari tes ponsel. Menunggu `gate` #14 |
+
 ### LJ-004 — Server E2E lokal memakai database yang salah
 
 | Kolom | Isi |
