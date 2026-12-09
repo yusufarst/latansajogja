@@ -2,7 +2,7 @@
 
 Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-09 21:40 WIB
+**Terakhir diperbarui:** 2026-12-10 02:20 WIB
 
 Status bukti selalu disebut terpisah:
 - **lokal**: hanya di sesi cloud;
@@ -27,30 +27,31 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 - Perbaikan desain hasil tinjauan visual sementara **tergabung** ([#12](https://github.com/yusufarst/latansajogja/pull/12), `4bccc05`, `gate` hijau), bersama pembaruan keamanan dependensi passkey (LJ-005).
 - **S9** *Pengiriman* **tergabung** ([#13](https://github.com/yusufarst/latansajogja/pull/13), `a854cc6`, `gate` hijau; CI `main` hijau).
 - **S10** *Paket dokumen dan catatan bersama* **tergabung** ([#14](https://github.com/yusufarst/latansajogja/pull/14), `cf1138d`, `gate` hijau; CI `main` hijau).
-- **S11** *Tagihan dan pembayaran*: pull request slice ini. Backend, frontend dan E2E selesai; semua pemeriksaan lokal lulus dan diulang sendiri oleh pemimpin (§10).
+- **S11** *Tagihan dan pembayaran* **tergabung** ([#15](https://github.com/yusufarst/latansajogja/pull/15), `97b7c4d`, `gate` hijau; CI `main` hijau).
+- **S12** *Pengeluaran dan hitung stok*: pull request slice ini. Backend, frontend dan E2E selesai; semua pemeriksaan lokal lulus dan diulang sendiri oleh pemimpin (§10).
 - **COMMON-STANDARD 1.5.0** diadopsi di S10. SHA-256 `15171eab…7ce131` cocok dengan salinan kanonis di `main` Kasir Latansa (`4b3e2de`), diperiksa sendiri.
 
 ## 2. Slice
 
 | Kelompok | Slice |
 | --- | --- |
-| Tergabung dan terverifikasi CI | S1, S2, S3, S4, S5, S6, S7, S8, S9, S10 |
-| Pull request, menunggu `gate` | S11 |
-| Belum dimulai | S12, S13, S14, S15, **S20** |
+| Tergabung dan terverifikasi CI | S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11 |
+| Pull request, menunggu `gate` | S12 |
+| Belum dimulai | S13, S14, S15, **S20** |
 | Butuh pemilik | S19 Rilis (keputusan go-live, penyiapan server, otorisasi rilis) |
 | *Should* (setelah R1) | S16, S17, S18 |
 
 ## 3. Kemajuan nyata
 
-**63%**: 10 dari 16 slice coding R1 (S1–S15 ditambah S20) tergabung dengan `gate` hijau. Menjadi 69% (11 dari 16) setelah S11 tergabung.
+**69%**: 11 dari 16 slice coding R1 (S1–S15 ditambah S20) tergabung dengan `gate` hijau. Menjadi 75% (12 dari 16) setelah S12 tergabung.
 - Angka ini belum mencakup tinjauan visual akhir, yang wajib lulus sebelum CODING SELESAI — SIAP DEPLOYMENT (§8b).
 
 ## 4. Tugas sekarang dan berikutnya
 
 - **Sekarang:**
-  - pull request S11;
+  - pull request S12;
   - koordinasi desain backup bersama dengan sesi Kasir Latansa.
-- **Berikutnya:** ringkasan checkpoint setelah S11, lalu S12 *Pengeluaran dan hitung stok*, S13–S15 dan S20 secara berurutan.
+- **Berikutnya:** S13 *Beranda, pencarian dan daftar* (termasuk *Daftar dokumen* S-31), lalu S14, S15 dan S20 secara berurutan; ringkasan checkpoint setelah S15.
 
 ## 5. Fungsi terbaru
 
@@ -80,7 +81,7 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
   - *Finalkan terpilih*: paling banyak 10 dokumen per permintaan, masing-masing dalam transaksi sendiri, hasil per dokumen; dokumen yang gagal tidak mengambil nomor;
   - *Unduh ZIP*: PDF final terbaru proyek ini ditambah unggahan yang diwajibkan, diambil dari berkas tersimpan dengan cek SHA-256, tanpa render ulang;
   - baris Invoice, Kuitansi, Lampiran Kuitansi dan Surat Permintaan Pembayaran kini dibuka oleh S11.
-- **S11 (pull request ini):**
+- **S11 (tergabung, [#15](https://github.com/yusufarst/latansajogja/pull/15)):**
   - tahap *Tagihan & Pembayaran* di proyek: enam angka (Nilai proyek, Ditagih, Belum ditagih, Piutang, Terlambat, Uang masuk) dan satu baris per tagihan dengan status, tanggal, sisa dan dokumennya;
   - *Buat tagihan*: Penuh, Termin (persen atau nominal; termin pelunas mengambil sisa yang tepat) dan Per pengiriman (dari pengiriman yang sudah diterima, dikurangi retur), dengan tata letak Invoice atau Nota. Total semua tagihan tidak pernah melebihi nilai proyek, juga bila diminta bersamaan; draf ikut memesan porsinya;
   - *Tandai sudah ditagihkan* dan pembatalannya (ditolak bila sudah ada pembayaran); *Terlambat* dihitung dari jatuh tempo;
@@ -88,6 +89,12 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
   - *Hapuskan sisa piutang* khusus pemilik: dicatat sebagai kerugian, tidak pernah sebagai uang masuk;
   - dokumen Invoice, Nota, Kuitansi beserta Lampirannya (satu nomor), dan Surat Permintaan Pembayaran. Membatalkan tagihan ikut membatalkan Kuitansi, Lampiran dan SPP-nya, dan ditolak bila masih ada pembayaran aktif. Kuitansi tidak pernah mencatat uang dan mencetak *Untuk proses pembayaran* sebelum Lunas;
   - halaman *Daftar tagihan* dengan piutang, umur piutang, filter dan pencarian; menu *Tagihan* di navigasi dan bilah bawah ponsel.
+- **S12 (pull request ini):**
+  - *Keluarkan barang* dengan scan: alasan (untuk proyek, pemakaian sendiri, rusak, hilang, sampel, lainnya dengan catatan), stok tersedia di tiap baris, dan stok minus ditolak sebelum nomor diambil, juga bila diminta bersamaan. Pengeluaran untuk proyek menjadi biaya proyek;
+  - *Batalkan pengeluaran* dengan alasan: stok dan nilainya kembali tepat seperti semula;
+  - *Hitung stok*: semua barang atau barang terpilih. Scan menambah hitungan, dan jumlah total bisa diketik. Hitungan tersimpan per barang dan dikirim ulang bila koneksi putus;
+  - *Tinjau selisih* lalu *Posting penyesuaian*. Selisih hanya bisa diposting oleh pemegang hak penyesuaian stok; transaksi yang terjadi selama penghitungan tetap dihitung benar;
+  - pintasan *Keluarkan barang* dan *Hitung stok* di halaman *Stok*.
 
 ## 6. Perlindungan data production
 
@@ -212,6 +219,7 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
   - **UX-10:** bilah *Finalkan terpilih* di ponsel memakan tiga baris (±140 px) walau belum ada yang dipilih. Sekarang dua baris: alasan atau jumlah terpilih di samping *Pilih semua yang siap*, lalu tombol;
   - **UX-11:** di PDF BAPB, tanda kurung setelah **Penyedia** terlempar ke baris sendiri. Sekarang frasa itu tidak dipotong.
 - Temuan kecil yang dicatat untuk tinjauan akhir: pemilih *Tahap* di ponsel menampilkan *Pilih tahap* saat yang terbuka *Dokumen proyek* atau *Biaya & Pembelian* (tautan di bawahnya sudah menandai yang aktif).
+- **Tinjauan visual S12** (Owner, 390, 820 dan 1440 px; *Stok*, *Keluarkan barang*, *Hitung stok* dan hitungan yang sudah diposting). Tidak ada temuan yang perlu diperbaiki. Nilai selisih tampil Rp 0 untuk barang demo tanpa harga pokok, sesuai datanya.
 - **Tinjauan visual S11** (Owner dan Admin, 390, 820 dan 1440 px; tahap *Tagihan & Pembayaran* dan *Daftar tagihan*). Tidak ada temuan yang perlu diperbaiki. Catatan:
   - *Catat pembayaran* tetap tersedia pada tagihan Lunas (kontrak mengizinkan lebih bayar dengan konfirmasi), tetapi tampil sebagai tombol sekunder;
   - di ponsel, baris *Daftar tagihan* menampilkan klien, jenis, nomor dan nomor proyek; judul proyek tetap bisa dicari;
@@ -225,9 +233,9 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 | Pull request S1–S7 | [#1](https://github.com/yusufarst/latansajogja/pull/1) · [#2](https://github.com/yusufarst/latansajogja/pull/2) · [#3](https://github.com/yusufarst/latansajogja/pull/3) · [#4](https://github.com/yusufarst/latansajogja/pull/4) · [#5](https://github.com/yusufarst/latansajogja/pull/5) · [#6](https://github.com/yusufarst/latansajogja/pull/6) · [#8](https://github.com/yusufarst/latansajogja/pull/8) |
 | Perbaikan | LJ-001 [#7](https://github.com/yusufarst/latansajogja/pull/7) · LJ-002 [#9](https://github.com/yusufarst/latansajogja/pull/9) |
 | Perlindungan data | [#10](https://github.com/yusufarst/latansajogja/pull/10) |
-| Pull request S8–S10 | [#11](https://github.com/yusufarst/latansajogja/pull/11) · [#12](https://github.com/yusufarst/latansajogja/pull/12) · [#13](https://github.com/yusufarst/latansajogja/pull/13) · [#14](https://github.com/yusufarst/latansajogja/pull/14) |
-| Commit `main` terakhir | `cf1138d` (S10, #14) |
-| CI `main` | `cf1138d`: **hijau** ([run 48271589021](https://github.com/yusufarst/latansajogja/actions/runs/48271589021)) |
+| Pull request S8–S11 | [#11](https://github.com/yusufarst/latansajogja/pull/11) · [#12](https://github.com/yusufarst/latansajogja/pull/12) · [#13](https://github.com/yusufarst/latansajogja/pull/13) · [#14](https://github.com/yusufarst/latansajogja/pull/14) · [#15](https://github.com/yusufarst/latansajogja/pull/15) |
+| Commit `main` terakhir | `97b7c4d` (S11, #15) |
+| CI `main` | `97b7c4d`: **hijau** ([run 48328698020](https://github.com/yusufarst/latansajogja/actions/runs/48328698020)) |
 
 ## 10. Hasil tes dan bukti
 
@@ -252,9 +260,25 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
   - Pint, Prettier, ESLint, `tsc` dan `contracts:check` lulus;
   - Vitest 173 lulus; Pest 429 lulus (6.121 asersi) ditambah suite Concurrency 13 lulus, termasuk 8 tes balapan tagihan dan pembayaran (batas nilai proyek, pembayaran ganda, pembayaran vs pembatalan, penghapusan piutang vs pembayaran);
   - E2E penuh oleh worker: 132 lulus, 3 dilewati sesuai rencana, 0 gagal. Diulang pemimpin pada database yang baru di-seed: spesifikasi tagihan dan paket dokumen 15 lulus (ponsel dan desktop, termasuk axe dan 360 px tanpa luapan).
+- S11: `gate` #15 hijau pada run pertama; CI `main` setelah penggabungan hijau.
+- S12, lokal (diulang sendiri oleh pemimpin):
+  - Pint, Prettier, ESLint, `tsc` dan `contracts:check` lulus;
+  - Vitest 188 lulus; Pest 462 lulus (7.077 asersi) ditambah suite Concurrency 19 lulus, termasuk 6 tes balapan stok (dua pengeluaran untuk unit terakhir, posting ganda, posting vs simpan, pengeluaran vs posting);
+  - E2E penuh oleh worker: 142 lulus, 3 dilewati sesuai rencana, 0 gagal. Diulang pemimpin pada database yang baru di-seed: spesifikasi pengeluaran dan hitung stok lulus di ponsel dan desktop (termasuk axe dan 360 px tanpa luapan).
 - Pengaman data: T-DP-01 dan T-DP-02 lulus di lokal (4 tes) dan di `gate` #10. Uji CLI sungguhan pada database percobaan juga lulus.
 
 ## 11. Isu, bug, dan hambatan
+
+### LJ-007 — Pengaman baris catatan stok yang sudah diposting memakai presisi detik
+
+| Kolom | Isi |
+| --- | --- |
+| Tingkat | Rendah (tidak ada jalur aplikasi yang mengubah baris yang sudah diposting; hanya relevan untuk penulisan langsung ke database; tidak menyentuh production) |
+| Status | **OPEN** |
+| Gejala | Ditemukan saat tes balapan S12: trigger S8 `stock_record_lines_freeze` membandingkan `posted_at` dengan waktu sekarang dalam detik, sehingga transaksi lain di detik yang sama dengan posting secara teori masih bisa mengubah barisnya |
+| Akar masalah | **Terkonfirmasi dari kode:** pengaman memakai waktu, bukan identitas transaksi yang memposting |
+| Solusi | Direncanakan: perketat trigger secara aditif (bandingkan dengan transaksi pemosting) di slice berikutnya yang menyentuh stok atau di S15, dengan tes di database sekali-pakai |
+| Verifikasi | Belum |
 
 ### LJ-006 — Job e2e CI melewati batas waktu 15 menit
 
@@ -310,7 +334,7 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 ## 14. Biaya tambahan dan kesiapan production
 
 - **Biaya tambahan: Rp0.** GitHub Actions berjalan di runner GitHub; tidak ada layanan berbayar; `age`, klien PostgreSQL dan codebase-memory-mcp gratis.
-- **Production: belum siap.** R1 belum selesai (S11–S15, S20). Modul backup dan pemulihan wajib lulus sebelum CODING SELESAI — SIAP DEPLOYMENT.
+- **Production: belum siap.** R1 belum selesai (S12–S15, S20). Modul backup dan pemulihan wajib lulus sebelum CODING SELESAI — SIAP DEPLOYMENT.
 
 ## 15. Artefak rilis
 

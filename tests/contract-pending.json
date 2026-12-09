@@ -23,15 +23,12 @@
         "T-RPT-02": "S18",
         "T-SEC-06": "S14",
         "T-SRCH-01": "S13",
-        "T-STK-04": "S12",
-        "T-STK-05": "S12",
         "T-UI-02": "S14",
         "T-UI-03": "S14",
         "T-UI-04": "S14"
     },
     "routes": {
         "DELETE /project-costs/{}": "later slice",
-        "DELETE /stock/counts/{}": "later slice",
         "GET /device/test-label": "later slice",
         "GET /documents": "later slice",
         "GET /imports": "later slice",
@@ -49,10 +46,6 @@
         "GET /reports/{}/export": "later slice",
         "GET /search": "later slice",
         "GET /settings/activity": "later slice",
-        "GET /stock/counts": "later slice",
-        "GET /stock/counts/{}": "later slice",
-        "GET /stock/counts/{}/review": "later slice",
-        "GET /stock/issues/create": "later slice",
         "POST /imports/preview": "later slice",
         "POST /imports/{}/apply": "later slice",
         "POST /projects/{}/cancel": "later slice",
@@ -62,10 +55,6 @@
         "POST /projects/{}/reopen": "later slice",
         "POST /purchase-payments/{}/void": "later slice",
         "POST /purchases/{}/payments": "later slice",
-        "POST /stock/counts": "later slice",
-        "POST /stock/counts/{}/post": "later slice",
-        "POST /stock/issues": "later slice",
-        "PUT /preferences/company-filter": "later slice",
-        "PUT /stock/counts/{}/lines/{}": "later slice"
+        "PUT /preferences/company-filter": "later slice"
     }
 }

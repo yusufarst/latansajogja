@@ -107,6 +107,8 @@ function masterDataRecords(?Company $company = null): array
             ]);
             $record->save();
             $records['{record}'] = $record->id;
+            // S12: a count being made (the S-47 routes take a draft count where the S-48 routes take a posted record).
+            $records['{count}'] = matrixCount($company)->id;
 
             // S9: a sent goods delivery (its routes answer with validation or a no-op, never a 404) and a posted return
             // on a received one.
@@ -156,6 +158,17 @@ function masterDataRecords(?Company $company = null): array
     })();
 }
 
+function matrixCount(Company $company, ?int $id = null): StockRecord
+{
+    $count = (new StockRecord)->forceFill(array_filter([
+        'id' => $id, 'company_id' => $company->id, 'type' => 'count', 'status' => 'draft', 'record_date' => '2026-06-01',
+        'scope' => 'all', 'client_uuid' => (string) Str::uuid(),
+    ], fn ($v) => $v !== null));
+    $count->save();
+
+    return $count;
+}
+
 function matrixAttachment(Company $company, Project $project, ?int $id = null): Attachment
 {
     $path = "projects/{$project->id}/files/matrix-".Str::lower((string) Str::ulid()).'.pdf';
@@ -194,7 +207,8 @@ test('every implemented action route answers guest, admin without capability and
         // An earlier owner call (A-CO-09) may have deactivated the company, which takes it out of the admin's scope.
         Company::query()->whereKey($company->id)->update(['is_active' => true]);
         $admin->forgetScope();
-        $url = fillRoute($uri, $target, $company, $records);
+        // The S-47 routes take a count being made where the S-48 routes take a posted record.
+        $url = fillRoute($uri, $target, $company, str_starts_with($uri, '/stock/counts/') ? [...$records, '{record}' => $records['{count}']] : $records);
         $this->app['auth']->forgetGuards();
         $this->flushSession();
 
@@ -226,8 +240,15 @@ test('every implemented action route answers guest, admin without capability and
             if ($method === 'DELETE' && str_contains($uri, '{attachment}') && ! Attachment::query()->whereKey($records['{attachment}'])->exists()) {
                 matrixAttachment($company, Project::query()->findOrFail($records['{project}']), $records['{attachment}']);
             }
+            if ($method === 'DELETE' && str_starts_with($uri, '/stock/counts/') && ! StockRecord::query()->whereKey($records['{count}'])->exists()) {
+                matrixCount($company, $records['{count}']);
+            }
             $response = $this->actingAs($owner)->withSession(['auth.password_confirmed_at' => time()])->call($method, $url);
             expect(in_array($response->getStatusCode(), [403, 404], true))->toBeFalse("{$id} owner got {$response->getStatusCode()}");
+            // The owner's own deletion of the count is undone for the routes that follow.
+            if ($method === 'DELETE' && str_starts_with($uri, '/stock/counts/') && ! StockRecord::query()->whereKey($records['{count}'])->exists()) {
+                matrixCount($company, $records['{count}']);
+            }
         }
         $checked++;
     }

@@ -13,6 +13,7 @@ use App\Support\Listing;
 use App\Support\Quantity;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -27,14 +28,15 @@ class RecordController extends Controller
         $user = $request->user();
         $companyId = BalanceController::companyFilter($request);
         $type = in_array($request->query('type'), ['receipt', 'issue', 'count'], true) ? (string) $request->query('type') : null;
-        $status = in_array($request->query('status'), ['draft', 'posted', 'cancelled'], true) ? (string) $request->query('status') : null;
+        // A count still being made lives on S-47 and has no number yet (A-STK-04), so it is not part of the history.
+        $status = in_array($request->query('status'), ['posted', 'cancelled'], true) ? (string) $request->query('status') : null;
         $from = self::date($request->query('from'));
         $to = self::date($request->query('to'));
         $purchaseId = (int) $request->query('purchase', 0);
         $projectId = (int) $request->query('project', 0);
         $q = trim((string) $request->query('q', ''));
 
-        $query = StockRecord::query()->visibleTo($user)
+        $query = StockRecord::query()->visibleTo($user)->where('status', '<>', 'draft')
             ->with(['company:id,code', 'supplier:id,name', 'project:id,number,title', 'purchase:id'])
             ->withCount('lines');
         if ($companyId > 0) {
@@ -72,12 +74,15 @@ class RecordController extends Controller
             ],
             'companies' => Company::query()->whereIn('id', $user->companyIds())->orderBy('code')->get(['id', 'code', 'legal_name']),
             'types' => StockRecord::TYPE_LABELS,
-            'statuses' => StockRecord::STATUS_LABELS,
+            'statuses' => array_diff_key(StockRecord::STATUS_LABELS, ['draft' => true]),
         ]);
     }
 
-    public function show(Request $request, StockRecord $record): Response
+    public function show(Request $request, StockRecord $record): Response|RedirectResponse
     {
+        if ($record->status === 'draft') {
+            return redirect()->route('stock.counts.show', $record, 303);
+        }
         $costs = $request->user()->can(Capability::PurchasesManage->value);
         $record->load(['company:id,code,legal_name', 'supplier:id,name', 'project:id,number,title', 'poster:id,name']);
         $lines = self::lines($record, $costs);
@@ -102,6 +107,7 @@ class RecordController extends Controller
 
     public function print(Request $request, StockRecord $record): View
     {
+        abort_if($record->status === 'draft', 404);
         $costs = $request->user()->can(Capability::PurchasesManage->value);
         $record->load(['company:id,code,legal_name,address,city', 'supplier:id,name', 'project:id,number,title', 'poster:id,name', 'purchase:id']);
 
@@ -150,6 +156,8 @@ class RecordController extends Controller
             'record_date' => $r->record_date->toDateString(),
             'source' => $r->source,
             'source_label' => $r->source ? StockRecord::SOURCE_LABELS[$r->source] : null,
+            'scope' => $r->scope,
+            'scope_label' => $r->scope ? StockRecord::SCOPE_LABELS[$r->scope] : null,
             'reason' => $r->reason,
             'reason_label' => $r->reason ? StockRecord::REASON_LABELS[$r->reason] : null,
             'company' => $r->company?->only(['id', 'code', 'legal_name']),
@@ -163,24 +171,38 @@ class RecordController extends Controller
     /** @return list<array<string, mixed>> */
     private static function lines(StockRecord $record, bool $costs): array
     {
+        // What each line moved (issues and counts): the signed value of its movement, shown only with purchases.manage.
+        $values = DB::table('stock_movements as m')->join('stock_record_lines as l', 'l.id', '=', 'm.stock_record_line_id')
+            ->where('l.stock_record_id', $record->id)->whereIn('m.kind', ['issue', 'count'])
+            ->pluck('m.value', 'm.stock_record_line_id');
+
         return StockRecordLine::query()->where('stock_record_id', $record->id)
             ->with(['product:id,code,name,unit,photo_sha256', 'purchaseLine:id,name,unit,into_stock'])
             ->orderBy('position')->orderBy('id')->get()->values()
-            ->map(fn (StockRecordLine $l, int $i) => [
-                'id' => $l->id,
-                'no' => $i + 1,
-                'product' => $l->product ? [
-                    'id' => $l->product->id, 'code' => $l->product->code, 'name' => $l->product->name,
-                    'photo_url' => $l->product->photoUrl('thumb'),
-                ] : null,
-                'name' => $l->product->name ?? $l->purchaseLine->name ?? '',
-                'unit' => $l->product->unit ?? $l->purchaseLine->unit ?? '',
-                'quantity' => $l->quantity === null ? null : (string) $l->quantity,
-                'into_stock' => $l->purchaseLine === null || (bool) $l->purchaseLine->into_stock,
-                'unit_cost' => $costs ? $l->unit_cost : null,
-                'counted_quantity' => $l->counted_quantity === null ? null : (string) $l->counted_quantity,
-                'cost_incomplete' => (bool) $l->cost_incomplete,
-            ])->all();
+            ->map(function (StockRecordLine $l, int $i) use ($record, $costs, $values) {
+                $counted = $l->counted_quantity === null ? null : (string) $l->counted_quantity;
+                $system = $l->system_quantity === null ? null : (string) $l->system_quantity;
+
+                return [
+                    'id' => $l->id,
+                    'no' => $i + 1,
+                    'product' => $l->product ? [
+                        'id' => $l->product->id, 'code' => $l->product->code, 'name' => $l->product->name,
+                        'photo_url' => $l->product->photoUrl('thumb'),
+                    ] : null,
+                    'name' => $l->product->name ?? $l->purchaseLine->name ?? '',
+                    'unit' => $l->product->unit ?? $l->purchaseLine->unit ?? '',
+                    'quantity' => $l->quantity === null ? null : (string) $l->quantity,
+                    'into_stock' => $l->purchaseLine === null || (bool) $l->purchaseLine->into_stock,
+                    'unit_cost' => $costs ? $l->unit_cost : null,
+                    'counted_quantity' => $counted,
+                    'system_quantity' => $system,
+                    'difference' => $counted !== null && $system !== null ? (string) BigDecimal::of($counted)->minus($system)->toScale(3) : null,
+                    // An issue shows what it took out as a positive value; a count shows its signed adjustment.
+                    'value' => $costs && $values->has($l->id) ? ($record->type === 'issue' ? -(int) $values[$l->id] : (int) $values[$l->id]) : null,
+                    'cost_incomplete' => (bool) $l->cost_incomplete,
+                ];
+            })->all();
     }
 
     private static function date(mixed $value): ?string

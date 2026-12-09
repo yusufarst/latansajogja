@@ -34,6 +34,70 @@ export type Movement = {
     project: { id: number; number: string } | null;
 };
 
+/** The flash after A-STK-03 (`issueResult`) or A-STK-06 (`countResult`): the record just saved and its message. */
+export type RecordResult = { record: { id: number; number: string }; message: string };
+
+export type IssueCompany = StockCompany & { stock_negative_allowed: boolean };
+
+export type IssueProject = { id: number; company_id: number; number: string; title: string };
+
+/** A tracked goods product as S-46 preloads it: the quantity available per company id (canonical, 3 decimals). */
+export type IssueProduct = {
+    id: number;
+    code: string;
+    name: string;
+    unit: string;
+    photo_url: string | null;
+    barcodes: string[];
+    available: Record<string, string>;
+};
+
+/** A product in the scope of a count, as S-47 preloads it. It never carries a system quantity (BR-106). */
+export type CountProduct = {
+    id: number;
+    code: string;
+    name: string;
+    unit: string;
+    photo_url: string | null;
+    barcodes: string[];
+};
+
+export type CountedLine = { product_id: number; quantity: string };
+
+export type CountSummary = {
+    id: number;
+    version: number;
+    company: StockCompany;
+    scope: 'all' | 'selected';
+    scope_label: string;
+    started_at: string | null;
+    started_by: string | null;
+};
+
+export type CountRow = {
+    id: number;
+    no: number;
+    company: { id: number; code: string };
+    scope: 'all' | 'selected';
+    scope_label: string;
+    started_at: string | null;
+    started_by: string | null;
+    counted_lines: number;
+    selected_lines: number | null;
+};
+
+/** One counted line whose quantity differs from its system quantity of the moment, as *Tinjau selisih* shows it. */
+export type ReviewLine = {
+    no: number;
+    product: { id: number; code: string; name: string; unit: string; photo_url: string | null };
+    system: string;
+    counted: string;
+    difference: string;
+    current: string;
+    value: number | null;
+    cost_incomplete: boolean;
+};
+
 export type RecordSummary = {
     id: number;
     number: string;
@@ -46,6 +110,8 @@ export type RecordSummary = {
     source_label: string | null;
     reason: string | null;
     reason_label: string | null;
+    scope: 'all' | 'selected' | null;
+    scope_label: string | null;
     company: StockCompany | null;
     supplier: { id: number; name: string } | null;
     project: { id: number; number: string; title: string } | null;
@@ -63,6 +129,11 @@ export type RecordLine = {
     into_stock: boolean;
     unit_cost: number | null;
     counted_quantity: string | null;
+    /** Counts: the system quantity of the moment the line was counted (BR-106) and counted − system. */
+    system_quantity: string | null;
+    difference: string | null;
+    /** An issue: what it took out; a count: its signed adjustment. Only with `purchases.manage` (VR-03). */
+    value: number | null;
     cost_incomplete: boolean;
 };
 

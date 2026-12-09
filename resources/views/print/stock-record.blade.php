@@ -1,5 +1,9 @@
 {{-- Print view of a TB, BK or SO record (BR-101, S-48): an internal record, not a document of the document engine. --}}
 @php($q = fn ($v) => $v === null ? '' : \App\Support\Quantity::format((string) $v))
+{{-- A count shows its difference with the sign (U+2212 for minus) and its value signed; an issue shows what it took out. --}}
+@php($signed = fn ($v) => $v === null ? '' : (\Brick\Math\BigDecimal::of((string) $v)->isPositive() ? '+' : (\Brick\Math\BigDecimal::of((string) $v)->isNegative() ? '−' : '')).\App\Support\Quantity::format(ltrim((string) $v, '-')))
+@php($signedRupiah = fn ($v) => $v === null ? '—' : ($v > 0 ? '+' : ($v < 0 ? '−' : '')).\App\Domain\Documents\Format::rupiah(abs((int) $v)))
+@php($isCount = $summary['type'] === 'count')
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -36,6 +40,9 @@
 @if ($summary['reason_label'])
 <tr><td>Alasan</td><td>{{ $summary['reason_label'] }}</td></tr>
 @endif
+@if ($summary['scope_label'])
+<tr><td>Cakupan</td><td>{{ $summary['scope_label'] }}</td></tr>
+@endif
 @if ($record->supplier)
 <tr><td>Supplier</td><td>{{ $record->supplier->name }}</td></tr>
 @endif
@@ -56,8 +63,14 @@
 <table class="lines">
 <thead>
 <tr>
-<th class="num">No.</th><th>Kode</th><th>Barang</th><th class="num">Jumlah</th><th>Satuan</th>
-@if ($costs)<th class="num">Biaya per satuan</th>@endif
+<th class="num">No.</th><th>Kode</th><th>Barang</th>
+@if ($isCount)
+<th class="num">Sistem</th><th class="num">Dihitung</th><th class="num">Selisih</th><th>Satuan</th>
+@else
+<th class="num">Jumlah</th><th>Satuan</th>
+@endif
+@if ($costs && $summary['type'] === 'receipt')<th class="num">Biaya per satuan</th>@endif
+@if ($costs && $summary['type'] !== 'receipt')<th class="num">Nilai</th>@endif
 </tr>
 </thead>
 <tbody>
@@ -66,9 +79,17 @@
 <td class="num">{{ $line['no'] }}</td>
 <td>{{ $line['product']['code'] ?? '' }}</td>
 <td>{{ $line['name'] }}@if (! $line['into_stock']) (tidak masuk stok)@endif @if ($line['cost_incomplete']) · HPP belum lengkap @endif</td>
-<td class="num">{{ $q($line['quantity'] ?? $line['counted_quantity']) }}</td>
+@if ($isCount)
+<td class="num">{{ $q($line['system_quantity']) }}</td>
+<td class="num">{{ $q($line['counted_quantity']) }}</td>
+<td class="num">{{ $signed($line['difference']) }}</td>
 <td>{{ $line['unit'] }}</td>
-@if ($costs)<td class="num">{{ $line['unit_cost'] === null ? '—' : \App\Domain\Documents\Format::rupiah($line['unit_cost']) }}</td>@endif
+@else
+<td class="num">{{ $q($line['quantity']) }}</td>
+<td>{{ $line['unit'] }}</td>
+@endif
+@if ($costs && $summary['type'] === 'receipt')<td class="num">{{ $line['unit_cost'] === null ? '—' : \App\Domain\Documents\Format::rupiah($line['unit_cost']) }}</td>@endif
+@if ($costs && $summary['type'] !== 'receipt')<td class="num">{{ $isCount ? $signedRupiah($line['value']) : ($line['value'] === null ? '—' : \App\Domain\Documents\Format::rupiah($line['value'])) }}</td>@endif
 </tr>
 @endforeach
 </tbody>
