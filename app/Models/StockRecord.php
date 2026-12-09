@@ -26,6 +26,8 @@ class StockRecord extends Model
 
     public const SOURCE_LABELS = ['purchase' => 'Dari pembelian', 'opening' => 'Stok awal', 'no_po' => 'Tanpa PO'];
 
+    public const SCOPE_LABELS = ['all' => 'Semua barang', 'selected' => 'Barang terpilih'];
+
     public const REASON_LABELS = [
         'project' => 'Untuk proyek',
         'own_use' => 'Dipakai sendiri',
@@ -76,6 +78,18 @@ class StockRecord extends Model
     public function poster(): BelongsTo
     {
         return $this->belongsTo(User::class, 'posted_by');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function editor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
     }
 
     /** @return HasMany<StockRecordLine, $this> */

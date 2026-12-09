@@ -1,4 +1,4 @@
-import type { ReceiptResult } from '@/components/stock/types';
+import type { ReceiptResult, RecordResult } from '@/components/stock/types';
 import type { StockShortage, ReturnResult } from '@/types/delivery';
 import type { Auth, ScopedCompany, TemporaryPasswordFlash } from '@/types/auth';
 import type { FlashToast } from '@/types/ui';
@@ -20,6 +20,10 @@ declare module '@inertiajs/core' {
             /** A-STK-01: the receipt that was just saved (S-45 result panel). */
             /** A-DLV-08 sends the return that was just saved instead. */
             result?: ReceiptResult | ReturnResult;
+            /** A-STK-03: the issue that was just saved (S-46 result panel). */
+            issueResult?: RecordResult;
+            /** A-STK-06: the count that was just posted (S-47 result panel). */
+            countResult?: RecordResult;
             /** A-DLV-01 / A-DOC-06: the products a Surat Jalan cannot be finalized for (M16). */
             shortages?: StockShortage[];
         };

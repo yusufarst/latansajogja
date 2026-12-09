@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { ChevronRight, ClipboardList, PackagePlus } from 'lucide-react';
+import { ChevronRight, ClipboardCheck, ClipboardList, PackageMinus, PackagePlus } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { SelectField } from '@/components/companies/fields';
@@ -34,6 +34,8 @@ import { isBelowZero, stockQuantity } from '@/lib/stock';
 import { cn } from '@/lib/utils';
 import { index as productsIndex } from '@/routes/products';
 import { index as stockIndex, show as stockShow } from '@/routes/stock';
+import { index as countsIndex } from '@/routes/stock/counts';
+import { create as issueCreate } from '@/routes/stock/issues';
 import { create as receiptCreate } from '@/routes/stock/receipts';
 import { index as recordsIndex } from '@/routes/stock/records';
 
@@ -135,6 +137,18 @@ export default function StockIndex({ balances, filters, companies, canSeeCosts, 
     const shortcuts = (
         <>
             {receive}
+            <Button asChild variant="outline" className="min-h-11 md:min-h-9">
+                <Link href={issueCreate.url()} data-test="stock-issue">
+                    <PackageMinus aria-hidden="true" />
+                    Keluarkan barang
+                </Link>
+            </Button>
+            <Button asChild variant="outline" className="min-h-11 md:min-h-9">
+                <Link href={countsIndex.url()} data-test="stock-count">
+                    <ClipboardCheck aria-hidden="true" />
+                    Hitung stok
+                </Link>
+            </Button>
             <Button asChild variant="outline" className="min-h-11 md:min-h-9">
                 <Link href={recordsIndex.url()} data-test="stock-records">
                     <ClipboardList aria-hidden="true" />

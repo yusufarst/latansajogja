@@ -12,6 +12,7 @@ import { useListLayout } from '@/hooks/use-list-layout';
 import AppLayout from '@/layouts/app-layout';
 import { actions } from '@/lib/actions';
 import { fillCopy } from '@/lib/copy';
+import { signedDifference, signedRupiah } from '@/lib/count';
 import { formatDateCompact, formatDateTime, formatQuantity, formatRupiah } from '@/lib/format';
 import { show as purchaseShow } from '@/routes/purchases';
 import { show as productShow } from '@/routes/stock';
@@ -73,6 +74,7 @@ export default function StockRecordShow({ record, lines, canSeeCosts, availabili
     const detail: [string, string | null][] = [
         ['Sumber', record.source_label],
         ['Alasan', record.reason_label],
+        ['Cakupan', record.scope_label],
         ['Supplier', record.supplier?.name ?? null],
         ['Proyek', record.project ? `${record.project.number} · ${record.project.title}` : null],
         ['No. surat jalan supplier', record.supplier_reference],
@@ -184,14 +186,25 @@ export default function StockRecordShow({ record, lines, canSeeCosts, availabili
                                     <span className="flex items-start justify-between gap-2">
                                         <span className="font-medium break-words">{line.name}</span>
                                         <span className="shrink-0 whitespace-nowrap tabular-nums">
-                                            {quantityText(line)}
+                                            {quantityText(line, record.type)}
                                         </span>
                                     </span>
                                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
                                         {line.product && <span>{line.product.code}</span>}
-                                        {canSeeCosts && line.unit_cost !== null && (
+                                        {record.type === 'count' && line.system_quantity !== null && (
+                                            <span className="tabular-nums" data-test="record-count-detail">
+                                                Sistem {formatQuantity(line.system_quantity, line.unit)} · selisih{' '}
+                                                {signedDifference(line.difference ?? '0')}
+                                            </span>
+                                        )}
+                                        {canSeeCosts && record.type === 'receipt' && line.unit_cost !== null && (
                                             <span className="tabular-nums">
                                                 {formatRupiah(line.unit_cost)} / {line.unit}
+                                            </span>
+                                        )}
+                                        {canSeeCosts && record.type !== 'receipt' && line.value !== null && (
+                                            <span className="tabular-nums" data-test="record-line-value">
+                                                Nilai {valueText(line.value, record.type)}
                                             </span>
                                         )}
                                         {!line.into_stock && <span>Tidak masuk stok</span>}
@@ -208,8 +221,21 @@ export default function StockRecordShow({ record, lines, canSeeCosts, availabili
                                 <TableHead className="w-12 text-right">No.</TableHead>
                                 <TableHead className="w-12">Foto</TableHead>
                                 <TableHead>Barang</TableHead>
-                                <TableHead className="text-right">Jumlah</TableHead>
-                                {canSeeCosts && <TableHead className="text-right">Harga satuan</TableHead>}
+                                {record.type === 'count' ? (
+                                    <>
+                                        <TableHead className="text-right">Sistem</TableHead>
+                                        <TableHead className="text-right">Dihitung</TableHead>
+                                        <TableHead className="text-right">Selisih</TableHead>
+                                    </>
+                                ) : (
+                                    <TableHead className="text-right">Jumlah</TableHead>
+                                )}
+                                {canSeeCosts && record.type === 'receipt' && (
+                                    <TableHead className="text-right">Harga satuan</TableHead>
+                                )}
+                                {canSeeCosts && record.type !== 'receipt' && (
+                                    <TableHead className="text-right">Nilai</TableHead>
+                                )}
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -244,12 +270,41 @@ export default function StockRecordShow({ record, lines, canSeeCosts, availabili
                                                 .join(' · ')}
                                         </div>
                                     </TableCell>
-                                    <TableCell className="text-right whitespace-nowrap tabular-nums">
-                                        {quantityText(line)}
-                                    </TableCell>
-                                    {canSeeCosts && (
+                                    {record.type === 'count' ? (
+                                        <>
+                                            <TableCell className="text-right whitespace-nowrap tabular-nums">
+                                                {line.system_quantity === null
+                                                    ? ''
+                                                    : formatQuantity(line.system_quantity, line.unit)}
+                                            </TableCell>
+                                            <TableCell className="text-right whitespace-nowrap tabular-nums">
+                                                {line.counted_quantity === null
+                                                    ? ''
+                                                    : formatQuantity(line.counted_quantity, line.unit)}
+                                            </TableCell>
+                                            <TableCell
+                                                className="text-right whitespace-nowrap tabular-nums"
+                                                data-test="record-line-difference"
+                                            >
+                                                {line.difference === null ? '' : signedDifference(line.difference)}
+                                            </TableCell>
+                                        </>
+                                    ) : (
+                                        <TableCell className="text-right whitespace-nowrap tabular-nums">
+                                            {quantityText(line, record.type)}
+                                        </TableCell>
+                                    )}
+                                    {canSeeCosts && record.type === 'receipt' && (
                                         <TableCell className="text-right whitespace-nowrap tabular-nums">
                                             {line.unit_cost === null ? '' : formatRupiah(line.unit_cost)}
+                                        </TableCell>
+                                    )}
+                                    {canSeeCosts && record.type !== 'receipt' && (
+                                        <TableCell
+                                            className="text-right whitespace-nowrap tabular-nums"
+                                            data-test="record-line-value"
+                                        >
+                                            {line.value === null ? '' : valueText(line.value, record.type)}
                                         </TableCell>
                                     )}
                                 </TableRow>
@@ -282,13 +337,18 @@ export default function StockRecordShow({ record, lines, canSeeCosts, availabili
     );
 }
 
-/** `10 rim`; a counted line shows what was counted, a line outside the stock still shows its arrival. */
-function quantityText(line: RecordLine): string {
+/** An issue shows what it took out as a plain value; a count shows its signed adjustment. */
+function valueText(value: number, type: RecordSummary['type']): string {
+    return type === 'count' ? signedRupiah(value, formatRupiah) : formatRupiah(value);
+}
+
+/** `10 rim`; a count line shows what was counted, a line outside the stock still shows its arrival. */
+function quantityText(line: RecordLine, type: RecordSummary['type']): string {
+    if (type === 'count' && line.counted_quantity !== null) {
+        return `Dihitung ${formatQuantity(line.counted_quantity, line.unit)}`;
+    }
     if (line.quantity !== null) {
         return formatQuantity(line.quantity, line.unit);
-    }
-    if (line.counted_quantity !== null) {
-        return `Dihitung ${formatQuantity(line.counted_quantity, line.unit)}`;
     }
 
     return '';

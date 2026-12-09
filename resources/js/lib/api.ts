@@ -11,10 +11,10 @@ export type JsonResult<T> =
     | { ok: true; status: number; data: T }
     | { ok: false; status: number; message: string; errors: Record<string, string[]> };
 
-/** Same-origin JSON call outside Inertia (scan lookups and linking a barcode). A network failure is status 0. */
+/** Same-origin JSON call outside Inertia (scan lookups, linking a barcode, saving a count line). A network failure is status 0. */
 export async function requestJson<T>(
     url: string,
-    options: { method?: 'GET' | 'POST'; body?: unknown; signal?: AbortSignal } = {},
+    options: { method?: 'GET' | 'POST' | 'PUT'; body?: unknown; signal?: AbortSignal } = {},
 ): Promise<JsonResult<T>> {
     const method = options.method ?? 'GET';
     const headers: Record<string, string> = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
