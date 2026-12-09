@@ -9,7 +9,11 @@ const FIELD_CONTROL: Record<string, string> = {
     scope: 'doc-scope',
     result: 'doc-result',
     result_note: 'doc-result-note',
+    payer: 'doc-payer',
 };
+
+/** Items of an invoice document that are set on the invoice itself, in *Tagihan & Pembayaran*. */
+const INVOICE_FIELDS = ['bank', 'lines', 'total'];
 
 /**
  * *Kelengkapan* (BR-36): every required item with ✓ (met) or ✕ (missing), then the warnings (!), which never block.
@@ -20,6 +24,7 @@ export function ReadinessList({
     editable,
     factsHref = null,
     orderHref = null,
+    billingHref = null,
 }: {
     readiness: Readiness;
     editable: boolean;
@@ -27,6 +32,8 @@ export function ReadinessList({
     factsHref?: string | null;
     /** Where the client's order is recorded (the *Pesanan klien* item). */
     orderHref?: string | null;
+    /** Where the draft invoice is edited (its bank account and amounts): the stage *Tagihan & Pembayaran*. */
+    billingHref?: string | null;
 }) {
     const focusControl = (id: string) => document.getElementById(id)?.focus();
 
@@ -46,7 +53,9 @@ export function ReadinessList({
                               ? { href: factsHref, text: 'Isi di Data untuk dokumen', test: 'readiness-facts-link' }
                               : check.field === 'order' && orderHref
                                 ? { href: orderHref, text: 'Catat pesanan klien', test: 'readiness-order-link' }
-                                : null;
+                                : check.field && INVOICE_FIELDS.includes(check.field) && billingHref
+                                  ? { href: billingHref, text: 'Ubah di Tagihan', test: 'readiness-billing-link' }
+                                  : null;
 
                     return (
                         <li

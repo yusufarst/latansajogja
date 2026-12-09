@@ -10,6 +10,7 @@ use App\Models\Client;
 use App\Models\ClientContact;
 use App\Models\ClientUnit;
 use App\Models\Company;
+use App\Models\CompanyBankAccount;
 use App\Models\CompanySignatory;
 use App\Models\CompanyTaxSetting;
 use App\Models\Product;
@@ -53,6 +54,12 @@ class DemoSeeder extends Seeder
             $signatory = new CompanySignatory(['name' => 'Direktur Contoh', 'position' => 'Direktur', 'is_default' => true]);
             $signatory->company_id = $abadi->id;
             $signatory->save();
+        }
+        // A synthetic bank account for the invoices and payments of S11 (the default of PT Contoh Abadi).
+        if (! CompanyBankAccount::query()->where('company_id', $abadi->id)->exists()) {
+            $bank = new CompanyBankAccount(['bank_name' => 'Bank Contoh', 'account_number' => '1234567890', 'account_holder' => 'PT Contoh Abadi', 'is_default' => true]);
+            $bank->company_id = $abadi->id;
+            $bank->save();
         }
         // Every company starts with a non-PKP tax version, as A-CO-01 creates it; PT Contoh Abadi is PKP from 2026.
         foreach ([$jaya, $abadi] as $company) {

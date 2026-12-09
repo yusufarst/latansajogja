@@ -58,9 +58,13 @@ class Attachment extends Model
     public function proofOf(): ?string
     {
         // S9: the photo of a receipt confirmation or a service handover (a delivery row keeps pointing at it, even a
-        // cancelled one, so it is never deleted). Payments (S11) add their check here.
+        // cancelled one, so it is never deleted).
         if (DB::table('deliveries')->where('receipt_attachment_id', $this->id)->exists()) {
             return 'penerimaan';
+        }
+        // S11: the proof of a payment, voided ones included: a payment is a fact and its proof stays (BR-73).
+        if (DB::table('payments')->where('proof_attachment_id', $this->id)->exists()) {
+            return 'pembayaran';
         }
 
         return null;

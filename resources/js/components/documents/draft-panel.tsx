@@ -4,12 +4,18 @@ import type { DocumentValues } from '@/components/documents/use-document-form';
 import { RadioField } from '@/components/forms/radio-field';
 import { Button } from '@/components/ui/button';
 import { formKeyDown } from '@/lib/forms';
-import { formatDateCompact, todayWib } from '@/lib/format';
+import { formatDateCompact, formatRupiah, todayWib } from '@/lib/format';
 import type { DocumentShowProps } from '@/types/document';
 
 type Errors = Partial<Record<string, string>>;
 
 /** E-07: the explicit result of a Berita Acara Pemeriksaan Barang; the labels are the ones the document prints. */
+/** F-06: who pays a Kuitansi; the treasurer's name comes from the project's document data. */
+const PAYER_OPTIONS = [
+    { value: 'client', label: 'Klien' },
+    { value: 'treasurer', label: 'Bendahara' },
+];
+
 const RESULT_OPTIONS = [
     { value: 'complete', label: 'Baik dan lengkap sesuai pesanan' },
     { value: 'with_notes', label: 'Dengan catatan' },
@@ -41,7 +47,7 @@ export function DraftPanel({
     /** The *Simpan* row of the wide layout; the narrow layout keeps it in the sticky bar. */
     footer?: React.ReactNode;
 }) {
-    const { document, readiness, signatories, yearNote, scope, factsHref, project } = props;
+    const { document, readiness, signatories, yearNote, scope, factsHref, project, followsNote } = props;
     const quotation = document.type === 'PNW';
     const joint = scope !== null;
     const toggleScope = (id: number, on: boolean) =>
@@ -83,6 +89,9 @@ export function DraftPanel({
                     editable={editable}
                     factsHref={factsHref}
                     orderHref={project?.order_url ?? null}
+                    billingHref={
+                        document.type === 'INV' || document.type === 'NOTA' ? (props.back?.href ?? null) : null
+                    }
                 />
             )}
 
@@ -206,6 +215,34 @@ export function DraftPanel({
                             </p>
                         )}
                     </fieldset>
+                )}
+                {document.type === 'KW' && (
+                    <RadioField
+                        id="doc-payer"
+                        legend="Pembayar"
+                        value={values.payer === '' ? 'client' : values.payer}
+                        onValueChange={(value) => onChange('payer', value)}
+                        options={PAYER_OPTIONS}
+                        error={errors.payer}
+                        hint="Bila Bendahara, namanya diambil dari data dokumen proyek."
+                        disabled={!editable}
+                    />
+                )}
+                {document.type === 'SPP' && document.fields.amount !== null && (
+                    <p className="grid gap-1 text-sm" data-test="spp-amount">
+                        <span className="font-medium">Jumlah yang diminta</span>
+                        <span className="text-base font-semibold tabular-nums">
+                            {formatRupiah(document.fields.amount)}
+                        </span>
+                        <span className="text-muted-foreground">
+                            Sisa tagihan saat draf ini dibuat; tidak diketik di sini.
+                        </span>
+                    </p>
+                )}
+                {followsNote && (
+                    <p className="text-sm text-muted-foreground" data-test="follows-note">
+                        {followsNote}
+                    </p>
                 )}
                 {document.type === 'BAST' && (
                     <CheckField

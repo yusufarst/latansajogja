@@ -139,11 +139,13 @@ export function DocumentRow({
                         data-test="row-title"
                     >
                         {row.label}
+                        {row.context && <span className="font-normal text-muted-foreground"> · {row.context}</span>}
                         <ChevronRight className="size-4 shrink-0 text-muted-foreground md:hidden" aria-hidden="true" />
                     </Link>
                 ) : (
                     <span className="font-medium break-words" data-test="row-title">
                         {row.label}
+                        {row.context && <span className="font-normal text-muted-foreground"> · {row.context}</span>}
                     </span>
                 )}
                 {row.note && !document && <p className="text-sm break-words text-muted-foreground">{row.note}</p>}
@@ -319,7 +321,9 @@ function CreateAction({
                     data-test="row-create"
                     onClick={() => onCreate(create)}
                 >
-                    {creating === create.type && <Spinner />}
+                    {creating === (create.source_id ? `${create.type}:${create.source_id}` : create.type) && (
+                        <Spinner />
+                    )}
                     {fillCopy(actions['A-DOC-02'].label, { 'jenis dokumen': title })}
                 </Button>
             );

@@ -2,6 +2,8 @@
 
 namespace App\Domain\Documents;
 
+use App\Domain\Billing\InvoiceFinalizer;
+use App\Domain\Billing\InvoicePlan;
 use App\Domain\Deliveries\DeliveryStock;
 use App\Domain\Numbering\DocumentNumber;
 use App\Domain\Numbering\NumberingGuard;
@@ -25,6 +27,9 @@ use Throwable;
  * the previous version *Direvisi*; append the issuance register entry and the activity. Any failure rolls everything
  * back and deletes a written file, so a drawn value becomes a gap no document carries. After commit the guard is
  * raised. A repeat of the same `client_uuid` returns the first result.
+ *
+ * An Invoice or Nota also freezes its invoice (BR-62) and a Kuitansi finalizes its Lampiran (docs/09 §4.7), in the same
+ * transaction; neither ever records money (BR-75).
  *
  * A Surat Jalan also issues its *Dari stok* lines in the same transaction (BR-53, BR-102) and moves its delivery to
  * *Dikirim*. Locks run in the order of docs/02 §9: project, delivery, stock balances (ascending product), the number
@@ -52,6 +57,10 @@ final class FinalizeDocument
             }
             /** @var Document $locked */
             $locked = Document::query()->whereKey($document->id)->lockForUpdate()->firstOrFail();
+            if ($locked->type === 'LKW') {
+                // A Lampiran is finalized with its Kuitansi, never alone (docs/09 §4.7).
+                throw ValidationException::withMessages(['document' => __('billing.kuitansi_follows')]);
+            }
             if (! $locked->isDraft()) {
                 if ($locked->finalize_uuid === $uuid) {
                     return $locked;
@@ -72,6 +81,8 @@ final class FinalizeDocument
             if (! $readiness->ready()) {
                 throw ValidationException::withMessages(['document' => $readiness->reason()]);
             }
+            // BR-60, BR-61, BR-65: the invoice rules are checked again under the locks, before a number is drawn.
+            $plan = in_array($locked->type, ['INV', 'NOTA'], true) ? InvoiceFinalizer::guard($locked) : null;
 
             if ($locked->revision === 0) {
                 $sequence = DocumentNumber::draw();
@@ -102,6 +113,7 @@ final class FinalizeDocument
             $disk = Storage::disk('local');
             $temporary = $path.'.part';
             $written = false;
+            $annexPath = null;
             try {
                 $disk->put($temporary, $rendered->bytes);
                 $disk->move($temporary, $path);
@@ -145,6 +157,14 @@ final class FinalizeDocument
                             companyId: $purchase->company_id, projectId: $purchase->project_id, userId: $user->id);
                     }
                 }
+                if ($plan instanceof InvoicePlan) {
+                    // BR-62: the invoice becomes final with its lines and totals frozen; a revision replaces them (BR-65).
+                    InvoiceFinalizer::apply($locked, $plan, $user);
+                }
+                if ($locked->type === 'KW') {
+                    // The Lampiran Kuitansi is finalized with its Kuitansi under the same number (docs/09 §4.7).
+                    $annexPath = InvoiceFinalizer::finalizeAnnex($locked, $this->pdf, $user);
+                }
                 if ($delivery !== null) {
                     // BR-53: finalizing the first Surat Jalan sends the delivery and issues its Dari stok lines.
                     DeliveryStock::issue($delivery, $user);
@@ -161,6 +181,9 @@ final class FinalizeDocument
                 $disk->delete($temporary);
                 if ($written) {
                     $disk->delete($path);
+                }
+                if ($annexPath !== null) {
+                    $disk->delete($annexPath);
                 }
                 throw $e;
             }

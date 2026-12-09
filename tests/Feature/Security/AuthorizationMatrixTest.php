@@ -10,6 +10,8 @@ use App\Models\Delivery;
 use App\Models\DeliveryLine;
 use App\Models\DeliveryReturn;
 use App\Models\Document;
+use App\Models\Invoice;
+use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Project;
 use App\Models\ProjectItem;
@@ -133,6 +135,21 @@ function masterDataRecords(?Company $company = null): array
             ]);
             $return->save();
             $records['{return}'] = $return->id;
+
+            // S11: a final invoice (its routes answer with validation errors for a second call, never a 404) and its payment.
+            $invoice = (new Invoice)->forceFill([
+                'company_id' => $company->id, 'project_id' => $project->id, 'kind' => 'full', 'layout' => 'invoice', 'status' => 'draft', 'tax_mode' => 'none',
+                'subtotal' => 1000, 'ppn' => 0, 'total' => 1000, 'client_uuid' => (string) Str::uuid(),
+            ]);
+            $invoice->save();
+            $invoice->forceFill(['status' => 'final'])->save();
+            $payment = (new Payment)->forceFill([
+                'company_id' => $company->id, 'project_id' => $project->id, 'invoice_id' => $invoice->id, 'received_date' => '2026-06-01',
+                'cash_amount' => 100, 'method' => 'tunai', 'status' => 'active', 'client_uuid' => (string) Str::uuid(),
+            ]);
+            $payment->save();
+            $records['{invoice}'] = $invoice->id;
+            $records['{payment}'] = $payment->id;
         }
 
         return $records;

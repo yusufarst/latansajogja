@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Billing\InvoiceDocuments;
 use App\Domain\Documents\DocumentDrafts;
 use App\Domain\Documents\DocumentPdf;
 use App\Domain\Documents\DocumentScope;
 use App\Domain\Documents\DocumentType;
 use App\Domain\Documents\DriftDetector;
 use App\Domain\Documents\JointRecordSnapshot;
+use App\Domain\Documents\ReceiptSnapshot;
 use App\Domain\Numbering\DocumentNumber;
 use App\Enums\Capability;
 use App\Exceptions\StaleVersion;
@@ -15,6 +17,7 @@ use App\Models\CompanySignatory;
 use App\Models\Delivery;
 use App\Models\DeliveryLine;
 use App\Models\Document;
+use App\Models\Invoice;
 use App\Models\Project;
 use App\Models\ProjectItem;
 use App\Models\Purchase;
@@ -42,8 +45,19 @@ class DocumentController extends Controller
     {
         $data = $request->validate([
             'type' => ['required', Rule::in(DocumentType::codes())],
+            'source_id' => ['nullable', 'integer'],
             'client_uuid' => ['required', 'uuid'],
         ]);
+        if (in_array($data['type'], InvoiceDocuments::FROM_INVOICE, true)) {
+            // A Kuitansi or an SPP is made from one final invoice of this project, inside the user's company scope.
+            $invoice = Invoice::query()->visibleTo($request->user())->where('project_id', $project->id)->whereKey((int) ($data['source_id'] ?? 0))->first();
+            if ($invoice === null) {
+                throw ValidationException::withMessages(['source_id' => __('billing.invoice_missing')]);
+            }
+            [$document] = InvoiceDocuments::createDependent($project, $invoice, $data['type'], $data['client_uuid'], $request->user());
+
+            return redirect()->route('documents.show', $document, 303);
+        }
         [$document, $created] = DocumentDrafts::create($project, $data['type'], $data['client_uuid'], $request->user());
 
         unset($created);
@@ -70,6 +84,10 @@ class DocumentController extends Controller
         $issueYear = $document->issue_year ?? DocumentNumber::issueYear($date);
         $projectOpen = $document->project === null || $document->project->status->value !== 'cancelled';
         $delivery = $document->source_type === 'delivery' ? Delivery::query()->find($document->source_id) : null;
+        // BR-65: an invoice with an active payment cannot be voided; the editor says how many payments stand in the way.
+        $activePayments = in_array($document->type, ['INV', 'NOTA'], true)
+            ? (int) Invoice::query()->whereKey($document->source_id)->withCount(['payments as active_payments' => fn ($q) => $q->where('status', 'active')])->value('active_payments')
+            : 0;
 
         return Inertia::render('documents/show', [
             'document' => [
@@ -92,6 +110,9 @@ class DocumentController extends Controller
                     'result' => $document->fields['result'] ?? null,
                     'result_note' => $document->fields['result_note'] ?? null,
                     'validity_date' => $document->fields['validity_date'] ?? null,
+                    // KW (docs/09 §4.6): who pays, the client or the treasurer (F-06).
+                    'payer' => $document->type === 'KW' ? ($document->fields['payer'] ?? 'client') : null,
+                    'amount' => $document->type === 'SPP' ? (int) ($document->fields['amount'] ?? 0) : null,
                     // A Surat Jalan shows what it prints: the revision's own entry, else the delivery's.
                     'notes' => $delivery && $document->revision > 0 && ! array_key_exists('notes', $document->fields ?? [])
                         ? $delivery->notes : ($document->fields['notes'] ?? null),
@@ -132,11 +153,13 @@ class DocumentController extends Controller
                 ? ['label' => 'Pembelian', 'href' => route('purchases.show', $document->source_id, false)]
                 : ($document->project ? ['label' => $document->project->number, 'href' => route(match (true) {
                     $document->source_type === 'delivery' => 'projects.deliveries',
+                    in_array($document->source_type, ['invoice', 'kuitansi'], true) => 'projects.billing',
                     DocumentScope::has($document->type) => 'projects.documents',
                     default => 'projects.order',
                 }, $document->project, false)] : null),
             // BAST and BAPB: the deliveries a record may cover, and where the facts of *Data untuk dokumen* are entered.
             'scope' => DocumentScope::has($document->type) ? $this->scopeOptions($document) : null,
+            'followsNote' => $type->code === 'LKW' ? __('billing.kuitansi_follows') : null,
             'factsHref' => $document->project ? route('projects.documents', ['project' => $document->project, 'lengkapi' => 1], false) : null,
             'company' => $document->company->only(['id', 'code', 'legal_name']),
             'readiness' => $readiness,
@@ -155,8 +178,9 @@ class DocumentController extends Controller
             'yearNote' => $draft && $issueYear < (int) substr(BusinessDate::today(), 0, 4)
                 ? __('documents.earlier_year', ['tahun' => $issueYear]) : null,
             'availability' => [
-                'A-DOC-05' => Availability::for('A-DOC-05', $manage && $draft && $projectOpen),
-                'A-DOC-06' => $draft
+                // A Lampiran Kuitansi has nothing of its own to edit: it follows its Kuitansi.
+                'A-DOC-05' => Availability::for('A-DOC-05', $manage && $draft && $projectOpen && $type->code !== 'LKW'),
+                'A-DOC-06' => $draft && $type->code !== 'LKW'
                     ? ($user->hasCapability(Capability::DocumentsFinalize) && $projectOpen
                         ? ($readiness['ready'] ?? false ? Availability::enabled() : Availability::disabled('A-DOC-06', $readiness['reason'] ?? null))
                         : Availability::hidden())
@@ -167,9 +191,10 @@ class DocumentController extends Controller
                     ? Availability::for('A-DOC-10', $user->hasCapability(Capability::DocumentsCorrect), $openRevision === null)
                     : Availability::hidden(),
                 'A-DOC-11' => $document->status === 'final' && ! in_array($type->code, ['LKW', 'SJ'], true)
-                    ? Availability::for('A-DOC-11', $user->hasCapability(Capability::DocumentsCorrect))
+                    ? Availability::for('A-DOC-11', $user->hasCapability(Capability::DocumentsCorrect), $activePayments === 0, ['n' => $activePayments])
                     : Availability::hidden(),
-                'A-DOC-12' => Availability::for('A-DOC-12', $manage && $draft && ! in_array($document->source_type, ['invoice', 'delivery'], true)),
+                'A-DOC-12' => Availability::for('A-DOC-12', $manage && $draft && $document->source_type !== 'delivery' && $type->code !== 'LKW'
+                    && ! (in_array($type->code, ['INV', 'NOTA'], true) && $document->revision === 0)),
             ],
         ]);
     }
@@ -188,8 +213,13 @@ class DocumentController extends Controller
             'show_values' => ['sometimes', 'boolean'],
             'result' => ['nullable', Rule::in(array_keys(JointRecordSnapshot::RESULTS))],
             'result_note' => ['nullable', 'string', 'max:1000'],
+            'payer' => ['sometimes', Rule::in(array_keys(ReceiptSnapshot::PAYERS))],
         ]);
         $errors = [];
+        if ($document->type === 'LKW') {
+            // A Lampiran has nothing of its own to edit: it follows its Kuitansi.
+            throw ValidationException::withMessages(['document' => __('billing.kuitansi_follows')]);
+        }
         if ($document->type === 'SJ') {
             // A Surat Jalan is dated its delivery's send date (docs/09 §4.2); it is never typed here.
             $data['document_date'] = (string) Delivery::query()->whereKey($document->source_id)->value('send_date');
@@ -240,6 +270,9 @@ class DocumentController extends Controller
             if ($locked->type === 'BAST') {
                 $fields['show_values'] = (bool) ($data['show_values'] ?? false);
             }
+            if ($locked->type === 'KW') {
+                $fields['payer'] = $data['payer'] ?? 'client';
+            }
             if ($locked->type === 'BAPB') {
                 // E-07 is never defaulted: it stays unset until the user chooses.
                 $fields['result'] = $data['result'] ?? null;
@@ -259,6 +292,9 @@ class DocumentController extends Controller
             // The version always rises, so the preview the user finalizes is the one they saw.
             $locked->version = $locked->version + 1;
             $locked->save();
+            if ($locked->type === 'KW') {
+                InvoiceDocuments::syncAnnex($locked);
+            }
             if ($data['document_date'] !== BusinessDate::today()) {
                 $changes['document_date'] ??= [null, $data['document_date']];
             }

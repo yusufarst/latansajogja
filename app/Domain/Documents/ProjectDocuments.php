@@ -2,11 +2,14 @@
 
 namespace App\Domain\Documents;
 
+use App\Domain\Billing\BillingFigures;
+use App\Domain\Billing\InvoiceBalances;
 use App\Enums\Capability;
 use App\Http\Controllers\AttachmentController;
 use App\Models\Attachment;
 use App\Models\ClientContact;
 use App\Models\Document;
+use App\Models\Invoice;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\Availability;
@@ -55,6 +58,7 @@ final class ProjectDocuments
     public static function for(Project $project, User $user): array
     {
         $manage = $user->hasCapability(Capability::ProjectsManage);
+        $billing = $user->hasCapability(Capability::BillingManage);
         $finalize = $user->hasCapability(Capability::DocumentsFinalize);
         $purchases = $user->hasCapability(Capability::PurchasesManage);
         $open = $project->status->value !== 'cancelled';
@@ -75,6 +79,18 @@ final class ProjectDocuments
             return ['document' => $representative, 'final' => $versions->firstWhere('status', 'final')];
         })->values();
 
+        // S11: the invoices of the project; the documents that hang on them name their invoice (Termin 1, Penuh, …).
+        $invoices = Invoice::query()->where('project_id', $project->id)->orderBy('id')->get()->keyBy('id');
+        $kuitansiInvoice = $documents->where('type', 'KW')->mapWithKeys(fn (Document $d) => [$d->id => (int) $d->source_id]);
+        $contextOf = function (Document $d) use ($invoices, $kuitansiInvoice): ?string {
+            $invoiceId = match ($d->source_type) {
+                'invoice' => (int) $d->source_id,
+                'kuitansi' => $kuitansiInvoice[$d->source_id] ?? null,
+                default => null,
+            };
+
+            return $invoiceId === null ? null : $invoices->get($invoiceId)?->label();
+        };
         $rows = [];
         $readyCount = 0;
         $draftTypes = [];
@@ -88,13 +104,19 @@ final class ProjectDocuments
                 /** @var Document $document */
                 $document = $lineage['document'];
                 $row = self::documentRow($document, $lineage['final'], $kind, $finalize && $open);
+                $row['context'] = $contextOf($document);
                 if ($document->status === 'draft') {
                     $draftTypes[] = $code;
                     $readyCount += $row['document']['ready'] ? 1 : 0;
                 }
                 $rows[] = $row;
             }
-            if (in_array($code, $ticked, true) && self::needsPlaceholder($code, $ofType, $project)) {
+            if (in_array($code, $ticked, true) && in_array($code, ['INV', 'NOTA', 'KW', 'LKW', 'SPP'], true)) {
+                // S11: Invoice, Nota, Kuitansi, Lampiran and SPP wait for their invoice, one row per invoice for a Kuitansi and an SPP.
+                foreach (self::invoicePlaceholders($code, $kind, $ofType, $project, $invoices, $documents, ['manage' => $manage && $open, 'billing' => $billing && $open]) as $placeholder) {
+                    $rows[] = $placeholder;
+                }
+            } elseif (in_array($code, $ticked, true) && self::needsPlaceholder($code, $ofType, $project)) {
                 $rows[] = self::placeholder($code, $kind, $project, $itemCount, $hasGoods, $received->isNotEmpty(), $manage && $open, $purchases);
             }
         }
@@ -165,7 +187,8 @@ final class ProjectDocuments
         $reason = null;
         $factsMissing = [];
         $warnings = [];
-        if ($draft && $kind->isBuilt()) {
+        // A Lampiran follows its Kuitansi: it is finalized with it, so it has no readiness or selection of its own.
+        if ($draft && $kind->isBuilt() && $kind->code !== 'LKW') {
             $builder = $kind->builder();
             $readiness = $builder->readiness($document, $builder->build($document));
             $ready = $readiness->ready();
@@ -179,7 +202,7 @@ final class ProjectDocuments
             }
         }
         $state = match ($document->status) {
-            'draft' => $ready ? 'Draf · Siap' : 'Draf · Kurang '.count($missing).' data',
+            'draft' => $kind->code === 'LKW' ? 'Draf · Mengikuti Kuitansi' : ($ready ? 'Draf · Siap' : 'Draf · Kurang '.count($missing).' data'),
             default => Document::STATUS_LABELS[$document->status],
         };
 
@@ -284,10 +307,8 @@ final class ProjectDocuments
                 $create['href'] = route('purchases.create', ['project' => $project->id], false);
                 break;
             default:
-                // Invoices and what follows them arrive with the billing slice (S11): the row says what it waits for.
+                // Invoice-bound types never reach here: see invoicePlaceholders().
                 $state = 'Perlu '.self::SOURCE[$code];
-                $create['label'] = 'Buat tagihan';
-                $create['availability'] = Availability::disabled('A-INV-01', 'Tagihan belum tersedia di versi ini.');
         }
 
         return [
@@ -299,6 +320,82 @@ final class ProjectDocuments
             'document' => null,
             'create' => [...$create, 'availability' => $create['availability']->jsonSerialize()],
         ];
+    }
+
+    /**
+     * The rows of Invoice, Nota, Kuitansi, Lampiran and SPP that still wait for something (S11):
+     * - INV and NOTA wait for an invoice: *Perlu tagihan* with *Buat tagihan*, which opens the invoice form of S-26;
+     * - KW and SPP get one row per final invoice that has none yet (*Buat Kuitansi*, *Buat Surat Permintaan Pembayaran*),
+     *   or *Perlu tagihan* while no invoice is final;
+     * - LKW waits for its Kuitansi and is made with it.
+     *
+     * @param  Collection<int, array{document: Document, final: Document|null}>  $ofType
+     * @param  Collection<int, Invoice>  $invoices
+     * @param  Collection<int, Document>  $documents
+     * @param  array{manage: bool, billing: bool}  $can
+     * @return list<array<string, mixed>>
+     */
+    private static function invoicePlaceholders(string $code, DocumentType $kind, Collection $ofType, Project $project, Collection $invoices, Collection $documents, array $can): array
+    {
+        $title = $kind->title;
+        $base = fn (string $key, string $state, ?string $note, array $create): array => [
+            'key' => $key, 'type' => $code, 'label' => $title, 'state_label' => $state, 'note' => $note, 'document' => null, 'create' => $create,
+        ];
+        $none = fn (): array => ['label' => '', 'type' => null, 'source_id' => null, 'href' => null, 'availability' => Availability::hidden()->jsonSerialize(), 'link_label' => null];
+        $stage = route('projects.billing', $project, false);
+        $running = $project->status->value === 'active';
+        $live = fn (string $type) => $documents->where('type', $type)->filter(fn (Document $d) => $d->status !== 'void' && $d->status !== 'revised');
+
+        if ($code === 'INV' || $code === 'NOTA') {
+            // One invoice document of either layout answers the row; a project without invoices shows it once per ticked type.
+            if ($documents->whereIn('type', ['INV', 'NOTA'])->contains(fn (Document $d) => $d->status !== 'void')) {
+                return [];
+            }
+            $open = $running && BillingFigures::remaining($project) > 0;
+            $availability = ! $can['billing'] ? Availability::hidden()
+                : ($open ? Availability::enabled() : Availability::disabled('A-INV-01', $running ? null : __('billing.project_not_running')));
+
+            return [$base('missing-'.$code, 'Perlu tagihan', self::NOTE[$code], [
+                ...$none(), 'label' => Copy::action('A-INV-01', 'label'), 'href' => route('projects.billing', ['project' => $project, 'buat' => 1], false),
+                'availability' => $availability->jsonSerialize(), 'link_label' => 'Buka tagihan',
+            ])];
+        }
+
+        if ($code === 'LKW') {
+            if ($documents->where('type', 'KW')->contains(fn (Document $d) => $d->status !== 'void')) {
+                return [];
+            }
+
+            return [$base('missing-LKW', 'Perlu kuitansi', self::NOTE['LKW'], [
+                ...$none(), 'label' => 'Buat Lampiran Kuitansi',
+                'availability' => ($can['manage'] ? Availability::disabled('A-DOC-02', null, ['sumber' => 'Kuitansi', 'aksi pembuat sumber' => 'Buat Kuitansi terlebih dahulu']) : Availability::hidden())->jsonSerialize(),
+            ])];
+        }
+
+        // KW and SPP: every final invoice without a live document of the type.
+        $finals = $invoices->where('status', 'final');
+        $rows = [];
+        foreach ($finals as $invoice) {
+            if ($live($code)->contains(fn (Document $d) => (int) $d->source_id === $invoice->id)) {
+                continue;
+            }
+            $unpaid = $code !== 'SPP' || InvoiceBalances::remaining($invoice) > 0;
+            $availability = ! $can['manage'] ? Availability::hidden()
+                : ($unpaid ? Availability::enabled() : Availability::disabled('A-DOC-02', 'Sisa tagihan sudah nol, jadi tidak ada yang diminta.'));
+            $rows[] = [...$base('missing-'.$code.'-'.$invoice->id, 'Belum dibuat', 'Dibuat dari tagihan', [
+                ...$none(), 'label' => Copy::action('A-DOC-02', 'label', ['jenis dokumen' => $title]), 'type' => $code, 'source_id' => $invoice->id,
+                'availability' => $availability->jsonSerialize(),
+            ]), 'context' => $invoice->label()];
+        }
+        if ($rows === [] && $finals->isEmpty() && ! $live($code)->isNotEmpty()) {
+            $rows[] = $base('missing-'.$code, 'Perlu tagihan', self::NOTE[$code], [
+                ...$none(), 'label' => Copy::action('A-DOC-02', 'label', ['jenis dokumen' => $title]),
+                'availability' => ($can['manage'] ? Availability::disabled('A-DOC-02', null, ['sumber' => 'Invoice final', 'aksi pembuat sumber' => 'Finalkan invoice terlebih dahulu']) : Availability::hidden())->jsonSerialize(),
+                'href' => $stage, 'link_label' => 'Buka tagihan',
+            ]);
+        }
+
+        return $rows;
     }
 
     /**

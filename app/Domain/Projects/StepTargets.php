@@ -14,7 +14,7 @@ use App\Models\User;
 final class StepTargets
 {
     /** Stage pages built so far, by stage key (A-PRJ-13). */
-    public const STAGE_ROUTES = ['items' => 'projects.items', 'order' => 'projects.order', 'deliveries' => 'projects.deliveries', 'documents' => 'projects.documents'];
+    public const STAGE_ROUTES = ['items' => 'projects.items', 'order' => 'projects.order', 'deliveries' => 'projects.deliveries', 'billing' => 'projects.billing', 'documents' => 'projects.documents'];
 
     /**
      * A target is a link, or a POST with its data for A-DOC-02 (the page adds the `client_uuid`).
@@ -43,9 +43,16 @@ final class StepTargets
             'A-PUR-04', 'S-45' => $user->can('inventory.manage')
                 ? ['href' => route('stock.receipts.create', self::waitingPurchase($project, $action), false)]
                 : null,
+            // Rules 9, 12 and 13: the billing stage of the project (S-26); rule 9 opens the invoice form.
+            'A-INV-01' => $user->can('billing.manage') && $project->status->value === 'active'
+                ? ['href' => route('projects.billing', ['project' => $project, 'buat' => 1], false)]
+                : null,
+            'A-INV-04', 'A-PAY-01' => $user->can('billing.manage') ? ['href' => route('projects.billing', $project, false)] : null,
             // Rule 11: the pack of the project, on S-28.
             'A-DOC-01' => ['href' => route('projects.documents', $project, false)],
-            'A-DOC-03' => ($draft = Document::query()->where('project_id', $project->id)->where('type', $params['type'] ?? 'PNW')
+            // Rule 10 names an invoice by INV; its draft may be a Nota (the other layout of the same invoice).
+            'A-DOC-03' => ($draft = Document::query()->where('project_id', $project->id)
+                ->whereIn('type', ($params['type'] ?? 'PNW') === 'INV' ? ['INV', 'NOTA'] : [$params['type'] ?? 'PNW'])
                 ->where('status', 'draft')->where('revision', 0)->orderBy('id')->value('id')) !== null
                 ? ['href' => route('documents.show', $draft, false)]
                 : null,

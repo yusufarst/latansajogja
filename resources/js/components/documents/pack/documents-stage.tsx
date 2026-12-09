@@ -75,12 +75,17 @@ export function DocumentsStage({
         if (item.type === null) {
             return;
         }
-        // One client_uuid per type for the page visit: a double click or a retry opens the same draft (A-DOC-02).
-        createUuids.current[item.type] ??= newUuid();
+        // One client_uuid per type (and source invoice) for the page visit: a double click or a retry opens the same draft (A-DOC-02).
+        const key = item.source_id ? `${item.type}:${item.source_id}` : item.type;
+        createUuids.current[key] ??= newUuid();
         router.post(
             DocumentController.store.url(project.id),
-            { type: item.type, client_uuid: createUuids.current[item.type] },
-            { onStart: () => setCreating(item.type), onFinish: () => setCreating(null) },
+            {
+                type: item.type,
+                ...(item.source_id ? { source_id: item.source_id } : {}),
+                client_uuid: createUuids.current[key],
+            },
+            { onStart: () => setCreating(key), onFinish: () => setCreating(null) },
         );
     };
 

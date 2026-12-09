@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { ChevronDown, EllipsisVertical } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { BillingStage } from '@/components/billing/billing-stage';
 import { CompanyBadge, StatusBadge } from '@/components/projects/badges';
 import { DocumentsStage } from '@/components/documents/pack/documents-stage';
 import { CostsStage } from '@/components/projects/costs-stage';
@@ -26,7 +27,6 @@ import type { NextStepButton, ProjectShowProps } from '@/types/project';
 
 /** What a stage whose page is not built yet says: the plain fact, never a fabricated record. */
 const EMPTY_STAGE: Record<string, string> = {
-    billing: 'Belum ada tagihan.',
     completion: 'Proyek belum diselesaikan.',
 };
 
@@ -47,6 +47,7 @@ export default function ProjectShow({
     uploads,
     costs,
     deliveries,
+    billing,
     documents,
     links,
 }: ProjectShowProps) {
@@ -275,6 +276,13 @@ export default function ProjectShow({
                             label={viewed?.label ?? 'Pengiriman'}
                             project={project}
                             view={deliveries}
+                        />
+                    ) : stage === 'billing' && billing !== null ? (
+                        <BillingStage
+                            key={project.id}
+                            label={viewed?.label ?? 'Tagihan & Pembayaran'}
+                            project={project}
+                            view={billing}
                         />
                     ) : stage === 'documents' && documents !== null ? (
                         <DocumentsStage

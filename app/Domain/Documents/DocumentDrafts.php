@@ -2,12 +2,15 @@
 
 namespace App\Domain\Documents;
 
+use App\Domain\Billing\InvoiceBalances;
+use App\Domain\Billing\InvoiceDocuments;
 use App\Domain\Numbering\DocumentNumber;
 use App\Exceptions\IdempotencyMismatch;
 use App\Models\Company;
 use App\Models\CompanySignatory;
 use App\Models\Delivery;
 use App\Models\Document;
+use App\Models\Invoice;
 use App\Models\Project;
 use App\Models\Purchase;
 use App\Models\User;
@@ -295,9 +298,17 @@ final class DocumentDrafts
                 'created_by' => $user->id,
                 'updated_by' => $user->id,
             ]);
+            if ($draft->type === 'SPP') {
+                // The unpaid balance is read again when a revision is drafted, as for a first SPP (docs/09 §4.8).
+                $draft->fields = [...($locked->fields ?? []), 'amount' => InvoiceBalances::remaining(Invoice::query()->findOrFail($locked->source_id))];
+            }
             $draft->save();
             if (DocumentScope::has($draft->type)) {
                 DocumentScope::copy($locked, $draft);
+            }
+            if ($draft->type === 'KW') {
+                // The Lampiran follows its Kuitansi into the revision (docs/09 §4.7).
+                InvoiceDocuments::reviseAnnex($draft, $user);
             }
             Activity::log('A-DOC-10', $draft, ['revision' => [$locked->revision, $draft->revision], 'number' => [null, $locked->number]],
                 reason: $reason, companyId: $draft->company_id, projectId: $draft->project_id, userId: $user->id);
@@ -316,8 +327,16 @@ final class DocumentDrafts
             if ($locked->status !== 'final' || in_array($locked->type, ['LKW', 'SJ'], true)) {
                 throw ValidationException::withMessages(['reason' => __('documents.not_final')]);
             }
+            if (in_array($locked->type, ['INV', 'NOTA'], true)) {
+                return self::voidInvoice($locked, $reason, $user);
+            }
+            self::voidLocked($locked, $reason, $user);
+            if ($locked->type === 'KW') {
+                // BR-65 and docs/09 §4.7: the Lampiran goes with its Kuitansi.
+                InvoiceDocuments::voidAnnexOf($locked, $reason, $user);
+            }
 
-            return self::voidLocked($locked, $reason, $user);
+            return $locked;
         });
     }
 
@@ -325,23 +344,44 @@ final class DocumentDrafts
      * Voids a final document the caller has locked inside its own transaction (A-DOC-11, and the PO of a cancelled
      * purchase, A-PUR-07).
      */
-    public static function voidLocked(Document $locked, string $reason, User $user): Document
+    /**
+     * BR-65: an invoice is voided only without an active payment; its Kuitansi, Lampiran and SPP are voided with it and
+     * the invoice record becomes *Batal*. The invoice row is locked by {@see lockProject}.
+     */
+    private static function voidInvoice(Document $locked, string $reason, User $user): Document
+    {
+        /** @var Invoice $invoice */
+        $invoice = Invoice::query()->whereKey($locked->source_id)->lockForUpdate()->firstOrFail();
+        $payments = $invoice->payments()->where('status', 'active')->count();
+        if ($payments > 0) {
+            throw ValidationException::withMessages(['reason' => Copy::action('A-DOC-11', 'disabled_reason', ['n' => $payments])]);
+        }
+        self::voidLocked($locked, $reason, $user);
+        InvoiceDocuments::voidAll($invoice, $reason, $user);
+
+        return $locked;
+    }
+
+    public static function voidLocked(Document $locked, string $reason, User $user, bool $register = true): Document
     {
         // An open revision draft has nothing left to revise.
         Document::query()->where('lineage_id', $locked->lineage_id)->where('status', 'draft')->delete();
         $locked->forceFill(['status' => 'void', 'void_reason' => $reason, 'voided_at' => now(), 'voided_by' => $user->id])->save();
-        DocumentNumber::recordVoided([
-            'document_id' => $locked->id,
-            'company_id' => $locked->company_id,
-            'number' => $locked->number,
-            'sequence' => $locked->sequence,
-            'revision' => $locked->revision,
-            'number_code' => $locked->number_code,
-            'issue_year' => $locked->issue_year,
-            'document_date' => $locked->document_date->toDateString(),
-            'pdf_sha256' => $locked->pdf_sha256,
-            'user_id' => $user->id,
-        ], $reason);
+        // A Lampiran shares the number of its Kuitansi, which carries the register entry.
+        if ($register) {
+            DocumentNumber::recordVoided([
+                'document_id' => $locked->id,
+                'company_id' => $locked->company_id,
+                'number' => $locked->number,
+                'sequence' => $locked->sequence,
+                'revision' => $locked->revision,
+                'number_code' => $locked->number_code,
+                'issue_year' => $locked->issue_year,
+                'document_date' => $locked->document_date->toDateString(),
+                'pdf_sha256' => $locked->pdf_sha256,
+                'user_id' => $user->id,
+            ], $reason);
+        }
         Activity::log('A-DOC-11', $locked, ['status' => ['final', 'void'], 'number' => [$locked->printedNumber(), null]],
             reason: $reason, companyId: $locked->company_id, projectId: $locked->project_id, userId: $user->id);
 
@@ -355,11 +395,18 @@ final class DocumentDrafts
             self::lockProject($document);
             /** @var Document $locked */
             $locked = Document::query()->whereKey($document->id)->lockForUpdate()->firstOrFail();
-            if (! $locked->isDraft() || in_array($locked->source_type, ['invoice', 'delivery'], true)) {
+            // A first Invoice or Nota goes with its invoice (A-INV-03), a Surat Jalan with its delivery (A-DLV-03) and a
+            // Lampiran with its Kuitansi; a Kuitansi, an SPP or any revision draft can be deleted on its own.
+            $bound = $locked->source_type === 'delivery' || $locked->type === 'LKW'
+                || ($locked->source_type === 'invoice' && in_array($locked->type, ['INV', 'NOTA'], true) && $locked->revision === 0);
+            if (! $locked->isDraft() || $bound) {
                 throw ValidationException::withMessages(['document' => __('documents.not_draft')]);
             }
             Activity::log('A-DOC-12', $locked, ['status' => ['draft', null], 'type' => [$locked->type, null]],
                 companyId: $locked->company_id, projectId: $locked->project_id, userId: $user->id);
+            if ($locked->type === 'KW') {
+                Document::query()->where('type', 'LKW')->where('parent_document_id', $locked->id)->where('status', 'draft')->delete();
+            }
             $locked->delete();
         });
     }
@@ -392,7 +439,7 @@ final class DocumentDrafts
         return ['validity_date' => CarbonImmutable::createFromFormat('!Y-m-d', $date)->addDays($days)->toDateString(), 'notes' => null];
     }
 
-    /** Lock order of every document action: project, then the purchase of a PO or the delivery of a Surat Jalan, then the document. */
+    /** Lock order of every document action: project, then the purchase of a PO, the delivery of a Surat Jalan or the invoice of an invoice document, then the document. */
     public static function lockProject(Document $document): void
     {
         if ($document->project_id !== null) {
@@ -404,6 +451,16 @@ final class DocumentDrafts
         // Lock order 3 (docs/02 §9): the delivery of a Surat Jalan comes before stock and before the document.
         if ($document->source_type === 'delivery') {
             Delivery::query()->whereKey($document->source_id)->lockForUpdate()->firstOrFail();
+        }
+        // The invoice of an Invoice, Nota, Kuitansi or SPP, and of a Lampiran through its Kuitansi (docs/02 §9, order 5).
+        if ($document->source_type === 'invoice') {
+            Invoice::query()->whereKey($document->source_id)->lockForUpdate()->firstOrFail();
+        }
+        if ($document->source_type === 'kuitansi') {
+            $invoiceId = Document::query()->whereKey($document->source_id)->value('source_id');
+            if ($invoiceId !== null) {
+                Invoice::query()->whereKey($invoiceId)->lockForUpdate()->firstOrFail();
+            }
         }
     }
 }

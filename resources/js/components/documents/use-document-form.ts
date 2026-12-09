@@ -15,6 +15,8 @@ export type DocumentValues = {
     /** BAPB: `complete`, `with_notes` or empty while not chosen. */
     result: string;
     result_note: string;
+    /** KW: `client` or `treasurer`; empty for other types. */
+    payer: string;
 };
 
 export const valuesOf = (document: DocumentView): DocumentValues => ({
@@ -26,9 +28,18 @@ export const valuesOf = (document: DocumentView): DocumentValues => ({
     show_values: document.fields.show_values,
     result: document.fields.result ?? '',
     result_note: document.fields.result_note ?? '',
+    payer: document.fields.payer ?? '',
 });
 
-const TEXT_KEYS = ['document_date', 'signatory_id', 'validity_date', 'notes', 'result', 'result_note'] as const;
+const TEXT_KEYS = [
+    'document_date',
+    'signatory_id',
+    'validity_date',
+    'notes',
+    'result',
+    'result_note',
+    'payer',
+] as const;
 
 const draftKey = (documentId: number): string => `latansajogja.draft.document.${documentId}`;
 
@@ -117,6 +128,7 @@ export function useDocumentForm(document: DocumentView, editable: boolean) {
             // BAST and BAPB keep their own fields (docs/09 §4.3, §4.4); other types send none of them.
             ...(joint ? { scope: [...data.scope].sort((a, b) => a - b) } : {}),
             ...(document.type === 'BAST' ? { show_values: data.show_values } : {}),
+            ...(document.type === 'KW' ? { payer: data.payer === '' ? 'client' : data.payer } : {}),
             ...(document.type === 'BAPB'
                 ? {
                       result: data.result === '' ? null : data.result,

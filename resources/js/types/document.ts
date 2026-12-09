@@ -39,6 +39,10 @@ export type DocumentView = {
         /** BAPB (E-07): never defaulted, so null until chosen. */
         result: BapbResult | null;
         result_note: string | null;
+        /** KW (F-06): who pays, `client` or `treasurer`; null for other types. */
+        payer: 'client' | 'treasurer' | null;
+        /** SPP: the amount requested, frozen when the draft was made; null for other types. */
+        amount: number | null;
     };
     finalized_at: string | null;
     finalized_by_name: string | null;
@@ -95,6 +99,8 @@ export type DocumentShowProps = {
     scope: { options: ScopeOption[] } | null;
     /** Where the facts of *Data untuk dokumen* are entered; null without a project. */
     factsHref: string | null;
+    /** A Lampiran Kuitansi: why it has nothing to edit. */
+    followsNote: string | null;
     yearNote: string | null;
     availability: Record<DocumentActionId, Availability>;
 };

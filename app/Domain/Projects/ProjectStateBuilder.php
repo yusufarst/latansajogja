@@ -4,8 +4,11 @@ namespace App\Domain\Projects;
 
 use App\Domain\Deliveries\DeliveryStock;
 use App\Domain\Documents\DocumentPack;
+use App\Domain\Money\LineAmount;
+use App\Domain\Money\TaxCalculator;
 use App\Models\Delivery;
 use App\Models\Project;
+use App\Support\BusinessDate;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 
@@ -29,7 +32,7 @@ final class ProjectStateBuilder
         $items = DB::table('project_items')
             ->whereIn('project_id', array_keys($byId))
             ->orderBy('project_id')->orderBy('position')->orderBy('id')
-            ->get(['id', 'project_id', 'kind', 'name', 'quantity', 'unit']);
+            ->get(['id', 'project_id', 'kind', 'name', 'quantity', 'unit', 'unit_price']);
         $delivered = ProjectProgress::delivered($items->pluck('id')->map(fn ($id) => (int) $id)->all());
 
         $perProject = [];
@@ -46,8 +49,26 @@ final class ProjectStateBuilder
                     $entry['remaining'] = ['quantity' => (string) $left->toScale(3), 'unit' => $item->unit, 'name' => $item->name];
                 }
             }
+            // The delivered value of the project (rule 9): net delivered quantity × price, before the tax mode.
+            $quantity = $delivered[(int) $item->id] ?? '0';
+            if (BigDecimal::of($quantity)->isPositive()) {
+                $entry['delivered_subtotal'] = ($entry['delivered_subtotal'] ?? 0) + LineAmount::of((string) BigDecimal::of($quantity)->toScale(3), (int) $item->unit_price);
+            }
             $perProject[$item->project_id] = $entry;
         }
+        $values = ProjectTotals::many($byId);
+        $today = BusinessDate::today();
+        // Rules 9–14: invoices that count and their settlement, from one grouped query over the balances view.
+        $invoices = DB::table('invoices as i')->leftJoin('invoice_balances as b', 'b.invoice_id', '=', 'i.id')
+            ->whereIn('i.project_id', array_keys($byId))->where('i.status', '<>', 'void')->groupBy('i.project_id')
+            ->selectRaw("i.project_id, count(*) as n, coalesce(sum(i.total), 0) as committed,
+                bool_or(i.status = 'draft') as has_draft, count(*) filter (where i.status = 'final') as finals,
+                bool_or(i.status = 'final' and i.billed_date is null) as final_not_billed,
+                bool_or(i.status = 'final' and i.billed_date is not null and b.remaining > 0) as unsettled,
+                bool_or(b.payment_status = 'overpaid') as overpaid,
+                coalesce(max(case when i.status = 'final' and i.billed_date is not null and b.remaining > 0 and i.due_date < ?::date
+                    then ?::date - i.due_date else 0 end), 0) as overdue_days", [$today, $today])
+            ->get()->keyBy('project_id');
 
         // The Penawaran of each project: final when a current final exists, else draft when one is open (rules 3–5).
         $quotations = DB::table('documents')->whereIn('project_id', array_keys($byId))->where('type', 'PNW')
@@ -74,6 +95,15 @@ final class ProjectStateBuilder
         $states = [];
         foreach ($byId as $id => $project) {
             $entry = $perProject[$id] ?? ['count' => 0, 'goods' => 0, 'remaining' => null, 'complete' => 0];
+            $invoice = $invoices[$id] ?? null;
+            $committed = (int) ($invoice->committed ?? 0);
+            $projectTotal = $values[$id]->total;
+            $deliveredTotal = TaxCalculator::compute((int) ($entry['delivered_subtotal'] ?? 0), $project->tax_mode, ProjectTotals::settings($project->company_id))->total;
+            // Rule 9: nothing invoiced yet, or the delivered value is above the invoiced value, while value is left to invoice.
+            $needsInvoice = $projectTotal > $committed && ($invoice === null || $deliveredTotal > $committed);
+            $finalNotBilled = (bool) ($invoice->final_not_billed ?? false);
+            $unsettled = (bool) ($invoice->unsettled ?? false);
+            $overpaid = (bool) ($invoice->overpaid ?? false);
             $states[$id] = new ProjectState(
                 closed: $project->status->isClosed(),
                 itemCount: $entry['count'],
@@ -86,8 +116,14 @@ final class ProjectStateBuilder
                 purchaseWaiting: $waiting->has($id),
                 remaining: $entry['remaining'],
                 sentNotReceived: (bool) ($deliveries[$id]->has_sent ?? false),
-                // Nothing is invoiced before S11, so every running project still needs an invoice.
-                needsInvoice: true,
+                needsInvoice: $needsInvoice,
+                draftInvoice: (bool) ($invoice->has_draft ?? false),
+                finalNotBilled: $finalNotBilled,
+                unsettled: $unsettled,
+                overdueDays: $unsettled ? (int) $invoice->overdue_days : null,
+                overpaid: $overpaid,
+                invoiceCount: (int) ($invoice->n ?? 0),
+                billingDone: $invoice !== null && (int) $invoice->finals > 0 && ! $needsInvoice && ! (bool) $invoice->has_draft && ! $finalNotBilled && ! $unsettled && ! $overpaid,
                 packMissing: is_array($project->pack)
                     ? DocumentPack::missingCount($project->pack, $finalTypes[$id] ?? [], $projectKinds[$id] ?? [], $companyKinds[$project->company_id] ?? [])
                     : 0,

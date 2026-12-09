@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Billing\BillingFigures;
 use App\Domain\Money\LineAmount;
 use App\Domain\Projects\ProjectProgress;
 use App\Domain\Projects\ProjectTotals;
@@ -165,6 +166,13 @@ class ProjectItemsController extends Controller
             $locked->version = $locked->version + 1;
             $locked->save();
             $after = ProjectTotals::of($locked)->total;
+            // BR-61: the invoices that count never exceed the project value, so a value below them is refused (nothing is saved).
+            $committed = BillingFigures::committed($locked->id);
+            if ($committed > $after) {
+                throw ValidationException::withMessages(['items' => Copy::fill(__('billing.value_below_invoiced'), [
+                    'x' => BillingFigures::plain($committed), 'y' => BillingFigures::plain($after),
+                ])]);
+            }
 
             Activity::log('A-PRJ-04', $locked, array_filter([
                 'items' => [null, __('projects.saved_summary', ['tambah' => $added, 'ubah' => $changed, 'hapus' => count($removed)])],
