@@ -5,7 +5,7 @@ This document owns the state a replacement agent needs to continue Latansa Jogja
 ## 1. Ownership
 
 - **Current implementation owner (since 2026-12-10, owner authorization in [issue #18](https://github.com/yusufarst/latansajogja/issues/18#issuecomment-7579504038)):** the Claude Code cloud session on the Aurra Beauty account, environment `LATANSA-JOGJA-R1`. The `yusufarst` session that built S1–S13 stays on standby.
-- **Live checkpoints** are posted as comments on issue #18 (latest commit per branch). Branches in use: `s14-hardening`, then `s15-operations` (prepared in parallel and rebased onto `main` after S14 merges), then `s20-backup`.
+- **Live checkpoints** are posted as comments on issue #18 (latest commit per branch). Branches: `s14-hardening` (S14, merged as #19), `s15-operations` (S15, merged as #20), `fix-release-pin` (LJ-010, merged as #21), `s20-backup` (the S20 worker's branch, built on the S15 checkpoint; kept as history) and `s20-backup-recovery` (S20 replayed onto `main`, the pull request branch). The release pull request #22 (`release/next`) is never merged without the owner's separate authorization.
 - **Ownership is not transferred.** A replacement agent (for example the Aurra Beauty account) takes over only after **explicit owner authorization** in its own session.
 - **One writer per branch.** Never let two sessions modify the same implementation branch at the same time. Before starting, check the coordination issue for the latest owner decision.
 
@@ -127,6 +127,7 @@ npm run contracts && php artisan wayfinder:generate --with-form && npm run build
 - **PostgreSQL 18:** container `pg18` (`postgres:18`, user `latansajogja`, synthetic password); databases `latansajogja_dev`, `latansajogja_test`, `latansajogja_s15`, `latansajogja_s15_test`, all disposable.
 - **After a container restart:** remove the stale docker pid files, start `dockerd`, `docker start pg18`, then the dev server from `public/`: `cd public && DB_DATABASE=latansajogja_dev PHP_CLI_SERVER_WORKERS=6 php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php` (it must start in `public/`).
 - **Playwright:** `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`.
+- **Backup tests (S20):** the host's `pg_dump` is version 16; the Backup suite needs the PostgreSQL 18 client. Small wrappers in the session scratchpad (`pg18bin/pg_dump`, `pg_restore`, `psql`) run the client inside the `pg18` container (`docker exec -i pg18 …`); point `BACKUP_PG_DUMP_BIN` and `BACKUP_PG_RESTORE_BIN` at them. `age`, `rclone` and `jq` come from the Ubuntu archive. CI installs the real PostgreSQL 18 client.
 - **Gitleaks:** 8.30.1 from the GitHub release with the SHA-256 of `ci.yml`; `gitleaks git --pre-commit --staged --redact .` before every commit and push.
 - **Kasir Latansa** is read only from a shallow, read-only clone in the session scratchpad (COMMON-STANDARD 1.5.0 SHA-256 checked equal); nothing is pushed there.
 
