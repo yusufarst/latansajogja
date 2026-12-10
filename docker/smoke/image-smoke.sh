@@ -149,8 +149,11 @@ phase2() {
   [ "$(body http://127.0.0.1:8080/version)" = "{\"version\":\"$NEXT_VERSION\"}" ] || fail '/version is not the new release'
   [ "$(sql -c "select count(*) from pg_tables where tablename = 'smoke_additive'")" = 1 ] || fail 'the additive migration did not run'
   [ "$(sql -c 'select count(*) from migrations')" = "$((migrations_before + 1))" ] || fail 'the migrations table does not show exactly one new migration'
+  # The additive migration adds one empty table: every other table and every file must be as before.
   fingerprint > "$STATE/migrated.txt"
-  diff -u "$STATE/before.txt" "$STATE/migrated.txt" || fail 'rows or files changed across the additive migration'
+  grep -qx 'smoke_additive|0|d41d8cd98f00b204e9800998ecf8427e' "$STATE/migrated.txt" || fail 'the new table of the additive migration is not empty'
+  grep -vx 'smoke_additive|0|d41d8cd98f00b204e9800998ecf8427e' "$STATE/migrated.txt" > "$STATE/migrated-existing.txt"
+  diff -u "$STATE/before.txt" "$STATE/migrated-existing.txt" || fail 'rows or files changed across the additive migration'
   [ "$(sql -c 'select count(*) from activity_log')" -ge "$activity_before" ] || fail 'the activity log lost rows'
   compose exec -T web php artisan app:integrity || fail 'app:integrity failed after the additive migration'
   echo 'image smoke phase 2: passed'
