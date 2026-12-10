@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
-import type { Locator, Page, TestInfo } from '@playwright/test';
+import type { Locator, Page, Route, TestInfo } from '@playwright/test';
 import { CLIENT, COMPANY, product, runningProject, unique } from './project-flows';
 import { hidScan, settleAnimations } from './support';
 
@@ -408,4 +408,27 @@ export async function tabTo(page: Page, target: Locator, options: { back?: boole
 /** True while the focus is inside `scope` (a dialog, a sheet, the drawer). */
 export async function focusIsInside(scope: Locator): Promise<boolean> {
     return scope.evaluate((root) => root.contains(document.activeElement));
+}
+
+/** Holds back (`delay`) or refuses (`abort`) the Inertia visits of `path` from now on. */
+export async function disturbVisits(
+    page: Page,
+    path: string,
+    how: { delay: number } | { abort: true },
+): Promise<() => Promise<void>> {
+    const match = (url: URL) => url.pathname === path;
+    const handler = async (route: Route) => {
+        if (route.request().method() !== 'GET' || !route.request().headers()['x-inertia']) {
+            return route.fallback();
+        }
+        if ('abort' in how) {
+            return route.abort('failed');
+        }
+        await new Promise((resolve) => setTimeout(resolve, how.delay));
+
+        return route.continue();
+    };
+    await page.route(match, handler);
+
+    return () => page.unroute(match, handler);
 }

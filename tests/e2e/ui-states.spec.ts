@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page, Route, TestInfo } from '@playwright/test';
 import { addGridItem, expectNoHorizontalOverflow, openingStock, runningProject, unique } from './project-flows';
 import {
+    disturbVisits,
     ensureKeyData,
     expectPhoneFit,
     isPhone,
@@ -120,29 +121,6 @@ async function serveNothing(page: Page, path: string): Promise<() => Promise<voi
         );
 
         return route.fulfill({ response, body: patched });
-    };
-    await page.route(match, handler);
-
-    return () => page.unroute(match, handler);
-}
-
-/** Holds back (`delay`) or refuses (`abort`) the Inertia visits of `path` from now on. */
-async function disturbVisits(
-    page: Page,
-    path: string,
-    how: { delay: number } | { abort: true },
-): Promise<() => Promise<void>> {
-    const match = (url: URL) => url.pathname === path;
-    const handler = async (route: Route) => {
-        if (route.request().method() !== 'GET' || !route.request().headers()['x-inertia']) {
-            return route.fallback();
-        }
-        if ('abort' in how) {
-            return route.abort('failed');
-        }
-        await new Promise((resolve) => setTimeout(resolve, how.delay));
-
-        return route.continue();
     };
     await page.route(match, handler);
 
@@ -386,6 +364,8 @@ test.describe('T-UI-03 the key pages at 360×800', () => {
             ['/purchases/create', 'button[data-action="A-PUR-01"]'],
             ['/stock/receipts/create', '[data-test="receipt-save"]'],
             ['/stock/issues/create', '[data-test="issue-save"]'],
+            ['/settings/profile', 'button[data-action="A-AUTH-08"]'],
+            ['/settings/password', 'button[data-action="A-AUTH-05"]'],
         ];
         for (const [path, primary] of pages) {
             await page.goto(path);
@@ -396,6 +376,16 @@ test.describe('T-UI-03 the key pages at 360×800', () => {
                 await expectNoHorizontalOverflow(page);
             });
         }
+    });
+
+    test.describe('signed out', () => {
+        test.use({ storageState: { cookies: [], origins: [] } });
+
+        test('T-UI-03 S-01 Masuk keeps to the same limits', async ({ page }) => {
+            await page.goto('/login');
+            await expect(page.getByRole('button', { name: 'Masuk' })).toBeVisible();
+            await expectPhoneFit(page, page.getByRole('button', { name: 'Masuk' }));
+        });
     });
 
     test('T-UI-03 a dialog and the menu drawer keep targets of 44 px and 16 px text', async ({ page }) => {

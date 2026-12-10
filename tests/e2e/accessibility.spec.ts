@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
-import { CLIENT, COMPANY, unique } from './project-flows';
+import type { JSHandle, Page } from '@playwright/test';
+import { CLIENT, COMPANY, UNIT, unique } from './project-flows';
 import { demo, expectNoAxeViolations, humanType, settleAnimations } from './support';
 import {
     disturbVisits,
@@ -109,7 +109,9 @@ test.describe('T-UI-04 J2 and J3 with the keyboard only', () => {
         // PT/CV: Enter opens the list, the first letters pick the option, Enter chooses it.
         await tabTo(page, dialog.getByLabel('PT/CV'));
         await page.keyboard.press('Enter');
-        await page.keyboard.type(COMPANY);
+        await expect(page.getByRole('listbox')).toBeVisible();
+        await page.keyboard.type(COMPANY, { delay: 60 });
+        await expect(page.getByRole('option', { name: new RegExp(`^${COMPANY}`) })).toBeFocused();
         await page.keyboard.press('Enter');
         await expect(dialog.getByLabel('PT/CV')).toContainText(COMPANY);
         // Klien: type, Tab to the first candidate, Enter.
@@ -118,6 +120,14 @@ test.describe('T-UI-04 J2 and J3 with the keyboard only', () => {
         await tabTo(page, dialog.locator('[data-test^="client-result-"]').first());
         await page.keyboard.press('Enter');
         await expect(dialog.locator('[data-test="client-picked-name"]')).toHaveText(CLIENT);
+        // Unit: the same select, by keyboard (the unit's address is the Penawaran's client address).
+        await tabTo(page, dialog.getByLabel('Unit (opsional)'));
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('listbox')).toBeVisible();
+        await page.keyboard.type(UNIT.slice(0, 9), { delay: 60 });
+        await expect(page.getByRole('option', { name: UNIT })).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(dialog.getByLabel('Unit (opsional)')).toContainText(UNIT);
         await tabTo(page, dialog.getByLabel('Nama pekerjaan'));
         await humanType(page, title);
         await tabTo(page, dialog.getByRole('button', { name: 'Buat proyek' }));
@@ -199,11 +209,15 @@ test.describe('T-UI-04 focus is visible', () => {
             await settleAnimations(page);
             const missing: string[] = [];
             const stops = isPhone(page) ? 14 : 36;
-            let previous: { name: string; look: string; handle: Awaited<ReturnType<Page['evaluateHandle']>> } | null =
-                null;
+            let previous: { name: string; look: string; handle: JSHandle<Element | null> } | null = null;
+            let visited = 0;
             for (let step = 0; step < stops; step += 1) {
                 await page.keyboard.press('Tab');
-                const handle = await page.evaluateHandle(() => document.activeElement);
+                if ((await page.evaluate(() => document.activeElement === document.body)) === true) {
+                    break; // the end of the page: the next stop is the browser's own
+                }
+                visited += 1;
+                const handle = await page.evaluateHandle((): Element | null => document.activeElement);
                 const name = await focusedName(page);
                 const look = await focusLook(page);
                 if (previous !== null) {
@@ -229,20 +243,21 @@ test.describe('T-UI-04 focus is visible', () => {
                 }
                 previous = { name, look, handle };
             }
+            expect(visited, 'the page has stops of its own').toBeGreaterThan(5);
             expect(missing, 'stops where focus changes nothing visible').toEqual([]);
         });
     }
 });
 
 test.describe('T-UI-04 dialogs and sheets', () => {
-    test('T-UI-04 a dialog traps the focus, gives it back and closes with Esc or Batal; what was typed is kept', async ({
+    test('T-UI-04 a dialog traps the focus, gives it back and closes with Esc, Batal or the close icon; the page behind is untouched', async ({
         page,
     }) => {
         test.setTimeout(90_000);
         await page.goto('/projects');
         const trigger = page.locator('[data-test="add-project"]');
 
-        for (const how of ['Escape', 'Batal'] as const) {
+        for (const how of ['Escape', 'Batal', 'Tutup'] as const) {
             await tabTo(page, trigger);
             await page.keyboard.press('Enter');
             const dialog = page.getByRole('dialog', { name: 'Buat proyek' });
@@ -263,7 +278,7 @@ test.describe('T-UI-04 dialogs and sheets', () => {
             if (how === 'Escape') {
                 await page.keyboard.press('Escape');
             } else {
-                await dialog.getByRole('button', { name: 'Batal' }).click();
+                await dialog.getByRole('button', { name: how }).click();
             }
             await expect(dialog).toHaveCount(0);
             await expect(trigger, `the focus returns to the trigger after ${how}`).toBeFocused();
