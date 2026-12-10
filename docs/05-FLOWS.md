@@ -6,7 +6,7 @@ This document owns: the sitemap, end-to-end and per-feature flows (happy, altern
 
 ## 1. Sitemap and navigation by role
 
-Main menu (sidebar from 1280 px, 64 px icon rail from 768 px, drawer below 768 px): at most 7 entries per role ([COMMON-STANDARD §5.3](https://github.com/yusufarst/kasir-latansa/blob/main/COMMON-STANDARD.md#53-navigation)). Phones add a bottom bar **Beranda · Proyek · Tagihan · Stok · Menu**, hidden on task screens with a sticky action bar. The account menu (the account block at the foot of the sidebar, the rail or the phone drawer) holds *Profil & keamanan*, *Perangkat ini*, *Pengaturan* (Owner) and *Keluar*. The account block shows the name and the role label, *Owner* or *Admin Operasional*.
+Main menu (sidebar from 1280 px, 64 px icon rail from 768 px, drawer below 768 px): at most 7 entries per role ([COMMON-STANDARD §5.3](https://github.com/yusufarst/kasir-latansa/blob/main/COMMON-STANDARD.md#53-navigation)). Phones add a bottom bar **Beranda · Proyek · Tagihan · Stok · Menu**, hidden on task screens with a sticky action bar. The account menu (the account block at the foot of the sidebar, the rail or the phone drawer) holds *Profil & keamanan*, *Perangkat ini*, *Pengaturan* (Owner: *Perusahaan*, *Pengguna* and *Backup & Pemulihan*) and *Keluar*. The account block shows the name and the role label, *Owner* or *Admin Operasional*.
 
 Both roles land on *Beranda* after signing in, and each gets its own page, never a shared one: the Owner sees the executive dashboard, Admin Operasional the work queue with **Proyek baru** ([04-UI-UX §8.2](04-UI-UX.md#82-beranda)). *Proyek › Proyek baru* is an action sub-item: it opens the *Proyek baru* dialog (S-21, A-PRJ-01) over the current page, has no route and never takes the active state.
 
@@ -63,9 +63,10 @@ flowchart TB
   SETTINGS --> COMP["Perusahaan"]
   SETTINGS --> USERS["Pengguna"]
   SETTINGS --> ACT["Riwayat aktivitas"]
+  SETTINGS --> BAK["Backup & Pemulihan"]
   classDef owner fill:#FBF1DD,stroke:#8F600F,color:#1B2733
   classDef gated fill:#E4EDF4,stroke:#294A66,color:#1B2733
-  class SETTINGS,COMP,USERS,ACT owner
+  class SETTINGS,COMP,USERS,ACT,BAK owner
   class PUR,PURD,COSTS,RPT,IMPORT gated
 ```
 
@@ -603,7 +604,19 @@ flowchart TD
 | Image deployed before its approved migration | Health check `/up` (503 `SCHEMA_BEHIND`) | Nothing: the new container never becomes healthy and the old one keeps serving | Owner authorizes the migration; the operator runs `app:migrate --release=<sha>` in the ops container ([10 §4](10-DATA-PROTECTION.md#4-schema-changes)) | None |
 | Another operation holds the operations lock (migration, backup, recovery, prune, deployment) | `OperationsLock` | *Proses lain sedang berjalan.* | Wait for it to finish, then retry | None; a prune is deferred to the next night |
 | Upload too large or wrong type | Validation | Message beside the file field | Choose another file | None |
-| The backup fails, or none is newer than 26 hours (production) | `system_runs` | *Cadangan terakhir gagal* or *Belum ada cadangan dalam 26 jam terakhir* in the owner's *Perlu perhatian* | Owner or Hostinger Agent checks the task log and destination | None |
+| The backup fails, or none is newer than 26 hours (production) | `system_runs` | *Cadangan terakhir gagal* or *Belum ada cadangan dalam 26 jam terakhir* in the owner's *Perlu perhatian*, and the same reason as *Gagal* or *Perlu perhatian* on S-76 with the failure in plain words | Owner or Hostinger Agent checks the task log and destination; a failed 02:30 run is retried at 03:30 and 05:30; *Cadangkan sekarang* on S-76 | None; a failed backup leaves no package |
+| No recovery key yet, and a backup is asked for (409 `BACKUP_NO_KEY`) | Check before queuing | *Belum ada kunci pemulihan. Buat kunci pemulihan dulu; tanpa kunci tidak ada cadangan yang dibuat.*; *Cadangkan sekarang* is disabled with *Buat kunci pemulihan dulu.* | Owner makes the key on S-76 ([10 §8.1](10-DATA-PROTECTION.md#81-keys)) | None |
+| The password was confirmed more than 5 minutes ago (423 `PASSWORD_CONFIRMATION`) | `password.recent:300` on the key, download, upload and restore routes | A password dialog in the page, then the action repeats once; cancelling shows *Konfirmasi kata sandi dibatalkan* and does nothing | Enter the password | None |
+| A download link is used twice, after 10 minutes, or in another session (410 `DOWNLOAD_EXPIRED`) | One atomic claim of the link | *Tautan unduhan sudah dipakai atau kedaluwarsa. Buat tautan baru.* | Choose *Simpan ke penyimpanan eksternal* again | None; a spent link stays spent |
+| A copy to external storage is cancelled, breaks, cannot be written or does not match (422 `COPY_MISMATCH`) | Abort of the writable stream; size and SHA-256 read back | The reason in plain words (*File tidak disimpan; status tetap belum tersalin.*, *File tidak bisa ditulis ke lokasi itu*, *Salinan tidak cocok dengan cadangan. Salin ulang file ini lalu periksa lagi.*) | Save again with a new link, or check the saved file with *Periksa file cadangan* | The package keeps its earned copy state; none is shown before its check |
+| The newest confirmed external copy is older than 7 days, or none exists (production) | Backup health | *Salinan eksternal terakhir {n} hari lalu* or *Belum ada salinan eksternal yang dikonfirmasi* on S-76 and in *Perlu perhatian* | Owner saves and confirms a copy | None |
+| The backups volume is below 20 % free or below 3 × the newest package (production) | Backup health | *Ruang disk cadangan menipis: sisa {n}* on S-76 and in *Perlu perhatian*; pruning stops | Owner or Hostinger Agent frees space or enlarges the volume | None |
+| A package is refused when it is checked or restored (422 `PACKAGE_NOT_AGE`, `PACKAGE_WRONG_KEY`, `PACKAGE_CORRUPT`, `PACKAGE_UNSAFE`, `PACKAGE_TOO_LARGE`, `PACKAGE_FOREIGN`, `PACKAGE_NEWER_FORMAT`, `PACKAGE_NEWER_SCHEMA`, `PACKAGE_HASH_MISMATCH`, `PACKAGE_INVALID`) | Reading order of [10 §8](10-DATA-PROTECTION.md#8-backup-package) | The code's Indonesian message, beside the key field | Use the right key or another package; update the application for a newer one | None; nothing is unpacked into live data |
+| Not enough disk space for a recovery (422 `DISK_SPACE`) | Capacity check before and at the start of the run | *Ruang disk tidak cukup: perlu {perlu}, tersedia {tersedia}…* | Free space, or use the runbook on another machine ([10 §12](10-DATA-PROTECTION.md#12-disaster-recovery-runbook-application-unavailable)) | None |
+| A recovery fails before the switch of the database (validation, numbering, a step past its limit `STEP_TIMEOUT`, a crash) | The runner, from `recovery/{id}/state.json` | On S-76: *Gagal, data tidak berubah*, the failing step and its reason; maintenance is lifted | Fix the cause, run it again; *Latihan pemulihan* first | None: the live database and files are as they were; the isolated copy is removed |
+| A recovery fails after the switch | The runner | *Gagal, data dikembalikan* when the names were put back | Run it again after the cause is fixed | Live database as before; the safety backup stays |
+| The names could not be put back after a failed switch | The runner | *Perlu tindakan operator*; the application stays in maintenance (503 `MAINTENANCE` for everyone but the owner's S-76) | The operator repairs the names and runs `recovery:close {id} --acknowledge` ([10 §12](10-DATA-PROTECTION.md#12-disaster-recovery-runbook-application-unavailable)) | The previous database is never touched by the repair of the names, and is kept |
+| A recovery finished and waits for the owner | Recovery state | *Pemulihan selesai. Periksa Beranda dan dokumen terbaru, lalu tutup pemulihan.* and an item in *Perlu perhatian* | Owner checks, then *Tutup pemulihan* (A-BAK-15) | Previous database and safety backup kept; `app:prune` suspended until closed |
 | A migration, integrity, prune or off-site copy run fails | `system_runs` | *{Migrasi database \| Pemeriksaan integritas \| Pembersihan berkas \| Salinan eksternal otomatis} terakhir gagal* in the owner's *Perlu perhatian*, until a later run succeeds | Operator reads the run's message and the Coolify log, then fixes forward (never rolls back) | A failed `app:migrate` leaves the schema as it was; `app:integrity` changes nothing |
 | Database backup fails | Coolify backup status | Coolify notification (e-mail when SMTP exists) | Re-run *Backup now*; fix the destination | None |
 
@@ -644,3 +657,4 @@ Every visible control maps to one action in [`contracts/actions.json`](../contra
 | S-73 Profil & keamanan | A-AUTH-05 … A-AUTH-09 |
 | S-74 Riwayat aktivitas | A-AUD-01 |
 | S-75 Perangkat ini | A-DEV-01, A-DEV-02, A-DEV-03 |
+| S-76 Backup & Pemulihan | A-BAK-01 … A-BAK-15 |

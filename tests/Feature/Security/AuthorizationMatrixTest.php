@@ -1,5 +1,6 @@
 <?php
 
+use App\Backup\Uploads;
 use App\Enums\Capability;
 use App\Models\Attachment;
 use App\Models\Company;
@@ -10,6 +11,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Tests\Support\BackupFixtures;
 use Tests\Support\MatrixRecords;
 
 /*
@@ -70,7 +72,8 @@ test('every implemented action route answers guest, admin without capability and
     $target = User::factory()->admin([$company])->create();
     $admin = User::factory()->admin([$company])->create(['can_purchases' => false]);
     $owner = User::factory()->owner()->create();
-    $records = MatrixRecords::for($company);
+    // S20: a verified package, an upload of the owner and a failed recovery for the S-76 routes (owner only).
+    $records = [...MatrixRecords::for($company), ...BackupFixtures::matrix($owner)];
     $checked = 0;
     // A-CO-10 is otherwise refused for everyone while Q-08 stays at its default.
     config(['app.signature_images_allowed' => true]);
@@ -120,6 +123,10 @@ test('every implemented action route answers guest, admin without capability and
             }
             $response = $this->actingAs($owner)->withSession(['auth.password_confirmed_at' => time()])->call($method, $url);
             expect(in_array($response->getStatusCode(), [403, 404], true))->toBeFalse("{$id} owner got {$response->getStatusCode()}");
+            // The owner's own discard of the upload (A-BAK-12) is undone for the routes that follow.
+            if ($method === 'DELETE' && str_contains($uri, '{upload}') && Uploads::find($records['{upload}']) === null) {
+                BackupFixtures::upload($owner, $records['{upload}']);
+            }
             // The owner's own deletion of the count is undone for the routes that follow.
             if ($method === 'DELETE' && str_starts_with($uri, '/stock/counts/') && ! StockRecord::query()->whereKey($records['{count}'])->exists()) {
                 MatrixRecords::count($company, $records['{count}']);

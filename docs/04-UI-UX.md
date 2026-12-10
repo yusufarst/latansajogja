@@ -197,6 +197,7 @@ Page types follow [COMMON-STANDARD §5.4][cs54]: Hub/list, Detail, Task, Setting
 | S-73 | Profil & keamanan | Settings | Change password, two-step verification | Starter-kit pages in Indonesian |
 | S-74 | Riwayat aktivitas | Hub/list | Read | All activity, filterable |
 | S-75 | Perangkat ini | Settings | Scanner test and settings of this browser | Stored in `latansajogja.device.v1`, never on the server |
+| S-76 | Backup & Pemulihan | Settings | Check that the backup is healthy, save a copy on external storage, check a saved file | Owner only, in the account menu; absent for Admin Operasional (8.17, [10 §6](10-DATA-PROTECTION.md#6-pengaturan--backup--pemulihan-s-76)) |
 
 ## 8. Key layouts (phone first)
 
@@ -334,7 +335,7 @@ Owner on a phone — four figures with their comparisons, then what needs attent
 - **One trend chart**, *Ditagih vs uang masuk*, per month of the current year ([COMMON-STANDARD §6.3][cs63]): SVG bars for *Uang masuk* in `--chart-1` and a line with points for *Nilai ditagih* in `--chart-2`, told apart by mark type, the legend and a direct label on the peak as well as by colour. A tinted band marks the selected period and the unfinished month is lighter, explained in a note. It has a tooltip on hover and focus (arrow keys move between months) and a table that screen readers always reach and *Tampilkan tabel* shows.
 - **Order.** Below 1024 px: figures, *Perlu perhatian* and *Proyek perlu tindak lanjut* first, then the chart, *Tahap proyek*, *Aktivitas terbaru* and the figures per company. From 1024 px the first viewport holds the strip, the chart (8 of 12 columns) and *Perlu perhatian* (4 of 12); projects, stages and activity follow, then the per-company table when all companies are shown.
 - **States:** loading (skeleton after 300 ms), a company without projects (the setup checklist), and failed (*Gagal memuat data. Coba lagi.*). First run: Admin Operasional sees **Proyek baru**; the Owner sees the setup checklist (J1) until it is complete.
-- **Lists of the owner's page.** *Perlu perhatian* lines are, in this order and only when their count is above zero: overdue invoices (count and amount, → *Tagihan* with *Terlambat*), invoices ready to bill (→ *Tagihan* with *Belum ditagihkan*), Surat Jalan blocked by stock, stock counts waiting for the owner and products with an incomplete cost (*HPP belum lengkap*); with nothing to show the block says *Tidak ada yang perlu perhatian*. After them come the system lines from `system_runs` (S15; [05-FLOWS §6](05-FLOWS.md#6-failure-and-recovery-matrix)): *Cadangan terakhir gagal* when the newest backup run failed or, in production only, *Belum ada cadangan dalam 26 jam terakhir*; then, for each of *Migrasi database*, *Pemeriksaan integritas*, *Pembersihan berkas* and *Salinan eksternal otomatis* whose newest finished run failed, one line *{tugas} terakhir gagal*. A system line is plain text that opens no list (the operator acts on the server), and it disappears when a later run succeeds. *Proyek perlu tindak lanjut* lists the running projects whose last change is the oldest (5 rows, then *Lihat semua*); *Tahap proyek* counts open projects by the stage of their next step; *Aktivitas terbaru* shows the last 8 activity entries in scope. The setup checklist, *Aktivitas terbaru* and the per-company table are owner-only. *Nilai ditagih* and *Uang masuk* open the invoice list (S-40 has no date filter, so the period itself is not carried over).
+- **Lists of the owner's page.** *Perlu perhatian* lines are, in this order and only when their count is above zero: overdue invoices (count and amount, → *Tagihan* with *Terlambat*), invoices ready to bill (→ *Tagihan* with *Belum ditagihkan*), Surat Jalan blocked by stock, stock counts waiting for the owner and products with an incomplete cost (*HPP belum lengkap*); with nothing to show the block says *Tidak ada yang perlu perhatian*. After them come the system lines from `system_runs` (S15; [05-FLOWS §6](05-FLOWS.md#6-failure-and-recovery-matrix)): *Cadangan terakhir gagal* when the newest backup run failed or, in production only, *Belum ada cadangan dalam 26 jam terakhir*; then, for each of *Migrasi database*, *Pemeriksaan integritas*, *Pembersihan berkas* and *Salinan eksternal otomatis* whose newest finished run failed, one line *{tugas} terakhir gagal*. A system line is plain text that opens no list (the operator acts on the server), and it disappears when a later run succeeds. The backup module (S20) adds lines that the owner can act on, each a link to S-76, after those: in production *Belum ada salinan eksternal yang dikonfirmasi* or *Salinan eksternal terakhir {n} hari lalu* (older than 7 days) and *Ruang disk cadangan menipis: sisa {n}*; in every environment *Pemulihan perlu tindakan operator* and *Pemulihan menunggu penutupan*. The missing recovery key is not a line here: it is the first reason on S-76 and, until it exists, no backup is expected. *Proyek perlu tindak lanjut* lists the running projects whose last change is the oldest (5 rows, then *Lihat semua*); *Tahap proyek* counts open projects by the stage of their next step; *Aktivitas terbaru* shows the last 8 activity entries in scope. The setup checklist, *Aktivitas terbaru* and the per-company table are owner-only. *Nilai ditagih* and *Uang masuk* open the invoice list (S-40 has no date filter, so the period itself is not carried over).
 - **Admin money panel:** with `reports.view` the Admin Operasional page adds a small panel with *Piutang*, its *Terlambat* part and *Uang masuk* of the period, from the same sources as the owner's strip; without it the response carries no money at all.
 - **Admin Operasional queue counts:** above the queue, one divided row of counts at every width: *Terlambat dibayar, Siap ditagihkan, Dokumen, Barang belum diterima, Belum dikonfirmasi*. Each count moves focus to its group; a group without rows shows *Tidak ada* and is inactive. Counts are numbers of items, never money.
 - **Admin Operasional on desktop:** the page action **Proyek baru** (`projects.manage`). From 1024 px the queue is a list with the step's button at the row end (8 of 12 columns) beside *Proyek berjalan*, ordered by last change (4 of 12). No money figures without `reports.view`, and never the Owner's strip or chart: each role lands on its own page.
@@ -951,6 +952,50 @@ Desktop list, filtered to goods and sorted by name, page 2 of 2:
 
 - Phones show the two-line rows of §8.12 with the default price in place of the quantity. *Tambah barang baru* opens the empty form (A-MD-07); *Cetak label* (A-LBL-02) opens S-55 with the selected rows.
 
+### 8.17 Backup & Pemulihan (S-76)
+
+Owner only; the page content is defined in [10 §6](10-DATA-PROTECTION.md#6-pengaturan--backup--pemulihan-s-76) and the flows in [10 §7–§9](10-DATA-PROTECTION.md#7-manual-backup-to-external-storage). *Pengaturan · hanya Owner* is the context line under the title. One column on every width, in this order:
+
+```text
+Backup & Pemulihan
+Pengaturan · hanya Owner
+┌──────────────────────────────────────┐
+│ ✓ Sehat                              │
+│   Cadangan berjalan sesuai jadwal ...│
+└──────────────────────────────────────┘
+Cadangan otomatis terakhir   Salinan eksternal terakhir
+10-12-2026 02:30:11 WIB      hari ini
+Jadwal otomatis              Ruang disk cadangan
+Setiap hari pukul 02:30 WIB  23 GB bebas (9,3%)
+Salinan otomatis ke penyimpanan lain
+Belum diatur, jadi tidak ada yang diunggah ke luar server. ...
+Kunci pemulihan
+Kunci aktif dengan sidik jari 4364-A94D-25F0-6DD2, dibuat ...
+[Ganti kunci pemulihan]
+Tindakan
+[Cadangkan sekarang] [Periksa file cadangan] [Pulihkan dari cadangan]
+Riwayat cadangan
+ 1 [Harian] 10-12-2026 02:30:11 WIB  96 MB
+   Terverifikasi  Dikonfirmasi pemilik
+   [Simpan ke penyimpanan eksternal]
+   ▸ Rincian
+ 2 [Mingguan] ...
+```
+
+- **Status block** colour and icon follow the health (*Sehat* green check, *Perlu perhatian* amber triangle, *Gagal* red cross) and always carry the word and every reason as text. A disk figure below the limit turns amber.
+- **No key yet:** the status says so, *Kunci pemulihan* shows the explanation with *Buat kunci pemulihan*, and *Cadangkan sekarang* is disabled with *Buat kunci pemulihan dulu.* under the actions. The history says *Belum ada cadangan.* with the next step.
+- **Maintenance** (a recovery is running): an amber banner *Aplikasi sedang dipulihkan dari cadangan. Halaman lain ditutup sementara; halaman ini menampilkan kemajuannya.*; the key and restore actions are disabled.
+- **A running job** shows its steps as a list (done, current with a spinner, next) below the actions; a queued job says *Menunggu giliran. Cadangan dimulai dalam beberapa detik.*
+- **History rows** are two lines (kind badge, date, size; then verification and copy state) with the save action under them and *Rincian* as a disclosure; nothing in a row needs sideways scrolling at 360 px.
+- **Dialogs** (bottom sheet on phones, centered from 768 px, never closed by a click outside while work is in progress or a secret is shown):
+  - *Buat kunci pemulihan* / *Ganti kunci pemulihan*: explanation, *Buat kunci*, then the private key once in a monospaced block with the fingerprint, *Salin kunci*, *Unduh file kunci*, *Cetak*, the tick *Saya sudah menyimpan kunci pribadi ini di tempat yang aman.* and *Pasang kunci* (disabled until ticked); *Batal, buang kunci ini* drops the key.
+  - *Simpan ke penyimpanan eksternal*: the file name and size, the four copy states as a list in which a state is ticked only when the server recorded it, *Pilih lokasi dan simpan* (only where the browser can stream to a file) beside *Unduh biasa* or *Unduh file*, *Periksa file cadangan*, a progress bar with *Batal* while writing, and, once the copy matches, the tick *File ini tersimpan di flashdisk, SSD atau HDD eksternal* with *Konfirmasi salinan eksternal*. Without the streaming API the dialog says so in one sentence.
+  - *Periksa file cadangan*: *Pilih file*, a progress line, then *File cocok dengan cadangan {nama}.* with *Catat sebagai salinan eksternal*, or *File tidak cocok dengan cadangan manapun. Salin ulang file dari sumbernya.*
+  - *Pulihkan dari cadangan*: choose the file, upload progress with *Jeda* and *Batal dan hapus*, then the key (paste, or pick the key file; its fingerprint is shown), *Periksa cadangan*, the summary (date, counts, what will be lost, space needed and free), the confirmation text of A-BAK-14, *Ketik PULIHKAN*, and *Latihan pemulihan* beside the destructive *Pulihkan*, enabled only after the typed word and with enough space.
+  - *Konfirmasi kata sandi*: asked in place whenever the server wants the password again (5 minutes), then the action repeats once; a wrong password is *Kata sandi salah.*
+  - *Tutup pemulihan*: the confirmation text of A-BAK-15.
+- **Accessibility:** one `h1`; each section is a labelled region; the maintenance banner and the progress of a job are `role="status"`; errors are `role="alert"`; every button is at least 44 px high on phones; the key block is selectable text, not an image.
+
 ## 9. Interaction patterns
 
 ### 9.1 Jogja rules
@@ -1034,6 +1079,7 @@ Breakpoints, reflow at 320 px and 200 % zoom, and the no-horizontal-scroll rule 
 | Dialogs (≤ 8 fields) | Bottom sheet ≤ 90 % height | Centered, 480–560 px | Same | Same |
 | Reports (S-60) | Two-line rows with the figure | Table scrolling in its container, sticky first column | Table | Table |
 | Settings (S-70, S-72, S-73, S-75) | Sections as a list | Tabs | Tabs | Tabs |
+| Backup & Pemulihan (S-76) | One column, sections stacked; rows as two lines with the action under them; dialogs as bottom sheets | One column, max 896 px; centered dialogs | Same | Same |
 
 Long names wrap to two lines, then truncate with the full text on hover or in the detail; money and document numbers never truncate. Layout checks run at 360×800 and 1280×800 ([COMMON-STANDARD §10][cs10], T-UI-03).
 
@@ -1121,7 +1167,7 @@ A11Y-01…A11Y-12 of [COMMON-STANDARD §5.6][cs56] apply to every screen. Jogja 
 - The stage rail is a navigation list with `aria-current="step"`; status symbols carry text.
 - Scan screens keep one polite live region for scan results and saved lines; *Belum tersimpan* is announced once.
 - Product photos: a thumbnail beside the product name is decorative (`alt=""`, the name is already read); on S-53 and S-44 the photo button is named *Lihat foto {barang}* and the enlarged image *Foto {barang}*; the placeholder has no text. *No.* is a real column header and never the only way to identify a row.
-- Axe runs on the key pages in both Playwright projects (`phone` 360×800, `desktop` 1280×800): S-01, S-10, S-20, S-22, S-23, S-28, S-30, S-33, S-40, S-45, S-47, S-53, S-55, S-70 and S-75 (T-UI-04).
+- Axe runs on the key pages in both Playwright projects (`phone` 360×800, `desktop` 1280×800): S-01, S-10, S-20, S-22, S-23, S-28, S-30, S-33, S-40, S-45, S-47, S-53, S-55, S-70, S-75 and S-76 (T-UI-04, T-BAK-01), the last also with each of its dialogs open.
 
 ### 13.1 Novice acceptance questions
 

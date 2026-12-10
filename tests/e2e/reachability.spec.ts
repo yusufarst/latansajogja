@@ -29,7 +29,13 @@ const OWNER_MENU = [
 ];
 const ADMIN_MENU = OWNER_MENU.filter((title) => title !== 'Pembelian');
 /** What an Admin Operasional without the Pembelian toggle cannot open: the page answers 403, never a redirect or an empty page. */
-const ADMIN_FORBIDDEN = ['/purchases', '/purchases/create', '/settings/users', '/settings/companies'];
+const ADMIN_FORBIDDEN = [
+    '/purchases',
+    '/purchases/create',
+    '/settings/users',
+    '/settings/companies',
+    '/settings/backups',
+];
 /** Pages of the registry that are reached by signing in or by a state, not by navigation (S-01, S-02, S-03) and the health endpoints. */
 const OUTSIDE_NAVIGATION = ['S-01', 'S-02', 'S-03', 'S-21', 'OPS'];
 
@@ -397,7 +403,14 @@ test.describe('T-UI-02 reachability', () => {
         }
         await page.locator('[data-test="account-menu"]:visible').click();
         expect(await page.getByRole('menuitem').allTextContents()).toEqual(
-            expect.arrayContaining(['Profil & keamanan', 'Perangkat ini', 'Perusahaan', 'Pengguna', 'Keluar']),
+            expect.arrayContaining([
+                'Profil & keamanan',
+                'Perangkat ini',
+                'Perusahaan',
+                'Pengguna',
+                'Backup & Pemulihan',
+                'Keluar',
+            ]),
         );
         await page.keyboard.press('Escape');
         if (isPhone(page)) {
@@ -421,6 +434,7 @@ test.describe('T-UI-02 reachability', () => {
             ...[
                 '/settings/companies',
                 '/settings/users',
+                '/settings/backups',
                 '/settings/profile',
                 '/device',
                 '/stock/counts',
@@ -470,7 +484,7 @@ test.describe('T-UI-02 reachability', () => {
             await admin.locator('[data-test="account-menu"]:visible').click();
             const items = (await admin.getByRole('menuitem').allTextContents()).map((item) => item.trim());
             expect(items).toEqual(expect.arrayContaining(['Profil & keamanan', 'Perangkat ini', 'Keluar']));
-            expect(items.join('|')).not.toMatch(/Perusahaan|Pengguna/);
+            expect(items.join('|')).not.toMatch(/Perusahaan|Pengguna|Backup/);
             await admin.keyboard.press('Escape');
             if (isPhone(admin)) {
                 await admin.keyboard.press('Escape');
@@ -506,7 +520,7 @@ test.describe('T-UI-02 reachability', () => {
             expect(visited.length).toBeGreaterThan(25);
             // What this Admin has no capability for is absent from the crawl and refused by address (403).
             expectRegistryReached(visited, (entry) =>
-                ['purchases.manage', 'companies.manage', 'users.manage'].includes(entry.permission),
+                ['purchases.manage', 'companies.manage', 'users.manage', 'backups.manage'].includes(entry.permission),
             );
             for (const path of ADMIN_FORBIDDEN) {
                 const response = await admin.goto(path);

@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 import {
     Boxes,
     Building2,
+    DatabaseBackup,
     FileText,
     FolderKanban,
     FolderPlus,
@@ -21,6 +22,7 @@ import {
 import type { Auth, ScopedCompany } from '@/types/auth';
 import { actions } from '@/lib/actions';
 import { dashboard, device } from '@/routes';
+import { index as backupsIndex } from '@/routes/backups';
 import { index as clientsIndex } from '@/routes/clients';
 import { index as companiesIndex } from '@/routes/companies';
 import { index as documentsIndex } from '@/routes/documents';
@@ -178,7 +180,7 @@ export type AccountEntry = {
     keywords?: string[];
 };
 
-/** Account menu: Profil & keamanan, Perusahaan and Pengguna (Owner), Perangkat ini (S-75) and Keluar; later slices add theirs. */
+/** Account menu: Profil & keamanan, Perusahaan, Pengguna and Backup & Pemulihan (Owner), Perangkat ini (S-75) and Keluar; later slices add theirs. */
 export const accountNav: AccountEntry[] = [
     {
         title: 'Profil & keamanan',
@@ -209,6 +211,14 @@ export const accountNav: AccountEntry[] = [
         activePrefix: '/settings/users',
         capability: 'users.manage',
         keywords: ['staf', 'akun', 'admin'],
+    },
+    {
+        title: 'Backup & Pemulihan',
+        href: backupsIndex(),
+        icon: DatabaseBackup,
+        activePrefix: '/settings/backups',
+        capability: 'backups.manage',
+        keywords: ['cadangan', 'pulihkan', 'kunci pemulihan', 'restore', 'backup'],
     },
 ];
 

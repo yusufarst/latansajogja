@@ -1716,6 +1716,198 @@ export const actions = {
         "disabled_reason": null,
         "success": "Print dialog opens.",
         "failure": "Buka opens the view in a new tab."
+    },
+    "A-BAK-01": {
+        "label": "Buat kunci pemulihan",
+        "page": "S-76 Backup & Pemulihan",
+        "kind": "create",
+        "permission": "backups.manage",
+        "method": "POST",
+        "route": "/settings/backups/recipients",
+        "confirmation": null,
+        "disabled_reason": "Kunci pemulihan sudah ada. Pakai Ganti kunci pemulihan.",
+        "success": "Kunci pemulihan dibuat. Cadangan pertama bisa dibuat sekarang.",
+        "failure": "Kunci publik tidak valid. / Kunci pemulihan sudah ada."
+    },
+    "A-BAK-02": {
+        "label": "Ganti kunci pemulihan",
+        "page": "S-76 Backup & Pemulihan",
+        "kind": "update",
+        "permission": "backups.manage",
+        "method": "PUT",
+        "route": "/settings/backups/recipients",
+        "confirmation": {
+            "text": "Ganti kunci pemulihan? Cadangan berikutnya memakai kunci baru. Cadangan yang sudah ada tetap butuh kunci lama, jadi simpan kedua kunci.",
+            "button": "Ganti kunci",
+            "when": null
+        },
+        "disabled_reason": "Buat kunci pemulihan dulu.",
+        "success": "Kunci pemulihan diganti. Cadangan berikutnya memakai kunci baru.",
+        "failure": "Kunci publik tidak valid."
+    },
+    "A-BAK-03": {
+        "label": "Cadangkan sekarang",
+        "page": "S-76 Backup & Pemulihan",
+        "kind": "command",
+        "permission": "backups.manage",
+        "method": "POST",
+        "route": "/settings/backups",
+        "confirmation": null,
+        "disabled_reason": "Buat kunci pemulihan dulu.",
+        "success": "Cadangan dimulai. Kemajuannya terlihat di halaman ini.",
+        "failure": "Belum ada kunci pemulihan. / Proses lain sedang berjalan. / Ruang disk tidak cukup."
+    },
+    "A-BAK-04": {
+        "label": "Simpan ke penyimpanan eksternal",
+        "page": "S-76 Backup & Pemulihan",
+        "kind": "command",
+        "permission": "backups.manage",
+        "method": "POST",
+        "route": "/settings/backups/{backup}/downloads",
+        "confirmation": null,
+        "disabled_reason": "Pilih cadangan yang sudah terverifikasi.",
+        "success": "Tautan unduhan dibuat (berlaku 10 menit).",
+        "failure": "Cadangan tidak ditemukan atau belum terverifikasi."
+    },
+    "A-BAK-05": {
+        "label": "Unduh file cadangan",
+        "page": "S-76 Backup & Pemulihan",
+        "kind": "query",
+        "permission": "backups.manage",
+        "method": "GET",
+        "route": "/settings/backups/{backup}/download?token={token}",
+        "confirmation": null,
+        "disabled_reason": null,
+        "success": "File diunduh.",
+        "failure": "Tautan unduhan sudah dipakai atau kedaluwarsa."
+    },
+    "A-BAK-06": {
+        "label": "Catat salinan eksternal",
+        "page": "S-76 Backup & Pemulihan",
+        "kind": "command",
+        "permission": "backups.manage",
+        "method": "POST",
+        "route": "/settings/backups/{backup}/copy",
+        "confirmation": null,
+        "disabled_reason": null,
+        "success": "Salinan cocok dengan cadangan.",
+        "failure": "Salinan tidak cocok dengan cadangan."
+    },
+    "A-BAK-07": {
+        "label": "File ini tersimpan di flashdisk, SSD atau HDD eksternal",
+        "page": "S-76 Backup & Pemulihan",
+        "kind": "command",
+        "permission": "backups.manage",
+        "method": "POST",
+        "route": "/settings/backups/{backup}/copy/confirm",
+        "confirmation": null,
+        "disabled_reason": "Periksa salinan dulu: salinan harus cocok sebelum Anda mengonfirmasi.",
+        "success": "Salinan eksternal dikonfirmasi.",
+        "failure": "None specific."
+    },
+    "A-BAK-08": {
+        "label": "Periksa file cadangan",
+        "page": "S-76 Backup & Pemulihan",
+        "kind": "client",
+        "permission": "backups.manage",
+        "method": null,
+        "route": null,
+        "confirmation": null,
+        "disabled_reason": null,
+        "success": "File cocok dengan cadangan {nama}.",
+        "failure": "File tidak cocok dengan cadangan manapun. Salin ulang file dari sumbernya."
+    },
+    "A-BAK-09": {
+        "label": "Mulai unggah cadangan",
+        "page": "S-76 Backup & Pemulihan",
+        "kind": "create",
+        "permission": "backups.manage",
+        "method": "POST",
+        "route": "/settings/backups/uploads",
+        "confirmation": null,
+        "disabled_reason": null,
+        "success": "Unggahan dimulai.",
+        "failure": "Ruang disk tidak cukup."
+    },
+    "A-BAK-10": {
+        "label": "Kirim potongan cadangan",
+        "page": "S-76 Backup & Pemulihan",
+        "kind": "update",
+        "permission": "backups.manage",
+        "method": "PUT",
+        "route": "/settings/backups/uploads/{upload}/chunks/{index}",
+        "confirmation": null,
+        "disabled_reason": null,
+        "success": "Potongan diterima.",
+        "failure": "Potongan rusak. Kirim ulang."
+    },
+    "A-BAK-11": {
+        "label": "Selesaikan unggahan",
+        "page": "S-76 Backup & Pemulihan",
+        "kind": "command",
+        "permission": "backups.manage",
+        "method": "POST",
+        "route": "/settings/backups/uploads/{upload}/complete",
+        "confirmation": null,
+        "disabled_reason": null,
+        "success": "Unggahan selesai. Periksa cadangan dengan kunci pemulihan.",
+        "failure": "Unggahan belum lengkap."
+    },
+    "A-BAK-12": {
+        "label": "Batalkan unggahan",
+        "page": "S-76 Backup & Pemulihan",
+        "kind": "delete",
+        "permission": "backups.manage",
+        "method": "DELETE",
+        "route": "/settings/backups/uploads/{upload}",
+        "confirmation": null,
+        "disabled_reason": null,
+        "success": "Unggahan dibatalkan.",
+        "failure": "None specific."
+    },
+    "A-BAK-13": {
+        "label": "Periksa cadangan untuk pemulihan",
+        "page": "S-76 Backup & Pemulihan",
+        "kind": "command",
+        "permission": "backups.manage",
+        "method": "POST",
+        "route": "/settings/backups/uploads/{upload}/check",
+        "confirmation": null,
+        "disabled_reason": null,
+        "success": "Cadangan {tanggal} terbaca dan lolos pemeriksaan.",
+        "failure": "The refusal reason in Indonesian (PACKAGE_* codes, DISK_SPACE)."
+    },
+    "A-BAK-14": {
+        "label": "Pulihkan dari cadangan",
+        "page": "S-76 Backup & Pemulihan",
+        "kind": "command",
+        "permission": "backups.manage",
+        "method": "POST",
+        "route": "/settings/backups/recoveries",
+        "confirmation": {
+            "text": "Pulihkan dari cadangan? Semua data saat ini diganti dengan isi cadangan tanggal {tanggal}. Data yang dibuat setelah {tanggal} {jam} WIB tidak ada di cadangan ini. Aplikasi disiagakan selama pemulihan dan cadangan pengaman dibuat dulu. Ketik PULIHKAN untuk melanjutkan.",
+            "button": "Pulihkan",
+            "when": null
+        },
+        "disabled_reason": "Periksa cadangan lebih dulu.",
+        "success": "Pemulihan selesai. Periksa Beranda dan dokumen terbaru, lalu tutup pemulihan.",
+        "failure": "The step that failed and the reason in Indonesian; the live database and files are untouched and maintenance is lifted."
+    },
+    "A-BAK-15": {
+        "label": "Tutup pemulihan",
+        "page": "S-76 Backup & Pemulihan",
+        "kind": "command",
+        "permission": "backups.manage",
+        "method": "POST",
+        "route": "/settings/backups/recoveries/{recovery}/close",
+        "confirmation": {
+            "text": "Tutup pemulihan? Basis data sebelumnya dan cadangan pengaman tetap tersimpan, tetapi pemangkasan otomatis berjalan lagi. Pastikan Beranda dan dokumen terbaru sudah Anda periksa.",
+            "button": "Tutup pemulihan",
+            "when": null
+        },
+        "disabled_reason": "Pemulihan belum selesai.",
+        "success": "Pemulihan ditutup.",
+        "failure": "None specific."
     }
 } as const satisfies Record<string, ActionDef>;
 
@@ -1817,6 +2009,12 @@ export const capabilities = [
         "label": "Lihat riwayat aktivitas semua",
         "owner_only": true,
         "password_confirmation": false
+    },
+    {
+        "id": "backups.manage",
+        "label": "Kelola backup dan pemulihan",
+        "owner_only": true,
+        "password_confirmation": true
     }
 ] as const;
 
@@ -1898,5 +2096,125 @@ export const errorCodes = {
     "NUMBERING_LOCKED": {
         "status": 503,
         "message": "Penomoran dikunci sampai Owner menjalankan rekonsiliasi setelah pemulihan."
+    },
+    "OPS_BUSY": {
+        "status": 409,
+        "message": "Proses lain sedang berjalan."
+    },
+    "BACKUP_NO_KEY": {
+        "status": 409,
+        "message": "Belum ada kunci pemulihan. Buat kunci pemulihan dulu; tanpa kunci tidak ada cadangan yang dibuat."
+    },
+    "RECIPIENT_EXISTS": {
+        "status": 409,
+        "message": "Kunci pemulihan sudah ada. Pakai Ganti kunci pemulihan."
+    },
+    "PASSWORD_CONFIRMATION": {
+        "status": 423,
+        "message": "Konfirmasi kata sandi Anda dulu (berlaku 5 menit)."
+    },
+    "DOWNLOAD_EXPIRED": {
+        "status": 410,
+        "message": "Tautan unduhan sudah dipakai atau kedaluwarsa. Buat tautan baru."
+    },
+    "COPY_MISMATCH": {
+        "status": 422,
+        "message": "Salinan tidak cocok dengan cadangan. Salin ulang file ini lalu periksa lagi."
+    },
+    "PACKAGE_NOT_AGE": {
+        "status": 422,
+        "message": "File ini bukan cadangan terenkripsi (age). Pilih file yang berakhiran .backup.age."
+    },
+    "PACKAGE_WRONG_KEY": {
+        "status": 422,
+        "message": "Kunci pemulihan ini tidak cocok dengan cadangan. Pakai kunci yang dibuat saat cadangan ini dibuat."
+    },
+    "PACKAGE_CORRUPT": {
+        "status": 422,
+        "message": "File cadangan rusak atau terpotong. Salin ulang dari penyimpanan eksternal."
+    },
+    "PACKAGE_UNSAFE": {
+        "status": 422,
+        "message": "Isi cadangan tidak aman (jalur terlarang, tautan, atau jumlah entri berlebihan). Cadangan ditolak, tidak ada yang diubah."
+    },
+    "PACKAGE_TOO_LARGE": {
+        "status": 422,
+        "message": "Isi cadangan setelah dibuka terlalu besar dan melebihi batas aman. Cadangan ditolak, tidak ada yang diubah."
+    },
+    "PACKAGE_FOREIGN": {
+        "status": 422,
+        "message": "Cadangan ini bukan milik Latansa Jogja (aplikasi: {aplikasi}). Cadangan ditolak, tidak ada yang diubah."
+    },
+    "PACKAGE_NEWER_FORMAT": {
+        "status": 422,
+        "message": "Format cadangan ini lebih baru daripada aplikasi ini. Perbarui aplikasi dulu."
+    },
+    "PACKAGE_NEWER_SCHEMA": {
+        "status": 422,
+        "message": "Cadangan ini dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi ke versi tersebut dulu."
+    },
+    "PACKAGE_HASH_MISMATCH": {
+        "status": 422,
+        "message": "Isi cadangan tidak cocok dengan catatannya ({berkas}). Cadangan ditolak, tidak ada yang diubah."
+    },
+    "PACKAGE_INVALID": {
+        "status": 422,
+        "message": "Isi cadangan tidak lengkap atau tidak dikenali. Cadangan ditolak, tidak ada yang diubah."
+    },
+    "DISK_SPACE": {
+        "status": 422,
+        "message": "Ruang disk tidak cukup: perlu {perlu}, tersedia {tersedia}. Kosongkan ruang, atau pakai panduan pemulihan di mesin lain."
+    },
+    "RECOVERY_NOT_READY": {
+        "status": 409,
+        "message": "Unggahan ini belum diperiksa. Periksa cadangan dulu."
+    },
+    "RECOVERY_OPEN": {
+        "status": 409,
+        "message": "Ada pemulihan yang belum ditutup. Tutup pemulihan itu dulu."
+    },
+    "DRAIN_TIMEOUT": {
+        "status": 500,
+        "message": "Pemulihan dihentikan: pekerjaan pengguna yang sedang berjalan tidak selesai tepat waktu. Data Anda tidak berubah."
+    },
+    "STEP_TIMEOUT": {
+        "status": 500,
+        "message": "Pemulihan dihentikan: satu langkah melewati batas waktunya. Data Anda tidak berubah."
+    },
+    "SAFETY_BACKUP_FAILED": {
+        "status": 500,
+        "message": "Pemulihan dihentikan: cadangan pengaman (Sebelum pemulihan) gagal dibuat. Data Anda tidak berubah."
+    },
+    "RESTORE_FAILED": {
+        "status": 500,
+        "message": "Pemulihan dihentikan: cadangan gagal dipulihkan ke basis data terpisah. Data Anda tidak berubah."
+    },
+    "VALIDATION_FAILED": {
+        "status": 500,
+        "message": "Pemulihan dihentikan: hasil pemulihan gagal diperiksa ({alasan}). Data Anda tidak berubah."
+    },
+    "NUMBERING_FAILED": {
+        "status": 500,
+        "message": "Pemulihan dihentikan: penomoran tidak bisa dicocokkan dengan aman. Data Anda tidak berubah."
+    },
+    "CUTOVER_FAILED": {
+        "status": 500,
+        "message": "Pemulihan dibatalkan saat pergantian data dan dikembalikan. Data sebelumnya utuh."
+    },
+    "VERIFY_FAILED": {
+        "status": 500,
+        "message": "Pemulihan dibatalkan: pemeriksaan sesudah pergantian gagal dan data sebelumnya dikembalikan."
+    },
+    "RECOVERY_ATTENTION": {
+        "status": 500,
+        "message": "Pemulihan butuh tindakan Anda: keadaan data tidak bisa dipastikan. Basis data sebelumnya tidak dihapus; ikuti panduan pemulihan darurat."
+    },
+    "RECOVERY_INTERRUPTED": {
+        "status": 500,
+        "message": "Pemulihan terhenti karena proses berhenti mendadak. Data Anda tidak berubah; mulai pemulihan lagi."
+    },
+    "MAINTENANCE": {
+        "status": 503,
+        "message": "Aplikasi sedang dipulihkan dari cadangan. Coba lagi dalam beberapa menit."
     }
 } as const;

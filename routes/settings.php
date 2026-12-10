@@ -1,5 +1,10 @@
 <?php
 
+use App\Http\Controllers\Settings\BackupController;
+use App\Http\Controllers\Settings\BackupCopyController;
+use App\Http\Controllers\Settings\BackupDownloadController;
+use App\Http\Controllers\Settings\BackupRecipientController;
+use App\Http\Controllers\Settings\BackupUploadController;
 use App\Http\Controllers\Settings\CompanyActivationController;
 use App\Http\Controllers\Settings\CompanyBankAccountController;
 use App\Http\Controllers\Settings\CompanyController;
@@ -11,6 +16,7 @@ use App\Http\Controllers\Settings\CompanySignatureImageController;
 use App\Http\Controllers\Settings\CompanyTaxSettingController;
 use App\Http\Controllers\Settings\PasswordController;
 use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\RecoveryController;
 use App\Http\Controllers\Settings\TwoFactorController;
 use App\Http\Controllers\Settings\UserActivationController;
 use App\Http\Controllers\Settings\UserController;
@@ -62,4 +68,30 @@ Route::middleware(['auth', 'can:companies.manage', 'password.confirm'])->prefix(
     Route::post('{company}/signature-images', [CompanySignatureImageController::class, 'store'])->name('signature-images'); // A-CO-10
     Route::post('{company}/files', [CompanyFileController::class, 'store'])->name('files.store'); // A-CO-11
     Route::delete('{company}/files/{attachment}', [CompanyFileController::class, 'destroy'])->name('files.destroy');
+});
+
+// S-76 Backup & Pemulihan (backups.manage, owner only). The page needs no password confirmation; the key, download, upload-start,
+// check and restore actions need one from the last 5 minutes (423 PASSWORD_CONFIRMATION; the page asks in place and repeats).
+Route::middleware(['auth', 'can:backups.manage'])->prefix('settings/backups')->name('backups.')->group(function () {
+    Route::get('/', [BackupController::class, 'index'])->name('index');
+    Route::post('/', [BackupController::class, 'store'])->middleware('throttle:backups')->name('store'); // A-BAK-03
+
+    Route::middleware(['password.recent:300', 'throttle:backups'])->group(function () {
+        Route::post('recipients', [BackupRecipientController::class, 'store'])->name('recipients.store'); // A-BAK-01
+        Route::put('recipients', [BackupRecipientController::class, 'update'])->name('recipients.update'); // A-BAK-02
+        Route::post('{backup}/downloads', [BackupDownloadController::class, 'store'])->name('downloads.store'); // A-BAK-04
+        Route::post('uploads', [BackupUploadController::class, 'store'])->name('uploads.store'); // A-BAK-09
+        Route::post('uploads/{upload}/check', [BackupUploadController::class, 'check'])->name('uploads.check'); // A-BAK-13
+        Route::post('recoveries', [RecoveryController::class, 'store'])->name('recoveries.store'); // A-BAK-14
+    });
+
+    Route::get('{backup}/download', [BackupDownloadController::class, 'show'])->middleware('throttle:backup-downloads')->name('download'); // A-BAK-05
+    Route::middleware('throttle:backups')->group(function () {
+        Route::post('{backup}/copy', [BackupCopyController::class, 'store'])->name('copy.store'); // A-BAK-06
+        Route::post('{backup}/copy/confirm', [BackupCopyController::class, 'confirm'])->name('copy.confirm'); // A-BAK-07
+        Route::post('uploads/{upload}/complete', [BackupUploadController::class, 'complete'])->name('uploads.complete'); // A-BAK-11
+        Route::delete('uploads/{upload}', [BackupUploadController::class, 'destroy'])->name('uploads.destroy'); // A-BAK-12
+        Route::post('recoveries/{recovery}/close', [RecoveryController::class, 'close'])->name('recoveries.close'); // A-BAK-15
+    });
+    Route::put('uploads/{upload}/chunks/{index}', [BackupUploadController::class, 'chunk'])->middleware('throttle:backup-chunks')->name('uploads.chunk'); // A-BAK-10
 });

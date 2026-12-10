@@ -2,10 +2,13 @@
 
 namespace App\Console\Commands;
 
+use App\Backup\OpsQueue;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\Process\Process;
+use Throwable;
 
 /**
  * `ops:work`: the entry command of the ops container (docs/07 §3, docs/02 §13). It runs the Laravel schedule, once a
@@ -46,10 +49,18 @@ class OpsWork extends Command
         }
 
         $this->info('ops:work started.');
+        // A recovery whose process died is rolled back or forward before anything else runs (docs/10 §9).
+        (new Process([PHP_BINARY, 'artisan', 'recovery:resume', '--no-interaction'], base_path(), null, null, 7200))
+            ->run(fn (string $type, string $buffer) => $this->output->write($buffer));
         $minute = null;
         $running = null;
+        $request = null;
         while (! $this->stop) {
             $this->heartbeat();
+            // The owner's requests (A-BAK-03, A-BAK-14), one at a time, each in its own process.
+            if ($request === null || ! $request->isRunning()) {
+                $request = $this->startQueued();
+            }
             $now = now()->format('Y-m-d H:i');
             if ($now !== $minute && ($running === null || ! $running->isRunning())) {
                 $minute = $now;
@@ -59,9 +70,29 @@ class OpsWork extends Command
             usleep(500_000);
         }
         $running?->wait();
+        $request?->wait();
         $this->info('ops:work stopped.');
 
         return self::SUCCESS;
+    }
+
+    private function startQueued(): ?Process
+    {
+        try {
+            $row = OpsQueue::next();
+        } catch (Throwable) {
+            // The database may be mid-swap (a recovery's cutover): connect again on the next tick.
+            DB::purge();
+
+            return null;
+        }
+        if ($row === null) {
+            return null;
+        }
+        $process = new Process([PHP_BINARY, 'artisan', 'ops:request', (string) $row->id, '--no-interaction'], base_path(), null, null, 7500);
+        $process->start(fn (string $type, string $buffer) => $this->output->write($buffer));
+
+        return $process;
     }
 
     private function heartbeat(): void
