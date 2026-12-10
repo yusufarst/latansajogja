@@ -46,6 +46,8 @@ function worldOpen(BackupPackage $package, array $key, string $into): array
 }
 
 test('T-BAK-02 a package holds the manifest, the custom dump and every referenced file, encrypted to the owner only', function () {
+    // Set here, not only in phpunit.xml: CI exports APP_VERSION (the commit SHA), which phpunit's <env> does not override.
+    config(['app.version' => 'test-sha']);
     $package = (new PackageBuilder)->build('manual', $this->data['owner']->id);
 
     expect($package->state)->toBe('verified')->and($package->kind)->toBe('manual')
