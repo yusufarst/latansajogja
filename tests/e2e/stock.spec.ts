@@ -189,6 +189,9 @@ test.describe('T-STK-02 Terima barang and Stok', () => {
         const save = page.getByRole('button', { name: 'Simpan penerimaan' });
         await expect(save).toBeDisabled();
         await expect(page.locator('[data-test="receipt-disabled-reason"]')).toBeVisible();
+        // The reason is said once, beside the commit; the empty list does not repeat it.
+        await expect(page.getByText('Pilih sumber penerimaan dulu.')).toHaveCount(1);
+        await expect(page.locator('[data-test="receipt-empty"]')).toHaveText('Belum ada barang.');
 
         await page.getByLabel('Sumber').click();
         await page.getByRole('option', { name: 'Tanpa PO' }).click();
@@ -196,6 +199,7 @@ test.describe('T-STK-02 Terima barang and Stok', () => {
         await expect(page.locator('[data-test="receipt-disabled-reason"]')).toHaveText(
             'Pindai atau pilih barang yang diterima.',
         );
+        await expect(page.getByText('Pindai atau pilih barang yang diterima.')).toHaveCount(1);
 
         // An unknown code shows the panel; nothing is created and the field keeps working (IS-11).
         const unknown = `ZX${testInfo.project.name.toUpperCase()}${Date.now()}`;

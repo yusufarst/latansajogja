@@ -833,7 +833,7 @@ function ReceiptForm({
 
                         {displayLines.length === 0 ? (
                             <p className="py-4 text-sm text-muted-foreground" data-test="receipt-empty">
-                                {canScan ? 'Pindai atau pilih barang yang diterima.' : RECEIPT_MESSAGES.pickSource}
+                                Belum ada barang.
                             </p>
                         ) : wide ? (
                             <ReceiptLineTable

@@ -5,22 +5,22 @@ This document owns the state a replacement agent needs to continue Latansa Jogja
 ## 1. Ownership
 
 - **Current implementation owner (since 2026-12-10, owner authorization in [issue #18](https://github.com/yusufarst/latansajogja/issues/18#issuecomment-7579504038)):** the Claude Code cloud session on the Aurra Beauty account, environment `LATANSA-JOGJA-R1`. The `yusufarst` session that built S1–S13 stays on standby.
-- **Live checkpoints** are posted as comments on issue #18 (latest commit per branch). Branches: `s14-hardening` (S14, merged as #19), `s15-operations` (S15, merged as #20), `fix-release-pin` (LJ-010, merged as #21), `s20-backup` (the S20 worker's branch, built on the S15 checkpoint; kept as history) and `s20-backup-recovery` (S20 replayed onto `main`, the pull request branch). The release pull request #22 (`release/next`) is never merged without the owner's separate authorization.
+- **Live checkpoints** are posted as comments on issue #18 (latest commit per branch). Branches: `s14-hardening` (S14, merged as #19), `s15-operations` (S15, merged as #20), `fix-release-pin` (LJ-010, merged as #21), `s20-backup` (the S20 worker's branch, built on the S15 checkpoint; kept as history) and `s20-backup-recovery` (S20 replayed onto `main`, merged as #23) and `fix-final-visual` (the final visual review fixes and this handback). The release pull request #22 (`release/next`) is never merged without the owner's separate authorization.
 - **Ownership is not transferred.** A replacement agent (for example the Aurra Beauty account) takes over only after **explicit owner authorization** in its own session.
 - **One writer per branch.** Never let two sessions modify the same implementation branch at the same time. Before starting, check the coordination issue for the latest owner decision.
 
 ## 2. Repository state
 
-| Item               | Value                                                                                      |
-| ------------------ | ------------------------------------------------------------------------------------------ |
-| Repository         | `yusufarst/latansajogja`                                                                   |
-| `main`             | `b3a52d0` (S13, PR #17); main CI green (run 48445331452)                                   |
-| Merged slices      | S1–S13 (PRs #1–#17); each squash-merged after a green `gate`                               |
-| Checkpoint branch  | `s14-hardening` (this file lives there); the WIP commit is named in the coordination issue |
-| Open pull requests | none                                                                                       |
-| Production         | nothing deployed; no release pull request exists                                           |
+| Item | Value |
+| --- | --- |
+| Repository | `yusufarst/latansajogja` |
+| `main` | `0d2442e` (S20, PR #23); main CI green (run 48662160648) |
+| Merged slices | S1–S15 and S20 (PRs #1–#23); each squash-merged after a green `gate` |
+| Open pull requests | the final visual review fixes (`fix-final-visual`); release PR #22 (`release/next`), never merged without the owner's separate authorization |
+| Production | nothing deployed |
+| Status | R1 coding complete; **MENUNGGU OTORISASI DEPLOYMENT** once the final visual review PR is merged |
 
-## 3. S14 Hardening: checkpoint content (WIP, unverified)
+## 3. S14 Hardening: checkpoint content (historical; S14 merged as #19)
 
 The S14 worker was stopped at the owner's quota directive. Its uncommitted work is committed on `s14-hardening` as a **WIP checkpoint**. Nothing in it was re-run or reviewed by the lead: **treat every part as unverified** until the checks of §6 pass.
 
@@ -50,7 +50,7 @@ Present in the checkpoint:
 4. A full check run (§6), a lead review of the diff, and a visual review of the error pages and list states at 390, 820 and 1440 px.
 5. docs/08 §10: fill the S13 row (merge `b3a52d0`; first run red on `fd75aee`, an e2e race in T-SRCH-01 fixed by `77d1607`; main CI run 48445331452) and add the S14 row. Update docs/STATUS.md, then open the PR "S14: hardening".
 
-## 4. Remaining R1 slices after S14
+## 4. Remaining R1 slices after S14 (historical; all merged, final visual review done)
 
 - **S15 Operations** (docs/08 §2 row S15):
     - root `Dockerfile` with the pinned `age` and PostgreSQL 18 client binaries, `.dockerignore`, `deploy/`;
@@ -147,19 +147,20 @@ npm run contracts && php artisan wayfinder:generate --with-form && npm run build
 
 ## 8. Known defects and risks
 
-- **LJ-007** (Low, OPEN): the fix is in the checkpoint but unverified.
+- **LJ-007**: SOLVED in S14 (#19). Open and solved issues are tracked in docs/STATUS.md §11.
 - **S13 default:** voiding a payment or invoice of a completed project stays allowed, because the contract refuses it only for _Batal_; reopening is the correction path. This is an owner question.
-- **E2E duration:** each CI e2e job runs about 11–12 min (20 min limit). New journeys need sharding or lean specs.
+- **E2E duration:** each CI e2e job is sharded in two per project (6–10 min each). New journeys need lean specs or more shards.
 - **Local PHP memory:** Pest needs `-d memory_limit=1G` in the docker PHP of the cloud session (ProductPhotosTest). CI is unaffected.
 - **Owner questions open:** Q-24 (separate GitHub identity for agents), Q-25 (standing deployment policy), Q-11 (optional bucket), palette approval (COMMON-STANDARD §6.3).
 
 ## 9. Deployment prerequisites (owner only)
 
-None of these is done, and none may be done by an agent:
+None of these is done, and none may be done by an agent (details in docs/STATUS.md §12 and §14):
 
 - Kasir Latansa released first.
 - Recovery key created and stored in two places; external copy stored and verified (HW-08).
-- Go-live decision and server preparation (S19).
+- Go-live decision and server preparation (S19), including the GitHub environment `production` with the owner as required reviewer and the `ops:lock` execution channel that `deploy.yml` waits for (it fails closed until then).
+- Confirm or change the S15 defaults (STATUS §12) and answer Q-24, Q-25 and Q-11.
 - A separate owner authorization for the Latansa Jogja release. No agent connects to production, Coolify or DNS.
 
 ## 10. Continuation instructions for an authorized replacement agent
@@ -172,3 +173,5 @@ None of these is done, and none may be done by an agent:
 6. Push, open "S14: hardening", wait for a green `gate`, and squash-merge.
 7. Continue with S15 and S20 as in §4, and report to the owner in Indonesian with the status labels of CLAUDE.md.
 8. Stop at **MENUNGGU OTORISASI DEPLOYMENT**.
+
+R1 coding reached this point on 2026-12-11. A later session starts by reading the CI status and issue #18; it never merges release PR #22 or touches production without the owner's separate authorization.

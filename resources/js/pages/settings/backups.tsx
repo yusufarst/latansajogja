@@ -470,83 +470,91 @@ function Progress({ running }: { running: NonNullable<BackupsPageProps['running'
 
 function HistoryRow({ number, pkg, onSave }: { number: number; pkg: BackupPackageRow; onSave: () => void }) {
     return (
-        <li className="grid gap-2 p-3 sm:p-4" data-test={`backup-row-${pkg.id}`} data-kind={pkg.kind}>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className="w-6 text-sm text-muted-foreground tabular-nums">{number}</span>
-                <Badge variant={pkg.kind === 'manual' ? 'secondary' : 'outline'}>{pkg.kindLabel}</Badge>
-                <span className="text-sm font-medium tabular-nums" data-test="row-date">
-                    {formatDateTimeSeconds(pkg.createdAt)}
-                </span>
-                <span className="text-sm text-muted-foreground tabular-nums">
-                    {pkg.sizeBytes === null ? '' : formatBytes(pkg.sizeBytes)}
-                </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-9 text-sm">
-                <span
-                    data-test="row-verified"
-                    className={pkg.state === 'verified' ? 'text-emerald-700' : 'text-muted-foreground'}
-                >
-                    {pkg.state === 'verified' ? 'Terverifikasi' : 'Dibuat, belum terverifikasi'}
-                </span>
-                <span data-test="row-copy" data-copy={pkg.copyState}>
-                    {copyLabel(pkg.copyState)}
-                </span>
-                {pkg.offsiteAt && <span className="text-muted-foreground">Ada di penyimpanan lain</span>}
-                {!pkg.filePresent && pkg.state === 'verified' && (
-                    <span className="text-destructive">File tidak ditemukan di server</span>
-                )}
-            </div>
-            <div className="flex flex-wrap items-center gap-2 pl-9">
-                {pkg.state === 'verified' && pkg.filePresent && (
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="min-h-11 md:min-h-8"
-                        onClick={onSave}
-                        data-action="A-BAK-04"
-                        data-test={`save-${pkg.id}`}
+        <li
+            className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 p-3 sm:p-4"
+            data-test={`backup-row-${pkg.id}`}
+            data-kind={pkg.kind}
+        >
+            <span className="pt-0.5 text-sm text-muted-foreground tabular-nums" data-test="list-row-number">
+                {number}
+            </span>
+            <div className="grid min-w-0 gap-2">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <Badge variant={pkg.kind === 'manual' ? 'secondary' : 'outline'}>{pkg.kindLabel}</Badge>
+                    <span className="text-sm font-medium tabular-nums" data-test="row-date">
+                        {formatDateTimeSeconds(pkg.createdAt)}
+                    </span>
+                    <span className="text-sm text-muted-foreground tabular-nums" data-test="row-size">
+                        {pkg.sizeBytes === null ? '' : formatBytes(pkg.sizeBytes)}
+                    </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                    <span
+                        data-test="row-verified"
+                        className={pkg.state === 'verified' ? 'text-emerald-700' : 'text-muted-foreground'}
                     >
-                        <HardDriveDownload />
-                        {actions['A-BAK-04'].label}
-                    </Button>
-                )}
-            </div>
-            <details className="pl-9 text-sm">
-                <summary className="cursor-pointer text-muted-foreground">Rincian</summary>
-                <dl className="mt-2 grid gap-1">
-                    <div>
-                        <dt className="inline text-muted-foreground">Dibuat: </dt>
-                        <dd className="inline">{formatAuditTimestamp(pkg.createdAt)}</dd>
-                    </div>
-                    <div>
-                        <dt className="inline text-muted-foreground">Nama file: </dt>
-                        <dd className="inline font-mono text-xs break-all" data-test="row-file-name">
-                            {pkg.fileName}
-                        </dd>
-                    </div>
-                    {pkg.sha256 && (
+                        {pkg.state === 'verified' ? 'Terverifikasi' : 'Dibuat, belum terverifikasi'}
+                    </span>
+                    <span data-test="row-copy" data-copy={pkg.copyState}>
+                        {copyLabel(pkg.copyState)}
+                    </span>
+                    {pkg.offsiteAt && <span className="text-muted-foreground">Ada di penyimpanan lain</span>}
+                    {!pkg.filePresent && pkg.state === 'verified' && (
+                        <span className="text-destructive">File tidak ditemukan di server</span>
+                    )}
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                    {pkg.state === 'verified' && pkg.filePresent && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="min-h-11 md:min-h-8"
+                            onClick={onSave}
+                            data-action="A-BAK-04"
+                            data-test={`save-${pkg.id}`}
+                        >
+                            <HardDriveDownload />
+                            {actions['A-BAK-04'].label}
+                        </Button>
+                    )}
+                </div>
+                <details className="text-sm">
+                    <summary className="cursor-pointer text-muted-foreground">Rincian</summary>
+                    <dl className="mt-2 grid gap-1">
                         <div>
-                            <dt className="inline text-muted-foreground">SHA-256: </dt>
-                            <dd className="inline font-mono text-xs break-all" data-test="row-sha256">
-                                {pkg.sha256}
+                            <dt className="inline text-muted-foreground">Dibuat: </dt>
+                            <dd className="inline">{formatAuditTimestamp(pkg.createdAt)}</dd>
+                        </div>
+                        <div>
+                            <dt className="inline text-muted-foreground">Nama file: </dt>
+                            <dd className="inline font-mono text-xs break-all" data-test="row-file-name">
+                                {pkg.fileName}
                             </dd>
                         </div>
-                    )}
-                    {pkg.keyFingerprint && (
-                        <div>
-                            <dt className="inline text-muted-foreground">Kunci: </dt>
-                            <dd className="inline font-mono text-xs">{pkg.keyFingerprint}</dd>
-                        </div>
-                    )}
-                    {pkg.copyConfirmedAt && (
-                        <div>
-                            <dt className="inline text-muted-foreground">Salinan dikonfirmasi: </dt>
-                            <dd className="inline">{formatAuditTimestamp(pkg.copyConfirmedAt)}</dd>
-                        </div>
-                    )}
-                </dl>
-            </details>
+                        {pkg.sha256 && (
+                            <div>
+                                <dt className="inline text-muted-foreground">SHA-256: </dt>
+                                <dd className="inline font-mono text-xs break-all" data-test="row-sha256">
+                                    {pkg.sha256}
+                                </dd>
+                            </div>
+                        )}
+                        {pkg.keyFingerprint && (
+                            <div>
+                                <dt className="inline text-muted-foreground">Kunci: </dt>
+                                <dd className="inline font-mono text-xs">{pkg.keyFingerprint}</dd>
+                            </div>
+                        )}
+                        {pkg.copyConfirmedAt && (
+                            <div>
+                                <dt className="inline text-muted-foreground">Salinan dikonfirmasi: </dt>
+                                <dd className="inline">{formatAuditTimestamp(pkg.copyConfirmedAt)}</dd>
+                            </div>
+                        )}
+                    </dl>
+                </details>
+            </div>
         </li>
     );
 }

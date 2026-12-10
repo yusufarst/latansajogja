@@ -185,6 +185,9 @@ test('T-BAK-01 a download link is single-use, lasts 10 minutes, belongs to the s
     $this->travel(601)->seconds();
     $fetch($second, $sessionA)->assertStatus(410);
     $this->travelBack();
+    // Expiry is stored and compared to the second: freeze the clock on a whole second, so that crossing a second boundary
+    // between creating the link and travelling cannot turn 599 seconds into 600.
+    $this->freezeSecond();
     $third = $ask($sessionA)->assertCreated()->json('url');
     $this->travel(599)->seconds();
     $fetch($third, $sessionA)->assertOk();
