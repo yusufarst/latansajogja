@@ -321,16 +321,16 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 
 ## 11. Isu, bug, dan hambatan
 
-### LJ-014 — Run CI pertama untuk S20 belum ada
+### LJ-014 — Run CI pertama untuk S20
 
 | Kolom | Isi |
 | --- | --- |
-| Tingkat | Sedang (bukan risiko data; bisa menahan `gate` pull request S20) |
-| Status | **OPEN** |
-| Gejala | Belum ada gejala. Job `checks` kini memasang `age`, `rclone`, `jq` dan klien PostgreSQL 18 di runner lalu menjalankan suite Backup; job `e2e` memasang `age`. Pemasangan paket dan lama waktunya belum terbukti di GitHub Actions |
-| Akar masalah | Belum ada; ini risiko yang diketahui, bukan kegagalan |
-| Solusi | Batas waktu job `checks` dinaikkan dari 15 ke 20 menit (suite Backup ±3 menit di laptop). Hasil `gate` pull request pertama dibaca dan, bila perlu, langkah pemasangan diperbaiki |
-| Verifikasi | Belum |
+| Tingkat | Sedang (bukan risiko data; menahan `gate` pull request S20) |
+| Status | **VERIFYING** |
+| Gejala | Run CI pertama pull request S20 (run 48658165444): pemasangan `age`, `rclone`, `jq` dan klien PostgreSQL 18 di runner berhasil dan suite Backup berjalan, tetapi `checks` merah karena satu tes: T-BAK-02 mengharapkan rilis `test-sha` di manifest, sedangkan manifest berisi SHA commit (824 lulus, 1 gagal) |
+| Akar masalah | **Terkonfirmasi dari log CI dan reproduksi lokal:** CI mengekspor `APP_VERSION` (SHA commit), dan `<env>` di `phpunit.xml` tidak menimpa variabel yang sudah ada. Di lokal variabel itu tidak ada, sehingga tes lulus |
+| Solusi | Tes menetapkan `config(['app.version' => 'test-sha'])` sendiri, seperti `HeadersAndErrorPagesTest`. Batas waktu job `checks` tetap 20 menit (run pertama: ±5 menit sampai akhir Pest) |
+| Verifikasi | Lokal dengan `APP_VERSION` gaya CI: gagal sebelum perbaikan, lulus sesudahnya (41 asersi). CI: menunggu `gate` pull request S20 |
 
 ### LJ-013 — Folder komponen S-76 terabaikan oleh `.gitignore`
 
