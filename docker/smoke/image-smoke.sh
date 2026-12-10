@@ -64,7 +64,7 @@ phase1() {
     age --version; rclone version | head -1; pg_restore --version
     pg_dump --version | grep -q "PostgreSQL) 18\." || { echo "pg_dump is not 18"; exit 1; }
     [ "$(ls /var/www/html/storage/fonts/*.ufm | wc -l)" -ge 6 ] || { echo "PDF fonts are not warmed"; exit 1; }
-    php -r "foreach ([\"gd\", \"exif\", \"intl\", \"zip\", \"pdo_pgsql\", \"opcache\"] as \$e) { if (! extension_loaded(\$e)) { echo \"missing \$e\n\"; exit(1); } }"
+    php -r "foreach ([\"gd\", \"exif\", \"intl\", \"zip\", \"pdo_pgsql\", \"Zend OPcache\"] as \$e) { if (! extension_loaded(\$e)) { echo \"missing \$e\n\"; exit(1); } }"
   ' || fail 'the image contents are not as specified'
   ops_image "$LJ_IMAGE" "$LJ_OPS_IMAGE"
 

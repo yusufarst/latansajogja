@@ -63,7 +63,7 @@ USER root
 # gd (JPEG, PNG, WebP), exif and intl are the standard's set; zip (project ZIP) and bcmath mirror the CI PHP.
 RUN install-php-extensions gd exif intl zip bcmath \
     && php -r 'exit(gd_info()["WebP Support"] && gd_info()["JPEG Support"] && gd_info()["PNG Support"] ? 0 : 1);' \
-    && php -r 'foreach (["gd","exif","intl","zip","bcmath","mbstring","dom","pdo_pgsql","pcntl","opcache"] as $e) { if (! extension_loaded($e)) { fwrite(STDERR, "missing PHP extension $e\n"); exit(1); } }'
+    && php -r 'foreach (["gd","exif","intl","zip","bcmath","mbstring","dom","pdo_pgsql","pcntl","Zend OPcache"] as $e) { if (! extension_loaded($e)) { fwrite(STDERR, "missing PHP extension $e\n"); exit(1); } }'
 COPY --from=rclone /usr/local/bin/rclone /usr/local/bin/rclone
 RUN echo "6d70a3da98c5cf2d4d6296d431c2c2ea30f39e16f39add10b96155a526ad87e8  /usr/local/bin/rclone" | sha256sum -c - \
     && rclone version | head -1
