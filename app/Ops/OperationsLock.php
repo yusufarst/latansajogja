@@ -28,7 +28,10 @@ final class OperationsLock
     private static ?string $heldBy = null;
 
     /**
-     * @param  array{requested_by?: int|null, release?: string|null, holder?: string|null, payload?: array<string, mixed>|null, expires_at?: \DateTimeInterface|null}  $context
+     * `request_id` promotes the queued `ops_requests` row of an owner's request (S20) to the running row instead of inserting
+     * a new one.
+     *
+     * @param  array{requested_by?: int|null, release?: string|null, holder?: string|null, payload?: array<string, mixed>|null, expires_at?: \DateTimeInterface|null, request_id?: int|null}  $context
      *
      * @throws OperationsBusy
      */
@@ -151,6 +154,25 @@ final class OperationsLock
                     'message' => 'Terhenti: prosesnya berakhir sebelum selesai.',
                     'finished_at' => now(),
                 ]);
+
+                if (isset($context['request_id'])) {
+                    $promoted = DB::update(
+                        "update ops_requests set status = 'running', holder = ?, release = coalesce(?, release), started_at = ?,
+                            payload = coalesce(payload, '{}'::jsonb) || ?::jsonb where id = ? and status = 'queued'",
+                        [
+                            $context['holder'] ?? gethostname().':'.getmypid(),
+                            $context['release'] ?? null,
+                            now(),
+                            json_encode($context['payload'] ?? new \stdClass, JSON_THROW_ON_ERROR),
+                            $context['request_id'],
+                        ],
+                    );
+                    if ($promoted !== 1) {
+                        throw new RuntimeException('The queued request is no longer waiting.');
+                    }
+
+                    return (int) $context['request_id'];
+                }
 
                 return (int) DB::table('ops_requests')->insertGetId([
                     'kind' => $kind,

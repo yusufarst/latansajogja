@@ -19,8 +19,11 @@ final class Integrity
      * @param  bool  $files  Also check the stored files: product photos and thumbnails, company images, uploads and the
      *                       final PDFs against their SHA-256.
      * @param  string|null  $filesRoot  The folder holding the files (a restored copy); the private disk when null.
+     * @param  bool  $olderSchemaAllowed  A restored package may come from an older release (S20, docs/10 §9 step 9: the schema is
+     *                                    at a *known* migration): pending migrations of this release are then a warning, and a
+     *                                    migration this release does not know is a problem.
      */
-    public function __construct(private readonly bool $files = false, private readonly ?string $filesRoot = null) {}
+    public function __construct(private readonly bool $files = false, private readonly ?string $filesRoot = null, private readonly bool $olderSchemaAllowed = false) {}
 
     public function run(): IntegrityReport
     {
@@ -42,6 +45,19 @@ final class Integrity
     private function schema(IntegrityReport $report): void
     {
         $pending = SchemaState::pending();
+        if ($this->olderSchemaAllowed) {
+            $unknown = SchemaState::unknownRan();
+            if ($unknown !== []) {
+                $report->fail('schema', array_map(fn (string $name) => "migration {$name} is not known to this release", $unknown));
+
+                return;
+            }
+            if ($pending !== []) {
+                $report->warn('schema', count($pending).' migration(s) of this release have not run: the database comes from an older release, so app:migrate must run before the application is healthy');
+
+                return;
+            }
+        }
         $pending === []
             ? $report->pass('schema', 'every migration of this release has run')
             : $report->fail('schema', array_map(fn (string $name) => "pending migration {$name}", $pending));

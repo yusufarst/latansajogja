@@ -2,6 +2,7 @@
 
 namespace App\Domain\Dashboard;
 
+use App\Backup\BackupHealth;
 use App\Models\Project;
 use App\Ops\SystemRuns;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +16,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class Attention
 {
+    /** The S20 reasons of {@see BackupHealth} that Beranda shows (docs/05 §6). */
+    private const BACKUP_LINES = ['external_copy_old', 'external_copy_never', 'backup_disk_low', 'recovery_attention', 'recovery_awaiting_close'];
+
     /**
      * @param  list<int>  $companyIds
      * @param  list<Project>  $blocked  Projects with a draft Surat Jalan that stock cannot cover.
@@ -81,6 +85,16 @@ final class Attention
         foreach ([SystemRuns::MIGRATE, SystemRuns::INTEGRITY, SystemRuns::PRUNE, SystemRuns::OFFSITE_COPY] as $task) {
             if (isset($latest[$task]) && ! $latest[$task]->ok) {
                 $lines[] = ['key' => "run_failed_{$task}", 'text' => SystemRuns::LABELS[$task].' terakhir gagal', 'count' => 1, 'amount' => null, 'href' => null];
+            }
+        }
+
+        // S20 (docs/10 §6, §7): an external copy older than 7 days or never confirmed, a low backup disk (all three only in
+        // production, where a backup is expected) and a recovery that needs the operator or waits to be closed. The owner acts
+        // on S-76, so these lines open it; only the owner's Beranda carries them. The missing key is not a line of its own:
+        // it already shows as a failed or missing backup above and as the first reason on S-76.
+        foreach (BackupHealth::reasons() as $reason) {
+            if (in_array($reason['key'], self::BACKUP_LINES, true) && (! $reason['production_only'] || app()->isProduction())) {
+                $lines[] = ['key' => $reason['key'], 'text' => $reason['text'], 'count' => 1, 'amount' => null, 'href' => route('backups.index', [], false)];
             }
         }
 

@@ -25,7 +25,8 @@ jobs:
   checks:
     name: checks
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # 20 minutes since S20: the Backup suite makes, reads and restores real packages (about 3 minutes on a laptop).
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:18
@@ -61,6 +62,19 @@ jobs:
         run: |
           composer install --no-interaction --no-progress --prefer-dist
           npm ci --no-audit --no-fund
+
+      # The backup and recovery tests (S20) run the real tools: `age` and `age-keygen` (packages), `rclone` (the off-site copy
+      # against a local remote), `jq` and `tar` (the disaster runbook) and the PostgreSQL 18 client (`pg_dump` and `pg_restore`
+      # of the same major version as the service container). Only the test runner installs them, never the image.
+      - name: Backup tools (age, rclone, jq, PostgreSQL 18 client)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends age rclone jq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-client-18
+          echo "BACKUP_PG_DUMP_BIN=/usr/lib/postgresql/18/bin/pg_dump" >> "$GITHUB_ENV"
+          echo "BACKUP_PG_RESTORE_BIN=/usr/lib/postgresql/18/bin/pg_restore" >> "$GITHUB_ENV"
+          age --version && rclone version | head -n 1 && /usr/lib/postgresql/18/bin/pg_dump --version
 
       - name: Environment
         run: |
@@ -145,6 +159,13 @@ jobs:
           composer install --no-interaction --no-progress --prefer-dist
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
+
+      # S-76 is exercised by the e2e: a package that is not an `age` file is refused by the pinned binary on the server.
+      - name: age (the key check of Backup & Pemulihan)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends age
+          age --version
 
       - name: App with synthetic data
         run: |

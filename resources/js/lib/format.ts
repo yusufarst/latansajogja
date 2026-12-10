@@ -129,6 +129,13 @@ export function formatDateTimeCompact(iso: string): string {
     return `${formatDateCompact(iso)} ${pad(p.hh)}:${pad(p.mm)} WIB`;
 }
 
+/** `08-09-2026 14:35:27 WIB` (the history of the backups, docs/10 §6) */
+export function formatDateTimeSeconds(iso: string): string {
+    const p = wibParts(iso);
+
+    return `${formatDateCompact(iso)} ${pad(p.hh)}:${pad(p.mm)}:${pad(p.ss)} WIB`;
+}
+
 /** `08 September 2026, 14:35:27 WIB` (audit timestamps) */
 export function formatAuditTimestamp(iso: string): string {
     const p = wibParts(iso);
