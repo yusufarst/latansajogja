@@ -87,12 +87,12 @@ final class Receiving
             ->toScale(0, RoundingMode::HalfUp)->toBigInteger()->toInt();
     }
 
-    /** *Dipesan* → *Diterima sebagian* → *Diterima* from the received quantities (BR-80); back again on cancellation. */
-    public static function refreshPurchaseStatus(Purchase $purchase, int $userId): void
+    /**
+     * The status an ordered purchase has by its received quantities (BR-80): *Dipesan*, *Diterima sebagian* or
+     * *Diterima*. The one rule behind {@see self::refreshPurchaseStatus()} and `app:integrity`.
+     */
+    public static function derivedStatus(Purchase $purchase): string
     {
-        if (! in_array($purchase->status, ['ordered', 'partially_received', 'received'], true)) {
-            return;
-        }
         $received = self::received($purchase->id);
         $any = false;
         $all = true;
@@ -101,7 +101,17 @@ final class Receiving
             $any = $any || $got->isPositive();
             $all = $all && $got->isGreaterThanOrEqualTo((string) $line->quantity);
         }
-        $status = $all && $any ? 'received' : ($any ? 'partially_received' : 'ordered');
+
+        return $all && $any ? 'received' : ($any ? 'partially_received' : 'ordered');
+    }
+
+    /** *Dipesan* → *Diterima sebagian* → *Diterima* from the received quantities (BR-80); back again on cancellation. */
+    public static function refreshPurchaseStatus(Purchase $purchase, int $userId): void
+    {
+        if (! in_array($purchase->status, ['ordered', 'partially_received', 'received'], true)) {
+            return;
+        }
+        $status = self::derivedStatus($purchase);
         if ($status !== $purchase->status) {
             DB::table('purchases')->where('id', $purchase->id)->update([
                 'status' => $status,

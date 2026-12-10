@@ -64,6 +64,9 @@ public/brand/*
 /storage/framework/sessions/*
 /storage/framework/testing/*
 /storage/framework/views/*
+/storage/framework/ops.lock
+/storage/framework/ops-heartbeat
+/storage/framework/deploy-lock.log
 /storage/logs/*
 /bootstrap/cache/*.php
 /resources/js/actions/

@@ -1,0 +1,280 @@
+# Release pipeline (docs/07-DEPLOYMENT.md §2; docs/10-DATA-PROTECTION.md §11; COMMON-STANDARD 1.5.0 §12.1, §12.4).
+#
+# On main (outside deploy/ and docs/): build the root Dockerfile, smoke the exact image with PostgreSQL 18 and the real
+# database roles (T-OPS-01 and T-DP-04, docker/smoke), push it to GHCR by digest, classify the release by its changed
+# paths and open or update the single release pull request that pins deploy/Dockerfile and deploy/ops/Dockerfile to that
+# digest. Merging that pull request deploys production (deploy.yml) and happens only on the owner's authorization.
+#
+# On a pull request that changes the image or this pipeline: the same build and image smoke, read-only (contents: read),
+# with no push, no release pull request and no commit status, so a broken image fails before it reaches main.
+#
+# Each job stays inside 15 minutes: the image travels between jobs as an artifact of this run. Actions are pinned by commit
+# SHA (those of ci.yml); Docker and gh are the runner's own.
+name: release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['deploy/**', 'docs/**']
+  pull_request:
+    paths: ['Dockerfile', 'deploy/**', '.dockerignore', 'docker/**', '.github/workflows/release.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE: ghcr.io/yusufarst/latansajogja
+  RELEASE_BRANCH: release/next
+  NODE_VERSION: '24'
+  ARTIFACT: release-image
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the release image
+        run: |
+          docker build --pull --build-arg APP_VERSION="$GITHUB_SHA" \
+            --build-arg SOURCE_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            -t "$IMAGE:sha-$GITHUB_SHA" .
+          docker image inspect "$IMAGE:sha-$GITHUB_SHA" --format '{{.Size}} bytes'
+          docker save "$IMAGE:sha-$GITHUB_SHA" | gzip -1 > "$RUNNER_TEMP/image.tar.gz"
+
+      - name: Keep the image for the next jobs of this run
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.ARTIFACT }}
+          path: ${{ runner.temp }}/image.tar.gz
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  smoke:
+    name: image smoke
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    env:
+      LJ_IMAGE: ghcr.io/yusufarst/latansajogja:sha-${{ github.sha }}
+      EXPECTED_VERSION: ${{ github.sha }}
+      SMOKE_DEMO_PASSWORD: smoke-${{ github.run_id }}-synthetic # synthetic users only (DemoSeeder)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Load the image built by this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$ARTIFACT" --dir "$RUNNER_TEMP/image"
+          gunzip -c "$RUNNER_TEMP/image/image.tar.gz" | docker load
+          docker image inspect "$LJ_IMAGE" > /dev/null
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Playwright
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Image contents, no migration on start, app:migrate from empty, /up and /version (T-OPS-01, T-DP-03)
+        run: docker/smoke/image-smoke.sh phase1
+
+      - name: Finalize-and-download journey against the image (T-OPS-01)
+        env:
+          E2E_BASE_URL: http://127.0.0.1:8080
+          DEMO_PASSWORD: ${{ env.SMOKE_DEMO_PASSWORD }}
+          CI: 'true'
+        run: npx playwright test --trace off --project=desktop --grep "T-DOC-03 Finalkan gives the number"
+
+      - name: Deployments keep every row and file, with and without an additive migration (T-DP-04)
+        run: docker/smoke/image-smoke.sh phase2
+
+      - name: Container logs on failure
+        if: ${{ failure() }}
+        run: docker/smoke/image-smoke.sh logs
+
+  gate:
+    name: ci gate
+    # Only a release of main waits for the ci result of the same commit.
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      checks: read
+    steps:
+      - name: Wait for the ci gate on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The release pull request carries the gate result of the commit it releases. If ci is still running when this
+          # window ends, re-run this job once it has finished.
+          for i in $(seq 1 42); do
+            result=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=gate&per_page=100" \
+              --jq '[.check_runs[] | select(.app.slug == "github-actions")] | sort_by(.started_at) | last | "\(.status) \(.conclusion)"')
+            echo "gate: $result"
+            case "$result" in
+              "completed success") exit 0 ;;
+              completed*) echo "::error::the ci gate on $GITHUB_SHA is not green"; exit 1 ;;
+            esac
+            sleep 20
+          done
+          echo "::error::the ci gate on $GITHUB_SHA did not finish in 14 minutes; re-run this job when it has"; exit 1
+
+  publish:
+    name: publish
+    needs: [build, smoke, gate]
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      packages: write
+      pull-requests: write
+      statuses: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Load the image that passed the smoke
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$ARTIFACT" --dir "$RUNNER_TEMP/image"
+          gunzip -c "$RUNNER_TEMP/image/image.tar.gz" | docker load
+
+      - name: Push to GHCR by digest
+        id: push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:sha-$GITHUB_SHA"
+          ref=$(docker image inspect "$IMAGE:sha-$GITHUB_SHA" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep "^$IMAGE@sha256:" | head -1)
+          [ -n "$ref" ] || { echo "::error::no registry digest after push"; exit 1; }
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "Pushed $ref"
+
+      - name: Open or update the release pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ steps.push.outputs.ref }}
+        run: |
+          set -euo pipefail
+          # What production runs now: the revision label of the digest pinned in deploy/Dockerfile, if a release exists.
+          prev=""
+          current=$(sed -nE 's/^FROM[[:space:]]+([^[:space:]]+).*/\1/p' deploy/Dockerfile | head -1)
+          zeros=$(printf '0%.0s' $(seq 1 64))
+          if [ -n "$current" ] && [ "${current##*@sha256:}" != "$zeros" ]; then
+            prev=$(docker buildx imagetools inspect "$current" --format '{{json .Image}}' 2>/dev/null \
+              | sed -nE 's/.*"org.opencontainers.image.revision":"([0-9a-f]{40})".*/\1/p' || true)
+          fi
+          if [ -n "$prev" ] && git cat-file -e "$prev^{commit}" 2>/dev/null; then
+            range="$prev..$GITHUB_SHA"; since="since \`${prev:0:12}\` (production)"
+          else
+            prev="-"; range="$GITHUB_SHA"; since="(first release: latest 30 commits)"
+          fi
+          commits=$(git log --no-merges --format='- %h %s' -n 30 "$range")
+
+          # Classification (docs/10 §11) and the migrations this release adds over production.
+          eval "$(docker/release/classify.sh "$prev" "$GITHUB_SHA" | sed -E "s/^([a-z_]+)=(.*)$/\1='\2'/")"
+          if [ "$class" = routine ]; then class_text="**Routine** (no path that always needs the owner's separate authorization)"; else class_text="**Needs the owner's separate authorization**: touches $reasons"; fi
+          if [ "$migrations" = 0 ]; then
+            migrations_text="No"; note=""
+          else
+            hash=$(printf '%s' "$migration_names" | tr ',' '\n' | sha256sum | cut -d' ' -f1)
+            names=$(printf '%s' "$migration_names" | tr ',' '\n' | sed 's/^/  - `/; s/$/`/')
+            migrations_text="**Yes**, $migrations pending, hash \`$hash\`. The owner authorizes this migration separately (label \`migration-approved-${GITHUB_SHA:0:12}\` on this pull request) after reading the note below; the operator then runs \`app:migrate --release=$GITHUB_SHA\` in the ops container (docs/07 §5); release outside office hours."$'\n'"$names"
+            note="### Migration note"$'\n'"The exact schema changes are the files below; each header comment states what the file changes. Before asking for approval, the author adds a comment on this pull request with the risks, the data preserved, the forward-fix plan and the expected duration (docs/10 §4 step 3)."$'\n'
+            for name in $(printf '%s' "$migration_names" | tr ',' ' '); do
+              header=$(git show "$GITHUB_SHA:database/migrations/$name.php" | awk '/^\/\*\*/ {p = 1} p {print} p && /\*\// {exit}' | head -12 | sed 's/^/> /')
+              note="$note"$'\n'"**\`$name\`**"$'\n'"${header:-> (no header comment)}"$'\n'
+            done
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$RELEASE_BRANCH" "$GITHUB_SHA"
+          mkdir -p deploy/ops
+          printf 'FROM %s\n' "$REF" > deploy/Dockerfile
+          # The ops application runs the same image without the web server: its own command, a graceful stop and a
+          # heartbeat health check. Only the FROM line moves between releases; the rest of deploy/ops/Dockerfile is kept.
+          sed -E "s#^FROM .*#FROM $REF#" deploy/ops/Dockerfile > "$RUNNER_TEMP/ops.Dockerfile"
+          cp "$RUNNER_TEMP/ops.Dockerfile" deploy/ops/Dockerfile
+          git add deploy/Dockerfile deploy/ops/Dockerfile
+          git commit -m "Release ${GITHUB_SHA:0:12}" -m "Pins deploy/Dockerfile and deploy/ops/Dockerfile to $REF."
+          # The gate status below vouches for the released source, so the release commit may change nothing else.
+          unexpected=$(git diff --name-only "$GITHUB_SHA" HEAD | grep -vxE 'deploy/Dockerfile|deploy/ops/Dockerfile' || true)
+          if [ -n "$unexpected" ]; then
+            echo "::error::the release commit changes more than the deploy pins: $unexpected"; exit 1
+          fi
+          # Only the FROM lines may differ from the source commit.
+          for f in deploy/Dockerfile deploy/ops/Dockerfile; do
+            if [ "$(git diff "$GITHUB_SHA" HEAD -U0 -- "$f" | grep -E '^[+-][^+-]' | grep -vcE '^[+-]FROM ')" != 0 ]; then
+              echo "::error::$f changes more than its FROM line"; exit 1
+            fi
+          done
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$RELEASE_BRANCH"
+          head_sha=$(git rev-parse HEAD)
+
+          body=$(cat <<EOF
+          ## Release \`${GITHUB_SHA:0:12}\`
+
+          - **Image:** \`$REF\`
+          - **Version** (\`/version\` after deploy): \`$GITHUB_SHA\`
+          - **Classification:** $class_text
+          - **Migrations:** $migrations_text
+          - **Gates on this commit:** ci \`gate\` green (checks, e2e, secrets); image smoke passed (T-OPS-01: migrations from empty and again, \`/up\`, \`/version\`, \`app:integrity\`, non-root, no \`.env\`/tests/docs; the finalize-and-download journey; T-DP-04: rows and files kept across a deployment, with and without an additive migration). [Run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)
+
+          **Merging this pull request deploys production** (deploy.yml, environment \`production\`, owner as reviewer). Merge only on the owner's authorization (G-12), after the checks of docs/07 §5: no deployment queued or running for either app, Kasir Latansa answers on \`/up\`, a verified backup less than 26 hours old (60 minutes when the release has migrations).
+
+          $note
+
+          ### Commits $since
+          $commits
+          EOF
+          )
+
+          owner=${GITHUB_REPOSITORY%%/*}
+          number=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=$owner:$RELEASE_BRANCH" --jq '.[0].number // empty')
+          if [ -z "$number" ]; then
+            number=$(gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Release ${GITHUB_SHA:0:12}" \
+              -f head="$RELEASE_BRANCH" -f base=main -f body="$body" --jq .number)
+          else
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$number" -f title="Release ${GITHUB_SHA:0:12}" -f body="$body" > /dev/null
+          fi
+          # The label of the classification (the owner's approval of a migration is a separate label, never set here).
+          if [ "$class" = routine ]; then add=release-routine; drop=release-needs-owner; else add=release-needs-owner; drop=release-routine; fi
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$number/labels/$drop" > /dev/null 2>&1 || true
+          gh api "repos/$GITHUB_REPOSITORY/issues/$number/labels" -f "labels[]=$add" > /dev/null || echo "::warning::could not set the label $add"
+
+          # GitHub creates a ci run for this pull request but holds it as action_required, because the workflow token
+          # pushed it (docs/07 §2). The gate result is therefore posted here, on the exact release commit, and only after
+          # every step above passed: the ci gate of the released main commit, the image smoke, the journey and T-DP-04 against
+          # the image, the push by digest and the check that the release commit changes only the deploy pins.
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$head_sha" -f state=success -f context=gate \
+            -f description="ci gate and image smoke passed on ${GITHUB_SHA:0:12}" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
+          echo "Release pull request #$number updated to $REF"

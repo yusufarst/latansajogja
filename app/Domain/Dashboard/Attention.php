@@ -3,20 +3,22 @@
 namespace App\Domain\Dashboard;
 
 use App\Models\Project;
+use App\Ops\SystemRuns;
 use Illuminate\Support\Facades\DB;
 
 /**
  * *Perlu perhatian* of the owner's Beranda (A-DASH-01): the lines that need a decision, each from the same source as the
  * list it opens (overdue and unbilled invoices from the invoice figures, blocked deliveries from the next-step rules,
  * counts waiting from the stock counts, products flagged *HPP belum lengkap* from the stock balances). A line with
- * nothing behind it is left out. The line about a missing or failed file backup arrives with the backup runs of S15.
+ * nothing behind it is left out. The last lines come from `system_runs` (docs/05 §6): a failed or missing backup and the
+ * newest failed run of any other task; they are system-wide and open no list (`href` is null).
  */
 final class Attention
 {
     /**
      * @param  list<int>  $companyIds
      * @param  list<Project>  $blocked  Projects with a draft Surat Jalan that stock cannot cover.
-     * @return list<array{key: string, text: string, count: int, amount: int|null, href: string}>
+     * @return list<array{key: string, text: string, count: int, amount: int|null, href: string|null}>
      */
     public static function lines(array $companyIds, array $blocked): array
     {
@@ -50,6 +52,36 @@ final class Attention
         if ($incomplete > 0) {
             $lines[] = ['key' => 'cost_incomplete', 'text' => "{$incomplete} barang HPP belum lengkap", 'count' => $incomplete, 'amount' => null,
                 'href' => route('stock.index', ['hpp' => 1], false)];
+        }
+
+        return [...$lines, ...self::operations()];
+    }
+
+    /**
+     * Lines about the operations tasks (docs/05 §6). A backup is expected only in production, where its absence for
+     * 26 hours is itself a line; a task whose newest finished run failed gets one line until a later run succeeds.
+     *
+     * @return list<array{key: string, text: string, count: int, amount: int|null, href: string|null}>
+     */
+    private static function operations(): array
+    {
+        $latest = SystemRuns::latest();
+        $hours = (int) config('ops.attention_backup_hours');
+        $lines = [];
+
+        if (isset($latest[SystemRuns::BACKUP]) && ! $latest[SystemRuns::BACKUP]->ok) {
+            $lines[] = ['key' => 'backup_failed', 'text' => 'Cadangan terakhir gagal', 'count' => 1, 'amount' => null, 'href' => null];
+        } elseif (app()->isProduction()) {
+            $last = SystemRuns::lastSuccess(SystemRuns::BACKUP);
+            if ($last === null || $last->lt(now()->subHours($hours))) {
+                $lines[] = ['key' => 'backup_missing', 'text' => "Belum ada cadangan dalam {$hours} jam terakhir", 'count' => 1, 'amount' => null, 'href' => null];
+            }
+        }
+
+        foreach ([SystemRuns::MIGRATE, SystemRuns::INTEGRITY, SystemRuns::PRUNE, SystemRuns::OFFSITE_COPY] as $task) {
+            if (isset($latest[$task]) && ! $latest[$task]->ok) {
+                $lines[] = ['key' => "run_failed_{$task}", 'text' => SystemRuns::LABELS[$task].' terakhir gagal', 'count' => 1, 'amount' => null, 'href' => null];
+            }
         }
 
         return $lines;

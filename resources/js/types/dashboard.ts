@@ -22,12 +22,21 @@ export type DashboardScope = {
 };
 
 export type AttentionLine = {
-    key: 'overdue' | 'ready_to_bill' | 'blocked_by_stock' | 'counts_waiting' | 'cost_incomplete';
+    key:
+        | 'overdue'
+        | 'ready_to_bill'
+        | 'blocked_by_stock'
+        | 'counts_waiting'
+        | 'cost_incomplete'
+        | 'backup_failed'
+        | 'backup_missing'
+        | `run_failed_${string}`;
     text: string;
     count: number;
     /** Integer rupiah for the lines about money, else null. */
     amount: number | null;
-    href: string;
+    /** The list behind the line; null for the system lines (backup, failed runs), which open nothing. */
+    href: string | null;
 };
 
 /** A project row of *Proyek perlu tindak lanjut* and *Proyek berjalan*. */

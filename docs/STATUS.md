@@ -2,7 +2,7 @@
 
 Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-10 19:10 WIB
+**Terakhir diperbarui:** 2026-12-10 20:30 WIB
 
 Status bukti selalu disebut terpisah:
 - **lokal**: hanya di sesi cloud;
@@ -15,7 +15,7 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 
 ## 1. Status eksekusi
 
-**SEDANG DIKERJAKAN.** Sesi cloud akun Aurra Beauty melanjutkan R1 atas otorisasi pemilik di [issue #18](https://github.com/yusufarst/latansajogja/issues/18) (2026-12-10). Sesi yusufarst sebelumnya standby. S14 selesai di lokal dan diajukan sebagai pull request; S15 dan S20 dikerjakan paralel di cabang `s15-operations` dan `s20-backup`. Checkpoint terbaru selalu dicatat di issue #18; serah terima ada di [CONTINUATION-HANDOFF](CONTINUATION-HANDOFF.md).
+**SEDANG DIKERJAKAN.** Sesi cloud akun Aurra Beauty melanjutkan R1 atas otorisasi pemilik di [issue #18](https://github.com/yusufarst/latansajogja/issues/18) (2026-12-10). Sesi yusufarst sebelumnya standby. S14 tergabung; S15 diajukan sebagai pull request; S20 dikerjakan di cabang `s20-backup`. Checkpoint terbaru selalu dicatat di issue #18; serah terima ada di [CONTINUATION-HANDOFF](CONTINUATION-HANDOFF.md).
 
 
 - Perlindungan data production **tergabung** ([#10](https://github.com/yusufarst/latansajogja/pull/10), `9d92820`, `gate` hijau). Isinya:
@@ -31,8 +31,8 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 - **S11** *Tagihan dan pembayaran* **tergabung** ([#15](https://github.com/yusufarst/latansajogja/pull/15), `97b7c4d`, `gate` hijau; CI `main` hijau).
 - **S12** *Pengeluaran dan hitung stok* **tergabung** ([#16](https://github.com/yusufarst/latansajogja/pull/16), `5a6e1ab`, `gate` hijau; CI `main` hijau).
 - **S13** *Beranda, daftar, pencarian dan penyelesaian proyek* **tergabung** ([#17](https://github.com/yusufarst/latansajogja/pull/17), `b3a52d0`, `gate` hijau setelah satu perbaikan tes; CI `main` hijau).
-- **S14** *Pengerasan*: **di-push, pull request dibuka**; semua cek lulus di lokal (lihat §10), menunggu `gate`.
-- **S15** *Operasi*: selesai di lokal, **di-push** ke `s15-operations` (belum PR; menunggu S14 tergabung, lalu rebase). Tinjauan pemimpin atas `/up`, `app:migrate` dan guard DataProtection selesai.
+- **S14** *Pengerasan* **tergabung** ([#19](https://github.com/yusufarst/latansajogja/pull/19), `21c9b13`, `gate` hijau pada run pertama).
+- **S15** *Operasi*: **pull request dibuka**; semua cek lulus di lokal (lihat §10). Tinjauan pemimpin atas `/up`, `app:migrate` dan guard DataProtection selesai. Temuan CI yang sudah diperbaiki di pull request ini: nama modul OPcache di image, MIME `.mjs` untuk worker pratinjau PDF, perbandingan data di image smoke, dan pembaruan keamanan dependensi (LJ-009, §11).
 - **S20** *Backup & Pemulihan*: **sedang dikerjakan** di `s20-backup`.
 - **Kasir Latansa:** VS15 dikerjakan sesi terpisah di akun Aurra Beauty; implementasi dan deployment Kasir ditahan. Urutan rilis tetap Kasir lebih dulu.
 - **COMMON-STANDARD 1.5.0** diadopsi di S10. SHA-256 `15171eab…7ce131` cocok dengan salinan kanonis di `main` Kasir Latansa (`4b3e2de`), diperiksa sendiri.
@@ -41,22 +41,21 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 
 | Kelompok | Slice |
 | --- | --- |
-| Tergabung dan terverifikasi CI | S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13 |
-| Pull request terbuka | S14 |
-| Di-push, belum PR | S15 (`s15-operations`) |
+| Tergabung dan terverifikasi CI | S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14 |
+| Pull request terbuka | S15 |
 | Sedang dikerjakan | **S20** (`s20-backup`) |
 | Butuh pemilik | S19 Rilis (keputusan go-live, penyiapan server, otorisasi rilis) |
 | *Should* (setelah R1) | S16, S17, S18 |
 
 ## 3. Kemajuan nyata
 
-**81%**: 13 dari 16 slice coding R1 (S1–S15 ditambah S20) tergabung dengan `gate` hijau.
+**88%**: 14 dari 16 slice coding R1 (S1–S15 ditambah S20) tergabung dengan `gate` hijau.
 - Angka ini belum mencakup tinjauan visual akhir, yang wajib lulus sebelum CODING SELESAI — SIAP DEPLOYMENT (§8b).
 
 ## 4. Tugas sekarang dan berikutnya
 
-- **Sekarang:** pull request S14; S20 *Backup & Pemulihan* (worker); tinjauan S15.
-- **Berikutnya:** pull request S15 setelah S14 tergabung (image smoke di GitHub Actions), pull request S20, lalu tinjauan visual akhir semua peran di tiga lebar, kemudian berhenti di MENUNGGU OTORISASI DEPLOYMENT.
+- **Sekarang:** pull request S15 (image smoke di GitHub Actions); S20 *Backup & Pemulihan* (worker).
+- **Berikutnya:** pull request S20, lalu tinjauan visual akhir semua peran di tiga lebar, kemudian berhenti di MENUNGGU OTORISASI DEPLOYMENT.
 
 ## 5. Fungsi terbaru
 
@@ -288,31 +287,48 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
   - Pint, Prettier, ESLint, `tsc` dan `contracts:check` lulus;
   - Vitest 222 lulus; Pest 601 lulus (11.022 asersi) ditambah suite Concurrency 25 lulus, termasuk 2 tes LJ-007 (perubahan baris catatan stok yang sudah diposting ditolak untuk transaksi lain tanpa menunggu, juga dari proses paralel);
   - E2E penuh pada database yang baru di-seed: ponsel 127 lulus, 6 dilewati sesuai rencana (aturan khusus desktop), 0 gagal, 13,3 menit; desktop 128 lulus, 5 dilewati (aturan khusus 360 px), 0 gagal, 14,1 menit. Di CI dibagi dua shard per project.
+- S14: `gate` [#19](https://github.com/yusufarst/latansajogja/pull/19) hijau pada run pertama (run 48546244839): `checks` 3 menit, empat job e2e 6–10 menit, `secrets`.
+- S15, lokal (diulang sendiri oleh pemimpin setelah `main` digabung ke cabang):
+  - Pint, Prettier, ESLint, `tsc` dan `contracts:check` lulus; Vitest 222 lulus;
+  - Pest 663 lulus (11.633 asersi), termasuk 62 tes operasi (T-DP-03, T-OPS-01…04, lock operasi), ditambah suite Concurrency 25 lulus;
+  - E2E penuh pada database yang baru di-seed: ponsel 127 lulus, 6 dilewati sesuai rencana, 0 gagal (12,8 menit); desktop 128 lulus, 5 dilewati, 0 gagal (14,0 menit);
+  - `docker build` image dan image smoke hanya bisa dijalankan di GitHub Actions (mirror Debian diblokir kebijakan jaringan sesi).
 - Pengaman data: T-DP-01 dan T-DP-02 lulus di lokal (4 tes) dan di `gate` #10. Uji CLI sungguhan pada database percobaan juga lulus.
 
 ## 11. Isu, bug, dan hambatan
+
+### LJ-009 — `composer audit` merah karena rentang advisori Packagist yang keliru
+
+| Kolom | Isi |
+| --- | --- |
+| Tingkat | Sedang (menahan `gate` semua pull request; aplikasi tidak terdampak; tidak menyentuh production) |
+| Status | **SOLVED** |
+| Gejala | `checks` #20 merah di langkah terakhir, *Audits*: `composer audit` melaporkan advisori baru untuk laravel/framework, guzzlehttp/guzzle dan smalot/pdfparser. Semua langkah sebelumnya (Pint, lint, tipe, Vitest, Pest, build) lulus |
+| Akar masalah | **Terkonfirmasi dari data Packagist:** (a) empat advisori nyata (laravel/framework < 13.46.0, termasuk GHSA-4829-mfp9-g3rr; guzzle; pdfparser ≤ 2.14.0, GHSA-2fjp-6r8q-fg35); (b) dua advisori lama yang rentangnya di Packagist ditulis dengan `|` (ATAU) alih-alih `,` (DAN), sehingga cocok dengan semua versi: PKSA-4hy6-m98j-dz9f (GHSA-5wcm-3v2w-8362, `>=12.45.0\|<13.27.0`, sudah diperbaiki di 13.27.0) dan PKSA-8qx3-n5y5-vvnd (GHSA-78fx-h6xr-vch4, `<11.44.1\|>=12\|<12.1.1`, sudah diperbaiki di 11.44.1 dan 12.1.1). Kami memakai 13.46.0 |
+| Solusi | (a) **Selesai di #20:** laravel/framework 13.46.0, guzzle 8.6.5, pdfparser 2.15.0 (Pest lokal 688 lulus). (b) Packagist memperbaiki rentang kedua advisori itu pada hari yang sama; **tidak ada pengecualian audit** yang ditambahkan |
+| Verifikasi | Lokal: `composer audit` → *No security vulnerability advisories found*. **Terverifikasi CI:** job `checks` #20 (termasuk *Audits*) hijau pada `a8e9889` (run 48592519203) |
 
 ### LJ-007 — Pengaman baris catatan stok yang sudah diposting memakai presisi detik
 
 | Kolom | Isi |
 | --- | --- |
 | Tingkat | Rendah (tidak ada jalur aplikasi yang mengubah baris yang sudah diposting; hanya relevan untuk penulisan langsung ke database; tidak menyentuh production) |
-| Status | **VERIFYING** (lulus di lokal; menunggu `gate` pull request S14) |
+| Status | **SOLVED** |
 | Gejala | Ditemukan saat tes balapan S12: trigger S8 `stock_record_lines_freeze` membandingkan `posted_at` dengan waktu sekarang dalam detik, sehingga transaksi lain di detik yang sama dengan posting secara teori masih bisa mengubah barisnya |
 | Akar masalah | **Terkonfirmasi dari kode:** pengaman memakai waktu, bukan identitas transaksi yang memposting |
 | Solusi | Migrasi aditif `2026_12_10_000001`: kolom `posted_txid` diisi trigger dengan `txid_current()` saat posting; baris hanya boleh berubah di transaksi yang memposting (S14) |
-| Verifikasi | Lokal: `ParallelStockTest` (2 tes LJ-007) lulus. CI: menunggu `gate` |
+| Verifikasi | Lokal: `ParallelStockTest` (2 tes LJ-007) lulus. **Terverifikasi CI:** `gate` [#19](https://github.com/yusufarst/latansajogja/pull/19) hijau (run 48546244839), tergabung `21c9b13` |
 
 ### LJ-008 — Esc pertama tidak menutup menu samping di ponsel
 
 | Kolom | Isi |
 | --- | --- |
 | Tingkat | Rendah (UX dan aksesibilitas; tidak ada data yang terdampak) |
-| Status | **VERIFYING** (lulus di lokal; menunggu `gate` pull request S14) |
+| Status | **SOLVED** |
 | Gejala | Ditemukan crawler reachability S14: di ponsel, menekan Esc pada menu samping tidak menutupnya; baru Esc kedua yang menutup |
 | Akar masalah | **Terkonfirmasi lewat reproduksi:** tooltip sidebar yang disembunyikan tetap terpasang sebagai lapisan Radix dan terbuka saat tombol pertama mendapat fokus, sehingga Esc pertama menutup tooltip yang tidak terlihat |
 | Solusi | Tooltip hanya dirender pada sidebar desktop yang diciutkan (`components/ui/sidebar.tsx`) |
-| Verifikasi | Lokal: skrip reproduksi (satu Esc menutup menu) dan `reachability.spec.ts` ponsel lulus. CI: menunggu `gate` |
+| Verifikasi | Lokal: skrip reproduksi (satu Esc menutup menu) dan `reachability.spec.ts` ponsel lulus. **Terverifikasi CI:** e2e ponsel di `gate` #19 hijau (run 48546244839) |
 
 ### LJ-006 — Job e2e CI melewati batas waktu 15 menit
 
@@ -345,7 +361,7 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 
 ## 12. Tindakan pemilik
 
-- **Tidak ada yang menghambat coding saat ini.**
+- **Tidak ada yang menghambat coding saat ini.** LJ-009 selesai tanpa keputusan pemilik (§11).
 - **Q-24:** sesi coding memakai akun GitHub yang sama dengan pemilik, sehingga GitHub tidak bisa membedakan persetujuan deploy pemilik dan agen. Usulan: buat akun GitHub atau identitas aplikasi terpisah untuk agen. Sampai dijawab, agen tidak pernah menyetujui deploy.
 - **Konektor Hostinger:** pertimbangkan untuk tidak mengaktifkannya di sesi coding, dan memakainya di sesi operasional terpisah.
 - **Sebelum rilis:**
@@ -355,6 +371,10 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
   - otorisasi rilis terpisah, Kasir Latansa lebih dulu.
 - **Q-11 kini opsional:** bucket gratis untuk salinan off-site otomatis. Default-nya tanpa bucket, cukup salinan eksternal mingguan yang disimpan di luar kantor.
 - **Q-25:** setujui kebijakan deploy tetap setelah rilis pertama berhasil. Kebijakan ini belum aktif.
+- **Keputusan default S15 (mohon dikonfirmasi; tidak menghambat coding):**
+  - container ops memakai login runtime `latansajogja_app` untuk mencatat `system_runs`, `ops_requests` dan `app:prune`; login migrator hanya dipakai `app:migrate`, login backup hanya untuk dump;
+  - catatan migrasi yang disetujui ditandai dengan label `migration-approved-<sha12>` pada pull request rilis. Otorisasi sebenarnya tetap persetujuan pemilik di environment GitHub `production`;
+  - `deploy.yml` menolak deploy (fail closed) sampai S19 menyediakan kanal eksekusi ke container ops untuk `ops:lock` (secret environment, disiapkan pemilik).
 
 ## 13. Pertanyaan untuk tinjauan kedua eksternal
 
@@ -372,7 +392,7 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 
 ## 15. Artefak rilis
 
-Belum ada. `Dockerfile`, `release.yml`, `deploy.yml` dan digest image datang dengan S15.
+Belum ada. S15 menambahkan `Dockerfile`, `deploy/`, `release.yml`, `deploy.yml` dan `smoke.yml`. Digest image pertama dan pull request rilis dibuat `release.yml` setelah S15 tergabung ke `main`. Pull request rilis hanya di-merge atas otorisasi pemilik, dan Kasir Latansa rilis lebih dulu.
 
 ## Riwayat terselesaikan
 

@@ -7,6 +7,10 @@ use App\Domain\Documents\DocumentRenderer;
 use App\Domain\Documents\DompdfRenderer;
 use App\Enums\Capability;
 use App\Models\User;
+use App\Ops\NoOpenRecovery;
+use App\Ops\NoPreMigrationBackup;
+use App\Ops\PreMigrationBackup;
+use App\Ops\RecoveryState;
 use App\Support\Activity;
 use App\Support\DataProtection;
 use Carbon\CarbonImmutable;
@@ -37,6 +41,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(FortifyDisableTwoFactorAuthentication::class, DisableTwoFactorAuthentication::class);
 
         $this->app->bind(DocumentRenderer::class, DompdfRenderer::class);
+
+        // The backup and recovery modules (S20) bind their implementations over these seams; until then there is never a
+        // verified pre-migration package and never an open recovery (docs/10 §4, §9).
+        $this->app->bind(PreMigrationBackup::class, NoPreMigrationBackup::class);
+        $this->app->bind(RecoveryState::class, NoOpenRecovery::class);
     }
 
     /**

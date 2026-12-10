@@ -1,0 +1,167 @@
+# Deployment (docs/07-DEPLOYMENT.md §2, §5; docs/10-DATA-PROTECTION.md §11): runs when a merged release pull request changes
+# deploy/ on main. Merging that pull request is the owner's authorization; the Environment `production` (deployments from
+# main only, the owner as required reviewer) holds the only deployment secrets and is what GitHub asks the reviewer about.
+#
+# `plan` needs no secret and no approval: it checks what is about to be deployed. `deploy` takes the operations lock,
+# deploys the web application and then the ops application through the Coolify deploy API, and gives the lock back.
+# Nothing here runs a migration: a release with migrations was authorized and migrated beforehand with `app:migrate`
+# (docs/07 §5 step 4); an image deployed before its migration never becomes healthy (/up answers 503 SCHEMA_BEHIND) and the
+# old container keeps serving. Coolify's own push-to-deploy stays off, so this is the only path to production.
+#
+# Never started by a pull request, a fork or `pull_request_target` (never used), and never by an agent: no
+# workflow_dispatch. Secrets are referenced by name only.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    paths: ['deploy/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/yusufarst/latansajogja
+  RELEASE_BRANCH: release/next
+
+jobs:
+  plan:
+    name: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      checks: read
+      pull-requests: read
+    outputs:
+      deployable: ${{ steps.plan.outputs.deployable }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the digest, its gate and the migration note
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          zeros=$(printf '0%.0s' $(seq 1 64))
+          pin() { git show "$1:$2" 2> /dev/null | sed -nE 's/^FROM[[:space:]]+([^[:space:]]+).*/\1/p' | head -1; }
+          web=$(pin HEAD deploy/Dockerfile)
+          ops=$(pin HEAD deploy/ops/Dockerfile)
+          echo "deployable=false" >> "$GITHUB_OUTPUT"
+
+          # Nothing released yet: both files still hold the placeholder digest.
+          if [ "${web##*@sha256:}" = "$zeros" ] && [ "${ops##*@sha256:}" = "$zeros" ]; then
+            echo "::notice::deploy/ holds no released digest yet: nothing to deploy"; exit 0
+          fi
+          # Both applications run one and the same image.
+          if [ -z "$web" ] || [ "$web" != "$ops" ]; then
+            echo "::error::deploy/Dockerfile and deploy/ops/Dockerfile must pin the same digest"; exit 1
+          fi
+          if ! printf '%s' "$web" | grep -Eq "^$IMAGE@sha256:[0-9a-f]{64}$"; then
+            echo "::error::the pinned image is not $IMAGE@sha256:<digest>"; exit 1
+          fi
+
+          # Only a change of the pins deploys: a release commit changes nothing else.
+          changed=$(git diff --name-only HEAD^ HEAD)
+          unexpected=$(printf '%s\n' "$changed" | grep -vxE 'deploy/Dockerfile|deploy/ops/Dockerfile' || true)
+          if [ -n "$unexpected" ]; then
+            echo "::error::this commit changes more than the two deploy pins: $unexpected"; exit 1
+          fi
+          if [ "$(pin HEAD^ deploy/Dockerfile)" = "$web" ] && [ "$(pin HEAD^ deploy/ops/Dockerfile)" = "$web" ]; then
+            echo "::notice::the pinned digest did not change: nothing to deploy"; exit 0
+          fi
+
+          # The digest's source commit: the revision label, which must be a commit of main whose ci gate was green.
+          version=$(docker buildx imagetools inspect "$web" --format '{{json .Image}}' \
+            | sed -nE 's/.*"org.opencontainers.image.revision":"([0-9a-f]{40})".*/\1/p')
+          [ -n "$version" ] || { echo "::error::cannot read the revision label of the pinned image (is the GHCR package public? docs/07 GH-3)"; exit 1; }
+          git cat-file -e "$version^{commit}" || { echo "::error::the revision $version is not a commit of this repository"; exit 1; }
+          git merge-base --is-ancestor "$version" HEAD || { echo "::error::the revision $version is not part of main"; exit 1; }
+          gate=$(gh api "repos/$GITHUB_REPOSITORY/commits/$version/check-runs?check_name=gate&per_page=100" \
+            --jq '[.check_runs[] | select(.app.slug == "github-actions")] | sort_by(.started_at) | last | "\(.status) \(.conclusion)"')
+          [ "$gate" = "completed success" ] || { echo "::error::the ci gate of $version is '$gate', not green"; exit 1; }
+
+          # The release pull request that was merged: its branch, and the owner's approval of a migration.
+          pull=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '[.[] | select(.merged_at != null)][0] // empty')
+          [ -n "$pull" ] || { echo "::error::no merged pull request is behind this commit"; exit 1; }
+          head=$(printf '%s' "$pull" | jq -r '.head.ref')
+          [ "$head" = "$RELEASE_BRANCH" ] || { echo "::error::the merged pull request is from '$head', not $RELEASE_BRANCH"; exit 1; }
+          if ! printf '%s' "$pull" | jq -r '.body // ""' | grep -q "$version"; then
+            echo "::error::the merged pull request does not name the version $version"; exit 1
+          fi
+
+          prev_pin=$(pin HEAD^ deploy/Dockerfile)
+          prev="-"
+          if [ -n "$prev_pin" ] && [ "${prev_pin##*@sha256:}" != "$zeros" ]; then
+            prev=$(docker buildx imagetools inspect "$prev_pin" --format '{{json .Image}}' \
+              | sed -nE 's/.*"org.opencontainers.image.revision":"([0-9a-f]{40})".*/\1/p' || true)
+            [ -n "$prev" ] || prev="-"
+          fi
+          eval "$(docker/release/classify.sh "$prev" "$version" | sed -E "s/^([a-z_]+)=(.*)$/\1='\2'/")"
+          echo "release $version: class=$class migrations=$migrations"
+          if [ "$migrations" != 0 ]; then
+            approved=$(printf '%s' "$pull" | jq -r --arg label "migration-approved-${version:0:12}" '[.labels[].name] | index($label) != null')
+            if [ "$approved" != true ]; then
+              echo "::error::this release has $migrations migration(s) and no approved migration note: the owner must authorize it with the label migration-approved-${version:0:12} on the release pull request, and the operator must run app:migrate first"
+              exit 1
+            fi
+          fi
+
+          echo "deployable=true" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: deploy
+    needs: plan
+    if: ${{ needs.plan.outputs.deployable == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+    env:
+      DEPLOY_WAIT_SECONDS: '330'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Take the operations lock
+        id: lock
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          COOLIFY_OPS_EXEC_URL: ${{ secrets.COOLIFY_OPS_EXEC_URL }}
+        run: docker/release/coolify.sh lock
+
+      - name: Deploy the web application
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          COOLIFY_WEB_UUID: ${{ secrets.COOLIFY_WEB_UUID }}
+        run: docker/release/coolify.sh deploy web
+
+      - name: Give the operations lock back
+        # Only a lock this run took: a refused request must never end another job's lock.
+        if: ${{ always() && steps.lock.conclusion == 'success' }}
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          COOLIFY_OPS_EXEC_URL: ${{ secrets.COOLIFY_OPS_EXEC_URL }}
+        run: docker/release/coolify.sh unlock || true
+
+      - name: Deploy the ops application
+        env:
+          COOLIFY_URL: ${{ secrets.COOLIFY_URL }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          COOLIFY_OPS_UUID: ${{ secrets.COOLIFY_OPS_UUID }}
+        run: docker/release/coolify.sh deploy ops
