@@ -8,7 +8,7 @@
 #   phase2: a deployment keeps every row and file (counts and hashes equal) with the same image and with a new image that
 #           carries an additive migration; that new image stays unhealthy (503 SCHEMA_BEHIND) until app:migrate, which refuses
 #           without a verified backup in production mode; a failed health check changes nothing and runs no down-migration.
-# Usage: LJ_IMAGE=<image> EXPECTED_VERSION=<sha> docker/smoke/image-smoke.sh phase1|phase2
+# Usage: LJ_IMAGE=<image> EXPECTED_VERSION=<sha> docker/smoke/image-smoke.sh phase1|phase2|logs
 # CI only. The runner is discarded afterwards, so nothing is torn down here (no volume or system clean-up commands).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -102,6 +102,10 @@ phase1() {
   [ "$(body http://127.0.0.1:8080/version)" = "{\"version\":\"$EXPECTED_VERSION\"}" ] || fail "/version is not the commit SHA ($(body http://127.0.0.1:8080/version))"
   compose exec -T web php artisan app:integrity || fail 'app:integrity failed'
   [ "$(code http://127.0.0.1:8080/login)" = 200 ] || fail 'the sign-in page does not render'
+  worker="$(compose exec -T web sh -c 'ls public/build/assets/pdf.worker*.mjs' | head -1 | sed 's#^public##')"
+  [ -n "$worker" ] || fail 'the pdf.js worker is not in the image'
+  curl -sI --max-time 10 "http://127.0.0.1:8080$worker" | tr -d '\r' | grep -qiE '^content-type: (application|text)/javascript' \
+    || fail "the pdf.js worker $worker is not served as JavaScript"
 
   echo "== synthetic data for the journey (one-off container: disposable settings, never the running ones)"
   compose run --rm --no-deps -T --entrypoint php -e APP_ENV=local -e DB_DISPOSABLE=true web artisan db:seed --class='Database\Seeders\DemoSeeder' --force > /dev/null \
@@ -164,5 +168,6 @@ wait_ops_ready() {
 case "${1:-}" in
   phase1) phase1 ;;
   phase2) phase2 ;;
-  *) echo "usage: image-smoke.sh phase1|phase2" >&2; exit 2 ;;
+  logs) compose logs --tail=120 web ops db || true ;;
+  *) echo "usage: image-smoke.sh phase1|phase2|logs" >&2; exit 2 ;;
 esac

@@ -64,6 +64,10 @@ USER root
 RUN install-php-extensions gd exif intl zip bcmath \
     && php -r 'exit(gd_info()["WebP Support"] && gd_info()["JPEG Support"] && gd_info()["PNG Support"] ? 0 : 1);' \
     && php -r 'foreach (["gd","exif","intl","zip","bcmath","mbstring","dom","pdo_pgsql","pcntl","Zend OPcache"] as $e) { if (! extension_loaded($e)) { fwrite(STDERR, "missing PHP extension $e\n"); exit(1); } }'
+# nginx's mime.types has no .mjs, so the pdf.js worker (a module worker under build/assets) would be sent as
+# application/octet-stream, which browsers refuse to run: the document preview never loads (S15 image smoke).
+RUN sed -i -E 's#^([[:space:]]*application/javascript[[:space:]]+)js;#\1js mjs;#' /etc/nginx/mime.types \
+    && grep -Eq '^[[:space:]]*application/javascript[[:space:]]+js mjs;' /etc/nginx/mime.types
 COPY --from=rclone /usr/local/bin/rclone /usr/local/bin/rclone
 RUN echo "6d70a3da98c5cf2d4d6296d431c2c2ea30f39e16f39add10b96155a526ad87e8  /usr/local/bin/rclone" | sha256sum -c - \
     && rclone version | head -1

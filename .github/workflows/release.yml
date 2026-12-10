@@ -110,7 +110,7 @@ jobs:
 
       - name: Container logs on failure
         if: ${{ failure() }}
-        run: docker compose -f docker/smoke/compose.yaml logs --tail=120 web ops db || true
+        run: docker/smoke/image-smoke.sh logs
 
   gate:
     name: ci gate
