@@ -237,6 +237,10 @@ async function checkMenu(page: Page, expected: string[], problems: string[]): Pr
         await expect(page).toHaveURL(new RegExp(`${entry.href!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\?.*)?$`));
         await expect(page.locator('h1').first()).toBeVisible();
         await expect(page.locator('script[data-page]')).toHaveCount(1);
+        // On a phone the drawer closes once the page has changed; the next entry is opened from a closed drawer.
+        if (isPhone(page)) {
+            await expect(page.locator('[data-sidebar="sidebar"]:visible')).toHaveCount(0);
+        }
     }
 
     // *Proyek baru* is a command: the dialog opens over the current page, whose address does not change.
@@ -266,7 +270,12 @@ async function checkStages(page: Page, id: number, costs: boolean, problems: str
                 .click();
         } else {
             await page.locator('#project-stage').click();
-            await page.getByRole('option').filter({ hasText: stageLabel[stage]! }).click();
+            // The option reads "{stage} · {state}", and a state can be the word *Selesai* too: match the stage at the start.
+            await page
+                .getByRole('option', {
+                    name: new RegExp(`^${stageLabel[stage]!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} · `),
+                })
+                .click();
         }
         await expect(page).toHaveURL(new RegExp(`/projects/${id}/${stage}$`));
         await expect(page.locator('h1').first()).toBeVisible();

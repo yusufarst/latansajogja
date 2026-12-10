@@ -515,7 +515,10 @@ function SidebarMenuButton({
     />
   )
 
-  if (!tooltip) {
+  // A tooltip only helps on the collapsed desktop rail. Elsewhere it is not rendered at all: a hidden Radix tooltip
+  // still opens on focus as a dismissable layer, so in the phone drawer the first Esc closed that invisible layer
+  // instead of the drawer (S14 reachability finding).
+  if (!tooltip || state !== "collapsed" || isMobile) {
     return button
   }
 

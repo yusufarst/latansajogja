@@ -180,4 +180,3 @@ test('no global Content-Security-Policy at release, as in the standard', functio
     }
     $this->actingAs($user)->get('/dashboard')->assertHeaderMissing('Content-Security-Policy');
 })->group('T-SEC-05');
-

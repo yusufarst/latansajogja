@@ -259,4 +259,3 @@ test('LJ-007 a separate process started right after the posting cannot change th
     expect(array_column($outcome, 'result'))->toBe(['refused', 'refused'])
         ->and(DB::table('stock_record_lines')->where('stock_record_id', $issue->id)->value('quantity'))->toBe('3.000');
 })->group('T-SEC-04', 'T-STK-04');
-
