@@ -33,6 +33,45 @@ return [
         'unreferenced_minutes' => 1440,
     ],
 
+    /*
+    | Backup and recovery (docs/10 §6–§9, slice S20).
+    |
+    | `path` is the backups volume (`latansajogja-backups`, mounted at storage/backups in the web and ops resources): packages/, tmp/,
+    | incoming/ and recovery/ live under it. `bin` names the pinned binaries; a test or a CI runner may point them at wrappers.
+    | `offsite` is the optional rclone remote of Q-11: without BACKUP_OFFSITE_REMOTE nothing is ever uploaded.
+    */
+    'backups' => [
+        'path' => env('BACKUPS_PATH') ?: storage_path('backups'),
+        'schedule_at' => '02:30',
+        'timezone' => 'Asia/Jakarta',
+        'retry_at' => ['03:30', '05:30'],
+        'retention' => ['daily' => 7, 'weekly' => 4, 'monthly' => 12, 'kept_days' => 30],
+        'keep_free_percent' => 20,
+        'keep_free_multiple' => 3,
+        'download_minutes' => 10,
+        'chunk_bytes' => 8 * 1024 * 1024,
+        'max_entries' => 200000,
+        'max_expansion' => 4,
+        'check_seconds' => 900,
+        'step_seconds' => ['default' => 1800, 'restore_db' => 7200, 'drain' => 120, 'cutover' => 300],
+        'upload_hours' => 48,
+    ],
+
+    'bin' => [
+        'age' => env('BACKUP_AGE_BIN', 'age'),
+        'pg_dump' => env('BACKUP_PG_DUMP_BIN', 'pg_dump'),
+        'pg_restore' => env('BACKUP_PG_RESTORE_BIN', 'pg_restore'),
+        'rclone' => env('BACKUP_RCLONE_BIN', 'rclone'),
+    ],
+
+    'offsite' => [
+        'remote' => env('BACKUP_OFFSITE_REMOTE') ?: null,
+        'attention_days' => 7,
+    ],
+
+    /* The image digest recorded in the manifest (docs/10 §8); the release SHA is `app.version`. */
+    'image_digest' => env('APP_IMAGE_DIGEST') ?: null,
+
     /* *Perlu perhatian* (docs/05 §6): a backup older than this many hours, or a failed one, is reported. */
     'attention_backup_hours' => 26,
 ];
