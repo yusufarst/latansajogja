@@ -165,7 +165,8 @@ test.describe('T-DASH-01 Beranda of the Admin Operasional', () => {
 
         if (isPhone(page)) {
             await expectNoHorizontalOverflow(page);
-            // Every count label stays whole inside its cell, down to the narrowest supported phone.
+            // Every count label stays whole inside its cell, down to the narrowest supported phone, measured in Inter.
+            await page.evaluate(() => document.fonts.ready);
             for (const width of [390, 360]) {
                 await page.setViewportSize({ width, height: 800 });
                 const clipped = await queue.locator('li').evaluateAll((cells) =>
@@ -175,9 +176,7 @@ test.describe('T-DASH-01 Beranda of the Admin Operasional', () => {
                             const box = cell.getBoundingClientRect();
                             const text = label.getBoundingClientRect();
                             const whole = label.scrollWidth <= label.clientWidth + 1;
-                            return whole && text.left >= box.left - 1 && text.right <= box.right + 1
-                                ? null
-                                : label.textContent;
+                            return whole && text.left >= box.left && text.right <= box.right ? null : label.textContent;
                         })
                         .filter(Boolean),
                 );
