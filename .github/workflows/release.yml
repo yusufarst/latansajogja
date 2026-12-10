@@ -217,12 +217,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B "$RELEASE_BRANCH" "$GITHUB_SHA"
-          mkdir -p deploy/ops
-          printf 'FROM %s\n' "$REF" > deploy/Dockerfile
-          # The ops application runs the same image without the web server: its own command, a graceful stop and a
-          # heartbeat health check. Only the FROM line moves between releases; the rest of deploy/ops/Dockerfile is kept.
-          sed -E "s#^FROM .*#FROM $REF#" deploy/ops/Dockerfile > "$RUNNER_TEMP/ops.Dockerfile"
-          cp "$RUNNER_TEMP/ops.Dockerfile" deploy/ops/Dockerfile
+          # Only the FROM line moves between releases; comments and the rest of each file are kept (the ops application
+          # runs the same image without the web server: its own command, a graceful stop and a heartbeat health check).
+          for f in deploy/Dockerfile deploy/ops/Dockerfile; do
+            [ "$(grep -c '^FROM ' "$f")" = 1 ] || { echo "::error::$f must hold exactly one FROM line"; exit 1; }
+            sed -E "s#^FROM .*#FROM $REF#" "$f" > "$RUNNER_TEMP/pin.Dockerfile"
+            cp "$RUNNER_TEMP/pin.Dockerfile" "$f"
+          done
           git add deploy/Dockerfile deploy/ops/Dockerfile
           git commit -m "Release ${GITHUB_SHA:0:12}" -m "Pins deploy/Dockerfile and deploy/ops/Dockerfile to $REF."
           # The gate status below vouches for the released source, so the release commit may change nothing else.
