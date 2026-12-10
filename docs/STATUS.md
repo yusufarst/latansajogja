@@ -291,6 +291,7 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 - S15, lokal (diulang sendiri oleh pemimpin setelah `main` digabung ke cabang):
   - Pint, Prettier, ESLint, `tsc` dan `contracts:check` lulus; Vitest 222 lulus;
   - Pest 663 lulus (11.633 asersi), termasuk 62 tes operasi (T-DP-03, T-OPS-01…04, lock operasi), ditambah suite Concurrency 25 lulus;
+  - E2E penuh pada database yang baru di-seed: ponsel 127 lulus, 6 dilewati sesuai rencana, 0 gagal (12,8 menit); desktop 128 lulus, 5 dilewati, 0 gagal (14,0 menit);
   - `docker build` image dan image smoke hanya bisa dijalankan di GitHub Actions (mirror Debian diblokir kebijakan jaringan sesi).
 - Pengaman data: T-DP-01 dan T-DP-02 lulus di lokal (4 tes) dan di `gate` #10. Uji CLI sungguhan pada database percobaan juga lulus.
 
