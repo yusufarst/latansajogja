@@ -32,7 +32,7 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 - **S12** *Pengeluaran dan hitung stok* **tergabung** ([#16](https://github.com/yusufarst/latansajogja/pull/16), `5a6e1ab`, `gate` hijau; CI `main` hijau).
 - **S13** *Beranda, daftar, pencarian dan penyelesaian proyek* **tergabung** ([#17](https://github.com/yusufarst/latansajogja/pull/17), `b3a52d0`, `gate` hijau setelah satu perbaikan tes; CI `main` hijau).
 - **S14** *Pengerasan* **tergabung** ([#19](https://github.com/yusufarst/latansajogja/pull/19), `21c9b13`, `gate` hijau pada run pertama).
-- **S15** *Operasi*: **pull request dibuka**; semua cek lulus di lokal (lihat §10), menunggu `gate` dan image smoke di GitHub Actions. Tinjauan pemimpin atas `/up`, `app:migrate` dan guard DataProtection selesai.
+- **S15** *Operasi*: **pull request dibuka**; semua cek lulus di lokal (lihat §10). Tinjauan pemimpin atas `/up`, `app:migrate` dan guard DataProtection selesai. **Tertahan LJ-009:** langkah `composer audit` di CI merah karena dua data advisori Packagist yang keliru (§11); butuh keputusan pemilik (§12).
 - **S20** *Backup & Pemulihan*: **sedang dikerjakan** di `s20-backup`.
 - **Kasir Latansa:** VS15 dikerjakan sesi terpisah di akun Aurra Beauty; implementasi dan deployment Kasir ditahan. Urutan rilis tetap Kasir lebih dulu.
 - **COMMON-STANDARD 1.5.0** diadopsi di S10. SHA-256 `15171eab…7ce131` cocok dengan salinan kanonis di `main` Kasir Latansa (`4b3e2de`), diperiksa sendiri.
@@ -297,6 +297,17 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 
 ## 11. Isu, bug, dan hambatan
 
+### LJ-009 — `composer audit` merah karena rentang advisori Packagist yang keliru
+
+| Kolom | Isi |
+| --- | --- |
+| Tingkat | Sedang (menahan `gate` semua pull request; aplikasi tidak terdampak; tidak menyentuh production) |
+| Status | **BLOCKED** (butuh keputusan pemilik, §12) |
+| Gejala | `checks` #20 merah di langkah terakhir, *Audits*: `composer audit` melaporkan advisori baru untuk laravel/framework, guzzlehttp/guzzle dan smalot/pdfparser. Semua langkah sebelumnya (Pint, lint, tipe, Vitest, Pest, build) lulus |
+| Akar masalah | **Terkonfirmasi dari data Packagist:** (a) empat advisori nyata (laravel/framework < 13.46.0, termasuk GHSA-4829-mfp9-g3rr; guzzle; pdfparser ≤ 2.14.0, GHSA-2fjp-6r8q-fg35); (b) dua advisori lama yang rentangnya di Packagist ditulis dengan `|` (ATAU) alih-alih `,` (DAN), sehingga cocok dengan semua versi: PKSA-4hy6-m98j-dz9f (GHSA-5wcm-3v2w-8362, `>=12.45.0\|<13.27.0`, sudah diperbaiki di 13.27.0) dan PKSA-8qx3-n5y5-vvnd (GHSA-78fx-h6xr-vch4, `<11.44.1\|>=12\|<12.1.1`, sudah diperbaiki di 11.44.1 dan 12.1.1). Kami memakai 13.46.0 |
+| Solusi | (a) **Selesai di #20:** laravel/framework 13.46.0, guzzle 8.6.5, pdfparser 2.15.0 (Pest lokal 688 lulus). (b) **Menunggu pemilik:** pengecualian sempit untuk tepat dua ID itu di `config.audit.ignore` composer.json beserta alasannya, atau menunggu Packagist memperbaiki datanya. Agen tidak menambahkan pengecualian audit tanpa persetujuan pemilik |
+| Verifikasi | Lokal: `composer audit` setelah pembaruan hanya menyisakan dua ID di (b). CI: menunggu |
+
 ### LJ-007 — Pengaman baris catatan stok yang sudah diposting memakai presisi detik
 
 | Kolom | Isi |
@@ -350,7 +361,7 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 
 ## 12. Tindakan pemilik
 
-- **Tidak ada yang menghambat coding saat ini.**
+- **HAMBATAN — BUTUH TINDAKAN ANDA (LJ-009):** setujui pengecualian `composer audit` untuk tepat dua advisori Packagist yang rentangnya keliru (PKSA-4hy6-m98j-dz9f dan PKSA-8qx3-n5y5-vvnd; keduanya sudah diperbaiki jauh sebelum versi kami), atau pilih menunggu Packagist memperbaiki datanya. Tanpa salah satunya, `gate` semua pull request tetap merah.
 - **Q-24:** sesi coding memakai akun GitHub yang sama dengan pemilik, sehingga GitHub tidak bisa membedakan persetujuan deploy pemilik dan agen. Usulan: buat akun GitHub atau identitas aplikasi terpisah untuk agen. Sampai dijawab, agen tidak pernah menyetujui deploy.
 - **Konektor Hostinger:** pertimbangkan untuk tidak mengaktifkannya di sesi coding, dan memakainya di sesi operasional terpisah.
 - **Sebelum rilis:**
