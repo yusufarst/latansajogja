@@ -165,6 +165,24 @@ test.describe('T-DASH-01 Beranda of the Admin Operasional', () => {
 
         if (isPhone(page)) {
             await expectNoHorizontalOverflow(page);
+            // Every count label stays whole inside its cell, down to the narrowest supported phone.
+            for (const width of [390, 360]) {
+                await page.setViewportSize({ width, height: 800 });
+                const clipped = await queue.locator('li').evaluateAll((cells) =>
+                    cells
+                        .map((cell) => {
+                            const label = cell.querySelector('[data-test="queue-count-label"]') as HTMLElement;
+                            const box = cell.getBoundingClientRect();
+                            const text = label.getBoundingClientRect();
+                            const whole = label.scrollWidth <= label.clientWidth + 1;
+                            return whole && text.left >= box.left - 1 && text.right <= box.right + 1
+                                ? null
+                                : label.textContent;
+                        })
+                        .filter(Boolean),
+                );
+                expect(clipped, `count labels clipped at ${width} px`).toEqual([]);
+            }
         }
         await expectNoAxeViolations(page);
         await snap(page, testInfo, 's-10-beranda-admin');

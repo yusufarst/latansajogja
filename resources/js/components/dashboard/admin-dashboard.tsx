@@ -39,7 +39,7 @@ function CountStrip({ strip }: { strip: AdminDashboardProps['queue']['strip'] })
                         type="button"
                         disabled={item.count === 0}
                         onClick={() => focusGroup(item.key)}
-                        className="grid min-h-16 w-full content-start justify-items-center gap-0.5 rounded-lg px-1 py-2 text-center outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-default disabled:hover:bg-transparent"
+                        className="grid min-h-16 w-full content-start justify-items-center gap-0.5 rounded-lg px-0.5 py-2 text-center outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-default disabled:hover:bg-transparent sm:px-1"
                     >
                         <span
                             className={cn(
@@ -49,7 +49,12 @@ function CountStrip({ strip }: { strip: AdminDashboardProps['queue']['strip'] })
                         >
                             {item.count}
                         </span>
-                        <span className="text-xs leading-tight break-words text-muted-foreground">{item.label}</span>
+                        <span
+                            className="text-[0.6875rem] leading-tight break-words text-muted-foreground sm:text-xs"
+                            data-test="queue-count-label"
+                        >
+                            {item.label}
+                        </span>
                     </button>
                 </li>
             ))}
