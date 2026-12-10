@@ -2,7 +2,7 @@
 
 Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-11 05:40 WIB
+**Terakhir diperbarui:** 2026-12-11 06:00 WIB
 
 Status bukti selalu disebut terpisah:
 - **lokal**: hanya di sesi cloud;
@@ -334,6 +334,17 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 - Pengaman data: T-DP-01 dan T-DP-02 lulus di lokal (4 tes) dan di `gate` #10. Uji CLI sungguhan pada database percobaan juga lulus.
 
 ## 11. Isu, bug, dan hambatan
+
+### LJ-015 — Tes tautan unduhan cadangan bergantung pada batas detik
+
+| Kolom | Isi |
+| --- | --- |
+| Tingkat | Rendah (hanya tes; perilaku aplikasi benar) |
+| Status | **VERIFYING** |
+| Gejala | `checks` pull request tinjauan visual akhir merah pada satu tes S20: T-BAK-01 *a download link is single-use, lasts 10 minutes…* menerima 410 (`DOWNLOAD_EXPIRED`), padahal tautan seharusnya masih berlaku 599 detik setelah dibuat (824 lulus, 1 gagal). Di `gate` #23 dan CI `main`, tes yang sama hijau |
+| Akar masalah | **Terkonfirmasi dengan reproduksi lokal:** tautan dibuat pada detik t0. Tes lalu melompat 599 detik dari waktu sedikit sesudahnya, t1. `expires_at` disimpan per detik, dan perbandingan dengan `now()` juga per detik. Bila batas detik jatuh di antara t0 dan t1, hasil lompatannya sama dengan `expires_at`, sehingga tautan dianggap kedaluwarsa. Dengan `sleep(1)` sementara di antara keduanya, tes gagal persis seperti di CI |
+| Solusi | Jam tes dibekukan pada detik bulat (`freezeSecond()`) sebelum tautan ketiga dibuat. Aplikasi tidak berubah. Tes lain yang memakai lompatan waktu hanya melompat melewati batas, jadi tidak terdampak |
+| Verifikasi | Lokal: gagal dengan `sleep(1)` sebelum perbaikan, lulus dengan `sleep(1)` sesudah perbaikan; seluruh `BackupHttpTest` 19 lulus (459 asersi). CI: menunggu `gate` pull request ini |
 
 ### LJ-014 — Run CI pertama untuk S20
 
