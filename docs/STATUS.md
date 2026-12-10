@@ -300,7 +300,7 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
   - Vitest 214 lulus; Pest 524 lulus (8.551 asersi) ditambah suite Concurrency 23 lulus, termasuk 4 tes balapan penyelesaian dan pembatalan proyek (selesai ganda, batal ganda, catatan vs buka kembali, finalisasi tagihan vs batal);
   - E2E penuh oleh worker: 161 lulus, 4 dilewati sesuai rencana, 0 gagal. Diulang pemimpin pada database yang baru di-seed: spesifikasi Beranda, daftar, pencarian dan shell 29 lulus (ponsel dan desktop, termasuk axe dan 360 px tanpa luapan).
 - S20, lokal (cabang `s20-backup`, database sekali-pakai; checkpoint `b04f226` di-push, belum ada PR dan belum CI; HW-08 belum):
-  - Pint, Prettier, ESLint, `tsc`, `contracts:check` dan `npm run build` lulus; `npm audit --audit-level=high` bersih; Gitleaks bersih (pohon kerja dan riwayat). `composer audit` melaporkan advisory pada `composer.lock` dasar yang tidak diubah S20 (LJ-S20-05);
+  - Pint, Prettier, ESLint, `tsc`, `contracts:check` dan `npm run build` lulus; `npm audit --audit-level=high` bersih; Gitleaks bersih (pohon kerja dan riwayat). `composer audit` di cabang ini masih merah karena `composer.lock`-nya mendahului perbaikan LJ-009 di `main` (S20 tidak mengubah `composer.lock`); setelah `main` digabung hasilnya bersih;
   - Vitest 252 lulus (27 berkas), termasuk dua tes interoperabilitas dengan `age` dan `age-keygen` asli (kunci dan paket dibuka dua arah);
   - Pest 800 lulus (14.062 asersi) tanpa suite Concurrency, ditambah Concurrency 25 lulus (278 asersi). Suite Backup (112 tes, ±3 menit) memakai `age`, `rclone`, `pg_dump` dan `pg_restore` 18 asli di database dan folder sementara; di dalamnya 43 kasus kegagalan dan proses mati untuk T-BAK-05 dan runbook 10 §12 yang dijalankan dengan `age`, `tar`, `jq`, `sha256sum` dan `pg_restore` saja;
   - E2E penuh pada database yang baru di-seed: ponsel 89 lulus, 4 dilewati sesuai rencana, 0 gagal; desktop 93 lulus, 0 gagal. Di dalamnya spesifikasi `backups` (8 tes per proyek: kunci dibuat di browser, 423 dan kata sandi, unduhan sekali pakai, simpan eksternal dengan stub File System Access, unggah 17 MiB dalam tiga potong dengan sambungan putus) dan `reachability` (S-76 ikut dirayapi; Admin Operasional mendapat 403);
@@ -309,17 +309,6 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 - Pengaman data: T-DP-01 dan T-DP-02 lulus di lokal (4 tes) dan di `gate` #10. Uji CLI sungguhan pada database percobaan juga lulus.
 
 ## 11. Isu, bug, dan hambatan
-
-### LJ-S20-05 — `composer audit` melaporkan advisory baru pada `composer.lock` dasar (di luar S20)
-
-| Kolom | Isi |
-| --- | --- |
-| Tingkat | Sedang (bisa menahan langkah *Audits* di job `checks` dan karena itu `gate`; tidak menyentuh data) |
-| Status | **OPEN** (ditemukan saat pemeriksaan akhir S20 pada 2026-12-11; bukan akibat S20) |
-| Gejala | `composer audit` di lokal melaporkan 8 advisory untuk 3 paket: `laravel/framework` 13.45.0 (6 sedang, diperbaiki di 13.46.0), `guzzlehttp/guzzle` 8.6.2 (rendah, diperbaiki di 8.6.4) dan `smalot/pdfparser` ≤2.14.0 (tinggi, hanya paket dev). `npm audit --audit-level=high`: 0 kerentanan |
-| Akar masalah | **Terkonfirmasi dari keluaran `composer audit`:** advisory terbit 2026-12-07 sampai 2026-12-09. S20 tidak mengubah `composer.lock` |
-| Solusi | Direncanakan oleh pemimpin: pembaruan `composer.lock` terpisah seperti LJ-005 (hanya paket yang terdampak), di luar pull request S20 |
-| Verifikasi | Belum |
 
 ### LJ-S20-04 — Run CI pertama untuk S20 belum ada
 
