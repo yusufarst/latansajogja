@@ -51,7 +51,7 @@ export function AppSidebar() {
             <SidebarHeader>
                 <Link
                     href={dashboard()}
-                    className="flex h-10 items-center gap-2 rounded-md px-2 max-md:h-11 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+                    className="flex h-10 items-center gap-2 rounded-md px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 max-md:h-11"
                     onClick={() => setOpenMobile(false)}
                 >
                     <LetterMark className="hidden group-data-[collapsible=icon]:flex" />

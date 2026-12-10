@@ -16,6 +16,7 @@ import {
 import { expectNoAxeViolations, hidScan } from './support';
 import {
     chooseCompany,
+    clearToasts,
     dismissToast,
     isPhone,
     openMenu,
@@ -225,7 +226,8 @@ test.describe('J5 delivery and receipt', () => {
         await expect(page.locator('[data-test="progress-1"]')).toContainText('sisa 2');
         await page.locator('[data-test="add-delivery"]').click();
         await expect(page.getByRole('heading', { level: 1, name: 'Surat Jalan baru' })).toBeVisible();
-        const quantity = (n: number) => page.locator(`[data-test="delivery-line-${n}"] [data-test="delivery-quantity"]`);
+        const quantity = (n: number) =>
+            page.locator(`[data-test="delivery-line-${n}"] [data-test="delivery-quantity"]`);
         await expect(quantity(1)).toHaveValue('2');
         await expect(quantity(2)).toHaveValue('1');
         await page.getByRole('button', { name: 'Isi dengan pindai' }).click();
@@ -383,13 +385,13 @@ test.describe('J13 J14 J15 stock by scanning', () => {
             await chooseCompany(page, '#receipt-company');
             // The newest open purchase comes first: it is the one just ordered.
             await page.locator('#receipt-purchase').click();
-            await page.getByRole('option', { name: /CV Pemasok Contoh/ }).first().click();
+            await page
+                .getByRole('option', { name: /CV Pemasok Contoh/ })
+                .first()
+                .click();
         } else {
             await page.goto(purchaseUrl);
-            await page
-                .locator('[data-test="purchase-receive"]')
-                .getByRole('link', { name: 'Terima barang' })
-                .click();
+            await page.locator('[data-test="purchase-receive"]').getByRole('link', { name: 'Terima barang' }).click();
         }
         await expect(page).toHaveURL(/\/stock\/receipts\/create\?purchase=\d+$/);
         await expect(page.locator('[data-test="receipt-line-1"]')).toContainText(item.name);
@@ -415,6 +417,7 @@ test.describe('J13 J14 J15 stock by scanning', () => {
         const other = await page.context().newPage();
         expect(await balanceOf(other, item.code)).toBe(before);
         await other.close();
+        await clearToasts(page);
         await page.getByRole('button', { name: 'Simpan penerimaan' }).click();
 
         // Done: *Penerimaan TB-… tersimpan.*, the result panel and the purchase *Diterima sebagian*.
@@ -454,6 +457,7 @@ test.describe('J13 J14 J15 stock by scanning', () => {
         const quantity = page.locator('[data-test="issue-line-1"] [data-test="issue-quantity"]');
         await scanUntil(page, '#issue-scan', item.code, () => expect(quantity).toHaveValue('2', { timeout: 2_000 }));
         await expect(save).toBeEnabled();
+        await clearToasts(page);
         await save.click();
 
         // Done: *Pengeluaran BK-… tersimpan.* and exactly the quantity left the shelf.
@@ -500,6 +504,7 @@ test.describe('J13 J14 J15 stock by scanning', () => {
         await expect(page.locator('[data-test="count-line-1"] [data-test="count-status"]')).toHaveText('Tersimpan');
 
         // *Tinjau selisih*, then *Posting penyesuaian* with its confirmation.
+        await clearToasts(page);
         await page.locator('[data-test="count-review"]').click();
         await expect(page).toHaveURL(/\/stock\/counts\/\d+\/review$/);
         const line = page.locator('[data-test="review-line-1"]');

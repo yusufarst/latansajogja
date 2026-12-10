@@ -167,6 +167,12 @@ export async function dismissToast(page: Page, text: string | RegExp): Promise<v
     await expect(page.getByText(text)).toBeHidden({ timeout: 15_000 });
 }
 
+/** Every toast is waited out with the pointer away: a toast under the resting pointer never leaves and covers a phone's sticky bar. */
+export async function clearToasts(page: Page): Promise<void> {
+    await page.mouse.move(0, 0);
+    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 });
+}
+
 /** Activates a control without a pointer: a toast can cover a sticky bar on a phone. */
 export const activate = (control: Locator) => control.evaluate((element) => (element as HTMLElement).click());
 
@@ -390,7 +396,11 @@ export async function focusedName(page: Page): Promise<string> {
  * Moves the focus to `target` the way a keyboard user does: Tab (or Shift+Tab) until it has the focus. The path is kept
  * for the failure message; a control the Tab key never reaches is a failure of its own.
  */
-export async function tabTo(page: Page, target: Locator, options: { back?: boolean; max?: number } = {}): Promise<void> {
+export async function tabTo(
+    page: Page,
+    target: Locator,
+    options: { back?: boolean; max?: number } = {},
+): Promise<void> {
     const max = options.max ?? 90;
     const stops: string[] = [];
     await expect(target).toBeVisible();

@@ -135,7 +135,7 @@ export function DocumentRow({
                 {document ? (
                     <Link
                         href={document.href}
-                        className="inline-flex min-h-11 items-center gap-1 font-medium md:min-h-6 break-words underline-offset-4 outline-none hover:underline focus-visible:underline"
+                        className="inline-flex min-h-11 items-center gap-1 font-medium break-words underline-offset-4 outline-none hover:underline focus-visible:underline md:min-h-6"
                         data-test="row-title"
                     >
                         {row.label}

@@ -316,8 +316,8 @@ test.describe('T-UI-03 Hapus baris and Urungkan', () => {
 });
 
 test.describe('T-UI-03 the key pages at 360×800', () => {
-    test.beforeEach(({}, testInfo) => {
-        test.skip(testInfo.project.name !== 'phone', 'the 360×800 rules are those of the phone project');
+    test.beforeEach(({ page }) => {
+        test.skip(!isPhone(page), 'the 360×800 rules are those of the phone project');
     });
 
     test('T-UI-03 the lists and Beranda have no sideways scroll, targets of 44 px and a 48 px primary action', async ({

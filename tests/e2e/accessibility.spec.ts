@@ -40,7 +40,23 @@ const KEY_PAGES: Record<string, { name: string; path: (data: { projectId: number
     'S-70': { name: 'Perusahaan', path: () => '/settings/companies' },
     'S-75': { name: 'Perangkat ini', path: () => '/device' },
 };
-const KEY_IDS = ['S-01', 'S-10', 'S-20', 'S-22', 'S-23', 'S-28', 'S-30', 'S-33', 'S-40', 'S-45', 'S-47', 'S-53', 'S-55', 'S-70', 'S-75'];
+const KEY_IDS = [
+    'S-01',
+    'S-10',
+    'S-20',
+    'S-22',
+    'S-23',
+    'S-28',
+    'S-30',
+    'S-33',
+    'S-40',
+    'S-45',
+    'S-47',
+    'S-53',
+    'S-55',
+    'S-70',
+    'S-75',
+];
 
 test.describe('T-UI-04 axe on the key pages', () => {
     test('T-UI-04 every key page of docs/04 §13 is in the registry, and the pending ones are named', async () => {
@@ -84,8 +100,8 @@ test.describe('T-UI-04 axe on the key pages', () => {
 
 test.describe('T-UI-04 J2 and J3 with the keyboard only', () => {
     // A phone is operated by touch and the Tab key has no part in it; the keyboard path is the desktop project's.
-    test.beforeEach(({}, testInfo) => {
-        test.skip(testInfo.project.name !== 'desktop', 'keyboard-only: proven in the desktop project');
+    test.beforeEach(({ page }) => {
+        test.skip(isPhone(page), 'keyboard-only: proven in the desktop project');
     });
     test.describe.configure({ mode: 'serial' });
     let projectId = 0;
@@ -387,10 +403,17 @@ async function movingAnimations(page: Page): Promise<string[]> {
                 const effect = animation.effect as KeyframeEffect;
                 const moves = effect
                     .getKeyframes()
-                    .some((frame) => frame.transform && frame.transform !== 'none' && !new DOMMatrix(String(frame.transform)).isIdentity);
+                    .some(
+                        (frame) =>
+                            frame.transform &&
+                            frame.transform !== 'none' &&
+                            !new DOMMatrix(String(frame.transform)).isIdentity,
+                    );
 
                 return moves
-                    ? [`${(animation as CSSAnimation).animationName} on ${(effect.target as HTMLElement).tagName.toLowerCase()}`]
+                    ? [
+                          `${(animation as CSSAnimation).animationName} on ${(effect.target as HTMLElement).tagName.toLowerCase()}`,
+                      ]
                     : [];
             }),
     );

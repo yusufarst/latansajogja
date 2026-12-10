@@ -2,10 +2,10 @@ import { useLayoutEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
 /** Remembers the element that has the focus when the overlay it sits in opens. */
-function FocusOrigin({ opener }: { opener: RefObject<HTMLElement | null> }) {
+function FocusOrigin({ openerRef }: { openerRef: RefObject<HTMLElement | null> }) {
     useLayoutEffect(() => {
-        opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    }, [opener]);
+        openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }, [openerRef]);
 
     return null;
 }
@@ -21,7 +21,7 @@ export function useRestoreFocus(onCloseAutoFocus?: (event: Event) => void) {
     const opener = useRef<HTMLElement | null>(null);
 
     return {
-        remember: <FocusOrigin opener={opener} />,
+        remember: <FocusOrigin openerRef={opener} />,
         onCloseAutoFocus: (event: Event) => {
             onCloseAutoFocus?.(event);
             const back = opener.current;
