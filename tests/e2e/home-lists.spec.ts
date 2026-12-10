@@ -21,7 +21,12 @@ async function openSearch(page: Page): Promise<void> {
     if (isPhone(page)) {
         await page.locator('[data-test="phone-search"]').click();
     } else {
-        await page.keyboard.press('Control+k');
+        // The shortcut listener is attached once the page has hydrated; right after a navigation the first key press can
+        // arrive before it, so press again until the dialog opens (a press while it is open is ignored, never a toggle).
+        await expect(async () => {
+            await page.keyboard.press('Control+k');
+            await expect(page.getByRole('dialog', { name: 'Pencarian cepat' })).toBeVisible({ timeout: 1_000 });
+        }).toPass({ timeout: 10_000 });
     }
     await expect(page.getByRole('dialog', { name: 'Pencarian cepat' })).toBeVisible();
 }
