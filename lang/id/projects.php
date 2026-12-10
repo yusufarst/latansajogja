@@ -16,5 +16,10 @@ return [
     'amount_too_large' => 'Jumlah baris terlalu besar.',
     'row_unknown' => 'Baris ini tidak ada di proyek ini. Muat ulang halaman.',
     'too_many_rows' => 'Paling banyak 500 baris per proyek.',
+    // Completion, reopening and cancellation (A-PRJ-09 … A-PRJ-12).
+    'not_running' => 'Proyek tidak sedang berjalan.',
+    'not_completed' => 'Proyek ini belum selesai.',
+    'all_checks_pass' => 'Semua cek sudah terpenuhi. Gunakan Selesaikan proyek.',
+    'reason_required' => 'Isi alasan, 10 sampai 500 karakter.',
     'saved_summary' => ':tambah ditambah, :ubah diubah, :hapus dihapus',
 ];

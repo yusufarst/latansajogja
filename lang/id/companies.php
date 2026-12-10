@@ -14,4 +14,8 @@ return [
     'stock_negative_exists' => 'Stok boleh minus tidak bisa dimatikan selama ada stok minus: :barang.',
     'file_deleted' => 'Dokumen perusahaan dihapus.',
     'inactive_company' => 'Perusahaan ini nonaktif.',
+    // The company filter of the shell (A-DASH-02).
+    'filter_out_of_scope' => 'Pilih Semua perusahaan atau salah satu perusahaan Anda.',
+    'filter_all' => 'Menampilkan semua perusahaan.',
+    'filter_one' => 'Tampilan dipersempit ke {perusahaan}.',
 ];

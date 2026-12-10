@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Company;
+use App\Support\CompanyFilter;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -38,10 +39,12 @@ class HandleInertiaRequests extends Middleware
                 ] : null,
                 'capabilities' => $user ? array_map(fn ($c) => $c->value, $user->capabilities()) : [],
             ],
-            // Companies in scope (owner: all; admin: active grants). The company filter arrives with S3.
+            // Companies in scope (owner: all; admin: active grants).
             'companies' => fn () => $user
                 ? Company::query()->whereIn('id', $user->companyIds())->orderBy('code')->get(['id', 'code', 'legal_name'])
                 : [],
+            // The user's stored company filter (A-DASH-02), while its company is still in scope; null = all companies.
+            'companyFilter' => fn () => $user ? (CompanyFilter::stored($user) ?: null) : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

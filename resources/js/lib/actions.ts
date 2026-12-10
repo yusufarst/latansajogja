@@ -1594,7 +1594,7 @@ export const actions = {
         "route": "/preferences/company-filter",
         "confirmation": null,
         "disabled_reason": null,
-        "success": "View narrowed to {perusahaan}.",
+        "success": "Tampilan dipersempit ke {perusahaan}.",
         "failure": "422 when the company is out of scope."
     },
     "A-RPT-01": {

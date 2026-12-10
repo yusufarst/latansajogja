@@ -14,7 +14,7 @@ use App\Models\User;
 final class StepTargets
 {
     /** Stage pages built so far, by stage key (A-PRJ-13). */
-    public const STAGE_ROUTES = ['items' => 'projects.items', 'order' => 'projects.order', 'deliveries' => 'projects.deliveries', 'billing' => 'projects.billing', 'documents' => 'projects.documents'];
+    public const STAGE_ROUTES = ['items' => 'projects.items', 'order' => 'projects.order', 'deliveries' => 'projects.deliveries', 'billing' => 'projects.billing', 'documents' => 'projects.documents', 'completion' => 'projects.completion'];
 
     /**
      * A target is a link, or a POST with its data for A-DOC-02 (the page adds the `client_uuid`).
@@ -48,6 +48,10 @@ final class StepTargets
                 ? ['href' => route('projects.billing', ['project' => $project, 'buat' => 1], false)]
                 : null,
             'A-INV-04', 'A-PAY-01' => $user->can('billing.manage') ? ['href' => route('projects.billing', $project, false)] : null,
+            // Rule 15: the completion stage (S-27) opens with the confirmation of *Selesaikan proyek* ready.
+            'A-PRJ-09' => $user->can('projects.manage') && $project->status->value === 'active'
+                ? ['href' => route('projects.completion', ['project' => $project, 'selesaikan' => 1], false)]
+                : null,
             // Rule 11: the pack of the project, on S-28.
             'A-DOC-01' => ['href' => route('projects.documents', $project, false)],
             // Rule 10 names an invoice by INV; its draft may be a Nota (the other layout of the same invoice).

@@ -21,7 +21,7 @@ export const product = (code: string) => ({
 export const unique = (testInfo: TestInfo, label: string) => `E2E ${label} ${testInfo.project.name} ${Date.now()}`;
 export const gridIsTable = (page: Page) => (page.viewportSize()?.width ?? 0) >= 768;
 
-/** At 360 px nothing in the page may reach past the viewport. */
+/** At 360 px nothing in the page may reach past the viewport; screen-reader-only content is clipped by design and not counted. */
 export async function expectNoHorizontalOverflow(page: Page): Promise<void> {
     const offenders = await page.evaluate(() => {
         const limit = window.innerWidth + 1;
@@ -30,7 +30,7 @@ export async function expectNoHorizontalOverflow(page: Page): Promise<void> {
             .filter((el) => {
                 const r = el.getBoundingClientRect();
 
-                return r.width > 0 && r.right > limit && !el.closest('[class*="overflow-x-auto"]');
+                return r.width > 0 && r.right > limit && !el.closest('[class*="overflow-x-auto"], .sr-only');
             })
             .slice(0, 5)
             .map((el) => `${el.tagName}.${String(el.className).slice(0, 80)}`);

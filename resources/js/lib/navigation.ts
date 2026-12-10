@@ -3,9 +3,12 @@ import type { LucideIcon } from 'lucide-react';
 import {
     Boxes,
     Building2,
+    FileText,
     FolderKanban,
     FolderPlus,
     House,
+    PackageMinus,
+    PackagePlus,
     ReceiptText,
     Package,
     ScanLine,
@@ -16,14 +19,18 @@ import {
     UsersRound,
 } from 'lucide-react';
 import type { Auth, ScopedCompany } from '@/types/auth';
+import { actions } from '@/lib/actions';
 import { dashboard, device } from '@/routes';
 import { index as clientsIndex } from '@/routes/clients';
 import { index as companiesIndex } from '@/routes/companies';
+import { index as documentsIndex } from '@/routes/documents';
 import { index as invoicesIndex } from '@/routes/invoices';
 import { index as productsIndex } from '@/routes/products';
 import { index as projectsIndex } from '@/routes/projects';
-import { index as purchasesIndex } from '@/routes/purchases';
+import { create as purchasesCreate, index as purchasesIndex } from '@/routes/purchases';
 import { index as stockIndex } from '@/routes/stock';
+import { create as issueCreate } from '@/routes/stock/issues';
+import { create as receiptCreate } from '@/routes/stock/receipts';
 import { edit as profileEdit } from '@/routes/profile';
 import { index as suppliersIndex } from '@/routes/suppliers';
 import { index as usersIndex } from '@/routes/users';
@@ -53,7 +60,14 @@ export type NavEntry = {
     capability?: string;
     /** Hidden from an Admin Operasional who has no company in scope (only Profil & keamanan remains). */
     requiresCompany?: boolean;
+    /** More words that find the entry in *Pencarian cepat* (`faktur` finds *Tagihan*). */
+    keywords?: string[];
 };
+
+/** The URL of an entry's href, which may be a string or a route definition. */
+export function hrefUrl(href: NonNullable<InertiaLinkProps['href']>): string {
+    return typeof href === 'string' ? href : href.url;
+}
 
 export const mainNav: NavEntry[] = [
     {
@@ -63,8 +77,9 @@ export const mainNav: NavEntry[] = [
         bottomBar: true,
         activePrefix: '/dashboard',
         requiresCompany: true,
+        keywords: ['dashboard', 'ringkasan', 'pekerjaan'],
     },
-    // Proyek ▸ Proyek baru (dialog S-21, projects.manage), Semua proyek (S-20). Dokumen arrives with S6.
+    // Proyek ▸ Proyek baru (dialog S-21, projects.manage), Semua proyek (S-20), Dokumen (S-31).
     {
         title: 'Proyek baru',
         command: 'new-project',
@@ -82,6 +97,16 @@ export const mainNav: NavEntry[] = [
         bottomBarTitle: 'Proyek',
         activePrefix: '/projects',
         requiresCompany: true,
+        keywords: ['proyek', 'pekerjaan', 'pesanan'],
+    },
+    {
+        title: 'Dokumen',
+        href: documentsIndex(),
+        icon: FileText,
+        section: 'Proyek',
+        activePrefix: '/documents',
+        requiresCompany: true,
+        keywords: ['penawaran', 'invoice', 'surat jalan', 'kuitansi', 'nomor dokumen'],
     },
     // Tagihan (S-40, every signed-in user with a company in scope): after Proyek, before Pembelian (docs/05-FLOWS.md §1).
     {
@@ -91,6 +116,7 @@ export const mainNav: NavEntry[] = [
         bottomBar: true,
         activePrefix: '/invoices',
         requiresCompany: true,
+        keywords: ['faktur', 'invoice', 'piutang', 'pembayaran'],
     },
     // Pembelian (S-41, purchases.manage): after Tagihan, before Stok (docs/05-FLOWS.md §1).
     {
@@ -100,6 +126,7 @@ export const mainNav: NavEntry[] = [
         activePrefix: '/purchases',
         capability: 'purchases.manage',
         requiresCompany: true,
+        keywords: ['po', 'pemasok', 'beli'],
     },
     // Stok (S-43, inventory.manage): after Pembelian, before Data; its hub holds the shortcuts (Terima barang, Riwayat stok).
     {
@@ -110,6 +137,7 @@ export const mainNav: NavEntry[] = [
         activePrefix: '/stock',
         capability: 'inventory.manage',
         requiresCompany: true,
+        keywords: ['persediaan', 'gudang', 'riwayat stok', 'hitung stok'],
     },
     // Data ▸ Klien, Supplier, Barang & Jasa: visible to every signed-in user (docs/05-FLOWS.md §1); changing needs masterdata.manage.
     {
@@ -119,6 +147,7 @@ export const mainNav: NavEntry[] = [
         section: 'Data',
         activePrefix: '/clients',
         requiresCompany: true,
+        keywords: ['pelanggan', 'instansi', 'sekolah'],
     },
     {
         title: 'Supplier',
@@ -127,6 +156,7 @@ export const mainNav: NavEntry[] = [
         section: 'Data',
         activePrefix: '/suppliers',
         requiresCompany: true,
+        keywords: ['pemasok', 'vendor'],
     },
     {
         title: 'Barang & Jasa',
@@ -135,6 +165,7 @@ export const mainNav: NavEntry[] = [
         section: 'Data',
         activePrefix: '/products',
         requiresCompany: true,
+        keywords: ['produk', 'barcode', 'harga'],
     },
 ];
 
@@ -144,18 +175,32 @@ export type AccountEntry = {
     icon: LucideIcon;
     activePrefix: string;
     capability?: string;
+    keywords?: string[];
 };
 
 /** Account menu: Profil & keamanan, Perusahaan and Pengguna (Owner), Perangkat ini (S-75) and Keluar; later slices add theirs. */
 export const accountNav: AccountEntry[] = [
-    { title: 'Profil & keamanan', href: profileEdit(), icon: UserRound, activePrefix: '/settings' },
-    { title: 'Perangkat ini', href: device(), icon: ScanLine, activePrefix: '/device' },
+    {
+        title: 'Profil & keamanan',
+        href: profileEdit(),
+        icon: UserRound,
+        activePrefix: '/settings',
+        keywords: ['kata sandi', 'akun', 'verifikasi dua langkah'],
+    },
+    {
+        title: 'Perangkat ini',
+        href: device(),
+        icon: ScanLine,
+        activePrefix: '/device',
+        keywords: ['scanner', 'pemindai', 'barcode'],
+    },
     {
         title: 'Perusahaan',
         href: companiesIndex(),
         icon: Building2,
         activePrefix: '/settings/companies',
         capability: 'companies.manage',
+        keywords: ['pt', 'cv', 'kop surat', 'rekening'],
     },
     {
         title: 'Pengguna',
@@ -163,6 +208,61 @@ export const accountNav: AccountEntry[] = [
         icon: UsersRound,
         activePrefix: '/settings/users',
         capability: 'users.manage',
+        keywords: ['staf', 'akun', 'admin'],
+    },
+];
+
+/**
+ * *Tindakan* of *Pencarian cepat* (A-SRCH-01): each opens a page or a form, never a destructive or a financial action, so a
+ * record is only ever created by the commit on the form itself.
+ */
+export type QuickAction = {
+    title: string;
+    hint: string;
+    icon: LucideIcon;
+    href?: NonNullable<InertiaLinkProps['href']>;
+    command?: 'new-project';
+    capability?: string;
+    requiresCompany?: boolean;
+    keywords?: string[];
+};
+
+export const quickActions: QuickAction[] = [
+    {
+        title: 'Proyek baru',
+        hint: 'Dialog',
+        command: 'new-project',
+        icon: FolderPlus,
+        capability: 'projects.manage',
+        requiresCompany: true,
+        keywords: ['buat proyek', 'tambah proyek'],
+    },
+    {
+        title: actions['A-PUR-01'].label,
+        hint: 'Formulir pembelian',
+        href: purchasesCreate(),
+        icon: ShoppingCart,
+        capability: 'purchases.manage',
+        requiresCompany: true,
+        keywords: ['pembelian baru', 'po'],
+    },
+    {
+        title: actions['A-PUR-04'].label,
+        hint: 'Formulir penerimaan',
+        href: receiptCreate(),
+        icon: PackagePlus,
+        capability: 'inventory.manage',
+        requiresCompany: true,
+        keywords: ['penerimaan', 'masuk'],
+    },
+    {
+        title: 'Keluarkan barang',
+        hint: 'Formulir pengeluaran',
+        href: issueCreate(),
+        icon: PackageMinus,
+        capability: 'inventory.manage',
+        requiresCompany: true,
+        keywords: ['pengeluaran', 'keluar'],
     },
 ];
 

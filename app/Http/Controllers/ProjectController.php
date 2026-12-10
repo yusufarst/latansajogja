@@ -23,6 +23,7 @@ use App\Models\Project;
 use App\Models\User;
 use App\Support\Activity;
 use App\Support\BusinessDate;
+use App\Support\CompanyFilter;
 use App\Support\Copy;
 use App\Support\Listing;
 use App\Support\Tx;
@@ -54,8 +55,7 @@ class ProjectController extends Controller
         $user = $request->user();
         $q = trim((string) $request->query('q', ''));
         $status = array_key_exists((string) $request->query('status'), self::STATUS_FILTERS) ? (string) $request->query('status') : 'aktif';
-        $companyId = (int) $request->query('company', 0);
-        $companyId = in_array($companyId, $user->companyIds(), true) ? $companyId : 0;
+        $companyId = CompanyFilter::effective($request);
         $clientId = (int) $request->query('client', 0);
 
         $query = Project::query()->visibleTo($user)->with(['company:id,code,legal_name', 'client:id,name']);
@@ -96,7 +96,7 @@ class ProjectController extends Controller
                 ], $projects),
                 'meta' => $page['meta'],
             ],
-            'filters' => ['q' => $q, 'status' => $status, 'company' => $companyId ?: null, 'client' => $clientId ?: null],
+            'filters' => ['q' => $q, 'status' => $status, 'company' => CompanyFilter::explicit($request) ?: null, 'client' => $clientId ?: null],
             'filterClient' => $clientId > 0 ? Client::query()->whereKey($clientId)->first(['id', 'name']) : null,
             'statuses' => ['aktif' => 'Penawaran dan berjalan', 'penawaran' => 'Penawaran', 'berjalan' => 'Berjalan', 'selesai' => 'Selesai', 'batal' => 'Batal', 'semua' => 'Semua status'],
             'canManage' => $user->hasCapability(Capability::ProjectsManage),

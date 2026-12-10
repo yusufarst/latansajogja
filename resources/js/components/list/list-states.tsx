@@ -1,5 +1,7 @@
+import { TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * The empty states of P-LIST. Nothing at all: one sentence and one action. No match: *Tidak ada hasil untuk "…"* with
@@ -48,6 +50,32 @@ export function ListEmpty({
                     </Button>
                 )}
             </div>
+        </div>
+    );
+}
+
+/** The failed state of a list or page: *Gagal memuat data. Coba lagi.* with a retry (A-DOC-13, A-DASH-01 failure). */
+export function ListError({ onRetry }: { onRetry: () => void }) {
+    return (
+        <div data-test="list-error" className="grid justify-items-start gap-3 py-6" role="alert">
+            <p className="flex items-center gap-2 text-sm text-destructive">
+                <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+                Gagal memuat data. Coba lagi.
+            </p>
+            <Button type="button" variant="outline" className="min-h-11 md:min-h-9" onClick={onRetry}>
+                Coba lagi
+            </Button>
+        </div>
+    );
+}
+
+/** The loading state after 300 ms: numbered placeholder rows in the shape of the list. */
+export function ListSkeleton({ rows = 6 }: { rows?: number }) {
+    return (
+        <div className="grid gap-3 py-2" aria-hidden="true" data-test="list-skeleton">
+            {Array.from({ length: rows }, (_, i) => (
+                <Skeleton key={i} className="h-14" />
+            ))}
         </div>
     );
 }

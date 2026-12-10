@@ -17,6 +17,7 @@ import { useListLayout } from '@/hooks/use-list-layout';
 import { useListSearch } from '@/hooks/use-list-search';
 import { useNavigating } from '@/hooks/use-navigating';
 import AppLayout from '@/layouts/app-layout';
+import { listCompanySelectVisible } from '@/lib/company-filter';
 import { actions } from '@/lib/actions';
 import { formatDateCompact, formatRupiah } from '@/lib/format';
 import { rowNumber } from '@/lib/list-query';
@@ -79,7 +80,7 @@ export default function InvoicesIndex({
     today,
     payment,
 }: InvoiceListProps) {
-    const { companies } = usePage().props;
+    const { companies, companyFilter } = usePage().props;
     const layout = useListLayout();
     const wide = layout === 'wide';
     const navigating = useNavigating();
@@ -101,7 +102,7 @@ export default function InvoicesIndex({
         Number(current.overdue !== defaults.overdue) +
         Number(current.company !== '') +
         Number(current.client !== '');
-    const multiCompany = companies.length > 1;
+    const showCompany = listCompanySelectVisible(companies, companyFilter, filters.company);
 
     const payButton = (row: InvoiceListRow) =>
         row.pay.visible && (
@@ -220,7 +221,7 @@ export default function InvoicesIndex({
                             onValueChange={(overdue) => query.setFilters({ overdue })}
                             options={options(overdueOptions)}
                         />
-                        {multiCompany && (
+                        {showCompany && (
                             <SelectField
                                 id="invoice-filter-company"
                                 label="PT/CV"

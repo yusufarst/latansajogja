@@ -2,15 +2,19 @@ import { Link, usePage } from '@inertiajs/react';
 import type { InertiaLinkProps } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Search } from 'lucide-react';
+import { CompanySwitcher } from '@/components/shell/company-switcher';
 import { Wordmark } from '@/components/shell/wordmark';
+import { Button } from '@/components/ui/button';
+import { requestOpenSearch } from '@/hooks/use-search-dialog';
 import { cn } from '@/lib/utils';
 
 export type TopBarMode = 'wordmark' | 'title' | 'back';
 
 /**
 | Phone top bar (< 768 px): the wordmark on the bottom bar's destinations, the page title on pages opened from
-| the drawer, ‹ back and the title on child and task pages. No menu button and no avatar.
+| the drawer, ‹ back and the title on child and task pages; at the right the company switcher (lists only), the
+| search button and the page's `⋯` menu. No menu button and no avatar.
 | When the bar's title repeats the page heading, it appears only once that heading scrolls under the bar, so the two
 | are never shown twice at the top of the page (the large-title pattern); until then a drawer page shows the wordmark.
 */
@@ -78,7 +82,22 @@ export function PhoneTopBar({
                     {title}
                 </span>
             )}
-            {action && <div className="ml-auto shrink-0">{action}</div>}
+            <div className="ml-auto flex shrink-0 items-center gap-1">
+                {/* A detail or task page shows its record's company; the switcher belongs to the pages that list. */}
+                {mode !== 'back' && <CompanySwitcher variant="bar" />}
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-11"
+                    aria-label="Cari"
+                    data-test="phone-search"
+                    onClick={() => requestOpenSearch(false)}
+                >
+                    <Search aria-hidden="true" />
+                </Button>
+                {action}
+            </div>
         </header>
     );
 }

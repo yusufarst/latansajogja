@@ -7,6 +7,7 @@ import { NewProjectHost } from '@/components/projects/new-project-host';
 import { BottomBar } from '@/components/shell/bottom-bar';
 import { PageHeader } from '@/components/shell/page-header';
 import { PhoneTopBar } from '@/components/shell/phone-top-bar';
+import { SearchHost } from '@/components/shell/search-host';
 import type { TopBarMode } from '@/components/shell/phone-top-bar';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -72,6 +73,7 @@ export default function AppLayout({
             </SidebarInset>
             {!hideBottomBar && <BottomBar />}
             <NewProjectHost />
+            <SearchHost />
         </SidebarProvider>
     );
 }

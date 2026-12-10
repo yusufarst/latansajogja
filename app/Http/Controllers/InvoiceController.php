@@ -15,6 +15,7 @@ use App\Models\Payment;
 use App\Models\Project;
 use App\Support\Availability;
 use App\Support\BusinessDate;
+use App\Support\CompanyFilter;
 use App\Support\Copy;
 use App\Support\Listing;
 use Illuminate\Contracts\Database\Eloquent\Builder;
@@ -49,8 +50,7 @@ class InvoiceController extends Controller
         $billing = array_key_exists((string) $request->query('billing'), self::BILLING_FILTERS) ? (string) $request->query('billing') : 'semua';
         $payment = array_key_exists((string) $request->query('payment'), self::PAYMENT_FILTERS) ? (string) $request->query('payment') : 'semua';
         $overdue = array_key_exists((string) $request->query('overdue'), self::OVERDUE_FILTERS) ? (string) $request->query('overdue') : 'semua';
-        $companyId = (int) $request->query('company', 0);
-        $companyId = in_array($companyId, $user->companyIds(), true) ? $companyId : 0;
+        $companyId = CompanyFilter::effective($request);
         $clientId = (int) $request->query('client', 0);
 
         $base = fn (): Builder => $this->base($user, $companyId, $clientId, $q);
@@ -105,7 +105,7 @@ class InvoiceController extends Controller
             ],
             'filters' => [
                 'q' => $q, 'billing' => $billing, 'payment' => $payment, 'overdue' => $overdue,
-                'company' => $companyId ?: null, 'client' => $clientId ?: null,
+                'company' => CompanyFilter::explicit($request) ?: null, 'client' => $clientId ?: null,
             ],
             'filterClient' => $clientId > 0 ? Client::query()->whereKey($clientId)->first(['id', 'name']) : null,
             'billingOptions' => self::BILLING_FILTERS,

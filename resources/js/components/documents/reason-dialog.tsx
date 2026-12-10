@@ -19,7 +19,16 @@ export const REASON_MIN = 10;
 export const REASON_MAX = 500;
 
 export type ReasonActionId =
-    'A-DOC-10' | 'A-DOC-11' | 'A-DLV-06' | 'A-DLV-09' | 'A-PAY-02' | 'A-PAY-03' | 'A-PUR-07' | 'A-STK-02';
+    | 'A-DOC-10'
+    | 'A-DOC-11'
+    | 'A-DLV-06'
+    | 'A-DLV-09'
+    | 'A-PAY-02'
+    | 'A-PAY-03'
+    | 'A-PRJ-10'
+    | 'A-PRJ-12'
+    | 'A-PUR-07'
+    | 'A-STK-02';
 
 /** Whether a reason is long enough to send (10 to 500 characters once trimmed). */
 export const reasonValid = (reason: string): boolean => {

@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Controllers\CompanyFilterController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ForcedPasswordChangeController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\SearchController;
 use Illuminate\Support\Facades\Route;
 
 // Route registry: contracts/actions.json `pages` and action routes (checked by T-SEC-01).
@@ -17,6 +19,10 @@ Route::middleware(['auth'])->group(function () {
     // S-10 Beranda
     Route::get('/', fn () => redirect('/dashboard'))->name('home');
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+    // A-DASH-02 Pilih perusahaan: the company filter of the shell (a personal preference)
+    Route::put('preferences/company-filter', [CompanyFilterController::class, 'update'])->name('preferences.company-filter');
+    // A-SRCH-01 Pencarian cepat: grouped, scoped records (JSON for the dialog); a query, never a commit
+    Route::get('search', SearchController::class)->middleware('throttle:240,1')->name('search');
 
     // S-03 Buat kata sandi baru; A-AUTH-04
     Route::get('account/password/new', [ForcedPasswordChangeController::class, 'edit'])->name('password.forced.edit');
