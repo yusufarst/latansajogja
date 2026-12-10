@@ -124,7 +124,7 @@ export function DocumentRow({
                             checked={selected}
                             onCheckedChange={(next) => onToggle(row.key, next === true)}
                             aria-label={`Pilih ${row.label} untuk difinalkan`}
-                            className="relative mt-0 size-6 before:absolute before:-inset-2.5 before:content-[''] md:before:-inset-1"
+                            className="relative mt-0 size-6 before:absolute before:-inset-3 before:content-[''] md:before:-inset-1"
                             data-test="row-select"
                         />
                     )}
@@ -135,7 +135,7 @@ export function DocumentRow({
                 {document ? (
                     <Link
                         href={document.href}
-                        className="inline-flex min-h-6 items-center gap-1 font-medium break-words underline-offset-4 outline-none hover:underline focus-visible:underline"
+                        className="inline-flex min-h-11 items-center gap-1 font-medium md:min-h-6 break-words underline-offset-4 outline-none hover:underline focus-visible:underline"
                         data-test="row-title"
                     >
                         {row.label}

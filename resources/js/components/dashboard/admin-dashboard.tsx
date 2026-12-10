@@ -125,7 +125,10 @@ function Running({
             count={count}
             action={
                 count > rows.length && (
-                    <Link href={href} className="text-sm font-medium text-primary hover:underline">
+                    <Link
+                        href={href}
+                        className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline md:min-h-0"
+                    >
                         Lihat semua
                     </Link>
                 )
