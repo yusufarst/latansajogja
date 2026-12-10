@@ -28,6 +28,22 @@ final class SchemaState
         return array_values(array_diff($files, $ran));
     }
 
+    /**
+     * Migrations the database has run that this image does not know: a schema ahead of the image (a restored package of
+     * a newer release, or an image older than the database).
+     *
+     * @return list<string>
+     */
+    public static function unknownRan(): array
+    {
+        /** @var Migrator $migrator */
+        $migrator = app('migrator');
+        $files = array_keys($migrator->getMigrationFiles([...$migrator->paths(), database_path('migrations')]));
+        $ran = $migrator->repositoryExists() ? $migrator->getRepository()->getRan() : [];
+
+        return array_values(array_diff($ran, $files));
+    }
+
     /** True when the database holds no application tables, only (maybe) the `migrations` table: nothing to lose. */
     public static function databaseIsEmpty(): bool
     {

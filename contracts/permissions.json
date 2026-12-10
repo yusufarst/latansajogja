@@ -180,6 +180,13 @@
       "description": "Read the activity log across all companies and users.",
       "owner_only": true,
       "password_confirmation": false
+    },
+    {
+      "id": "backups.manage",
+      "label": "Kelola backup dan pemulihan",
+      "description": "Open Backup & Pemulihan (S-76): create or replace the recovery key (public part only; the private key never reaches the server), run a backup now, save a backup to external storage, check a backup file, and restore from one. The key, download and restore actions need a password confirmation within the last 5 minutes. Owner only; Admin Operasional never sees the page.",
+      "owner_only": true,
+      "password_confirmation": true
     }
   ],
   "scoping_rules": [
@@ -229,6 +236,17 @@
       "viewing 2FA recovery codes",
       "disabling 2FA"
     ],
-    "window_minutes": 15
+    "window_minutes": 15,
+    "stricter_windows": [
+      {
+        "capability": "backups.manage",
+        "window_minutes": 5,
+        "applies_to": [
+          "creating or replacing the recovery key",
+          "downloading a backup file",
+          "restoring from a backup (upload check, confirmation and start)"
+        ]
+      }
+    ]
   }
 }

@@ -3,12 +3,12 @@
 namespace App\Providers;
 
 use App\Actions\Fortify\DisableTwoFactorAuthentication;
+use App\Backup\FileRecoveryState;
+use App\Backup\PackagePreMigrationBackup;
 use App\Domain\Documents\DocumentRenderer;
 use App\Domain\Documents\DompdfRenderer;
 use App\Enums\Capability;
 use App\Models\User;
-use App\Ops\NoOpenRecovery;
-use App\Ops\NoPreMigrationBackup;
 use App\Ops\PreMigrationBackup;
 use App\Ops\RecoveryState;
 use App\Support\Activity;
@@ -42,10 +42,10 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->bind(DocumentRenderer::class, DompdfRenderer::class);
 
-        // The backup and recovery modules (S20) bind their implementations over these seams; until then there is never a
-        // verified pre-migration package and never an open recovery (docs/10 §4, §9).
-        $this->app->bind(PreMigrationBackup::class, NoPreMigrationBackup::class);
-        $this->app->bind(RecoveryState::class, NoOpenRecovery::class);
+        // The seams of S15, bound by the backup module of S20: `app:migrate` needs a verified *Sebelum migrasi* package of
+        // this release (docs/10 §4), and `app:prune` stays suspended while a recovery is open (docs/10 §9).
+        $this->app->bind(PreMigrationBackup::class, PackagePreMigrationBackup::class);
+        $this->app->bind(RecoveryState::class, FileRecoveryState::class);
     }
 
     /**
@@ -76,6 +76,9 @@ class AppServiceProvider extends ServiceProvider
             'bundles' => 20,     // the ZIP of a project's documents (A-DOC-09), heavier than one file
             'writes' => 60,      // receipts, handovers, uploads and payments (A-DLV-04, A-DLV-07, A-DOC-14, A-PAY-01)
             'password' => 6,     // changing the password (A-AUTH-04, A-AUTH-05)
+            'backups' => 60,     // Backup & Pemulihan actions and its status reads (A-BAK-01 … A-BAK-07, A-BAK-09, A-BAK-11 … A-BAK-15)
+            'backup-chunks' => 1200, // the 8 MiB chunks of one upload (A-BAK-10); a large package is hundreds of them
+            'backup-downloads' => 20, // the single-use download links (A-BAK-04, A-BAK-05)
         ];
         foreach ($limits as $name => $perMinute) {
             RateLimiter::for($name, fn (Request $request) => Limit::perMinute($perMinute)->by($by($request)));
@@ -86,7 +89,9 @@ class AppServiceProvider extends ServiceProvider
     private function configureRouteParameters(): void
     {
         Route::patterns(array_fill_keys(
-            ['user', 'company', 'account', 'signatory', 'attachment', 'client', 'contact', 'unit', 'supplier', 'product', 'project', 'document', 'purchase', 'record', 'delivery', 'return', 'invoice', 'payment'],
+            ['user', 'company', 'account', 'signatory', 'attachment', 'client', 'contact', 'unit', 'supplier', 'product', 'project', 'document', 'purchase', 'record', 'delivery', 'return', 'invoice', 'payment',
+                // S20: a package row, an upload (a millisecond timestamp), a recovery (a UTC timestamp) and a chunk number.
+                'backup', 'upload', 'recovery', 'index'],
             '[0-9]{1,18}',
         ));
         Route::pattern('size', 'thumb|full');

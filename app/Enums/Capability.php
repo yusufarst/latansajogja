@@ -21,6 +21,7 @@ enum Capability: string
     case CompaniesManage = 'companies.manage';
     case UsersManage = 'users.manage';
     case AuditView = 'audit.view';
+    case BackupsManage = 'backups.manage';
 
     /** The admin role's base capabilities (permissions.json roles.admin.capabilities). */
     public const ADMIN_BASE = [

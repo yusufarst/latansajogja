@@ -104,7 +104,7 @@ Guards:
    Then it migrates as `latansajogja_migrator` on its own `migrator` connection with Laravel's `Migrator` service, runs the checks of `app:integrity`, and records the outcome in `system_runs`, `ops_requests` and the activity log. A failing migration leaves the schema as it was (PostgreSQL runs each migration in a transaction) and is recorded as failed; a failed integrity check after the migrations is recorded as failed too, and either is fixed forward.
 
    `app:migrate` never calls the `migrate` command and never opens, flags or relaxes the guard of §3: it only asks `DataProtection::disposable()`, so plain `php artisan migrate` stays refused on a protected database, also while `app:migrate` runs (T-DP-03). The one waiver of the backup is a database with nothing to lose: a disposable database (never one with the production mark), or one with no application tables at all, which is how the very first schema is created.
-   - **The backup seam.** The backup module is slice S20. `app:migrate` asks only the interface `App\Ops\PreMigrationBackup` (`verifiedWithin(release, minutes)` and `makeAndVerify(release)`), whose S15 binding, `NoPreMigrationBackup`, never has a verified package: until S20 binds the real one, `app:migrate` refuses every migration of a populated production database. S20 binds `PreMigrationBackup` and `RecoveryState` (whether a recovery is open, which suspends `app:prune`) in `AppServiceProvider`; no other change to `app:migrate` is needed. Tests drive it with a fake.
+   - **The backup seam.** `app:migrate` asks only the interface `App\Ops\PreMigrationBackup` (`verifiedWithin(release, minutes)` and `makeAndVerify(release)`). S15 shipped it with `NoPreMigrationBackup`, which never has a verified package, so `app:migrate` refused every migration of a populated production database; S20 binds the real `App\Backup\PackagePreMigrationBackup` and `RecoveryState` (whether a recovery is open, which suspends `app:prune`) in `AppServiceProvider`, and `app:migrate` itself did not change. The real binding accepts only a verified *Sebelum migrasi* package of this release, at most 60 minutes old, whose file is on the volume and matches its hash; otherwise it makes and verifies one under the lock `app:migrate` already holds. It needs a recovery key: **the very first migration of a populated database (a release that adds a table) therefore needs the owner to have made the key first**, and without one `app:migrate` refuses with the message of `BACKUP_NO_KEY` (*Belum ada kunci pemulihan…*). The schema of the first release is created on an empty database, which has nothing to lose and needs no package (above). The S15 fallback and the real binding are each tested (T-DP-03, T-BAK-02).
 6. The web deployment becomes healthy only after that. If a release needs a migration that is not approved, the release is blocked and the owner is told what is needed. Rollback is never a down-migration; it is a forward fix (§11).
 
 ## 5. Persistent storage
@@ -123,20 +123,31 @@ Owner only. The server checks the capability `backups.manage` (owner-only) on ev
 
 The page is mobile-first and uncluttered ([04-UI-UX](04-UI-UX.md) S-76, written with S20). From top to bottom:
 
-1. **Status.** One summary line plus three facts:
-   - last successful automatic backup;
-   - last verified external copy, with its age;
-   - health: *Sehat*, *Perlu perhatian* or *Gagal*, with the reason.
+1. **Status.** One summary block plus the facts:
+   - health: *Sehat*, *Perlu perhatian* or *Gagal*, with every reason in plain words;
+   - last successful automatic backup (and, when the newest attempt failed, that it failed and why);
+   - last confirmed external copy, with its age (*belum ada*, *hari ini* or *{n} hari lalu*);
+   - the schedule, the free space of the backups volume, and the optional off-site copy (*Belum diatur, jadi tidak ada yang diunggah ke luar server* when no bucket is set).
 
-   An external copy older than 7 days shows *Salinan eksternal terakhir {n} hari lalu* (also on Beranda's *Perlu perhatian*).
+   The health is one list of reasons that Beranda's *Perlu perhatian* reads too ([05 §6](05-FLOWS.md#6-failure-and-recovery-matrix)), so the two never disagree. *Gagal* means something the owner relied on did not happen (the last backup failed, a recovery needs the operator); *Perlu perhatian* means there is still time to act:
+   - no recovery key yet (every environment);
+   - no verified backup in the last 26 hours;
+   - no external copy confirmed yet, or the newest one older than 7 days (*Salinan eksternal terakhir {n} hari lalu*);
+   - the backups volume below 20 % free or below 3 × the newest package;
+   - a recovery waiting to be closed;
+   - the last off-site copy failed.
+
+   Reasons that depend on the schedule and on the owner's routine (the missing backup, the external copy, the disk) count in production only, so a development installation without a scheduler does not read as broken.
 2. **Actions.**
    - *Cadangkan sekarang*.
    - *Simpan ke penyimpanan eksternal*, for the selected package.
    - *Periksa file cadangan*.
    - *Pulihkan dari cadangan*.
-   - *Kunci pemulihan*: shown first if no key exists, and it blocks every backup until one exists.
-3. **Progress.** Steps of the running job with live status: *Membuat*, *Memeriksa*, *Mengenkripsi*, *Menyalin*, *Memverifikasi* and *Selesai*, or the failure and what to do next.
-4. **History.** A numbered list, newest first. Each row has the kind (*Harian*, *Mingguan*, *Bulanan*, *Manual*, *Sebelum migrasi*, *Sebelum pemulihan*), date `DD-MM-YYYY HH:mm:ss WIB`, size, verification state and external-copy state. The full long-form date shows on open.
+   - *Kunci pemulihan*: shown first if no key exists, and it blocks every backup until one exists. *Cadangkan sekarang* is disabled with *Buat kunci pemulihan dulu.* until then.
+   - *Tutup pemulihan*, on a finished recovery (§9 step 13).
+3. **Progress.** Steps of the running job with live status: *Membuat*, *Memeriksa*, *Mengenkripsi*, *Menyalin*, *Memverifikasi* and *Selesai*, or the failure and what to do next. The page reads the state every 2.5 seconds only while a job or a recovery runs or maintenance is on; a still page makes no requests.
+4. **History.** A numbered list, newest first. Each row has the kind (*Harian*, *Mingguan*, *Bulanan*, *Manual*, *Sebelum migrasi*, *Sebelum pemulihan*), date `DD-MM-YYYY HH:mm:ss WIB`, size, verification state and external-copy state. *Rincian* opens the long-form date, the file name, the SHA-256 and the fingerprint of the key. A package whose file is gone from the volume says *File tidak ditemukan di server* and offers no save. Only a package with its sidecar file (`{name}.json`, written with the package and read back to rebuild the rows after a restore) is listed.
+5. **Pemulihan.** Under the history, the last recoveries with their state (*Menunggu dijalankan*, *Sedang berjalan*, *Menunggu penutupan*, *Ditutup*, *Gagal, data tidak berubah*, *Gagal, data dikembalikan*, *Perlu tindakan operator*, *Latihan selesai*), the failure in plain words and *Tutup pemulihan* once it finished.
 
 A package moves through separate, visible states. A later state is never shown before its check has passed:
 - **dibuat** (generated);
@@ -152,16 +163,16 @@ A package moves through separate, visible states. A later state is never shown b
   2. The page streams the download (`fetch` body piped into `FileSystemWritableFileStream`) without buffering it in memory.
   3. It closes the file, reads it back through the handle and compares its SHA-256, computed incrementally with an audited library, with the server's hash.
   4. The owner then ticks *File ini tersimpan di flashdisk, SSD atau HDD eksternal*. The browser cannot tell whether a location is a removable drive, and the page says so.
-  5. The chosen directory handle may be remembered (IndexedDB) so the next save starts there. Permission is requested again whenever the browser requires it.
+  5. S20 does not remember the location: the browser's own dialog decides where the next save starts, so no handle is kept on the device.
 - **Fallback for other browsers and phones:**
   1. A normal download, through a short-lived link.
   2. Guidance: *Pindahkan atau salin file ini ke flashdisk/SSD eksternal, lalu periksa dengan Periksa file cadangan*.
-  3. *Periksa file cadangan* reads a file the owner picks and checks it in the browser against the recorded hash. It works in every browser.
+  3. *Periksa file cadangan* reads a file the owner picks and checks it in the browser against the recorded hash; nothing is uploaded. It works in every browser, and a file the browser renamed (`salinan (1).backup.age`) still matches by its hash and size and says so. A match can be recorded as the copy (*salinan cocok*); it never confirms the medium.
   4. A finished HTTP download alone is never called verified.
 - **Failures:** cancel, a broken connection, a removed drive, a full disk or a write error.
   - The writable stream is aborted, so the browser discards the partial file, and the copy stays *belum tersalin*.
   - *Coba lagi* restarts from zero with a new link.
-- **Downloads:** a single-use URL, valid 10 minutes, bound to the owner's session. Responses carry `Cache-Control: no-store` and an attachment filename the server generates. Every download is logged.
+- **Downloads:** a single-use URL, valid 10 minutes, bound to the owner's session. Responses carry `Cache-Control: no-store`, `X-Content-Type-Options: nosniff` and an attachment filename the server generates. The link is spent before the first byte, so an interrupted download needs a new link. Only the hash of the token is stored. The link (A-BAK-04) and every download (A-BAK-05) are logged with the address of the request. The link needs the password from the last 5 minutes; the page asks for it in place and repeats the request.
 - **Physical media verification is an owner device check (HW-08)**, not an automated test result.
 
 ## 8. Backup package
@@ -199,7 +210,11 @@ A package moves through separate, visible states. A later state is never shown b
 3. It is then encrypted by streaming through the pinned `age` binary to the app's recipient.
 4. Its SHA-256 is recorded, and it is renamed into place.
 
-Only then is the row marked *terverifikasi*. A failure deletes the temporary file and records the reason (T-BAK-02).
+Only then is the row marked *terverifikasi*. A failure deletes the temporary file, leaves no package and records the reason (T-BAK-02).
+
+The data of `sessions`, `cache` and `cache_locks` is left out of `db.dump` (their structure stays). A backup is never made while no recovery key exists, and the manifest never holds a secret.
+
+The one exception to failing closed is the *Sebelum pemulihan* package: it is taken of a system that may already be damaged, which can be the reason for the recovery. When a referenced file is missing or does not match its hash, that package is still made and its manifest lists them under `incomplete` (`missing_files`, `mismatched_files`); every other kind refuses to be made and records which file is wrong.
 
 **Reading a package** (restore, *Periksa file cadangan*): checked in this order, before anything else happens:
 1. age authentication (the payload is authenticated);
@@ -207,7 +222,7 @@ Only then is the row marked *terverifikasi*. A failure deletes the temporary fil
 3. manifest application and format;
 4. per-file hashes.
 
-A wrong application, a newer format or a schema newer than this release is refused (T-BAK-03).
+A wrong application (Kasir Latansa's package included), a newer format or a schema newer than this release is refused with its own message, and an older schema is accepted and restored as it is (`/up` then answers `SCHEMA_BEHIND` until the owner-authorized `app:migrate` runs). A package of an application that does not belong here, or one that is cut, damaged or unsafe, is refused whole and nothing is changed (T-BAK-03). The key check of the page (A-BAK-13) reads a package this way inside the web request, bounded by `check_seconds` (15 minutes); a package so large that the web resource's request limit is not enough is restored through the runbook (§12).
 
 ## 8.1 Keys
 
@@ -216,7 +231,8 @@ A wrong application, a newer format or a schema newer than this release is refus
   - The server stores only the public recipient, so a stolen server or backup volume cannot decrypt any package.
 - **What the owner is told plainly:** *Simpan kunci ini di dua tempat terpisah (misalnya flashdisk dan kertas di brankas). Tanpa kunci ini, cadangan tidak bisa dipulihkan oleh siapa pun.*
 - **At restore time** the owner provides the key file or text. It is used in memory to decrypt into the isolated staging area and is never stored, logged or sent anywhere else.
-- **Changing the key** creates a new recipient for future packages. Older packages still need the older key, and the page lists which key each package uses (by its public fingerprint).
+- **Changing the key** creates a new recipient for future packages. Older packages still need the older key, and the page lists which key each package uses (by its public fingerprint, the first 16 hex characters of the SHA-256 of the recipient, `XXXX-XXXX-XXXX-XXXX`).
+- **In the browser** the key pair is proved before it is shown: a random message is encrypted to the recipient and decrypted with the key, and another key must not open it. The key is shown once, can be copied, saved as a file (a valid `age` identity file: comments and the key) and printed, and the page installs the recipient only after the owner ticks that the key is saved. The private key is never sent, stored in the browser or logged; closing the dialog drops it. Creating and changing the key need the password from the last 5 minutes.
 - **Separate from backups:**
   - `APP_KEY`, needed for sessions and 2FA secrets;
   - the database passwords;
@@ -227,7 +243,7 @@ A wrong application, a newer format or a schema newer than this release is refus
 ## 8.2 Schedule, retention and copies
 
 **When packages are made:**
-- daily at **02:30 WIB**, 30 minutes after Kasir Latansa's;
+- daily at **02:30 WIB**, 30 minutes after Kasir Latansa's (the schedule of `ops:work`; a run that did not produce a package is retried at 03:30 and 05:30, never while a recovery holds the application);
 - before every approved production migration (§4);
 - before every recovery, when the current database is reachable (§9);
 - on *Cadangkan sekarang*;
@@ -236,6 +252,8 @@ A wrong application, a newer format or a schema newer than this release is refus
 **Retention on `latansajogja-backups`:**
 - 7 daily, 4 weekly (Sunday) and 12 monthly (1st of the month);
 - manual, pre-migration and pre-recovery packages are kept 30 days.
+
+The outcome of each automatic run is recorded in `system_runs` (`backup`) and shown on S-76 and in *Perlu perhatian* when it failed or when no verified package is newer than 26 hours.
 
 Pruning:
 - runs only after a new package is verified;
@@ -253,20 +271,24 @@ The VPS provider's own weekly machine backups are a further, whole-server layer 
 
 Full 3-2-1 compliance is claimed only after the owner has verified an off-site copy. The status page shows what is proven.
 
-An automatic off-site copy needs another storage account. The zero-cost option is Q-11's free-tier S3-compatible bucket, receiving the already encrypted package. It is optional and never a paid service.
+An automatic off-site copy needs another storage account. The zero-cost option is Q-11's free-tier S3-compatible bucket, receiving the already encrypted package. It is optional and never a paid service. With `BACKUP_OFFSITE_REMOTE` empty nothing is uploaded and S-76 says so; with it set, `rclone` copies the newest verified package after each backup, mirrors the local retention on the remote, records the outcome in `system_runs` (`offsite_copy`) and shows a failure in *Perlu perhatian*. An upload never deletes a package the database or an open recovery refers to. It is tested against a local rclone remote (T-OPS-03).
 
 ## 9. Owner recovery
 
-The recovery workflow is a guided flow on S-76 (A-BAK-05). Every step is a fixed operation of the ops container, never free SQL or shell. It holds the operations lock and has a time limit per step. Every step is logged in the activity log and in `ops_requests`.
+The recovery workflow is a guided flow on S-76 (A-BAK-09 to A-BAK-15). Every step is a fixed operation of the ops container, never free SQL or shell. It holds the operations lock and has a time limit per step. Every step is logged in the activity log and in `ops_requests`.
 
-1. **Choose.** The owner selects the encrypted package from external storage. It is uploaded in resumable 8 MB chunks with per-chunk hashes into `latansajogja-backups/incoming/`.
+**How it is built (S20).** The web resource only accepts the request: the upload, the key check and the confirmation write a control file `recovery/{id}/state.json` on the backups volume and an `ops_requests` row, and `ops:work` in the ops container runs it (`App\Backup\Recovery\RecoveryRunner`, T-BAK-04, T-BAK-05). The phase is written to the control file *before* it starts, because the database itself is swapped and cannot carry its own state. A restart of the ops container decides from the recorded phase and the real database names: before the renames it rolls back, after them it rolls forward (`recovery:resume`). A phase past its time limit stops the recovery as *STEP_TIMEOUT* (the restore itself 2 hours, the drain 2 minutes, the switch 5 minutes, every other phase 30 minutes).
+
+1. **Choose.** The owner selects the encrypted package from external storage. It is uploaded in resumable 8 MB chunks with per-chunk hashes (`X-Chunk-SHA256`) into `latansajogja-backups/incoming/`; a chunk that does not match its hash, the declared size or its position is refused and kept nowhere, a repeat of the same file resumes from the chunks the server holds, and an upload not finished in 48 hours is removed. Starting, sending and finishing an upload need the password from the last 5 minutes.
 2. **Validate (§8):**
-   - key;
+   - key (the owner pastes or picks the key file; it is read into memory for this one request, never stored or logged, and the page drops it as soon as the check ends);
    - authentication;
    - archive safety;
    - manifest;
    - application identity;
    - format and schema compatibility.
+
+   A refusal says which of these failed in plain Indonesian and changes nothing.
 3. **Show:**
    - the package date in long form;
    - the counts per area: companies, projects, documents, stock records, files;
@@ -275,10 +297,10 @@ The recovery workflow is a guided flow on S-76 (A-BAK-05). Every step is a fixed
    - password confirmation;
    - type the company-neutral phrase `PULIHKAN`;
    - an explicit *Pulihkan* button.
-5. **Capacity check.** Refuse, with the free space needed, unless the disk holds 3 × (current database size + package) plus a 20 % reserve. Without the room, the safe alternative is the disaster runbook on a second machine (§12).
+5. **Capacity check.** Refuse, with the free space needed, unless the disk holds 3 × (current database size + package) plus a 20 % reserve. Without the room, the safe alternative is the disaster runbook on a second machine (§12). The page shows the space needed and the space free before the owner confirms, and the check is repeated at the start of the run. S20 measures the backups and files volumes; the database server's own volume is the operator's to watch (07 §8).
 6. **Maintenance.** Turn on maintenance mode with a bypass for the owner's session and stop the scheduler.
 7. **Safety backup.** Create and verify a *Sebelum pemulihan* package of the current state. If it fails, stop and change nothing.
-8. **Isolated restore.** Restore into a new database `latansajogja_restore_{id}` (`pg_restore --no-owner --role=latansajogja_owner`, then the grants of §2) and the files into `latansajogja-files/restore/{id}/`.
+8. **Isolated restore.** Restore into a new database `latansajogja_restore_{id}` (`pg_restore --no-owner --role=latansajogja_owner`, then the grants of §2) and the files into `latansajogja-files/restore/{id}/`. A restore never creates a role: the owner role comes from `DB_RECOVERY_OWNER_ROLE`.
 9. **Validate the restored copy.** Run `app:integrity` against it:
    - schema at a known migration;
    - balances recomputed from movements;
@@ -291,13 +313,18 @@ The recovery workflow is a guided flow on S-76 (A-BAK-05). Every step is a fixed
    Any failure ends the attempt: the live database and files are untouched, and maintenance is lifted (T-BAK-05).
 10. **Numbering.** Reconcile with the guard and the high-water marks (§10.1) before reopening.
 11. **Cutover:**
-    1. Terminate runtime sessions.
-    2. Rename the live database to `latansajogja_pre_restore_{id}`, then the restored one to `latansajogja`.
-    3. Move the restored files into place additively. Nothing on the volume is deleted.
+    1. Move the restored files into place additively, with a crash-safe journal (hard links; nothing on the volume is deleted or overwritten). Files are immutable and uniquely named, so extra files are harmless if the switch of the database does not happen; `app:prune` removes the unreferenced ones after 24 hours.
+    2. Drain the writes: let running requests finish for up to 0.75 of the step's time, then terminate the runtime sessions.
+    3. Rename the live database to `latansajogja_pre_restore_{id}`, then the restored one to `latansajogja`.
+    4. Verify the generation: the restored database must answer under the live name with the marker of this recovery, and the numbering guard is raised again (§10.1).
 
-    If anything fails, rename back.
-12. **Preserve.** Keep the previous database and the pre-restore package until the owner closes the recovery. `app:prune` stays suspended until then.
+    If anything fails, rename back; the undo is retried, and if it cannot be done the recovery says so honestly (*Perlu tindakan operator*), keeps the previous database untouched and keeps the application in maintenance until the operator has repaired the names by hand (§12) and run `php artisan recovery:close {id} --acknowledge`. S20 runs the file step before the database step (the order above), not after it as an earlier draft had it: it is the only order in which a failed database switch leaves nothing to undo on the volume.
+12. **Preserve.** Keep the previous database and the pre-restore package until the owner closes the recovery. `app:prune` stays suspended until then. Closing (A-BAK-15, *Tutup pemulihan*) only lifts the suspension and the maintenance record: the application never drops `latansajogja_pre_restore_{id}`, so the operator removes it deliberately when the owner has accepted the result.
 13. **Verify.** Health and `/up` checks, then *Pemulihan selesai* with a summary. The owner checks Beranda and the latest documents, then closes the recovery.
+
+**Latihan pemulihan** (rehearsal, [07 §6](07-DEPLOYMENT.md#6-backups-and-restore)) runs steps 1 to 10 in the isolated copy only: it does not turn on maintenance, makes no safety backup, never cuts over, records the result and removes the copy. It needs the same upload, key and confirmation of the password, but not the word `PULIHKAN`.
+
+**While a recovery runs** the application answers 503 `MAINTENANCE` to everything except sign-in, `/up` and the owner, who keeps S-76 and sees the steps; the scheduler of the ops container does not start another job (T-BAK-05). The database is briefly unreachable at the switch: the page keeps its last state and asks again until it answers. **One operation at a time** (§10): a second backup, recovery or migration is refused with *Proses lain sedang berjalan* (T-BAK-06).
 
 Further rules:
 - Records made after the package time are re-entered from final PDFs, uploads and the activity log. A historical backup is never merged into current data without an approved reconciliation procedure.
@@ -330,7 +357,7 @@ Recovery step 10 runs `app:numbering-reconcile` with the highest of:
 - the live database's sequence, which is readable from the pre-restore package;
 - the PDFs.
 
-It also moves `product_code_seq` forward. If the marks disagree in a way it cannot resolve, finalizing stays locked and the owner is asked. A number range is never guessed (T-BAK-04).
+It also moves `product_code_seq` forward. If the marks disagree in a way it cannot resolve, finalizing stays locked and the owner is asked. A number range is never guessed (T-BAK-04). The step fails closed: while it cannot be completed the live database is not switched. So a package older than the numbers already issued can never cause a document number or a product code to be issued twice (T-BAK-05).
 
 ## 11. Delivery pipeline and data safety
 
@@ -414,23 +441,28 @@ The procedure for the owner or an authorized operator, for when the VPS or the a
    - volumes;
    - the web and ops resources at the manifest's digest;
    - `APP_KEY` from the offline copy.
-3. **Isolated restore.**
-   1. On the operator's machine or the new server: `age -d -i key.txt package.backup.age | tar -x` into an empty folder.
-   2. Check the hashes listed in `manifest.json`.
-   3. `pg_restore --no-owner --role=latansajogja_owner -d latansajogja_restore db.dump`.
-   4. Copy `files/` into the files volume.
-4. **Validate.** Run `php artisan app:integrity --database=latansajogja_restore --files=…` in the ops container.
+3. **Isolated restore.** Works without the application, with the tools `age`, `tar`, `sha256sum`, `jq` and `pg_restore` 18 (all free). The key file the app gave (`latansajogja-kunci-pemulihan-{tanggal}.txt`, comments included) is a valid `age` identity file.
+   1. Decrypt: `age --decrypt -i kunci.txt -o cadangan.tar latansajogja-{tanggal}-{jam}-{jenis}.backup.age`. An error here means the wrong key, a cut file or a file that is not a package of this app; try the previous package.
+   2. Look before unpacking: `tar -tf cadangan.tar | head`. It must show `manifest.json`, `db.dump` and `files/…`; an entry with an absolute path, `..` or a link is not from this app: stop. Then `mkdir pulih && tar -xf cadangan.tar -C pulih`.
+   3. Check every hash: `cd pulih && jq -r '(.db, .files[]) | "\(.sha256)  \(.path)"' manifest.json | sha256sum -c -`. Every line must say `OK`. Read the facts of the package: `jq '{application, format, release, image_digest, last_migration, created_at, numbering, row_counts}' manifest.json`; the application must be `latansajogja`.
+   4. As the database superuser create an empty database (`createdb latansajogja_restore`), restore as the owner (`pg_restore --no-owner --role=latansajogja_owner -d latansajogja_restore db.dump`) and run `database/sql/roles.sql` connected to it, which gives every object to the owner and applies the grants of [§2](#2-database-identities). The roles must exist first (step 2).
+   5. Copy `pulih/files/.` into the files volume without deleting or overwriting anything (`cp -an`); `files/numbering/last-issued` is the numbering guard (§10.1) and is only ever raised.
+4. **Validate.** In the ops container run `DB_DATABASE=latansajogja_restore php artisan app:integrity --files=<folder of the files>` (read-only). Every line must pass; a problem is a reason to use the previous package, not to continue.
 5. **Configuration.** Re-enter the variables of [02 §15](02-ARCHITECTURE.md#15-configuration) from the owner's offline copy.
 6. **Numbering.** Run `app:numbering-reconcile` with the floor from paper or sent documents (§10.1).
 7. **Cutover and acceptance:**
-   - rename the restored database to `latansajogja`;
+   - rename the restored database to `latansajogja` (`ALTER DATABASE latansajogja_restore RENAME TO latansajogja`, as the superuser, with no one connected);
    - deploy;
    - `/up` and `/version`;
    - the owner signs in, checks Beranda, the latest documents and stock;
    - only then point DNS.
 8. **Rollback.** Keep the restored database and package untouched until the owner accepts. If acceptance fails, fix and repeat from step 3.
 
-The tools needed are `age`, `tar` and `pg_restore` 18. All are free, and they work without the original application.
+**Repairing an interrupted recovery** (S-76 says *Perlu tindakan operator*; the application stays in maintenance until this is done). The recovery switched or tried to switch the names `latansajogja` and `latansajogja_pre_restore_{id}` and could not tell, or could not undo, what happened:
+1. In the ops container list the databases and their comments as the superuser: `select datname, shobj_description(oid, 'pg_database') from pg_database where datname like 'latansajogja%';`. The restored database carries the marker `latansajogja-restore:{id}` in its comment; the previous one does not.
+2. Decide which data is to be live. To keep the restored data, the restored database must be named `latansajogja` and the previous one `latansajogja_pre_restore_{id}`; to go back, the other way round. Fix the names with `ALTER DATABASE … RENAME TO …` (no one connected, `allow_connections` true on the live one) and check with `DB_DATABASE=latansajogja php artisan app:integrity --files`.
+3. Close the recovery: `php artisan recovery:close {id} --acknowledge`. It only lifts the maintenance and the suspension of `app:prune`; it deletes nothing. The previous database and every package stay until the owner decides.
+Never restore over the live database, never drop `latansajogja_pre_restore_{id}` before the owner accepted the result, and never run a recovery as a reaction to a failed deployment.
 
 ## 13. Changes to COMMON-STANDARD (proposed to Kasir Latansa)
 

@@ -1,7 +1,7 @@
 import { SCAN_MESSAGES } from '@/lib/scanner';
 
 /** The XSRF cookie Laravel sets; fetch does not add it by itself. */
-function xsrfToken(): string | null {
+export function xsrfToken(): string | null {
     const match = /(?:^|;\s*)XSRF-TOKEN=([^;]+)/.exec(document.cookie);
 
     return match ? decodeURIComponent(match[1]) : null;
@@ -14,7 +14,7 @@ export type JsonResult<T> =
 /** Same-origin JSON call outside Inertia (scan lookups, linking a barcode, saving a count line). A network failure is status 0. */
 export async function requestJson<T>(
     url: string,
-    options: { method?: 'GET' | 'POST' | 'PUT'; body?: unknown; signal?: AbortSignal } = {},
+    options: { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: unknown; signal?: AbortSignal } = {},
 ): Promise<JsonResult<T>> {
     const method = options.method ?? 'GET';
     const headers: Record<string, string> = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };

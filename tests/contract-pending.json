@@ -1,13 +1,6 @@
 {
     "note": "Scenario IDs and contract routes that later slices implement. Each slice removes what it delivers; the contract check (scripts/contracts.mjs --check) and T-SEC-01 fail when an entry is stale or missing.",
     "scenarios": {
-        "T-BAK-01": "S20",
-        "T-BAK-02": "S20",
-        "T-BAK-03": "S20",
-        "T-BAK-04": "S20",
-        "T-BAK-05": "S20",
-        "T-BAK-06": "S20",
-        "T-BAK-07": "S20",
         "T-IMP-01": "S18",
         "T-LBL-01": "S16",
         "T-PUR-03": "S17",

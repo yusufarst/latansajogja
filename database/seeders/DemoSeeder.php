@@ -2,10 +2,13 @@
 
 namespace Database\Seeders;
 
+use App\Backup\BackupCatalog;
+use App\Backup\Volume;
 use App\Domain\Numbering\NumberingGuard;
 use App\Enums\ProjectStatus;
 use App\Enums\Role;
 use App\Http\Controllers\ProjectController;
+use App\Models\BackupPackage;
 use App\Models\Client;
 use App\Models\ClientContact;
 use App\Models\ClientUnit;
@@ -100,10 +103,51 @@ class DemoSeeder extends Seeder
             Storage::disk('local')->delete(NumberingGuard::PATH);
         }
         $this->seedProjects($owner ?? User::query()->where('email', 'owner1@example.test')->firstOrFail(), $jaya, $abadi);
+        $this->seedBackups();
 
         $this->command?->info('Akun demo (sintetis): owner1@example.test (2FA aktif), admin1@example.test');
         if (! env('DEMO_PASSWORD')) {
             $this->command?->warn("Kata sandi: {$password}");
+        }
+    }
+
+    /**
+     * S20: eight verified synthetic packages on the backups volume (random bytes, not real age files), so S-76 has a history and
+     * the download, the copy states and *Periksa file cadangan* can be exercised end to end. Each e2e flow takes the newest package
+     * that has no copy yet, and a copy state is only ever earned once, so each of the two viewport projects has packages of its
+     * own. No recovery key is seeded: the first e2e makes it in the browser, as the owner does. A database that already has a
+     * package is left alone.
+     */
+    private function seedBackups(): void
+    {
+        if (BackupPackage::query()->exists()) {
+            return;
+        }
+        Volume::ensure();
+        $migration = (string) DB::table('migrations')->orderByDesc('id')->value('migration');
+        foreach (['daily', 'weekly', 'monthly', 'manual', 'manual', 'manual', 'manual', 'manual'] as $index => $kind) {
+            $at = CarbonImmutable::now()->subHours(3 + $index);
+            $name = Volume::packageName($at, $kind);
+            $content = random_bytes(96 * 1024);
+            file_put_contents(Volume::packagePath($name), $content);
+            chmod(Volume::packagePath($name), 0600);
+
+            $package = new BackupPackage;
+            $package->forceFill([
+                'kind' => $kind,
+                'state' => 'verified',
+                'file_name' => $name,
+                'size_bytes' => strlen($content),
+                'sha256' => hash('sha256', $content),
+                'recipient_fingerprint' => '0000-0000-0000-0000',
+                'release' => 'demo',
+                'last_migration' => $migration,
+                'postgres_version' => 'PostgreSQL (demo)',
+                'summary' => ['companies' => 2, 'projects' => 0, 'documents' => 0, 'stock_records' => 0, 'files' => 0],
+                'created_at' => $at,
+                'verified_at' => $at->addSeconds(20),
+            ])->save();
+            BackupCatalog::writeSidecar($package->refresh());
         }
     }
 
