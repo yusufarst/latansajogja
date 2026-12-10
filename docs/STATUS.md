@@ -15,7 +15,7 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 
 ## 1. Status eksekusi
 
-**SEDANG DIKERJAKAN.** Sesi cloud akun Aurra Beauty melanjutkan R1 atas otorisasi pemilik di [issue #18](https://github.com/yusufarst/latansajogja/issues/18) (2026-12-10). Sesi yusufarst sebelumnya standby. S14 tergabung; S15 diajukan sebagai pull request; S20 dikerjakan di cabang `s20-backup`. Checkpoint terbaru selalu dicatat di issue #18; serah terima ada di [CONTINUATION-HANDOFF](CONTINUATION-HANDOFF.md).
+**SEDANG DIKERJAKAN.** Sesi cloud akun Aurra Beauty melanjutkan R1 atas otorisasi pemilik di [issue #18](https://github.com/yusufarst/latansajogja/issues/18) (2026-12-10). Sesi yusufarst sebelumnya standby. S14 dan S15 tergabung; S20 dikerjakan di cabang `s20-backup`. Checkpoint terbaru selalu dicatat di issue #18; serah terima ada di [CONTINUATION-HANDOFF](CONTINUATION-HANDOFF.md).
 
 
 - Perlindungan data production **tergabung** ([#10](https://github.com/yusufarst/latansajogja/pull/10), `9d92820`, `gate` hijau). Isinya:
@@ -32,7 +32,7 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 - **S12** *Pengeluaran dan hitung stok* **tergabung** ([#16](https://github.com/yusufarst/latansajogja/pull/16), `5a6e1ab`, `gate` hijau; CI `main` hijau).
 - **S13** *Beranda, daftar, pencarian dan penyelesaian proyek* **tergabung** ([#17](https://github.com/yusufarst/latansajogja/pull/17), `b3a52d0`, `gate` hijau setelah satu perbaikan tes; CI `main` hijau).
 - **S14** *Pengerasan* **tergabung** ([#19](https://github.com/yusufarst/latansajogja/pull/19), `21c9b13`, `gate` hijau pada run pertama).
-- **S15** *Operasi*: **pull request dibuka**; semua cek lulus di lokal (lihat §10). Tinjauan pemimpin atas `/up`, `app:migrate` dan guard DataProtection selesai. Temuan CI yang sudah diperbaiki di pull request ini: nama modul OPcache di image, MIME `.mjs` untuk worker pratinjau PDF, perbandingan data di image smoke, dan pembaruan keamanan dependensi (LJ-009, §11).
+- **S15** *Operasi* **tergabung** ([#20](https://github.com/yusufarst/latansajogja/pull/20), `51da5aa`, `gate` dan image smoke hijau; CI `main` hijau, run 48596289550). Temuan CI yang diperbaiki sebelum merge: nama modul OPcache di image, MIME `.mjs` untuk worker pratinjau PDF, perbandingan data di image smoke, dan pembaruan keamanan dependensi (LJ-009). Setelah merge: `deploy` hanya menjalankan `plan` (job `deploy` dilewati, belum ada rilis) dan `smoke` berhenti di "nothing is released yet"; tidak ada yang menyentuh production. Pull request rilis pertama tertahan LJ-010 (§11).
 - **S20** *Backup & Pemulihan*: **sedang dikerjakan** di `s20-backup`.
 - **Kasir Latansa:** VS15 dikerjakan sesi terpisah di akun Aurra Beauty; implementasi dan deployment Kasir ditahan. Urutan rilis tetap Kasir lebih dulu.
 - **COMMON-STANDARD 1.5.0** diadopsi di S10. SHA-256 `15171eab…7ce131` cocok dengan salinan kanonis di `main` Kasir Latansa (`4b3e2de`), diperiksa sendiri.
@@ -41,20 +41,20 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 
 | Kelompok | Slice |
 | --- | --- |
-| Tergabung dan terverifikasi CI | S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14 |
-| Pull request terbuka | S15 |
+| Tergabung dan terverifikasi CI | S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15 |
+| Pull request terbuka | perbaikan LJ-010 (`fix-release-pin`) |
 | Sedang dikerjakan | **S20** (`s20-backup`) |
 | Butuh pemilik | S19 Rilis (keputusan go-live, penyiapan server, otorisasi rilis) |
 | *Should* (setelah R1) | S16, S17, S18 |
 
 ## 3. Kemajuan nyata
 
-**88%**: 14 dari 16 slice coding R1 (S1–S15 ditambah S20) tergabung dengan `gate` hijau.
+**94%**: 15 dari 16 slice coding R1 (S1–S15 ditambah S20) tergabung dengan `gate` hijau.
 - Angka ini belum mencakup tinjauan visual akhir, yang wajib lulus sebelum CODING SELESAI — SIAP DEPLOYMENT (§8b).
 
 ## 4. Tugas sekarang dan berikutnya
 
-- **Sekarang:** pull request S15 (image smoke di GitHub Actions); S20 *Backup & Pemulihan* (worker).
+- **Sekarang:** perbaikan LJ-010 (pull request rilis pertama); S20 *Backup & Pemulihan* (worker).
 - **Berikutnya:** pull request S20, lalu tinjauan visual akhir semua peran di tiga lebar, kemudian berhenti di MENUNGGU OTORISASI DEPLOYMENT.
 
 ## 5. Fungsi terbaru
@@ -297,6 +297,17 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 
 ## 11. Isu, bug, dan hambatan
 
+### LJ-010 — Pull request rilis pertama tidak terbuka: pin `deploy/Dockerfile` menghapus komentar
+
+| Kolom | Isi |
+| --- | --- |
+| Tingkat | Rendah (pengaman bekerja dan menolak; tidak ada yang dirilis atau menyentuh production) |
+| Status | **VERIFYING** |
+| Gejala | Run `release` 48596289549 di `main` setelah S15: build, image smoke dan push ke GHCR lulus, tetapi job `publish` gagal dengan *deploy/Dockerfile changes more than its FROM line* |
+| Akar masalah | **Terkonfirmasi dari kode:** `release.yml` menulis ulang seluruh `deploy/Dockerfile` dengan `printf 'FROM …'`, sehingga tiga baris komentarnya ikut terhapus; pengaman "hanya baris FROM yang boleh berubah" lalu menolak commit rilis (fail closed) |
+| Solusi | Kedua file pin diubah dengan `sed` yang hanya mengganti baris `FROM` (dan harus ada tepat satu baris `FROM`), seperti `deploy/ops/Dockerfile` sebelumnya |
+| Verifikasi | Lokal: simulasi pin pada kedua file → 0 baris selain `FROM` berubah. CI: menunggu run `release` di `main` setelah perbaikan tergabung |
+
 ### LJ-009 — `composer audit` merah karena rentang advisori Packagist yang keliru
 
 | Kolom | Isi |
@@ -392,7 +403,8 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 
 ## 15. Artefak rilis
 
-Belum ada. S15 menambahkan `Dockerfile`, `deploy/`, `release.yml`, `deploy.yml` dan `smoke.yml`. Digest image pertama dan pull request rilis dibuat `release.yml` setelah S15 tergabung ke `main`. Pull request rilis hanya di-merge atas otorisasi pemilik, dan Kasir Latansa rilis lebih dulu.
+- **Image pertama (lulus image smoke, belum dirilis):** `ghcr.io/yusufarst/latansajogja@sha256:1d3b2b4aa64bc8ea6a6ff5b0e100fcd5237513a6721a1147b98b22b969958a40` dari `51da5aa` (run `release` 48596289549). Pull request rilisnya belum terbuka karena LJ-010; `release.yml` membuatnya lagi setelah perbaikan tergabung.
+- Pull request rilis hanya di-merge atas otorisasi pemilik, dan Kasir Latansa rilis lebih dulu.
 
 ## Riwayat terselesaikan
 
