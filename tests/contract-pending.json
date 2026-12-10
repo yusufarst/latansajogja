@@ -12,9 +12,7 @@
         "T-LBL-01": "S16",
         "T-PUR-03": "S17",
         "T-RPT-01": "S18",
-        "T-RPT-02": "S18",
-        "T-UI-03": "S14",
-        "T-UI-04": "S14"
+        "T-RPT-02": "S18"
     },
     "routes": {
         "DELETE /project-costs/{}": "later slice",

@@ -56,7 +56,10 @@ function FollowUp({ followUp, nowMs }: { followUp: OwnerDashboardProps['follow_u
             count={followUp.count}
             action={
                 followUp.count > followUp.rows.length && (
-                    <Link href={followUp.href} className="text-sm font-medium text-primary hover:underline">
+                    <Link
+                        href={followUp.href}
+                        className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline md:min-h-0"
+                    >
                         Lihat semua
                     </Link>
                 )
@@ -201,8 +204,10 @@ function Companies({ rows }: { rows: OwnerDashboardProps['per_company'] }) {
                 <ul className="divide-y divide-border border-y border-border">
                     {rows.map((row) => (
                         <li key={row.id} className="grid gap-2 py-3" data-test={`company-row-${row.id}`}>
-                            <Link href={row.href} className="font-medium">
-                                {row.code} <span className="font-normal text-muted-foreground">· {row.name}</span>
+                            <Link href={row.href} className="flex min-h-11 items-center font-medium">
+                                <span>
+                                    {row.code} <span className="font-normal text-muted-foreground">· {row.name}</span>
+                                </span>
                             </Link>
                             <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
                                 <dt className="text-muted-foreground">Proyek berjalan</dt>

@@ -36,6 +36,7 @@ export default function Login({ status }: { status?: string }) {
                                 autoFocus
                                 autoComplete="username"
                                 inputMode="email"
+                                className="max-md:h-11"
                                 aria-invalid={errors.email ? true : undefined}
                                 aria-describedby={errors.email ? 'email-error' : undefined}
                             />

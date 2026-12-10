@@ -4,7 +4,8 @@ This document owns the state a replacement agent needs to continue Latansa Jogja
 
 ## 1. Ownership
 
-- **Current implementation owner:** the Claude Code cloud session on the `yusufarst` account that built S1–S13.
+- **Current implementation owner (since 2026-12-10, owner authorization in [issue #18](https://github.com/yusufarst/latansajogja/issues/18#issuecomment-7579504038)):** the Claude Code cloud session on the Aurra Beauty account, environment `LATANSA-JOGJA-R1`. The `yusufarst` session that built S1–S13 stays on standby.
+- **Live checkpoints** are posted as comments on issue #18 (latest commit per branch). Branches in use: `s14-hardening`, then `s15-operations` (prepared in parallel and rebased onto `main` after S14 merges), then `s20-backup`.
 - **Ownership is not transferred.** A replacement agent (for example the Aurra Beauty account) takes over only after **explicit owner authorization** in its own session.
 - **One writer per branch.** Never let two sessions modify the same implementation branch at the same time. Before starting, check the coordination issue for the latest owner decision.
 
@@ -119,6 +120,15 @@ npm run contracts && php artisan wayfinder:generate --with-form && npm run build
     - Front end: `npx vitest run`, `npm run lint`, `npm run types:check`, `vendor/bin/pint --test`, `npm run format:check`, `npm run contracts:check`.
     - E2E: reseed with `DB_DATABASE=<dev db> DB_DISPOSABLE=true DEMO_PASSWORD=<synthetic> php artisan migrate:fresh --seed --seeder=DemoSeeder --force`, then `E2E_BASE_URL=http://127.0.0.1:<port> DEMO_PASSWORD=<synthetic> npx playwright test --trace off --project=phone|desktop`.
     - Secrets: `gitleaks git --redact .` before every push.
+
+### 6.1 Runtime in the Aurra Beauty session (network policy blocks Debian, Alpine and PPA mirrors)
+
+- **PHP 8.4:** compiled from the source tarball inside the official `php:8.4-cli` image (`docker cp $(docker create php:8.4-cli):/usr/src/php.tar.xz .`), configured with `--prefix=/opt/php84` and the CI extensions (`pdo_pgsql`, `pgsql`, `gd` with JPEG/WebP/FreeType, `exif`, `intl`, `zip`, `bcmath`, `pcntl`, `sodium`), build libraries from the Ubuntu archive; `/usr/local/bin/php` links to it and `memory_limit=1G`.
+- **PostgreSQL 18:** container `pg18` (`postgres:18`, user `latansajogja`, synthetic password); databases `latansajogja_dev`, `latansajogja_test`, `latansajogja_s15`, `latansajogja_s15_test`, all disposable.
+- **After a container restart:** remove the stale docker pid files, start `dockerd`, `docker start pg18`, then the dev server from `public/`: `cd public && DB_DATABASE=latansajogja_dev PHP_CLI_SERVER_WORKERS=6 php -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php` (it must start in `public/`).
+- **Playwright:** `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`.
+- **Gitleaks:** 8.30.1 from the GitHub release with the SHA-256 of `ci.yml`; `gitleaks git --pre-commit --staged --redact .` before every commit and push.
+- **Kasir Latansa** is read only from a shallow, read-only clone in the session scratchpad (COMMON-STANDARD 1.5.0 SHA-256 checked equal); nothing is pushed there.
 
 ## 7. Agent tooling
 
