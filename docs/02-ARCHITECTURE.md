@@ -47,8 +47,10 @@ Latansa Jogja adds only these extensions, each registered in [COMMON-STANDARD §
 | PDF fonts | Liberation Sans 2.x, DejaVu Sans | — | Liberation Sans: SIL OFL 1.1. DejaVu Sans: Bitstream Vera licence, with the DejaVu changes in the public domain | In the image; Inter stays the UI font |
 | Search | PostgreSQL `pg_trgm` extension | bundled with PostgreSQL 18 | PostgreSQL | Trusted extension, created by a migration |
 | PDF text in tests | `smalot/pdfparser` | v2.14.0 (locked in S6), dev only | LGPL-3.0 | Never in the image |
-| Backup encryption | `age` binary ([age-encryption.org/v1](https://age-encryption.org/v1)) | pinned with checksum in S15 | BSD-3-Clause | X25519 recipients, ChaCha20-Poly1305 STREAM; decryptable without the app ([10 §8](10-DATA-PROTECTION.md#8-backup-package)) |
-| Database dump and restore | PostgreSQL 18 client (`pg_dump`, `pg_restore`) | major version of the server, in S15 | PostgreSQL | Ops container only |
+| Backup encryption | `age` binary ([age-encryption.org/v1](https://age-encryption.org/v1)) | v1.3.1 (locked in S15) | BSD-3-Clause | X25519 recipients, ChaCha20-Poly1305 STREAM; decryptable without the app ([10 §8](10-DATA-PROTECTION.md#8-backup-package)). No release asset is fetched: the Dockerfile builds the tagged source in `golang:1.25.5-trixie` (pinned by digest) with `CGO_ENABLED=0 -trimpath`, then checks the binary's SHA-256 (the build is reproducible) and `age --version` |
+| Database dump and restore | PostgreSQL 18 client (`pg_dump`, `pg_restore`, `psql`) | 18, the major version of the server (S15) | PostgreSQL | Copied with its shared libraries from `postgres:18-trixie` (pinned by digest) into `/opt/pg18`; the build checks the major version. Ops container only in use |
+| File copy | `rclone` binary | v1.76.0 (locked in S15) | MIT | Copied from the pinned `rclone/rclone` image; the build checks the binary's SHA-256. Used for the optional off-site copy of encrypted packages ([10 §8.2](10-DATA-PROTECTION.md#82-schedule-retention-and-copies)) |
+| PHP extensions of the image | `gd` (JPEG, PNG, WebP), `exif`, `intl`, `zip`, `bcmath`, with the base image's `mbstring`, `dom`, `pdo_pgsql`, `pcntl`, `opcache` | via `install-php-extensions` (S15) | PHP | The build fails when one is missing (COMMON-STANDARD §12.2) |
 | Recovery key in the browser | `age-encryption` (typage) | locked in S20 | BSD-3-Clause | Generates the owner's key pair on the device; the private key never reaches the server |
 | Hashing external copies | `@noble/hashes` | locked in S20 | MIT | Incremental SHA-256 to read back a saved package (audited) |
 
@@ -94,7 +96,8 @@ app/
   Models/              company-owned models resolve route bindings inside the user's scope
   Policies/
   Support/             ActivityLogger, BusinessDate, CanonicalJson, Idempotency, Locks
-  Console/Commands/    app:create-owner, app:integrity, app:prune, app:numbering-reconcile, app:migrate, ops:work, ops:backup, ops:lock (S15, S20)
+  Ops/                 OperationsLock (flock + advisory lock + `ops_requests` row), SchemaState, Integrity, Pruner, SystemRuns; the seams PreMigrationBackup and RecoveryState, whose backup-module bindings arrive with S20
+  Console/Commands/    app:create-owner, app:integrity, app:prune, app:numbering-reconcile, app:migrate, app:warm-fonts, ops:work, ops:lock (S15), ops:backup (S20)
 resources/js/pages/       one Inertia page per screen (S-xx)
 resources/js/components/  ui/ (shadcn) and app/ (AppShell, BottomNav, StageRail, NextStep, ItemGrid, DocumentEditor, PdfPreview,
                           ScanField, ResultPanel, ActionButton, ConfirmDialog, ListState, StatusBadge, MoneyInput, QuantityInput, DateInput, ProductPhoto)
@@ -203,7 +206,7 @@ Drawing from a sequence takes no lock, so rendering inside the transaction (abou
 
 - Every movement names exactly one source record and carries its quantity and value; the balance row holds quantity, value and last cost. A trigger keeps movements append-only.
 - Negative stock follows the company setting (BR-103); when allowed, a removal larger than a positive balance takes the whole value for the available part and the last cost for the rest, and the product is flagged *HPP belum lengkap* until a receipt restores it.
-- `app:integrity` recomputes each balance from its movements, checks that TB/BK/SO numbers have no gaps or duplicates and runs the numbering checks of §6.6. With `--files=<folder>` it also checks a restored file backup: every `photo_sha256` has both of its files, and every final PDF of the register is present with a matching SHA-256. It is part of the restore drill ([07 §6](07-DEPLOYMENT.md#6-backups-and-restore)) and of T-OPS-02.
+- `app:integrity` recomputes each balance from its movements, checks that TB/BK/SO numbers have no gaps or duplicates and runs the numbering checks of §6.6. With `--files` (the private volume) or `--files=<folder>` (a restored copy) it also checks the stored files: every `photo_sha256` has its photo (matching the hash) and its thumbnail, every final PDF and every upload exists with a matching SHA-256, and every company image a document may pin exists. It checks purchase statuses with the same rule as receiving (BR-80), reports a numbering guard above the register as a warning (exit 0) and everything else as a problem (exit 1 with a summary), and with `--database=<connection>` checks another connection (a restored copy) and records nothing there. It is part of the restore drill ([07 §6](07-DEPLOYMENT.md#6-backups-and-restore)), of `app:migrate` and of T-OPS-02.
 
 ## 9. Concurrency and idempotency
 
@@ -305,12 +308,12 @@ Write transactions go through `App\Support\Tx`: it sets `lock_timeout` 5 s and `
 ## 13. Background work and observability
 
 - `QUEUE_CONNECTION=sync`; no worker. Bulk finalize, ZIP and import run in the request within the 60-second execution limit (`PHP_MAX_EXECUTION_TIME=60`; the image's FastCGI read timeout is set at least as long, checked in S1): the page sends a larger selection to *Finalkan terpilih* in consecutive requests of at most 10 drafts, ZIPs stop at 200 MB, imports at 5,000 rows.
-- The Laravel schedule (`routes/console.php`, times in WIB) runs inside the ops container (`php artisan ops:work`, S15), never in the web container; long jobs use `withoutOverlapping()` and the operations lock ([10 §10](10-DATA-PROTECTION.md#10-operations-lock)). Jobs:
+- The Laravel schedule (`routes/console.php`, times in WIB) runs inside the ops container, never in the web container. The container's command `php artisan ops:work` (S15) refuses to start unless `OPS_CONTAINER=true`, runs `schedule:run` once a minute in its own process, touches `storage/framework/ops-heartbeat` (the container's health check reads it) and stops on SIGTERM after the run in flight. Every scheduled job is also guarded by `OPS_CONTAINER`, so `schedule:run` typed in the web container fires nothing. Jobs take the operations lock ([10 §10](10-DATA-PROTECTION.md#10-operations-lock)); `ops:lock` is how `deploy.yml` holds it around a deployment. Jobs:
   - the backup package at 02:30 WIB and its retention ([10 §8.2](10-DATA-PROTECTION.md#82-schedule-retention-and-copies)), plus the optional off-site upload of the newest package (Q-11); result in `system_runs`;
   - owner requests queued in `ops_requests` (*Cadangkan sekarang*, recovery steps), picked up within seconds;
-  - `app:prune` at 04:00 WIB: preview cache older than 7 days, `tmp/` older than 1 day, expired import previews, unreferenced files older than 24 hours (suspended while a recovery is open), expired sessions; result in `system_runs`.
-- A missing or failed backup package for 26 hours, and an external copy older than 7 days, appear in the owner's *Perlu perhatian* ([05-FLOWS §6](05-FLOWS.md#6-failure-and-recovery-matrix)).
-- Logs go to stderr at `warning` level, one line per event with the request ID, never request bodies, passwords, tokens or document content (COMMON-STANDARD §3.6). Every response carries `X-Request-Id`; error pages show it as the reference code. `/up` checks the database; `/version` returns the build SHA only.
+  - `app:prune` at 04:00 WIB: preview cache older than 7 days, `tmp/` and leftover `*.pdf.part` files older than 1 day, expired import previews, product photos and project or company uploads that no row refers to once older than 24 hours, expired sessions; never a file a row refers to, a final PDF, a company image or the numbering guard. It holds the operations lock, is suspended while a recovery is open (a busy lock or an open recovery defers it to the next night and is recorded as skipped, not failed) and writes `system_runs` (task `prune`). `--dry-run` reports without deleting or recording.
+- A missing or failed backup package for 26 hours (the missing line only in production), a failed migration, integrity, prune or off-site copy run, and an external copy older than 7 days, appear in the owner's *Perlu perhatian* ([05-FLOWS §6](05-FLOWS.md#6-failure-and-recovery-matrix)), read from `system_runs` ([03 §3.10](03-DATABASE.md)).
+- Logs go to stderr at `warning` level, one line per event with the request ID, never request bodies, passwords, tokens or document content (COMMON-STANDARD §3.6). Every response carries `X-Request-Id`; error pages show it as the reference code. `/up` answers 200 only when the database answers and every migration of this image has run; it answers 503 `SCHEMA_BEHIND` while one is pending and 503 `UNAVAILABLE` when the database does not answer, without detail either way. `/version` returns the build SHA only.
 
 ## 14. Starter-kit adjustments
 
@@ -341,9 +344,11 @@ Write transactions go through `App\Support\Tx`: it sets `lock_timeout` 5 s and `
 | `MAIL_MAILER` and SMTP keys | `log` unless an SMTP account exists (Q-12) |
 | `BACKUP_OFFSITE_REMOTE` | Optional rclone target `offsite:<bucket>/packages` of this app's private bucket (Q-11); empty means no automatic off-site copy |
 | `DB_DISPOSABLE` | `false` in production (never set); `true` only for disposable CI, cloud-session and preview databases ([10 §3](10-DATA-PROTECTION.md#3-prohibited-operations-and-guards)) |
-| `DB_BACKUP_*`, `DB_RECOVERY_*`, `DB_MIGRATOR_*` | Ops container only: user names `latansajogja_backup`, `latansajogja_recovery`, `latansajogja_migrator` and their secret passwords ([10 §2](10-DATA-PROTECTION.md#2-database-identities)) |
+| `DB_BACKUP_*`, `DB_RECOVERY_*`, `DB_MIGRATOR_*` | Ops container only: user names `latansajogja_backup`, `latansajogja_recovery`, `latansajogja_migrator` and their secret passwords ([10 §2](10-DATA-PROTECTION.md#2-database-identities)). `DB_MIGRATOR_USERNAME` and `DB_MIGRATOR_PASSWORD` feed the `migrator` connection that only `app:migrate` uses; its host, port and database default to the main connection's. The ops container's default connection (`DB_USERNAME`) is `latansajogja_app`, for the data rows its jobs write (`system_runs`, `ops_requests`, pruning) |
+| `OPS_CONTAINER` | `true` only on the ops resource; `ops:work`, `ops:lock`, `app:migrate` and every scheduled job refuse or stay silent without it. Never set on the web resource |
+| `OPS_LOCK_FILE` | Path of the cross-app `flock` file inside the ops container ([10 §10](10-DATA-PROTECTION.md#10-operations-lock)); the host directory behind it is agreed with Kasir Latansa and kept private. Unset: `storage/framework/ops.lock`, which locks only inside this container |
 | `RCLONE_CONFIG_OFFSITE_*` | rclone S3 settings of the shared provider (`TYPE=s3`, provider, endpoint, region, access key, secret key); secrets, set in Coolify only |
-| Image runtime | `AUTORUN_ENABLED=true`, `AUTORUN_LARAVEL_MIGRATION_ISOLATION=true`, `HEALTHCHECK_PATH=/up`, `SSL_MODE=off`, `PHP_OPCACHE_ENABLE=1`, `PHP_FPM_PM_MAX_CHILDREN=6`, `PHP_MEMORY_LIMIT=256M`, `PHP_MAX_EXECUTION_TIME=60` |
+| Image runtime | `AUTORUN_ENABLED=true`, `AUTORUN_LARAVEL_MIGRATION=false` (never migrate at start; the image sets it), `HEALTHCHECK_PATH=/up`, `SSL_MODE=off`, `PHP_OPCACHE_ENABLE=1`, `PHP_FPM_PM_MAX_CHILDREN=6`, `PHP_MEMORY_LIMIT=256M`, `PHP_MAX_EXECUTION_TIME=60` |
 
 ## 16. Performance and resource budget
 

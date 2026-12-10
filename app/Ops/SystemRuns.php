@@ -2,6 +2,7 @@
 
 namespace App\Ops;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
@@ -86,13 +87,13 @@ final class SystemRuns
     }
 
     /** The time of the newest successful run of `$task`, or null. */
-    public static function lastSuccess(string $task): ?\Carbon\CarbonImmutable
+    public static function lastSuccess(string $task): ?CarbonImmutable
     {
         if (! Schema::hasTable('system_runs')) {
             return null;
         }
         $at = DB::table('system_runs')->where('task', $task)->where('ok', true)->whereNotNull('finished_at')->max('finished_at');
 
-        return $at === null ? null : \Carbon\CarbonImmutable::parse($at);
+        return $at === null ? null : CarbonImmutable::parse($at);
     }
 }

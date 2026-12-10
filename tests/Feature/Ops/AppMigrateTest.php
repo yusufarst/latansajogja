@@ -8,6 +8,7 @@ use App\Ops\PreMigrationBackup;
 use App\Ops\SchemaState;
 use App\Support\DataProtection;
 use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\NullOutput;
@@ -38,7 +39,7 @@ afterEach(function () {
 });
 
 /** An autocommit connection outside the test's transaction, to read and clean up what the migrator session committed. */
-function opsMigSide(): Illuminate\Database\Connection
+function opsMigSide(): Connection
 {
     config(['database.connections.ops_side' => config('database.connections.pgsql')]);
     $connection = DB::connection('ops_side');

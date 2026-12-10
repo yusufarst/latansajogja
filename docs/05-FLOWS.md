@@ -599,9 +599,12 @@ flowchart TD
 | Bluetooth scanner asleep or disconnected | User notices no feedback | Nothing new; the scan field stays focused | Wake or reconnect the scanner; *Perangkat ini* test | None |
 | PDF rendering fails | Exception during finalize | *Terjadi kesalahan. Kode {ref}.* | Retry; fix template if repeated | Rolled back; the drawn value is skipped and never printed |
 | Storage not writable | Exception on write | Error with reference code | Owner checks the volume | Rolled back |
-| Database unavailable | Health check `/up` | Error page (503) | Coolify keeps the old container or restarts; restore only if data is damaged ([07-DEPLOYMENT](07-DEPLOYMENT.md)) | None |
+| Database unavailable | Health check `/up` (503 `UNAVAILABLE`) | Error page (503) | Coolify keeps the old container or restarts; restore only if data is damaged ([07-DEPLOYMENT](07-DEPLOYMENT.md)) | None |
+| Image deployed before its approved migration | Health check `/up` (503 `SCHEMA_BEHIND`) | Nothing: the new container never becomes healthy and the old one keeps serving | Owner authorizes the migration; the operator runs `app:migrate --release=<sha>` in the ops container ([10 §4](10-DATA-PROTECTION.md#4-schema-changes)) | None |
+| Another operation holds the operations lock (migration, backup, recovery, prune, deployment) | `OperationsLock` | *Proses lain sedang berjalan.* | Wait for it to finish, then retry | None; a prune is deferred to the next night |
 | Upload too large or wrong type | Validation | Message beside the file field | Choose another file | None |
-| File backup fails or is missing for 26 hours | `system_runs` | *Cadangan file gagal* in the owner's *Perlu perhatian* | Owner or Hostinger Agent checks the task log and destination | None |
+| The backup fails, or none is newer than 26 hours (production) | `system_runs` | *Cadangan terakhir gagal* or *Belum ada cadangan dalam 26 jam terakhir* in the owner's *Perlu perhatian* | Owner or Hostinger Agent checks the task log and destination | None |
+| A migration, integrity, prune or off-site copy run fails | `system_runs` | *{Migrasi database \| Pemeriksaan integritas \| Pembersihan berkas \| Salinan eksternal otomatis} terakhir gagal* in the owner's *Perlu perhatian*, until a later run succeeds | Operator reads the run's message and the Coolify log, then fixes forward (never rolls back) | A failed `app:migrate` leaves the schema as it was; `app:integrity` changes nothing |
 | Database backup fails | Coolify backup status | Coolify notification (e-mail when SMTP exists) | Re-run *Backup now*; fix the destination | None |
 
 ## 7. Page → action map

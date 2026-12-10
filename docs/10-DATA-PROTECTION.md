@@ -1,6 +1,6 @@
 # 10 — Production data protection, backup and recovery
 
-Status: APPROVED by owner directive 2026-12-05 (*Permanent production data protection, external backup, safe recovery and autonomous CI/CD*); design PROPOSED for owner review · Updated: 2026-12-05
+Status: APPROVED by owner directive 2026-12-05 (*Permanent production data protection, external backup, safe recovery and autonomous CI/CD*); design PROPOSED for owner review · Updated: 2026-12-10 (S15: operations, `app:migrate`, `ops:lock`, deployment workflows)
 
 This document owns the **Production Data Protection — Zero Destructive Access** policy and everything that implements it:
 - database identities and their permissions;
@@ -55,9 +55,9 @@ Notes:
 - **Recovery is the strongest login.** `latansajogja_recovery` has the most rights, so it is reachable only from the ops container's fixed commands (§9). The ops container has no domain, no inbound port and no shell exposed to the app.
 - **Two containers, one image.** Both are Coolify resources from the same image digest:
   - `latansajogja` serves the web and holds only the runtime credential;
-  - `latansajogja-ops` runs `php artisan ops:work` (the schedule, backup and recovery jobs) and holds the backup, recovery and migrator credentials.
+  - `latansajogja-ops` runs `php artisan ops:work` (the schedule, backup and recovery jobs) and holds the backup, recovery and migrator credentials. It also holds the runtime login `latansajogja_app` as its default connection, because the rows its jobs write (`system_runs`, `ops_requests`, pruning of sessions) are data rights, not administration; the privileged logins are used only by the fixed commands that need them (`app:migrate` opens the migrator connection and nothing else does).
 
-  The web container queues an owner's request in `ops_requests`; the ops container performs it.
+  The web container queues an owner's request in `ops_requests`; the ops container performs it. Only the ops resource has `OPS_CONTAINER=true`, and `ops:work`, `ops:lock`, `app:migrate` and the schedule refuse to act without it.
 
 ## 3. Prohibited operations and guards
 
@@ -83,9 +83,9 @@ Guards:
    - `db:seed` and `DemoSeeder` refuse to run;
    - plain `migrate` refuses outside `app:migrate`.
 
-   `APP_ENV` alone is never trusted.
+   `APP_ENV` alone is never trusted. The check runs when a command is started from the console (`php artisan …`); a programmatic `Artisan::call('migrate')` is not intercepted by it (Laravel dispatches the console events only on the console path), which is why no application code calls it and why the privileges of guard 2 matter: the runtime login cannot run DDL whatever code asks for it.
 2. **Privileges (§2).** In production the web runtime physically cannot run DDL, `TRUNCATE` or `DROP` (T-DP-02).
-3. **No start-up migrations.** The image's automations never run `migrate`. A container whose code expects migrations the database lacks answers `/up` with 503 `SCHEMA_BEHIND`, so Coolify keeps the previous container serving (T-DP-03).
+3. **No start-up migrations.** The image sets `AUTORUN_LARAVEL_MIGRATION=false` and nothing in its entry points runs `migrate`. A container whose code expects migrations the database lacks answers `/up` with 503 `SCHEMA_BEHIND` (the database itself answers 503 `UNAVAILABLE`), so Coolify keeps the previous container serving (T-DP-03, and the image smoke).
 4. **The release path (§11)** carries no command that resets data. The image smoke proves that deployments keep data (T-DP-04).
 
 ## 4. Schema changes
@@ -94,12 +94,17 @@ Guards:
 2. Test it on a disposable database, both from empty and from the previous release's schema with synthetic data, and verify that historical data is preserved (CI and the image smoke).
 3. The release pull request carries the migration flag and a **migration note**: the exact schema changes, risks, data preserved, forward-fix plan and the expected duration.
 4. The owner authorizes that production migration explicitly. Authorizing the release is not enough.
-5. The operator runs `php artisan app:migrate --release=<sha>` in the ops container. It refuses unless:
+5. The operator runs `php artisan app:migrate --release=<sha>` in the ops container. It refuses unless, checked in this order and before it touches the database:
+   - it runs in the ops container (`OPS_CONTAINER=true`);
    - the image's `APP_VERSION` equals `--release`;
-   - the shared operations lock is held (§10);
-   - a **pre-migration backup** of this release was created and verified within the last 60 minutes, or it makes one now and verifies it.
+   - the shared operations lock is taken for the whole run (§10; a busy lock answers *Proses lain sedang berjalan*);
+   - a **pre-migration backup** of this release was created and verified within the last 60 minutes, or it makes one now and verifies it;
+   - the migration login (`DB_MIGRATOR_*`) is configured and is not the runtime login.
 
-   Then it migrates as `latansajogja_migrator`, runs `app:integrity` and records the outcome.
+   Then it migrates as `latansajogja_migrator` on its own `migrator` connection with Laravel's `Migrator` service, runs the checks of `app:integrity`, and records the outcome in `system_runs`, `ops_requests` and the activity log. A failing migration leaves the schema as it was (PostgreSQL runs each migration in a transaction) and is recorded as failed; a failed integrity check after the migrations is recorded as failed too, and either is fixed forward.
+
+   `app:migrate` never calls the `migrate` command and never opens, flags or relaxes the guard of §3: it only asks `DataProtection::disposable()`, so plain `php artisan migrate` stays refused on a protected database, also while `app:migrate` runs (T-DP-03). The one waiver of the backup is a database with nothing to lose: a disposable database (never one with the production mark), or one with no application tables at all, which is how the very first schema is created.
+   - **The backup seam.** The backup module is slice S20. `app:migrate` asks only the interface `App\Ops\PreMigrationBackup` (`verifiedWithin(release, minutes)` and `makeAndVerify(release)`), whose S15 binding, `NoPreMigrationBackup`, never has a verified package: until S20 binds the real one, `app:migrate` refuses every migration of a populated production database. S20 binds `PreMigrationBackup` and `RecoveryState` (whether a recovery is open, which suspends `app:prune`) in `AppServiceProvider`; no other change to `app:migrate` is needed. Tests drive it with a fake.
 6. The web deployment becomes healthy only after that. If a release needs a migration that is not approved, the release is blocked and the owner is told what is needed. Rollback is never a down-migration; it is a forward fix (§11).
 
 ## 5. Persistent storage
@@ -308,7 +313,10 @@ Further rules:
   - drills;
   - and, via the deploy workflow, deployments, through the ops container's `ops:lock` command.
 
-  The path is chosen with Kasir Latansa and kept private. GitHub Actions concurrency only orders one repository's runs, so it is no cross-app lock.
+  The path is chosen with Kasir Latansa and kept private; the app reads it from `OPS_LOCK_FILE` and never writes a host path into code (tests use a temporary file).
+- **How a job takes it** (`App\Ops\OperationsLock`, refused without waiting): the exclusive `flock` first, then the PostgreSQL advisory lock, then a `running` row in `ops_requests`, which a partial unique index keeps to one. Because the advisory lock is held, a `running` row found at the start belongs to a process that died and is closed as `failed`. A process holds at most one lock, so a nested request is refused like any other. While `ops_requests` does not exist yet (the migration that creates it), the first two carry the exclusion.
+- **`ops:lock`** (ops container only) is how `deploy.yml` holds it around a deployment: it takes the same three layers as kind `deploy`, prints `LOCK_ACQUIRED`, holds them until `--ttl` seconds pass (default 30 minutes), SIGTERM or `ops:lock --release`, and prints `LOCK_BUSY` with exit code 75 when another job holds the lock. `--status` prints `FREE` or `HELD …`; `--release` ends only a `deploy` lock, never a backup, migration or recovery. A crashed holder frees everything with its process.
+- GitHub Actions concurrency only orders one repository's runs, so it is no cross-app lock.
 
 ## 10.1 Numbering after a restore
 
@@ -337,12 +345,11 @@ It also moves `product_code_seq` forward. If the marks disagree in a way it cann
 - requires the owner as reviewer;
 - holds the single deploy secret, a Coolify API token with the `deploy` scope only.
 
-The job:
-1. checks that the digest and its `gate` result are the ones the release pull request named, and that the migration flag has an approved migration note;
-2. takes the operations lock;
-3. calls the Coolify deploy endpoint for `latansajogja` and `latansajogja-ops`;
-4. waits until `/version` returns the SHA;
-5. runs the read-only smoke.
+The workflow (`plan` without secrets, then `deploy` in the Environment):
+1. checks that the digest is the one both deploy files pin, that its revision is a commit of `main` whose `gate` was green, that the merged pull request is the release pull request naming that version, and that a migration flag has the owner's approval (label `migration-approved-<sha12>`, which names the release it approves, so a later release needs its own);
+2. takes the operations lock (`ops:lock` through the ops container, §10); a busy lock, or no way into the ops container, refuses the deployment;
+3. calls the Coolify deploy endpoint for `latansajogja` and waits for it, gives the lock back, then does the same for `latansajogja-ops`;
+4. leaves `/version` and the read-only smoke to `smoke.yml`, which waits until `/version` returns the SHA.
 
 Coolify's push-to-deploy and auto-deploy are off, so no second, uncontrolled path exists.
 
@@ -384,11 +391,12 @@ Kasir Latansa deploys first; Jogja follows after Kasir's stability and resource 
 | --- | --- |
 | UI and UX improvements, motion, ordinary bug fixes, approved features without database changes, verified performance work | Production migrations; database permissions; financial or inventory integrity changes with real business risk; authentication or authorization changes with security impact; backup and recovery policy; data deletion or restore; shared infrastructure; DNS or firewall; any expenditure |
 
-`release.yml` classifies each release from its changed paths and labels it in the release pull request. A release touching any of these is never classified as routine:
-- `database/`;
-- `app/Domain/`, `app/Support/DataProtection*`, `app/Ops/`;
-- authentication, authorization or contracts permissions;
-- `deploy/` or `.github/`.
+`release.yml` classifies each release from its changed paths (`docker/release/classify.sh`) and labels it in the release pull request (`release-routine` or `release-needs-owner`). A release touching any of these is never classified as routine:
+- `database/` (migrations and seeders);
+- `app/Domain/`, `app/Support/DataProtection*`, `app/Ops/` and the operations commands (`app:migrate`, `app:integrity`, `ops:lock`, `ops:work`, `app:prune`, backup);
+- authentication, authorization or contracts permissions: `app/Policies/`, the access middleware (`CompanyScope`, `EnsureActiveUser`, `EnsureOwnerTwoFactor`, `EnsurePasswordChanged`), `app/Enums/Capability.php` and `Role.php`, `app/Actions/Fortify/`, the Fortify provider, `config/auth.php`, `config/fortify.php`, `contracts/permissions.json`;
+- `config/database.php` and `config/ops.php`;
+- `deploy/`, `.github/`, the `Dockerfile`, `docker/` and `.dockerignore`.
 
 ## 12. Disaster recovery runbook (application unavailable)
 
@@ -438,5 +446,15 @@ These are recorded here instead of being applied silently:
   - the cross-app `flock` lock;
   - schedules 02:00 WIB (Kasir) and 02:30 WIB (Jogja).
 - **§12.7:** coding sessions use infrastructure connectors read-only, and only when the owner asks.
+
+Differences from COMMON-STANDARD 1.5.0 §12.3–§12.10, recorded by S15 so that none is silent (each is a proposal to the standard, not a change to it):
+- **§12.3 Ops identities:** the standard names the ops role set generically; Jogja's are `latansajogja_owner` (no login), `_migrator`, `_app`, `_backup` and `_recovery` ([§2](#2-database-identities)). The ops container also holds the runtime login `latansajogja_app` as its default connection for the rows its jobs write.
+- **§12.3 Ops resource:** the second Coolify application builds `/deploy/ops` (the same digest, its own `ops:work` command, a SIGTERM stop and a heartbeat health check), the same arrangement as Kasir's `deploy/ops/Dockerfile`; the Jogja pipeline's release pull request rewrites only the `FROM` line of both files.
+- **§12.3 Storage:** named volumes `latansajogja-files` and `latansajogja-backups` instead of host paths `/srv/latansa/<slug>/…`; only the lock directory is a host bind mount, named by `OPS_LOCK_FILE` (the standard's `/srv/latansa/shared/locks/ops.lock` is the suggested value, agreed with Kasir).
+- **§12.3 Scheduler:** `ops:work` runs `schedule:run` in the ops container, replacing the Coolify scheduled task of the standard, so the web container never runs a job.
+- **§12.4 Deployment:** `deploy.yml` with a `deploy`-scoped Coolify token in a reviewer-protected Environment (above), a lock taken with `ops:lock`, and the release classification and migration approval label of §11.
+- **§12.5 Backups:** app-made encrypted packages (above); `rclone` serves only the optional off-site copy of finished packages, not a `files/current` sync, so there is no `app:backup-files`.
+- **§12.10 Backup key:** an X25519 `age` recipient whose private key the owner's browser generates and the server never sees (docs/10 §8.1), replacing the libsodium key derived from a recovery code.
+- **§12.2 Image:** the `age` binary is built from its tagged source in a digest-pinned Go image and verified by the SHA-256 of the (reproducible) binary, because no release asset can be fetched during a build; the `rclone` and PostgreSQL 18 client binaries come from digest-pinned images.
 
 [cs12]: https://github.com/yusufarst/kasir-latansa/blob/main/COMMON-STANDARD.md#12-delivery-and-operations

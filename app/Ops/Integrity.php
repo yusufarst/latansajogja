@@ -86,9 +86,9 @@ final class Integrity
     /** BR-101: TB, BK and SO numbers are unique and gapless per company, type and year. */
     private function recordNumbers(IntegrityReport $report): void
     {
-        $rows = DB::select("select company_id, type, period_key, count(*) as records, count(distinct sequence) as sequences, max(sequence) as highest
+        $rows = DB::select('select company_id, type, period_key, count(*) as records, count(distinct sequence) as sequences, max(sequence) as highest
             from stock_records where number is not null group by company_id, type, period_key
-            having count(*) <> count(distinct sequence) or max(sequence) <> count(distinct sequence)");
+            having count(*) <> count(distinct sequence) or max(sequence) <> count(distinct sequence)');
         $code = ['receipt' => 'TB', 'issue' => 'BK', 'count' => 'SO'];
         $findings = [];
         foreach ($rows as $r) {
@@ -219,9 +219,9 @@ final class Integrity
             }
         }
 
-        $images = DB::select("select c.id as company_id, c.logo_sha256 as sha from companies c where c.logo_sha256 is not null
+        $images = DB::select('select c.id as company_id, c.logo_sha256 as sha from companies c where c.logo_sha256 is not null
             union all select c.id, c.stamp_sha256 from companies c where c.stamp_sha256 is not null
-            union all select s.company_id, s.signature_sha256 from company_signatories s where s.signature_sha256 is not null");
+            union all select s.company_id, s.signature_sha256 from company_signatories s where s.signature_sha256 is not null');
         foreach ($images as $image) {
             $checked++;
             if (! is_file("{$root}/companies/{$image->company_id}/images/{$image->sha}.png")) {
