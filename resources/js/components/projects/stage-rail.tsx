@@ -82,19 +82,29 @@ export function StageRail({ rail, viewing }: { rail: RailItem[]; viewing: string
     );
 }
 
-/** Below 1024 px the rail becomes the *Tahap* selector (§10): one control, the same stages and states. */
-export function StageSelect({ rail, viewing }: { rail: RailItem[]; viewing: string | undefined }) {
-    const position =
-        Math.max(
-            0,
-            rail.findIndex((item) => item.key === viewing),
-        ) + 1;
+/**
+ * Below 1024 px the rail becomes the *Tahap* selector (§10): one control, the same stages and states. While a page
+ * beside the stages is open (*Dokumen proyek*, *Biaya & Pembelian*, *Riwayat*), `page` names it, so the control shows
+ * where the user is instead of the *Pilih tahap* placeholder; that entry is listed but not selectable.
+ */
+export function StageSelect({
+    rail,
+    viewing,
+    page,
+}: {
+    rail: RailItem[];
+    viewing: string | undefined;
+    page?: { key: string; label: string };
+}) {
+    const index = rail.findIndex((item) => item.key === viewing);
+    const position = Math.max(0, index) + 1;
+    const value = viewing !== undefined && index >= 0 ? viewing : page?.key;
 
     return (
         <div className="grid content-start gap-2 lg:hidden" data-test="stage-select">
             <Label htmlFor="project-stage">Tahap</Label>
             <Select
-                value={viewing}
+                value={value}
                 onValueChange={(key) => {
                     const target = rail.find((item) => item.key === key);
                     if (target?.href && key !== viewing) {
@@ -115,11 +125,18 @@ export function StageSelect({ rail, viewing }: { rail: RailItem[]; viewing: stri
                             {item.label} · {STATE[item.state].text}
                         </SelectItem>
                     ))}
+                    {page && (
+                        <SelectItem value={page.key} disabled>
+                            {page.label}
+                        </SelectItem>
+                    )}
                 </SelectContent>
             </Select>
-            <p className="sr-only">
-                Tahap {position} dari {rail.length}
-            </p>
+            {page === undefined && (
+                <p className="sr-only">
+                    Tahap {position} dari {rail.length}
+                </p>
+            )}
         </div>
     );
 }

@@ -27,7 +27,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('projects/{project}/completion', [ProjectWorkspaceController::class, 'show'])->defaults('stage', 'completion')->name('projects.completion');
     Route::get('projects/{project}/activity', ProjectActivityController::class)->name('projects.activity');
     // A-DOC-15 Lihat unggahan: company and project uploads, scoped
-    Route::get('attachments/{attachment}', [AttachmentController::class, 'show'])->name('attachments.show');
+    Route::get('attachments/{attachment}', [AttachmentController::class, 'show'])->middleware('throttle:downloads')->name('attachments.show');
 
     Route::middleware('can:projects.manage')->group(function () {
         Route::post('projects', [ProjectController::class, 'store'])->name('projects.store');
@@ -37,7 +37,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('projects/{project}/client-order', [ClientOrderController::class, 'store'])->name('projects.client-order.store');
         Route::delete('projects/{project}/client-order', [ClientOrderController::class, 'destroy'])->name('projects.client-order.destroy');
         Route::post('projects/{project}/attachments', [AttachmentController::class, 'store'])
-            ->middleware('throttle:60,1')->name('projects.attachments.store'); // A-DOC-14
+            ->middleware('throttle:writes')->name('projects.attachments.store'); // A-DOC-14
         Route::delete('attachments/{attachment}', [AttachmentController::class, 'destroy'])->name('attachments.destroy'); // A-DOC-16
         Route::post('projects/{project}/complete', [ProjectCompletionController::class, 'store'])->name('projects.complete'); // A-PRJ-09
         Route::post('projects/{project}/cancel', ProjectCancellationController::class)->name('projects.cancel'); // A-PRJ-12

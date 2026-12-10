@@ -125,9 +125,8 @@ test('parallel postings of one count by the same person post once and answer the
         ->and(DB::table('number_sequences')->where('number_code', 'SO')->value('last_value'))->toBe(1);
     StockChecks::ledgerBalanced();
 
-    // Finality in the database, from a later transaction. The trigger compares posted_at with now() to the second, so
-    // the check waits until the posting second is over.
-    sleep(2);
+    // Finality in the database, from a later transaction and with no waiting (LJ-007): the lines are frozen for every
+    // transaction except the one that posted the record, even within the posting second.
     expect(fn () => DB::transaction(fn () => DB::table('stock_record_lines')->where('stock_record_id', $count->id)->update(['counted_quantity' => '1'])))
         ->toThrow(QueryException::class);
     expect(fn () => DB::transaction(fn () => DB::table('stock_record_lines')->where('stock_record_id', $count->id)->delete()))->toThrow(QueryException::class);
@@ -199,3 +198,65 @@ test('an issue and a count posting for the same stock cannot together take a bal
     }
     StockChecks::ledgerBalanced();
 })->group('T-STK-05', 'T-STK-04');
+
+test('LJ-007 the lines of a posted record are refused to any other transaction at once, with no waiting', function () {
+    $product = parProduct('Penjepit Kertas');
+    StockChecks::stock($this->company, $product, '10', 1_000);
+    $change = [
+        'update a line' => fn (int $recordId) => DB::table('stock_record_lines')->where('stock_record_id', $recordId)->update(['quantity' => '9.000', 'counted_quantity' => null]),
+        'delete a line' => fn (int $recordId) => DB::table('stock_record_lines')->where('stock_record_id', $recordId)->delete(),
+        'add a line' => fn (int $recordId) => DB::table('stock_record_lines')->insert(['stock_record_id' => $recordId, 'position' => 9, 'product_id' => null, 'quantity' => '1.000']),
+        'delete the record' => fn (int $recordId) => DB::table('stock_records')->where('id', $recordId)->delete(),
+    ];
+
+    // A receipt (the setup above), an issue and a count: each is posted in its own transaction, which is committed
+    // before the next statement, and a different transaction changes it within the same second.
+    $issue = Tx::run(fn () => Issuing::store(parIssue($this->company->id, $product->id, '2'), $this->owner));
+    $count = parCount($this->company, $this->owner, $product, '7');
+    $version = $count->version;
+    Tx::run(fn () => Counting::post($count, $version, $this->owner));
+    $receipt = StockRecord::query()->where('type', 'receipt')->firstOrFail();
+
+    foreach (['receipt' => $receipt, 'issue' => $issue, 'count' => $count] as $kind => $record) {
+        $posted = DB::table('stock_records')->where('id', $record->id)->first();
+        expect($posted->status)->toBe('posted')->and($posted->posted_txid)->not->toBeNull();
+        foreach ($change as $what => $statement) {
+            // "never": the trigger's message for the lines, or the record's for its deletion.
+            expect(fn () => DB::transaction(fn () => $statement($record->id)))->toThrow(QueryException::class, 'never', "{$kind}: {$what}");
+        }
+    }
+    // Nothing moved: every posted record still has its lines, and the ledger is as posted.
+    expect(DB::table('stock_record_lines')->where('stock_record_id', $receipt->id)->value('quantity'))->toBe('10.000')
+        ->and(DB::table('stock_record_lines')->where('stock_record_id', $issue->id)->value('quantity'))->toBe('2.000')
+        ->and(parBalance($this->company, $product))->toBe('7.000');
+    StockChecks::ledgerBalanced();
+
+    // The stamp is the database's, never the application's: a posted record's stamp cannot be rewritten, and a cancelled
+    // record keeps its lines frozen too.
+    $stamp = DB::table('stock_records')->where('id', $issue->id)->value('posted_txid');
+    expect(fn () => DB::transaction(fn () => DB::table('stock_records')->where('id', $issue->id)->update(['posted_txid' => 1])))->toThrow(QueryException::class);
+    Tx::run(fn () => Issuing::cancel($issue->fresh(), 'Salah catat jumlah', $this->owner));
+    expect(DB::table('stock_records')->where('id', $issue->id)->value('posted_txid'))->toBe($stamp)
+        ->and(fn () => DB::transaction(fn () => $change['update a line']($issue->id)))->toThrow(QueryException::class);
+})->group('T-SEC-04', 'T-STK-04', 'T-STK-05');
+
+test('LJ-007 a separate process started right after the posting cannot change the posted lines either', function () {
+    $product = parProduct('Staples Besar');
+    StockChecks::stock($this->company, $product, '10', 1_000);
+    $issue = Tx::run(fn () => Issuing::store(parIssue($this->company->id, $product->id, '3'), $this->owner));
+
+    $attempt = fn () => (function () use ($issue) {
+        try {
+            DB::transaction(fn () => DB::table('stock_record_lines')->where('stock_record_id', $issue->id)->update(['quantity' => '1.000']));
+        } catch (QueryException) {
+            return 'refused';
+        }
+
+        return 'changed';
+    })();
+    $outcome = ParallelRunner::run(['a' => $attempt, 'b' => $attempt]);
+
+    expect(array_column($outcome, 'result'))->toBe(['refused', 'refused'])
+        ->and(DB::table('stock_record_lines')->where('stock_record_id', $issue->id)->value('quantity'))->toBe('3.000');
+})->group('T-SEC-04', 'T-STK-04');
+

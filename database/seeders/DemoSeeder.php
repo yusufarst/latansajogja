@@ -108,8 +108,9 @@ class DemoSeeder extends Seeder
     }
 
     /**
-     * Synthetic clients, suppliers and products (S4): 36 products so S-53 has a second page. P000104…P000128 belong to
-     * the earlier e2e specs; P000129…P000136 are reserved for the S-46/S-47 spec (S12), one set per viewport.
+     * Synthetic clients, suppliers and products (S4): 48 products so S-53 has a second page. P000104…P000128 belong to
+     * the earlier e2e specs; P000129…P000136 are reserved for the S-46/S-47 spec (S12), one set per viewport;
+     * P000137…P000148 are reserved for the S14 specs (reachability, journeys, accessibility), a set per viewport.
      */
     private function seedMasterData(): void
     {
@@ -133,7 +134,7 @@ class DemoSeeder extends Seeder
             ['P000102', 'Pulpen Hitam', 'pcs', 4_000, null],
             ['P000103', 'Toner Printer Laser A4', 'pcs', 450_000, '0012345678905'],
         ];
-        foreach (range(4, 36) as $i) {
+        foreach (range(4, 48) as $i) {
             $items[] = [sprintf('P%06d', 100 + $i), sprintf('Alat Tulis Contoh %02d', $i), 'pcs', 1_000 * $i, null];
         }
         foreach ($items as [$code, $name, $unit, $price, $barcode]) {

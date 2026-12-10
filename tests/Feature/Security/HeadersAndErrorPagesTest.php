@@ -122,3 +122,62 @@ test('production logs go to stderr at warning level', function () {
 
     expect($example)->toContain('LOG_CHANNEL=stderr')->toContain('LOG_LEVEL=warning');
 })->group('T-SEC-05');
+
+test('every error page offers a way back and tells nothing about the cause', function (int $status) {
+    $guest = $this->get("/__test/abort/{$status}");
+    $guest->assertStatus($status)->assertSee('Ke halaman Masuk')->assertSee('href="/login"', false)->assertDontSee('Kembali ke Beranda');
+
+    $signedIn = $this->actingAs(User::factory()->owner()->create())->get("/__test/abort/{$status}");
+    $signedIn->assertStatus($status)->assertSee('Kembali ke Beranda')->assertSee('href="/dashboard"', false)->assertDontSee('Ke halaman Masuk');
+    // Plain Indonesian: a title, one sentence, the reference code and the way back; no stack, no framework name.
+    expect($signedIn->getContent())->not->toContain('Illuminate')->not->toContain('Symfony')->not->toContain('Stack trace')->not->toContain('.php');
+})->with([403, 404, 419, 429, 500, 503])->group('T-SEC-05', 'T-UI-01');
+
+test('an out-of-scope page and a missing page give the same answer, and the 404 title is not repeated', function () {
+    $owner = User::factory()->owner()->create();
+    $this->actingAs($owner);
+
+    $missing = $this->get('/projects/999999');
+    $missing->assertNotFound()->assertSee('Halaman tidak ditemukan')->assertSee('Alamat ini tidak ada, atau datanya tidak bisa Anda buka.');
+    expect(substr_count($missing->getContent(), 'Halaman tidak ditemukan'))->toBe(2); // the title tag and the heading, not the sentence
+})->group('T-SEC-05', 'T-UI-01');
+
+test('JSON queries answer errors in Indonesian with the reference code, never the framework default', function () {
+    $admin = User::factory()->admin()->create();
+    $this->actingAs($admin);
+
+    $forbidden = $this->getJson('/settings/users');
+    $forbidden->assertForbidden()->assertJsonPath('error.code', 'FORBIDDEN')->assertJsonPath('error.message', 'Anda tidak punya akses ke halaman ini.');
+
+    $missing = $this->getJson('/documents/999999/download');
+    $missing->assertNotFound()->assertJsonPath('error.code', 'NOT_FOUND');
+    expect($missing->getContent())->not->toContain('No query results')->not->toContain('App\\Models')->not->toContain('Illuminate');
+
+    foreach ([$forbidden, $missing] as $response) {
+        expect($response->json('error.reference'))->toBe($response->headers->get('X-Request-Id'));
+    }
+})->group('T-SEC-05');
+
+test('a JSON server error and an expired session carry the Indonesian envelope and no detail', function () {
+    $crash = $this->postJson('/__test/crash');
+    $crash->assertStatus(500)->assertJsonPath('error.code', 'SERVER_ERROR');
+    expect($crash->getContent())->not->toContain('Detail rahasia')->not->toContain('RuntimeException');
+
+    // CSRF is skipped while tests run; pretend to be a normal environment for the 419.
+    app()['env'] = 'local';
+    $this->actingAs(User::factory()->owner()->create());
+    $expired = $this->postJson('/clients', ['name' => 'Klien Contoh']);
+    app()['env'] = 'testing';
+    $expired->assertStatus(419)->assertJsonPath('error.code', 'SESSION_EXPIRED')->assertJsonPath('error.message', 'Sesi Anda berakhir. Masuk lagi, lalu coba lagi.');
+    expect($expired->getContent())->not->toContain('CSRF');
+})->group('T-SEC-05');
+
+test('no global Content-Security-Policy at release, as in the standard', function () {
+    $user = User::factory()->owner()->create();
+
+    foreach (['/login', '/up', '/tidak-ada'] as $uri) {
+        $this->get($uri)->assertHeaderMissing('Content-Security-Policy');
+    }
+    $this->actingAs($user)->get('/dashboard')->assertHeaderMissing('Content-Security-Policy');
+})->group('T-SEC-05');
+

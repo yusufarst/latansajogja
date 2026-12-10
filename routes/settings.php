@@ -25,7 +25,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('settings/password', [PasswordController::class, 'edit'])->name('password.edit');
     Route::put('settings/password', [PasswordController::class, 'update']) // A-AUTH-05
-        ->middleware('throttle:6,1')
+        ->middleware('throttle:password')
         ->name('password.update');
 
     Route::get('settings/two-factor', [TwoFactorController::class, 'edit'])

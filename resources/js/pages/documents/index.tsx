@@ -11,11 +11,9 @@ import { useListQuery } from '@/components/list/use-list-query';
 import { CompanyBadge } from '@/components/projects/badges';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { useAfter } from '@/hooks/use-after';
 import { useListLayout } from '@/hooks/use-list-layout';
 import { useListSearch } from '@/hooks/use-list-search';
-import { useLoadFailure } from '@/hooks/use-load-failure';
-import { useNavigating } from '@/hooks/use-navigating';
+import { useListLoad } from '@/hooks/use-list-load';
 import AppLayout from '@/layouts/app-layout';
 import { listCompanySelectVisible } from '@/lib/company-filter';
 import { formatDateCompact } from '@/lib/format';
@@ -56,9 +54,7 @@ export default function DocumentsIndex({ documents, filters, typeOptions, status
     const { companies, companyFilter } = usePage().props;
     const layout = useListLayout();
     const wide = layout === 'wide';
-    const navigating = useNavigating();
-    const slow = useAfter(navigating);
-    const { failed, retry } = useLoadFailure();
+    const { navigating, slow, failed, retry } = useListLoad();
     const searchRef = useRef<HTMLInputElement>(null);
     const current = {
         q: filters.q,

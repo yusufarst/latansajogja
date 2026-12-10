@@ -630,7 +630,7 @@ Versi: v1 · draf                     │
 ```
 
 - Quantities default to the remainder. *Isi dengan pindai* sets them to 0 and shows the scan field; each scan of a project item adds 1 (or n with `n*`) up to the remainder (§9.2).
-- *Sumber* defaults to *Dari stok* for products with *Lacak stok*; *Stok tersedia* is shown for those lines. A shortage is reported when finalizing (M16), never silently.
+- *Sumber* defaults to *Dari stok* for products with *Lacak stok*; *Stok tersedia* is shown for those lines. A shortage is reported when finalizing (M16), never silently and only once: in the alert panel above the lines, with its two fixes; no toast repeats the sentence.
 - *No. seri* is a printed note on the line; serial numbers are not tracked. A scan in that field fills only the field: no lookup, no add and no commit (IS-22).
 - *Simpan draf* (A-DLV-01 on a new delivery, A-DLV-02 on a draft) and *Simpan & finalkan* (A-DLV-01 + A-DOC-06 with its confirmation). *Hapus draf pengiriman* sits in `⋯`. Desktop: lines become a table with *No.* first; the form stays one page.
 

@@ -24,7 +24,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('suppliers/{supplier}', [SupplierController::class, 'show'])->name('suppliers.show');
     // S-53 Barang & Jasa; A-MD-09 lookup and A-MD-11 photos
     Route::get('products', [ProductController::class, 'index'])->name('products.index');
-    Route::get('products/lookup', ProductLookupController::class)->middleware('throttle:240,1')->name('products.lookup');
+    Route::get('products/lookup', ProductLookupController::class)->middleware('throttle:lookup')->name('products.lookup');
     Route::get('products/{product}', [ProductController::class, 'show'])->name('products.show');
     Route::get('products/{product}/photo/{size}', [ProductPhotoController::class, 'show'])->name('products.photo');
     // S-75 Perangkat ini

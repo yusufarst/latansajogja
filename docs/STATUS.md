@@ -2,7 +2,7 @@
 
 Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-10 07:45 WIB
+**Terakhir diperbarui:** 2026-12-10 08:55 WIB
 
 Status bukti selalu disebut terpisah:
 - **lokal**: hanya di sesi cloud;
@@ -15,7 +15,8 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 
 ## 1. Status eksekusi
 
-**SEDANG DIKERJAKAN.**
+**SEDANG DIKERJAKAN — CHECKPOINT KUOTA.** Atas arahan pemilik (kuota mingguan akun tinggal ±10%), pekerjaan S14 yang belum selesai disimpan sebagai checkpoint WIP di cabang `s14-hardening`. Serah terima lengkap ada di [CONTINUATION-HANDOFF](CONTINUATION-HANDOFF.md). Kepemilikan belum dipindahkan; agen pengganti butuh otorisasi pemilik.
+
 
 - Perlindungan data production **tergabung** ([#10](https://github.com/yusufarst/latansajogja/pull/10), `9d92820`, `gate` hijau). Isinya:
   - kebijakan [10-DATA-PROTECTION](10-DATA-PROTECTION.md);
@@ -29,22 +30,24 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 - **S10** *Paket dokumen dan catatan bersama* **tergabung** ([#14](https://github.com/yusufarst/latansajogja/pull/14), `cf1138d`, `gate` hijau; CI `main` hijau).
 - **S11** *Tagihan dan pembayaran* **tergabung** ([#15](https://github.com/yusufarst/latansajogja/pull/15), `97b7c4d`, `gate` hijau; CI `main` hijau).
 - **S12** *Pengeluaran dan hitung stok* **tergabung** ([#16](https://github.com/yusufarst/latansajogja/pull/16), `5a6e1ab`, `gate` hijau; CI `main` hijau).
-- **S13** *Beranda, daftar, pencarian dan penyelesaian proyek*: pull request slice ini. Backend, frontend dan E2E selesai; semua pemeriksaan lokal lulus dan diulang sendiri oleh pemimpin (§10).
+- **S13** *Beranda, daftar, pencarian dan penyelesaian proyek* **tergabung** ([#17](https://github.com/yusufarst/latansajogja/pull/17), `b3a52d0`, `gate` hijau setelah satu perbaikan tes; CI `main` hijau).
+- **S14** *Pengerasan*: **checkpoint WIP, belum terverifikasi** di cabang `s14-hardening`. Sisa pekerjaan: E2E perjalanan J2–J6 dan J13–J15, spesifikasi reachability, pemeriksaan penuh, tinjauan pemimpin, PR.
+- **Kasir Latansa:** VS15 dikerjakan sesi terpisah di akun Aurra Beauty; implementasi dan deployment Kasir ditahan. Urutan rilis tetap Kasir lebih dulu.
 - **COMMON-STANDARD 1.5.0** diadopsi di S10. SHA-256 `15171eab…7ce131` cocok dengan salinan kanonis di `main` Kasir Latansa (`4b3e2de`), diperiksa sendiri.
 
 ## 2. Slice
 
 | Kelompok | Slice |
 | --- | --- |
-| Tergabung dan terverifikasi CI | S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12 |
-| Pull request, menunggu `gate` | S13 |
-| Belum dimulai | S14, S15, **S20** |
+| Tergabung dan terverifikasi CI | S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13 |
+| Checkpoint WIP (belum terverifikasi) | S14 (`s14-hardening`) |
+| Belum dimulai | S15, **S20** |
 | Butuh pemilik | S19 Rilis (keputusan go-live, penyiapan server, otorisasi rilis) |
 | *Should* (setelah R1) | S16, S17, S18 |
 
 ## 3. Kemajuan nyata
 
-**75%**: 12 dari 16 slice coding R1 (S1–S15 ditambah S20) tergabung dengan `gate` hijau. Menjadi 81% (13 dari 16) setelah S13 tergabung.
+**81%**: 13 dari 16 slice coding R1 (S1–S15 ditambah S20) tergabung dengan `gate` hijau.
 - Angka ini belum mencakup tinjauan visual akhir, yang wajib lulus sebelum CODING SELESAI — SIAP DEPLOYMENT (§8b).
 
 ## 4. Tugas sekarang dan berikutnya
@@ -349,7 +352,7 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 ## 14. Biaya tambahan dan kesiapan production
 
 - **Biaya tambahan: Rp0.** GitHub Actions berjalan di runner GitHub; tidak ada layanan berbayar; `age`, klien PostgreSQL dan codebase-memory-mcp gratis.
-- **Production: belum siap.** R1 belum selesai (S13–S15, S20). Modul backup dan pemulihan wajib lulus sebelum CODING SELESAI — SIAP DEPLOYMENT.
+- **Production: belum siap.** R1 belum selesai (S14, S15, S20). Modul backup dan pemulihan wajib lulus sebelum CODING SELESAI — SIAP DEPLOYMENT.
 
 ## 15. Artefak rilis
 

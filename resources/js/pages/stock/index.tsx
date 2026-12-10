@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { SelectField } from '@/components/companies/fields';
 import { ListPagination } from '@/components/list/list-pagination';
-import { ListEmpty } from '@/components/list/list-states';
+import { ListEmpty, ListError, ListSkeleton } from '@/components/list/list-states';
 import { ListToolbar } from '@/components/list/list-toolbar';
 import type { Paged } from '@/components/list/types';
 import { useListQuery } from '@/components/list/use-list-query';
@@ -18,7 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useDeviceSettings } from '@/hooks/use-device-settings';
 import { useListLayout } from '@/hooks/use-list-layout';
 import { useListSearch } from '@/hooks/use-list-search';
-import { useNavigating } from '@/hooks/use-navigating';
+import { useListLoad } from '@/hooks/use-list-load';
 import { useIgnoredScan, useScanNotice } from '@/hooks/use-scan-notice';
 import { useScanner } from '@/hooks/use-scanner';
 import { useFocusKey } from '@/hooks/use-slash-focus';
@@ -60,7 +60,7 @@ type Props = {
 export default function StockIndex({ balances, filters, companies, canSeeCosts, totalValue }: Props) {
     const { auth, companyFilter, companies: scoped } = usePage().props;
     const layout = useListLayout();
-    const navigating = useNavigating();
+    const { navigating, slow, failed, retry } = useListLoad();
     const searchRef = useRef<HTMLInputElement>(null);
     const current: Filters = {
         q: filters.q,
@@ -254,9 +254,13 @@ export default function StockIndex({ balances, filters, companies, canSeeCosts, 
             <div
                 data-test="stock-list"
                 aria-busy={navigating}
-                className={cn('grid gap-4 transition-opacity', navigating && 'opacity-60')}
+                className={cn('grid gap-4 transition-opacity', navigating && !slow && 'opacity-60')}
             >
-                {balances.meta.total === 0 && unknown !== null ? null : balances.meta.total === 0 ? (
+                {failed ? (
+                    <ListError onRetry={retry} />
+                ) : slow ? (
+                    <ListSkeleton />
+                ) : balances.meta.total === 0 && unknown !== null ? null : balances.meta.total === 0 ? (
                     <ListEmpty
                         emptyText={nothingYet ? 'Belum ada barang dengan stok.' : ''}
                         emptyAction={nothingYet ? receive : undefined}
@@ -396,7 +400,7 @@ export default function StockIndex({ balances, filters, companies, canSeeCosts, 
                         </TableBody>
                     </Table>
                 )}
-                <ListPagination meta={balances.meta} onPage={query.goToPage} />
+                {!failed && !slow && <ListPagination meta={balances.meta} onPage={query.goToPage} />}
             </div>
         </AppLayout>
     );

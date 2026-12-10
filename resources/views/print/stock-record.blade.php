@@ -10,6 +10,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>{{ $summary['type_label'] }} {{ $record->number }}</title>
 <style>
     @page { size: A4; margin: 15mm; }
