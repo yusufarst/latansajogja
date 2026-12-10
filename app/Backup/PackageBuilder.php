@@ -237,15 +237,28 @@ final class PackageBuilder
     {
         $root = Volume::filesRoot();
         $plan = [];
+        // A *Sebelum pemulihan* package is taken of a system that may already be damaged (that can be why it is recovered):
+        // it keeps what exists and says in its manifest what did not, instead of refusing. Every other kind fails closed.
+        $tolerant = $kind === 'pre_recovery';
+        $missing = [];
+        $mismatched = [];
         foreach ($collected['files'] as $relative => $expected) {
             $this->assertPortable($relative);
             $source = $root.'/'.$relative;
             if (! is_file($source) || is_link($source)) {
-                throw new RuntimeException("A referenced file is missing: {$relative}");
+                if (! $tolerant) {
+                    throw new RuntimeException("A referenced file is missing: {$relative}");
+                }
+                $missing[] = $relative;
+
+                continue;
             }
             $sha = (string) hash_file('sha256', $source);
             if ($expected !== null && ! hash_equals($expected, $sha)) {
-                throw new RuntimeException("A file does not match the SHA-256 recorded in the database: {$relative}");
+                if (! $tolerant) {
+                    throw new RuntimeException("A file does not match the SHA-256 recorded in the database: {$relative}");
+                }
+                $mismatched[] = $relative;
             }
             $plan[] = ['path' => 'files/'.$relative, 'source' => $source, 'size' => (int) filesize($source), 'sha256' => $sha];
         }
@@ -263,6 +276,7 @@ final class PackageBuilder
             ...$collected['manifest'],
             'db' => ['path' => 'db.dump', 'size' => (int) filesize($dump), 'sha256' => (string) hash_file('sha256', $dump)],
             'files' => array_map(fn (array $f) => ['path' => $f['path'], 'size' => $f['size'], 'sha256' => $f['sha256']], $plan),
+            ...($missing === [] && $mismatched === [] ? [] : ['incomplete' => ['missing_files' => $missing, 'mismatched_files' => $mismatched]]),
         ];
 
         return [$manifest, $plan];

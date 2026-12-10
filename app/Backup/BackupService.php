@@ -3,6 +3,7 @@
 namespace App\Backup;
 
 use App\Models\BackupPackage;
+use App\Ops\OperationsBusy;
 use App\Ops\OperationsLease;
 use App\Ops\OperationsLock;
 use App\Ops\SystemRuns;
@@ -21,7 +22,7 @@ final class BackupService
     /**
      * @param  int|null  $requestId  the queued `ops_requests` row this run fulfils
      *
-     * @throws \App\Ops\OperationsBusy when another job holds the lock
+     * @throws OperationsBusy when another job holds the lock
      */
     public function run(string $kind, ?int $userId = null, ?int $requestId = null): BackupPackage
     {

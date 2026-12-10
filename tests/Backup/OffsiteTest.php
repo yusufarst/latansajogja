@@ -97,7 +97,9 @@ test('T-OPS-03 a failed upload is recorded, leaves the package not off-site and 
     expect(remoteFiles())->toBe([$package->file_name])
         ->and(array_column(Attention::lines([$this->data['company']->id], []), 'key'))->not->toContain('run_failed_offsite_copy');
 
-    // A remote that cannot be written (the path is a file) fails the same way, and the message carries no secret.
+    // A remote that cannot be written (the path is a file) fails the same way, and the message carries no secret. A package name
+    // has a second's resolution, so the clock moves on before the next package of the same kind is made.
+    $this->travel(2)->seconds();
     $package2 = (new PackageBuilder)->build('manual', $this->data['owner']->id);
     file_put_contents($this->remoteDir.'-blocked', 'x');
     config(['ops.offsite.remote' => 'offsite:'.$this->remoteDir.'-blocked/inside']);

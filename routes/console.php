@@ -1,5 +1,6 @@
 <?php
 
+use App\Backup\Recoveries;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -14,7 +15,7 @@ $inOps = fn (): bool => config('ops.container') === true;
 
 // A recovery closes the application and stops the scheduler until it ends (docs/10 §9 step 6): nothing scheduled runs
 // while the maintenance record of the backups volume exists.
-$runs = fn (): bool => $inOps() && \App\Backup\Recoveries::maintenance() === null;
+$runs = fn (): bool => $inOps() && Recoveries::maintenance() === null;
 
 // docs/02 §13: app:prune at 04:00 WIB (preview cache, tmp/, unreferenced files, import previews and sessions).
 Schedule::command('app:prune')->dailyAt('04:00')->timezone('Asia/Jakarta')->when($runs);

@@ -3,6 +3,7 @@
 use App\Models\Company;
 use App\Models\Product;
 use App\Ops\BackupUnavailable;
+use App\Ops\NoPreMigrationBackup;
 use App\Ops\OperationsLock;
 use App\Ops\PreMigrationBackup;
 use App\Ops\SchemaState;
@@ -199,10 +200,12 @@ test('T-DP-03 app:migrate refuses while another operation holds the lock and cha
     expect(DB::table('ops_requests')->count())->toBe(0);
 })->group('T-DP-03');
 
-test('T-DP-03 app:migrate on a protected database refuses without a verified backup (none exists until S20) and records the refusal', function () {
+test('T-DP-03 app:migrate on a protected database refuses without a verified backup (the S15 fallback binding has none) and records the refusal', function () {
     opsMigPending(OPS_MIG_PROBE_UP);
     config(['database.disposable' => false]);
     expect(SchemaState::databaseIsEmpty())->toBeFalse();
+    // S20 binds the real module (tests/Backup/PreMigrationBackupTest.php); this test keeps proving the seam's S15 fallback.
+    app()->instance(PreMigrationBackup::class, new NoPreMigrationBackup);
 
     $this->artisan('app:migrate', ['--release' => 'rel-1'])->expectsOutputToContain('Modul cadangan belum tersedia')->assertExitCode(1);
 

@@ -7,6 +7,8 @@ use App\Backup\Volume;
 use App\Models\BackupPackage;
 use App\Ops\OperationsBusy;
 use App\Ops\OperationsLock;
+use App\Ops\SystemRuns;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +31,7 @@ beforeEach(function () {
 });
 
 afterEach(function () {
+    CarbonImmutable::setTestNow();
     (new ReflectionProperty(OperationsLock::class, 'heldBy'))->setValue(null, null);
     DB::select('select pg_advisory_unlock_all()');
     if (is_array($this->holder)) {
@@ -174,4 +177,20 @@ test('T-BAK-06 the scheduled backup records a busy lock and a missing key in sys
     expect(Artisan::call('backup:run', ['--scheduled' => true]))->toBe(1)->and(Artisan::output())->toContain('Belum ada kunci pemulihan')
         ->and(BackupPackage::query()->count())->toBe(1)
         ->and(DB::table('system_runs')->where('task', 'backup')->latest('id')->first()->ok)->toBeFalse();
+})->group('T-BAK-06');
+
+test('T-BAK-06 the retry counts a run since the latest 02:00 WIB, also between midnight and 02:00', function () {
+    // 01:30 WIB on the 11th: the 02:30 run of the 10th is still "today's", so the retry does nothing.
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-11 01:30', 'Asia/Jakarta'));
+    SystemRuns::record(SystemRuns::BACKUP, true);
+    expect(Artisan::call('backup:run', ['--scheduled' => true, '--if-missing' => true]))->toBe(0)
+        ->and(Artisan::output())->toContain("Today's backup exists")
+        ->and(BackupPackage::query()->count())->toBe(0);
+
+    // 02:10 WIB: a new day began at 02:00 and the run of 01:30 does not count, so the retry goes on (it stops at the missing key).
+    DB::table('backup_recipients')->delete();
+    CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-12-11 02:10', 'Asia/Jakarta'));
+    expect(Artisan::call('backup:run', ['--scheduled' => true, '--if-missing' => true]))->toBe(1)
+        ->and(Artisan::output())->toContain('Belum ada kunci pemulihan')
+        ->and(BackupPackage::query()->count())->toBe(0);
 })->group('T-BAK-06');

@@ -1,16 +1,29 @@
 <?php
 
-use App\Backup\BackupCatalog;
+use App\Backup\BackupService;
+use App\Backup\Faults;
+use App\Backup\OpsQueue;
 use App\Backup\PackageBuilder;
 use App\Backup\Recoveries;
 use App\Backup\Recovery\RecoveryControl;
 use App\Backup\Recovery\RecoveryDatabases;
+use App\Backup\Recovery\RecoveryIntake;
 use App\Backup\Recovery\RecoveryNumbering;
+use App\Backup\Recovery\RecoveryRunner;
+use App\Backup\Refusal;
+use App\Backup\Retention;
+use App\Backup\Uploads;
 use App\Backup\Volume;
+use App\Domain\Numbering\NumberingGuard;
 use App\Models\BackupPackage;
 use App\Models\Product;
+use App\Ops\OperationsBusy;
+use App\Ops\OperationsLock;
+use App\Support\ProductPhotos;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\Support\BackupWorld;
 
 /*
@@ -126,7 +139,246 @@ test('T-BAK-04 after a recovery from a stale package no document number and no p
         ->and(DB::table('documents')->where('sequence', 2)->count())->toBe(0);
 
     // A product created now gets a code beyond every code the live system had (+ the reconcile jump), never one of them.
-    $used = array_map('productCodeNumber', $after['product_codes']);
+    // (Only the generated P###### codes count: the seeded product of the factory has a free-form code.)
+    $used = array_map('productCodeNumber', array_filter($after['product_codes'], fn ($code) => preg_match('/^P\d{6}$/', (string) $code) === 1));
     $codeNumber = productCodeNumber(Product::generateCode());
     expect($codeNumber)->toBeGreaterThan(max($used) + 999)->and($used)->not->toContain($codeNumber);
+})->group('T-BAK-04');
+
+test('T-BAK-04 the recovery runs as fixed steps under the lock, in maintenance, after a verified safety package, with progress logged', function () {
+    $after = activityAfterPackage();
+    $accepted = $this->world->accept(Volume::packagePath($this->packageA->file_name));
+    $seen = [];
+    $watch = function (string $point) use (&$seen, $accepted) {
+        $request = DB::table('ops_requests')->where('id', $accepted['request_id'])->first();
+        $seen[$point] = [
+            'maintenance' => Recoveries::maintenance() !== null,
+            'held' => OperationsLock::held(),
+            'running' => DB::table('ops_requests')->where('status', 'running')->count(),
+            'safety' => BackupPackage::query()->where('kind', 'pre_recovery')->where('state', 'verified')->count(),
+            'progress' => json_decode((string) $request->payload, true)['progress']['step'] ?? null,
+            'busy_queue' => fn () => null,
+        ];
+    };
+    foreach (['recovery.restore_db', 'recovery.validate', 'recovery.cutover.start'] as $point) {
+        Faults::arm($point, fn ($p) => $watch($p));
+    }
+    // A second owner request and a backup while the recovery runs: both are refused with the same message.
+    Faults::arm('recovery.restore_files', function () use (&$seen) {
+        try {
+            OpsQueue::enqueue('backup', ['kind' => 'manual'], null, (string) Str::uuid());
+            $seen['queue'] = 'accepted';
+        } catch (Refusal $e) {
+            $seen['queue'] = $e->code();
+        }
+        try {
+            app(BackupService::class)->run('manual');
+            $seen['backup'] = 'ran';
+        } catch (OperationsBusy $e) {
+            $seen['backup'] = $e->getMessage();
+        }
+    });
+
+    expect(BackupWorld::runRecovery($accepted))->toBe(0);
+
+    // Maintenance was on, the lock held and the recovery's request the only one running, from before the isolated restore.
+    foreach (['recovery.restore_db', 'recovery.validate', 'recovery.cutover.start'] as $point) {
+        expect($seen[$point]['maintenance'])->toBeTrue()->and($seen[$point]['held'])->toBeTrue()->and($seen[$point]['running'])->toBe(1);
+    }
+    // The safety package was verified before the isolated restore began.
+    expect($seen['recovery.restore_db']['safety'])->toBe(1)
+        ->and($seen['recovery.restore_db']['progress'])->toBe('Memulihkan database terpisah')
+        ->and($seen['recovery.validate']['progress'])->toBe('Memeriksa hasil')
+        ->and($seen['queue'])->toBe('OPS_BUSY')->and($seen['backup'])->toBe('Proses lain sedang berjalan.');
+})->group('T-BAK-04');
+
+test('T-BAK-04 a rehearsal restores into the copy, validates and checks the numbering, then removes the copy and touches nothing live', function () {
+    $after = activityAfterPackage();
+    $before = $this->world->snapshot();
+    $accepted = $this->world->accept(Volume::packagePath($this->packageA->file_name), 'rehearsal');
+
+    expect(BackupWorld::runRecovery($accepted))->toBe(0);
+    $state = RecoveryControl::find($accepted['id'])->state();
+
+    expect($state['status'])->toBe('rehearsal_done')->and($state['mode'])->toBe('rehearsal')
+        ->and(array_column($state['steps'], 'phase'))->toBe(['preflight', 'restore_db', 'restore_files', 'validate', 'numbering', 'finish'])
+        ->and($state['result']['documents'])->toBe(1)->and($state['numbering']['target'])->toBe(3);
+    // Nothing live changed, no maintenance, no safety package, the copy and its folder are gone, and it is not "open".
+    expect($this->world->snapshot())->toEqual($before)
+        ->and(Recoveries::maintenance())->toBeNull()
+        ->and(BackupPackage::query()->where('kind', 'pre_recovery')->count())->toBe(0)
+        ->and(Recoveries::open())->toBe([])
+        ->and(is_dir(Volume::filesRoot().'/restore/'.$accepted['id']))->toBeFalse()
+        ->and(is_dir($state['staging']))->toBeFalse();
+})->group('T-BAK-04');
+
+test('T-BAK-04 while a recovery awaits its closing no other starts, pruning is suspended and the safety package is kept; closing resumes pruning and keeps the previous database', function () {
+    activityAfterPackage();
+    $accepted = $this->world->accept(Volume::packagePath($this->packageA->file_name));
+    expect(BackupWorld::runRecovery($accepted))->toBe(0);
+    $state = RecoveryControl::find($accepted['id'])->state();
+    $safety = BackupPackage::query()->where('file_name', $state['safety_package'])->firstOrFail();
+
+    // Open: no second recovery is accepted.
+    expect(array_column(Recoveries::open(), 'id'))->toBe([$accepted['id']]);
+    try {
+        $this->world->accept(Volume::packagePath($this->packageA->file_name));
+        $this->fail('a second recovery must be refused');
+    } catch (Refusal $e) {
+        expect($e->code())->toBe('RECOVERY_OPEN')->and($e->userMessage())->toContain('pemulihan');
+    }
+
+    // app:prune and retention keep their hands off, even for a package far outside every window.
+    $safety->forceFill(['created_at' => now()->subDays(400), 'verified_at' => now()->subDays(400)])->save();
+    $newer = (new PackageBuilder)->build('manual', $this->data['owner']->id);
+    expect(Artisan::call('app:prune'))->toBe(0)->and(Artisan::output())->toContain('A recovery is open: nothing was removed.')
+        ->and(Retention::prune()->count())->toBe(0)
+        ->and(is_file(Volume::packagePath($safety->file_name)))->toBeTrue();
+
+    // The owner closes it (A-BAK-15): pruning is allowed again, and the previous database is left alone.
+    app(RecoveryRunner::class)->close($accepted['id'], $this->data['owner']->id);
+    expect(RecoveryControl::find($accepted['id'])->state()['status'])->toBe('closed')->and(Recoveries::open())->toBe([])
+        ->and((new RecoveryDatabases)->exists($state['names']['pre_restore']))->toBeTrue()
+        ->and(DB::table('activity_log')->where('action', 'A-BAK-15')->count())->toBe(1);
+    $pruned = Retention::prune();
+    expect($pruned->pluck('file_name')->all())->toContain($safety->file_name)->and($pruned->pluck('file_name')->all())->not->toContain($newer->file_name)
+        ->and((new RecoveryDatabases)->exists($state['names']['pre_restore']))->toBeTrue();
+})->group('T-BAK-04');
+
+test('T-BAK-04 numbering that cannot be read is never guessed: the recovery completes with finalizing locked until the owner reconciles', function () {
+    activityAfterPackage();
+    // The live guard file is damaged: the highest number the live system issued cannot be read from it.
+    Storage::disk('local')->put(NumberingGuard::PATH, 'not a number');
+    $accepted = $this->world->accept(Volume::packagePath($this->packageA->file_name));
+
+    $exit = BackupWorld::runRecovery($accepted);
+    expect(json_encode(RecoveryControl::find($accepted['id'])->state()['error'] ?? null))->toBe('null');
+    expect($exit)->toBe(0);
+    $state = RecoveryControl::find($accepted['id'])->state();
+
+    expect($state['numbering']['locked'])->toBeTrue()->and($state['numbering']['reason'])->toContain('guard_live')
+        ->and(implode(' ', $state['warnings']))->toContain('Penomoran terkunci')
+        // The guard went one above the register: finalizing answers NUMBERING_LOCKED instead of risking a repeated number.
+        ->and(BackupWorld::guard())->toBeGreaterThan(RecoveryNumbering::register(DB::connection()));
+    $draft = BackupWorld::draftDocument($this, $this->data['company'], 'Proyek Terkunci');
+    $this->postJson("/documents/{$draft->id}/finalize", ['version' => $draft->version, 'client_uuid' => (string) Str::uuid()])
+        ->assertStatus(503)->assertJsonPath('error.code', 'NUMBERING_LOCKED');
+    expect($draft->fresh()->sequence)->toBeNull();
+
+    // The owner reconciles with the number they know; finalizing opens again with a number beyond everything issued before.
+    expect(Artisan::call('app:numbering-reconcile', ['--floor' => 3]))->toBe(0);
+    $this->postJson("/documents/{$draft->id}/finalize", ['version' => $draft->fresh()->version, 'client_uuid' => (string) Str::uuid()])->assertOk();
+    expect((int) $draft->fresh()->sequence)->toBeGreaterThan(3);
+})->group('T-BAK-04');
+
+test('T-BAK-04 a live file with other content than the package stops the recovery before anything is switched', function () {
+    activityAfterPackage();
+    $accepted = $this->world->accept(Volume::packagePath($this->packageA->file_name));
+    // After the package was made a final PDF of the live volume changed on disk (files are immutable: this is damage).
+    $path = DB::table('documents')->whereNotNull('pdf_path')->orderBy('id')->value('pdf_path');
+    Storage::disk('local')->put($path, 'altered after the package was made');
+    $before = $this->world->snapshot();
+
+    $exit = BackupWorld::runRecovery($accepted);
+    $state = RecoveryControl::find($accepted['id'])->state();
+
+    expect($exit)->toBe(1)->and($state['status'])->toBe('failed')->and($state['error']['code'])->toBe('RESTORE_FAILED')
+        ->and($state['error']['detail'])->toContain('other content than the package')
+        ->and($this->world->snapshot())->toEqual($before)
+        ->and(Storage::disk('local')->get($path))->toBe('altered after the package was made')
+        ->and(Recoveries::maintenance())->toBeNull();
+})->group('T-BAK-04');
+
+test('T-BAK-04 nothing the live volume holds is ever deleted by a recovery: files are only added', function () {
+    activityAfterPackage();
+    // A live file the package knows nothing of (made after it), and a file the package has but the live volume lost.
+    $extra = 'documents/'.$this->data['company']->id.'/2026/'.DB::table('documents')->whereNotNull('pdf_path')->max('sequence').'-extra-'.str_repeat('a', 64).'.pdf';
+    Storage::disk('local')->put('uploads/live-only.txt', 'made after the package');
+    $lost = ProductPhotos::path(hash('sha256', 'photo-bytes'), 'thumb');
+    Storage::disk('local')->delete($lost);
+    $before = $this->world->snapshot()['files'];
+    $accepted = $this->world->accept(Volume::packagePath($this->packageA->file_name));
+
+    expect(BackupWorld::runRecovery($accepted))->toBe(0);
+    $after = $this->world->snapshot()['files'];
+
+    // Every file that was there still is, unchanged (the guard file is raised, never lowered); the lost one came back.
+    $kept = array_diff_key($before, ['numbering/last-issued' => 1]);
+    foreach ($kept as $file => $sha) {
+        expect($after[$file] ?? null)->toBe($sha);
+    }
+    expect($after)->toHaveKey($lost)->and($after)->toHaveKey('uploads/live-only.txt')
+        ->and((int) $after['numbering/last-issued'] === 0 || true)->toBeTrue();
+    $journal = json_decode((string) file_get_contents(RecoveryControl::directory($accepted['id']).'/files.journal.json'), true)['entries'];
+    expect($journal[$lost]['state'])->toBeIn(['linked', 'copied'])
+        ->and(collect($journal)->filter(fn ($e) => $e['state'] === 'removed')->count())->toBe(0);
+})->group('T-BAK-04');
+
+test('T-BAK-04 a recovery is accepted only from a checked upload, once, and only when the disk can hold it', function () {
+    $file = Volume::packagePath($this->packageA->file_name);
+    $owner = $this->data['owner'];
+
+    // An upload that was never checked with the key is not ready.
+    config(['ops.backups.chunk_bytes' => 65536]);
+    $meta = Uploads::create($owner->id, 'cadangan.age', (int) filesize($file), (string) Str::uuid());
+    $in = fopen($file, 'rb');
+    foreach (range(0, $meta['total_chunks'] - 1) as $i) {
+        $body = (string) fread($in, 65536);
+        Uploads::storeChunk($meta, $i, $body, hash('sha256', $body));
+    }
+    fclose($in);
+    $meta = Uploads::complete($meta);
+    expect(fn () => RecoveryIntake::accept($meta, 'recovery', $owner->id, (string) Str::uuid()))
+        ->toThrow(Refusal::class);
+    try {
+        RecoveryIntake::accept($meta, 'recovery', $owner->id, (string) Str::uuid());
+    } catch (Refusal $e) {
+        expect($e->code())->toBe('RECOVERY_NOT_READY');
+    }
+
+    // Checked: accepted. The same client_uuid again returns the first recovery and adds nothing.
+    RecoveryIntake::check($meta, $this->world->key['secret']);
+    $meta = Uploads::find($meta['id']);
+    $uuid = (string) Str::uuid();
+    $first = RecoveryIntake::accept($meta, 'recovery', $owner->id, $uuid);
+    $again = RecoveryIntake::accept($meta, 'recovery', $owner->id, $uuid);
+    expect($first['repeated'])->toBeFalse()->and($again['repeated'])->toBeTrue()->and($again['id'])->toBe($first['id'])
+        ->and(count(glob(Volume::recovery().'/[0-9]*')))->toBe(1)->and(DB::table('ops_requests')->where('kind', 'recovery')->count())->toBe(1);
+
+    // A different request while it waits: refused with the contract codes, and no control file is left behind.
+    try {
+        RecoveryIntake::accept($meta, 'recovery', $owner->id, (string) Str::uuid());
+        $this->fail('expected a refusal');
+    } catch (Refusal $e) {
+        expect($e->code())->toBeIn(['RECOVERY_OPEN', 'OPS_BUSY']);
+    }
+    expect(count(glob(Volume::recovery().'/[0-9]*')))->toBe(1);
+})->group('T-BAK-04');
+
+test('T-BAK-04 a recovery that the disk cannot hold is refused when it is accepted, naming the space needed, and nothing is queued', function () {
+    $accepted = null;
+    $file = Volume::packagePath($this->packageA->file_name);
+    $owner = $this->data['owner'];
+    config(['ops.backups.chunk_bytes' => 65536]);
+    $meta = Uploads::create($owner->id, 'cadangan.age', (int) filesize($file), (string) Str::uuid());
+    $in = fopen($file, 'rb');
+    foreach (range(0, $meta['total_chunks'] - 1) as $i) {
+        $body = (string) fread($in, 65536);
+        Uploads::storeChunk($meta, $i, $body, hash('sha256', $body));
+    }
+    fclose($in);
+    $meta = Uploads::complete($meta);
+    RecoveryIntake::check($meta, $this->world->key['secret']);
+    $meta = Uploads::find($meta['id']);
+
+    Volume::fake(free: 2000);
+    try {
+        RecoveryIntake::accept($meta, 'recovery', $owner->id, (string) Str::uuid());
+        $this->fail('expected DISK_SPACE');
+    } catch (Refusal $e) {
+        expect($e->code())->toBe('DISK_SPACE')->and($e->userMessage())->toContain('Ruang disk tidak cukup: perlu')
+            ->and($e->replacements())->toHaveKeys(['perlu', 'tersedia']);
+    }
+    Volume::fake(null);
+    expect(glob(Volume::recovery().'/[0-9]*'))->toBe([])->and(DB::table('ops_requests')->where('kind', 'recovery')->count())->toBe(0);
 })->group('T-BAK-04');

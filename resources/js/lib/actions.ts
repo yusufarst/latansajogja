@@ -2212,5 +2212,9 @@ export const errorCodes = {
     "RECOVERY_INTERRUPTED": {
         "status": 500,
         "message": "Pemulihan terhenti karena proses berhenti mendadak. Data Anda tidak berubah; mulai pemulihan lagi."
+    },
+    "MAINTENANCE": {
+        "status": 503,
+        "message": "Aplikasi sedang dipulihkan dari cadangan. Coba lagi dalam beberapa menit."
     }
 } as const;

@@ -2,19 +2,21 @@
 
 use App\Backup\Age;
 use App\Backup\BackupCatalog;
+use App\Backup\Database;
 use App\Backup\Faults;
 use App\Backup\PackageBuilder;
 use App\Backup\PackageContents;
 use App\Backup\Pg;
 use App\Backup\Proc;
 use App\Backup\Refusal;
-use App\Backup\StreamSource;
+use App\Backup\Retention;
 use App\Backup\Volume;
 use App\Models\BackupPackage;
-use App\Models\BackupRecipient;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\Process\Process;
 use Tests\Support\BackupWorld;
 
 /*
@@ -104,7 +106,7 @@ test('T-BAK-02 the server holds only the public recipient, never a private key',
 /** @return list<string> */
 function Schema_columns(string $table): array
 {
-    return array_map(fn ($c) => $c->column_name, DB::select("select column_name from information_schema.columns where table_name = ? order by ordinal_position", [$table]));
+    return array_map(fn ($c) => $c->column_name, DB::select('select column_name from information_schema.columns where table_name = ? order by ordinal_position', [$table]));
 }
 
 test('T-BAK-02 no backup runs while no recipient exists', function () {
@@ -142,6 +144,31 @@ test('T-BAK-02 a referenced file that is missing or does not match the database 
     expect(glob(Volume::packages().'/*'))->toBe([]);
 })->group('T-BAK-02');
 
+test('T-BAK-02 the safety package before a recovery keeps what exists and names in its manifest what was missing or changed', function () {
+    $path = $this->data['document']->pdf_path;
+    Storage::disk('local')->delete($path);
+    $package = (new PackageBuilder)->build('pre_recovery');
+    expect($package->state)->toBe('verified')->and($package->kind)->toBe('pre_recovery');
+
+    [$manifest, $folder] = worldOpen($package, $this->world->key, sys_get_temp_dir().'/lj-open-'.bin2hex(random_bytes(4)));
+    expect($manifest['incomplete'])->toBe(['missing_files' => [$path], 'mismatched_files' => []])
+        ->and(collect($manifest['files'])->pluck('path')->all())->not->toContain('files/'.$path);
+    Volume::removeTree($folder);
+
+    // A file that no longer matches its recorded hash is kept as it is, and named (a package name has a second's resolution).
+    $this->travel(2)->seconds();
+    Storage::disk('local')->put($path, 'not the PDF that was finalized');
+    $changed = (new PackageBuilder)->build('pre_recovery');
+    [$manifest, $folder] = worldOpen($changed, $this->world->key, sys_get_temp_dir().'/lj-open-'.bin2hex(random_bytes(4)));
+    expect($manifest['incomplete'])->toBe(['missing_files' => [], 'mismatched_files' => [$path]])
+        ->and(collect($manifest['files'])->pluck('path')->all())->toContain('files/'.$path);
+    Volume::removeTree($folder);
+
+    // Every other kind still refuses, so no scheduled, manual or pre-migration package is ever knowingly incomplete.
+    expect(fn () => (new PackageBuilder)->build('pre_migration'))->toThrow(RuntimeException::class, 'SHA-256')
+        ->and(fn () => (new PackageBuilder)->build('daily'))->toThrow(RuntimeException::class, 'SHA-256');
+})->group('T-BAK-02');
+
 test('T-BAK-02 the manifest rule: sessions are never packaged and a file changing while it is read is refused', function () {
     DB::table('sessions')->insert(['id' => 'abc', 'user_id' => null, 'ip_address' => null, 'user_agent' => null, 'payload' => 'x', 'last_activity' => time()]);
     $package = (new PackageBuilder)->build('manual');
@@ -158,9 +185,9 @@ test('T-BAK-02 the state is terverifikasi only after the read-back, and a create
     expect($package->state)->toBe('verified');
     // The schema itself refuses a verified package without its hash and a copy state on a package that is not verified.
     expect(fn () => DB::table('backup_packages')->insert(['kind' => 'manual', 'state' => 'verified', 'file_name' => 'latansajogja-20260101-000000-manual.backup.age', 'recipient_fingerprint' => 'AAAA-AAAA-AAAA-AAAA']))
-        ->toThrow(Illuminate\Database\QueryException::class);
+        ->toThrow(QueryException::class);
     expect(fn () => DB::table('backup_packages')->insert(['kind' => 'manual', 'state' => 'created', 'copy_state' => 'matched', 'file_name' => 'latansajogja-20260101-000001-manual.backup.age', 'recipient_fingerprint' => 'AAAA-AAAA-AAAA-AAAA']))
-        ->toThrow(Illuminate\Database\QueryException::class);
+        ->toThrow(QueryException::class);
 })->group('T-BAK-02');
 
 test('T-BAK-02 retention keeps 7 daily, 4 weekly, 12 monthly and 30 days of the others, and never the newest verified package', function () {
@@ -190,13 +217,13 @@ test('T-BAK-02 retention keeps 7 daily, 4 weekly, 12 monthly and 30 days of the 
     $oldRecovery = $make('pre_recovery', $now->subDays(40));
     $newest = $make('daily', $now->subMinutes(5));
 
-    $plan = App\Backup\Retention::plan(BackupCatalog::present(), $now);
+    $plan = Retention::plan(BackupCatalog::present(), $now);
     $kept = $plan['keep']->groupBy('kind')->map->count();
     expect($kept['daily'])->toBe(7)->and($kept['weekly'])->toBe(4)->and($kept['monthly'])->toBe(12)
         ->and($plan['keep']->pluck('id'))->toContain($newest->id, $freshManual->id)
         ->and($plan['prune']->pluck('id'))->toContain($oldManual->id, $oldPre->id, $oldRecovery->id);
 
-    $pruned = App\Backup\Retention::prune($now);
+    $pruned = Retention::prune($now);
     expect($pruned)->toHaveCount(6 + 3 + 4 + 3);
     expect(is_file(Volume::packagePath($newest->file_name)))->toBeTrue()
         ->and(is_file(Volume::packagePath($oldManual->file_name)))->toBeFalse()
@@ -211,13 +238,13 @@ test('T-BAK-02 a package of an open recovery and the only package are never prun
     $row->forceFill(['kind' => 'pre_recovery', 'state' => 'verified', 'file_name' => $name, 'size_bytes' => 10, 'sha256' => str_repeat('b', 64),
         'recipient_fingerprint' => 'AAAA-AAAA-AAAA-AAAA', 'created_at' => $at, 'verified_at' => $at])->save();
     // It is the only package, hence the newest verified one: kept whatever its age.
-    expect(App\Backup\Retention::plan(BackupCatalog::present(), $now)['prune'])->toHaveCount(0);
+    expect(Retention::plan(BackupCatalog::present(), $now)['prune'])->toHaveCount(0);
 
     $newer = new BackupPackage;
     $newer->forceFill(['kind' => 'daily', 'state' => 'verified', 'file_name' => Volume::packageName($now, 'daily'), 'size_bytes' => 10, 'sha256' => str_repeat('c', 64),
         'recipient_fingerprint' => 'AAAA-AAAA-AAAA-AAAA', 'created_at' => $now, 'verified_at' => $now])->save();
-    expect(App\Backup\Retention::plan(BackupCatalog::present(), $now)['prune']->pluck('id')->all())->toBe([$row->id])
-        ->and(App\Backup\Retention::plan(BackupCatalog::present(), $now, [$name])['prune'])->toHaveCount(0);
+    expect(Retention::plan(BackupCatalog::present(), $now)['prune']->pluck('id')->all())->toBe([$row->id])
+        ->and(Retention::plan(BackupCatalog::present(), $now, [$name])['prune'])->toHaveCount(0);
 })->group('T-BAK-02');
 
 test('T-BAK-02 the kind of a scheduled package follows the date in WIB, and the disk guard refuses a full disk', function () {
@@ -236,4 +263,71 @@ test('T-BAK-02 the kind of a scheduled package follows the date in WIB, and the 
     Volume::fake(free: (int) $package->size_bytes * 10, total: (int) $package->size_bytes * 100);
     expect(fn () => (new PackageBuilder)->build('manual'))->toThrow(Refusal::class);
     Volume::fake(null);
+})->group('T-BAK-02');
+
+test('T-BAK-02 the runbook of docs/10 §12 opens a package with age, tar, jq, sha256sum and pg_restore alone, and app:integrity passes on the restored copy', function () {
+    $package = (new PackageBuilder)->build('manual', $this->data['owner']->id);
+    $work = sys_get_temp_dir().'/lj-runbook-'.bin2hex(random_bytes(4));
+    mkdir($work, 0700, true);
+    copy(Volume::packagePath($package->file_name), $work.'/paket.backup.age');
+    // The key file the page offers: comment lines and the key, nothing else.
+    file_put_contents($work.'/kunci.txt', "# Latansa Jogja: kunci pemulihan cadangan\n# Sidik jari: {$this->recipient->fingerprint}\n#\n{$this->world->key['secret']}\n");
+    chmod($work.'/kunci.txt', 0600);
+    $role = 'lj_rb_owner_'.getmypid();
+    $scratch = $this->world->database.'_runbook';
+    $run = function (string $command, array $env = [], ?string $in = null) use ($work): array {
+        $process = Process::fromShellCommandLine($command, $in ?? $work, $env === [] ? null : $env, null, 300);
+        $process->run();
+
+        return [$process->getExitCode(), $process->getOutput().$process->getErrorOutput()];
+    };
+
+    try {
+        // 3.1 Decrypt with the key file, as the runbook says; no application code is involved.
+        [$exit, $out] = $run('age --decrypt -i kunci.txt -o cadangan.tar paket.backup.age');
+        expect($exit)->toBe(0, $out);
+
+        // 3.2 Look before unpacking: the three kinds of entry, none with an absolute path, `..` or a link.
+        [$exit, $listing] = $run('tar -tf cadangan.tar');
+        $entries = array_values(array_filter(explode("\n", trim($listing))));
+        expect($exit)->toBe(0)->and($entries)->toContain('manifest.json', 'db.dump')
+            ->and(array_filter($entries, fn ($e) => str_starts_with($e, '/') || str_contains($e, '..')))->toBe([])
+            ->and(count(array_filter($entries, fn ($e) => str_starts_with($e, 'files/'))))->toBeGreaterThan(0);
+        [$exit, $out] = $run('mkdir pulih && tar -xf cadangan.tar -C pulih');
+        expect($exit)->toBe(0, $out);
+
+        // 3.3 Every hash of the manifest is checked with the tools of the runbook.
+        [$exit, $out] = $run(<<<'SH'
+cd pulih && jq -r '(.db, .files[]) | "\(.sha256)  \(.path)"' manifest.json | sha256sum -c -
+SH);
+        $lines = array_values(array_filter(explode("\n", trim($out))));
+        expect($exit)->toBe(0, $out)->and($lines)->not->toBeEmpty()
+            ->and(array_filter($lines, fn ($l) => ! str_ends_with($l, ': OK')))->toBe([]);
+        [, $application] = $run("jq -r '.application' pulih/manifest.json");
+        expect(trim($application))->toBe('latansajogja');
+
+        // 3.4 Restore into an empty database as the owner role, with the flags of the runbook (the role of the test stands in for
+        // latansajogja_owner, which a test must not create on a shared cluster). The dump is read from stdin, the same tool and
+        // flags as `pg_restore … db.dump`, so a wrapper without access to the host's files can run it too.
+        BackupWorld::admin("create role \"{$role}\" nologin");
+        // The owner role owns the database, as database/sql/roles.sql arranges for latansajogja_owner.
+        BackupWorld::admin('create database "'.$scratch.'" owner "'.$role.'"');
+        $pg = Database::environment('recovery', $scratch);
+        [$exit, $out] = $run(config('ops.bin.pg_restore')." --no-owner --role={$role} -d {$scratch} < db.dump", $pg, $work.'/pulih');
+        expect($exit)->toBe(0, $out);
+
+        // 4. app:integrity on the restored copy and its files (read-only), in a separate process as the operator runs it.
+        $database = config('database.connections.pgsql');
+        $env = $pg + [
+            'APP_ENV' => 'testing', 'APP_KEY' => (string) config('app.key'), 'DB_CONNECTION' => 'pgsql', 'DB_HOST' => (string) $database['host'],
+            'DB_PORT' => (string) $database['port'], 'DB_USERNAME' => (string) $database['username'], 'DB_PASSWORD' => (string) $database['password'],
+            'DB_DATABASE' => $scratch, 'DB_DISPOSABLE' => 'true', 'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array',
+        ];
+        [$exit, $out] = $run('"'.PHP_BINARY.'" artisan app:integrity --files="'.$work.'/pulih/files"', $env, base_path());
+        expect($exit)->toBe(0, $out)->and($out)->toContain('Integrity:');
+    } finally {
+        BackupWorld::admin('drop database if exists "'.$scratch.'" with (force)');
+        BackupWorld::admin("drop role if exists \"{$role}\"");
+        Volume::removeTree($work);
+    }
 })->group('T-BAK-02');

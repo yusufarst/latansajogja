@@ -2,6 +2,7 @@
 
 namespace Tests\Support;
 
+use App\Backup\Database;
 use App\Backup\Faults;
 use App\Backup\Proc;
 use App\Backup\Recovery\RecoveryIntake;
@@ -17,6 +18,7 @@ use App\Models\Product;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\ProductPhotos;
+use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -73,7 +75,7 @@ final class BackupWorld
         Faults::reset();
         Volume::fake(null);
         DB::purge('pgsql');
-        foreach (self::maintenance()->select("select datname from pg_database where datname = ? or datname like ?", [$this->database, $this->database.'\\_%']) as $row) {
+        foreach (self::maintenance()->select('select datname from pg_database where datname = ? or datname like ?', [$this->database, $this->database.'\\_%']) as $row) {
             self::maintenance()->statement('drop database if exists "'.$row->datname.'" with (force)');
         }
         Volume::removeTree($this->backups);
@@ -127,12 +129,19 @@ final class BackupWorld
         return ['owner' => $owner, 'company' => $company, 'document' => self::finalDocument($test, $company), 'product' => $product];
     }
 
-    public static function finalDocument($test, Company $company, string $title = 'Proyek Contoh'): Document
+    /** A draft quotation of a new project, made through the same request a user makes. */
+    public static function draftDocument($test, Company $company, string $title = 'Proyek Contoh'): Document
     {
         $client = Client::factory()->create(['name' => 'Dinas Contoh Kota', 'address' => 'Jl. Klien Contoh No. 2', 'city' => 'Yogyakarta']);
         $project = Project::factory()->for($company)->for($client)->withItems([['Kertas A4', '10', 58000]])->create(['title' => $title]);
         $test->post("/projects/{$project->id}/documents", ['type' => 'PNW', 'client_uuid' => (string) Str::uuid()])->assertSessionHasNoErrors();
-        $document = Document::query()->where('project_id', $project->id)->latest('id')->firstOrFail();
+
+        return Document::query()->where('project_id', $project->id)->latest('id')->firstOrFail();
+    }
+
+    public static function finalDocument($test, Company $company, string $title = 'Proyek Contoh'): Document
+    {
+        $document = self::draftDocument($test, $company, $title);
         $test->postJson("/documents/{$document->id}/finalize", ['version' => $document->version, 'client_uuid' => (string) Str::uuid()])->assertOk();
 
         return $document->fresh();
@@ -170,6 +179,42 @@ final class BackupWorld
         return Artisan::call('ops:request', ['id' => $accepted['request_id']]);
     }
 
+    /**
+     * Everything a failed recovery must leave exactly as it was (T-BAK-05): the business rows, the numbering sequences, every
+     * file of the files volume with its hash, which database sits under the live name (its oid) and which databases of this world
+     * exist. Operational bookkeeping (requests, runs, the log, the package catalog) legitimately changes and is left out.
+     *
+     * @return array<string, mixed>
+     */
+    public function snapshot(): array
+    {
+        $sequences = [];
+        foreach (['document_number_seq', 'product_code_seq'] as $name) {
+            $row = DB::selectOne("select last_value, is_called from {$name}");
+            $sequences[$name] = [(int) $row->last_value, (bool) $row->is_called];
+        }
+        $files = [];
+        $root = Volume::filesRoot();
+        if (is_dir($root)) {
+            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)) as $file) {
+                $relative = substr($file->getPathname(), strlen($root) + 1);
+                if (! str_starts_with($relative, 'restore/')) {
+                    $files[$relative] = hash_file('sha256', $file->getPathname());
+                }
+            }
+            ksort($files);
+        }
+        $databases = array_map(fn ($row) => $row->datname, self::maintenance()->select('select datname from pg_database where datname = ? or datname like ? order by 1', [$this->database, $this->database.'\\_%']));
+
+        return [
+            'rows' => array_diff_key(self::counts(), array_flip(['ops_requests', 'system_runs', 'activity_log', 'backup_packages'])),
+            'sequences' => $sequences,
+            'files' => $files,
+            'oid' => (int) DB::scalar('select oid::int from pg_database where datname = current_database()'),
+            'databases' => $databases,
+        ];
+    }
+
     /** The files volume folder of this world. */
     public static function files(): string
     {
@@ -193,7 +238,13 @@ final class BackupWorld
         return (int) trim((string) Storage::disk('local')->get(NumberingGuard::PATH));
     }
 
-    private static function maintenance(): \Illuminate\Database\Connection
+    /** Runs one statement as the maintenance login on the cluster: a scratch database or role of a test, synthetic only. */
+    public static function admin(string $sql): void
+    {
+        self::maintenance()->statement($sql);
+    }
+
+    private static function maintenance(): Connection
     {
         config(['database.connections.world_maintenance' => [...config('database.connections.pgsql'), 'database' => 'postgres']]);
 
@@ -208,6 +259,7 @@ final class BackupWorld
         }
         $name = 'lj_s20_gold_'.getmypid();
         $maintenance = self::maintenance();
+        self::dropAbandonedTemplates($maintenance);
         $maintenance->statement('drop database if exists "'.$name.'" with (force)');
         $maintenance->statement('create database "'.$name.'"');
         $original = config('database.connections.pgsql.database');
@@ -216,14 +268,40 @@ final class BackupWorld
         Artisan::call('migrate', ['--force' => true]);
         DB::purge('pgsql');
         config(['database.connections.pgsql.database' => $original]);
-        register_shutdown_function(function () use ($name) {
+        // At shutdown the application is gone (its facades are flushed), so the template is dropped over a plain connection.
+        $login = config('database.connections.pgsql');
+        register_shutdown_function(function () use ($name, $login) {
             try {
-                self::maintenance()->statement('drop database if exists "'.$name.'" with (force)');
+                $pdo = new \PDO("pgsql:host={$login['host']};port={$login['port']};dbname=postgres", $login['username'], $login['password']);
+                $pdo->exec('drop database if exists "'.$name.'" with (force)');
             } catch (\Throwable) {
             }
         });
 
         return self::$golden = $name;
+    }
+
+    /**
+     * Templates of earlier test processes that ended without running their shutdown function (the workers of a parallel run are
+     * killed by their parent, a timeout kills the rest) are dropped here, so the database server does not fill up. Only a name
+     * whose process is gone is touched; a process that cannot be told about is left alone.
+     */
+    private static function dropAbandonedTemplates(Connection $maintenance): void
+    {
+        if (! function_exists('posix_kill')) {
+            return;
+        }
+        foreach ($maintenance->select("select datname from pg_database where datname like 'lj\\_s20\\_gold\\_%'") as $row) {
+            $pid = (int) substr($row->datname, strlen('lj_s20_gold_'));
+            if ($pid <= 0 || $pid === getmypid() || posix_kill($pid, 0) || posix_get_last_error() === 1) {
+                continue;
+            }
+            try {
+                $maintenance->statement('drop database if exists "'.$row->datname.'" with (force)');
+            } catch (\Throwable) {
+                // Another process is dropping the same one.
+            }
+        }
     }
 
     private static function requireTools(): void
@@ -237,7 +315,7 @@ final class BackupWorld
             [config('ops.bin.pg_restore'), '--version'], [config('ops.bin.rclone'), 'version'],
         ] as [$bin, $flag]) {
             try {
-                if (! Proc::run([$bin, $flag], ['capture' => true, 'timeout' => 30, 'env' => \App\Backup\Database::environment('backup')])->ok()) {
+                if (! Proc::run([$bin, $flag], ['capture' => true, 'timeout' => 30, 'env' => Database::environment('backup')])->ok()) {
                     $missing[] = $bin;
                 }
             } catch (\Throwable) {

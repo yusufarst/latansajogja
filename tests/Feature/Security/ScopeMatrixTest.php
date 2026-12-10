@@ -18,7 +18,9 @@ use Tests\Support\MatrixRecords;
 const SCOPED_PARAMETERS = ['company', 'project', 'document', 'attachment', 'purchase', 'record', 'delivery', 'return', 'invoice', 'payment', 'account', 'signatory'];
 
 /** Parameters of shared records (master data, accounts) and the route's own tokens: no company owns them. */
-const SHARED_PARAMETERS = ['client', 'unit', 'contact', 'supplier', 'product', 'user', 'size'];
+const SHARED_PARAMETERS = ['client', 'unit', 'contact', 'supplier', 'product', 'user', 'size',
+    // S20: the backup packages, uploads and recoveries of S-76 belong to the installation, not to a company (owner only).
+    'backup', 'upload', 'recovery', 'index'];
 
 /** @return list<array{route: LaravelRoute, method: string, uri: string, parameters: list<string>}> */
 function routesWithParameters(): array

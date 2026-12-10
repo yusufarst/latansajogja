@@ -22,7 +22,7 @@ use Throwable;
  */
 class BackupRun extends Command
 {
-    protected $signature = 'backup:run {--kind=manual : daily, weekly, monthly, manual, pre_migration or pre_recovery} {--scheduled : The kind follows the date in WIB} {--if-missing : With --scheduled: only when no backup succeeded since 02:00 WIB today}';
+    protected $signature = 'backup:run {--kind=manual : daily, weekly, monthly, manual, pre_migration or pre_recovery} {--scheduled : The kind follows the date in WIB} {--if-missing : With --scheduled: only when no backup succeeded since the latest 02:00 WIB}';
 
     protected $description = 'Make, encrypt and verify a backup package (ops container only)';
 
@@ -73,10 +73,15 @@ class BackupRun extends Command
         return self::SUCCESS;
     }
 
+    /** Whether a backup succeeded since the latest 02:00 WIB: before 02:00 the previous day's run is still today's. */
     private function doneToday(): bool
     {
         $last = SystemRuns::lastSuccess(SystemRuns::BACKUP);
-        $since = CarbonImmutable::now('Asia/Jakarta')->startOfDay()->addHours(2);
+        $now = CarbonImmutable::now('Asia/Jakarta');
+        $since = $now->startOfDay()->addHours(2);
+        if ($since->greaterThan($now)) {
+            $since = $since->subDay();
+        }
 
         return $last !== null && $last >= $since;
     }

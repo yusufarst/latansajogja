@@ -55,13 +55,16 @@ return [
         'check_seconds' => 900,
         'step_seconds' => ['default' => 1800, 'restore_db' => 7200, 'drain' => 120, 'cutover' => 300],
         'upload_hours' => 48,
+        // The PostgreSQL role that owns the application's database objects after a restore (DB_RECOVERY_OWNER_ROLE); without it
+        // the objects keep the owner the restore gave them. A restore never creates a role.
+        'owner_role' => env('DB_RECOVERY_OWNER_ROLE') ?: null,
     ],
 
     'bin' => [
-        'age' => env('BACKUP_AGE_BIN', 'age'),
-        'pg_dump' => env('BACKUP_PG_DUMP_BIN', 'pg_dump'),
-        'pg_restore' => env('BACKUP_PG_RESTORE_BIN', 'pg_restore'),
-        'rclone' => env('BACKUP_RCLONE_BIN', 'rclone'),
+        'age' => env('BACKUP_AGE_BIN') ?: 'age',
+        'pg_dump' => env('BACKUP_PG_DUMP_BIN') ?: 'pg_dump',
+        'pg_restore' => env('BACKUP_PG_RESTORE_BIN') ?: 'pg_restore',
+        'rclone' => env('BACKUP_RCLONE_BIN') ?: 'rclone',
     ],
 
     'offsite' => [

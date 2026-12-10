@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Backup\Recoveries;
 use App\Backup\Recovery\RecoveryControl;
 use App\Backup\Recovery\RecoveryRunner;
 use Illuminate\Console\Command;
@@ -40,7 +41,7 @@ class RecoveryClose extends Command
 
             return self::FAILURE;
         }
-        \App\Backup\Recoveries::leaveMaintenance();
+        Recoveries::leaveMaintenance();
         $runner->close($control->id);
         $this->info('Recovery '.$control->id.' closed. The previous database and the packages were left alone.');
 

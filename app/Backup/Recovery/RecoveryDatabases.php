@@ -5,6 +5,7 @@ namespace App\Backup\Recovery;
 use App\Backup\Database;
 use App\Backup\Refusal;
 use Illuminate\Database\Connection;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Throwable;
 
@@ -127,20 +128,24 @@ final class RecoveryDatabases
         $this->db()->unprepared('drop database if exists '.self::quote($name));
     }
 
-    /** Runtime sessions (the application's login) on the live database that are doing work. */
-    public function busyRuntimeSessions(string $name): int
+    /**
+     * Runtime sessions (the application's login) on the live database that are doing work, not counting `$ownPid`: the
+     * session of the process that runs the recovery, which holds its lock and must never be ended by it.
+     */
+    public function busyRuntimeSessions(string $name, int $ownPid): int
     {
         $login = (string) config('database.connections.'.config('database.default').'.username');
 
         return (int) $this->db()->scalar("select count(*) from pg_stat_activity where datname = ? and usename = ?
-            and pid <> pg_backend_pid() and state in ('active', 'idle in transaction', 'idle in transaction (aborted)')", [$name, $login]);
+            and pid <> pg_backend_pid() and pid <> ? and state in ('active', 'idle in transaction', 'idle in transaction (aborted)')", [$name, $login, $ownPid]);
     }
 
-    public function terminateRuntimeSessions(string $name): int
+    /** Ends the runtime sessions on the live database but `$ownPid`: an open transaction rolls back, so no write is half done. */
+    public function terminateRuntimeSessions(string $name, int $ownPid): int
     {
         $login = (string) config('database.connections.'.config('database.default').'.username');
 
-        return count($this->db()->select('select pg_terminate_backend(pid) from pg_stat_activity where datname = ? and usename = ? and pid <> pg_backend_pid()', [$name, $login]));
+        return count($this->db()->select('select pg_terminate_backend(pid) from pg_stat_activity where datname = ? and usename = ? and pid <> pg_backend_pid() and pid <> ?', [$name, $login, $ownPid]));
     }
 
     /** The connection to the maintenance database. */
@@ -171,10 +176,10 @@ final class RecoveryDatabases
     {
         $config = Database::config('recovery');
         config(["database.connections.{$as}" => [...$config, 'database' => $database]]);
-        \Illuminate\Support\Facades\DB::purge($as);
+        DB::purge($as);
 
         try {
-            return \Illuminate\Support\Facades\DB::connection($as);
+            return DB::connection($as);
         } catch (Throwable $e) {
             throw new Refusal('VALIDATION_FAILED', ['alasan' => 'tidak bisa terhubung'], $e->getMessage());
         }

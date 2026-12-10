@@ -21,6 +21,7 @@ use App\Ops\OperationsLease;
 use App\Ops\OperationsLock;
 use App\Support\Activity;
 use App\Support\DataProtection;
+use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Throwable;
@@ -77,7 +78,7 @@ final class RecoveryRunner
      * Runs an accepted (queued) recovery and returns how it ended: `awaiting_close`, `rehearsal_done`, `failed`, `rolled_back`
      * or `attention`.
      *
-     * @throws \App\Ops\OperationsBusy when another job holds the lock
+     * @throws OperationsBusy when another job holds the lock
      */
     public function run(string $id, ?int $requestId = null): string
     {
@@ -121,11 +122,16 @@ final class RecoveryRunner
         // The live name may not exist yet (between the two renames), so the disposable check of the fallback login is pinned.
         Database::pin(true);
         try {
+            $cutover = $state['cutover'] ?? null;
             // Between the two renames there is no live database, and the lease needs one: finish the second rename first.
-            if (is_array($names) && ($state['cutover'] ?? null) === 'live_renamed' && $databases->oid($names['live']) === null
+            if (is_array($names) && in_array($cutover, ['started', 'live_renamed'], true) && $databases->oid($names['live']) === null
                 && $databases->exists($names['pre_restore']) && $databases->exists($names['restore'])) {
                 $databases->rename($names['restore'], $names['live']);
                 $control->update(['cutover' => 'switched']);
+            }
+            // The swap closes the live database to connections; a crash may have left it closed, and the lease below needs it.
+            if (is_array($names) && $cutover !== null && $databases->exists($names['live'])) {
+                $databases->allowConnections($names['live'], true);
             }
             $lease = $this->lock->acquire('recovery', [
                 'requested_by' => $state['requested_by'] ?? null,
@@ -313,13 +319,15 @@ final class RecoveryRunner
     /** Waits for the runtime sessions to finish their work; ends the rest. Writes have stopped when this returns. */
     private function drain(RecoveryDatabases $databases, string $live): void
     {
-        $deadline = microtime(true) + (float) config('ops.backups.step_seconds.drain');
-        while ($databases->busyRuntimeSessions($live) > 0) {
+        $own = (int) DB::scalar('select pg_backend_pid()');
+        // Sessions get three quarters of the phase's time to finish by themselves; the rest is for ending them.
+        $deadline = microtime(true) + 0.75 * (float) config('ops.backups.step_seconds.drain');
+        while ($databases->busyRuntimeSessions($live, $own) > 0) {
             if (microtime(true) > $deadline) {
                 // What is still running is ended: its transaction rolls back, so no write is half done.
-                $databases->terminateRuntimeSessions($live);
+                $databases->terminateRuntimeSessions($live, $own);
                 usleep(500_000);
-                if ($databases->busyRuntimeSessions($live) > 0) {
+                if ($databases->busyRuntimeSessions($live, $own) > 0) {
                     throw new Refusal('DRAIN_TIMEOUT', [], 'Runtime sessions did not end.');
                 }
                 break;
@@ -381,7 +389,7 @@ final class RecoveryRunner
      *
      * @return list<string> the problems found
      */
-    private function validate(\Illuminate\Database\Connection $restored, array $manifest, string $filesRoot): array
+    private function validate(Connection $restored, array $manifest, string $filesRoot): array
     {
         $problems = [];
         foreach ($manifest['row_counts'] as $table => $expected) {
@@ -395,7 +403,7 @@ final class RecoveryRunner
                 $problems[] = "table {$table} has {$actual} row(s), the package says {$expected}";
             }
         }
-        Faults::check('recovery.validate');
+        Faults::check('recovery.validate.counted');
         $report = DB::usingConnection('restore_check', fn () => (new Integrity(true, $filesRoot, olderSchemaAllowed: true))->run());
         foreach ($report->problems as $problem) {
             $problems[] = $problem;
@@ -488,6 +496,7 @@ final class RecoveryRunner
         };
 
         $attempt(function () use ($databases, $names, $state) {
+            Faults::check('recovery.undo.attempt');
             $live = $databases->oid($names['live']);
             $before = $state['live_oid_before'] ?? null;
             if ($live !== null && $live === ($state['restored_oid'] ?? null) && $databases->exists($names['pre_restore'])) {
@@ -519,7 +528,10 @@ final class RecoveryRunner
         Faults::check('recovery.verify_generation');
     }
 
-    /** Raises the live numbering guard to the reconciled target (never lowers it), remembering what to undo. */
+    /**
+     * Raises the live numbering guard to the reconciled target (never lowers it), remembering exactly what to undo. The file may
+     * be unreadable (that is why the numbering may be `locked`): its raw content is kept as it was, whatever it is.
+     */
     private function applyGuard(RecoveryControl $control): void
     {
         $state = $control->state();
@@ -529,13 +541,13 @@ final class RecoveryRunner
         }
         $path = Volume::filesRoot().'/'.NumberingGuard::PATH;
         $guard['existed'] = is_file($path);
-        $guard['before'] = $guard['existed'] ? RecoveryNumbering::guard(Volume::filesRoot()) : 0;
+        $guard['before_raw'] = $guard['existed'] ? (string) file_get_contents($path) : null;
         $control->update(['guard' => $guard]);
         NumberingGuard::raise((int) $guard['target']);
-        $guard['after'] = RecoveryNumbering::guard(Volume::filesRoot());
+        $guard['after'] = trim((string) file_get_contents($path));
         $guard['applied'] = true;
         $control->update(['guard' => $guard]);
-        Faults::check('recovery.guard');
+        Faults::check('recovery.guard.applied');
     }
 
     /** @return list<string> warnings */
@@ -565,7 +577,7 @@ final class RecoveryRunner
         if (DataProtection::marked() !== (bool) ($control->state()['was_marked'] ?? false)) {
             throw new Refusal('VERIFY_FAILED', [], 'The production mark of the database changed.');
         }
-        Faults::check('recovery.verify');
+        Faults::check('recovery.verify.done');
 
         return $warnings;
     }
@@ -587,11 +599,11 @@ final class RecoveryRunner
             $detail .= ' | undo: '.Redact::message($undo->getMessage());
         }
         try {
-            $control->update(['status' => $status, 'error' => ['code' => $code, 'detail' => $detail, 'phase' => $phase], 'finished_at' => gmdate('c')]);
+            $control->update(['status' => $status, 'error' => ['code' => $code, 'detail' => $detail, 'phase' => $phase, 'replace' => $e instanceof Refusal && $status !== 'attention' ? $e->replacements() : []], 'finished_at' => gmdate('c')]);
         } catch (Throwable) {
             // The control file is the only record; if it cannot be written the process stops with the original error.
         }
-        if ($status === 'rolled_back' && $this->rowDetached && $lease->requestId !== null) {
+        if ($status !== 'attention' && $this->rowDetached && $lease->requestId !== null) {
             // The running row of the original database was left to it while the lease let go of the database.
             $this->safely(fn () => DB::table('ops_requests')->where('id', $lease->requestId)->where('status', 'running')
                 ->update(['status' => 'failed', 'message' => mb_substr($code.': '.$detail, 0, 500), 'finished_at' => now()]));
@@ -613,7 +625,7 @@ final class RecoveryRunner
         $databases = new RecoveryDatabases;
         $status = 'failed';
         $cutover = $state['cutover'] ?? null;
-        if (in_array($cutover, ['started', 'live_renamed', 'switched'], true)) {
+        if (in_array($cutover, ['started', 'live_renamed', 'switched', 'undone'], true)) {
             $this->dropRuntimeConnections();
             $this->undoRenames($control, $databases);
             $this->reconnectDefault();
@@ -638,9 +650,10 @@ final class RecoveryRunner
     private function undoGuard(RecoveryControl $control, array $guard): void
     {
         $path = Volume::filesRoot().'/'.NumberingGuard::PATH;
-        if (is_file($path) && RecoveryNumbering::guard(Volume::filesRoot()) === (int) ($guard['after'] ?? -1)) {
+        // Only what this recovery wrote is taken back: a guard raised by anything since is left as it is.
+        if (is_file($path) && trim((string) file_get_contents($path)) === (string) ($guard['after'] ?? null)) {
             if ($guard['existed'] ?? false) {
-                file_put_contents($path, (string) (int) $guard['before']);
+                file_put_contents($path, (string) ($guard['before_raw'] ?? ''));
             } else {
                 @unlink($path);
             }

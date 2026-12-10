@@ -2,7 +2,7 @@
 
 Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-10 08:55 WIB
+**Terakhir diperbarui:** 2026-12-11 00:50 WIB
 
 Status bukti selalu disebut terpisah:
 - **lokal**: hanya di sesi cloud;
@@ -32,6 +32,7 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 - **S12** *Pengeluaran dan hitung stok* **tergabung** ([#16](https://github.com/yusufarst/latansajogja/pull/16), `5a6e1ab`, `gate` hijau; CI `main` hijau).
 - **S13** *Beranda, daftar, pencarian dan penyelesaian proyek* **tergabung** ([#17](https://github.com/yusufarst/latansajogja/pull/17), `b3a52d0`, `gate` hijau setelah satu perbaikan tes; CI `main` hijau).
 - **S14** *Pengerasan*: **checkpoint WIP, belum terverifikasi** di cabang `s14-hardening`. Sisa pekerjaan: E2E perjalanan J2–J6 dan J13–J15, spesifikasi reachability, pemeriksaan penuh, tinjauan pemimpin, PR.
+- **S20** *Backup & Pemulihan*: **selesai di lokal, belum di-push, belum ada pull request, belum terverifikasi CI.** Dikerjakan di cabang `s20-backup` (worktree terpisah, di atas checkpoint WIP `bce8fd2`). Masih menunggu tinjauan pemimpin, penggabungan dengan S15 dan `gate`. Verifikasi di perangkat pemilik (HW-08) belum dilakukan.
 - **Kasir Latansa:** VS15 dikerjakan sesi terpisah di akun Aurra Beauty; implementasi dan deployment Kasir ditahan. Urutan rilis tetap Kasir lebih dulu.
 - **COMMON-STANDARD 1.5.0** diadopsi di S10. SHA-256 `15171eab…7ce131` cocok dengan salinan kanonis di `main` Kasir Latansa (`4b3e2de`), diperiksa sendiri.
 
@@ -41,7 +42,8 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 | --- | --- |
 | Tergabung dan terverifikasi CI | S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13 |
 | Checkpoint WIP (belum terverifikasi) | S14 (`s14-hardening`) |
-| Belum dimulai | S15, **S20** |
+| Selesai di lokal, belum di-push dan belum CI | **S20** (`s20-backup`) |
+| Belum dimulai | S15 (dikerjakan di sesi lain) |
 | Butuh pemilik | S19 Rilis (keputusan go-live, penyiapan server, otorisasi rilis) |
 | *Should* (setelah R1) | S16, S17, S18 |
 
@@ -49,11 +51,12 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 
 **81%**: 13 dari 16 slice coding R1 (S1–S15 ditambah S20) tergabung dengan `gate` hijau.
 - Angka ini belum mencakup tinjauan visual akhir, yang wajib lulus sebelum CODING SELESAI — SIAP DEPLOYMENT (§8b).
+- S20 selesai di lokal tetapi baru dihitung setelah tergabung dengan `gate` hijau.
 
 ## 4. Tugas sekarang dan berikutnya
 
 - **Sekarang:**
-  - pull request S13;
+  - tinjauan pemimpin atas S20 (lokal), lalu push, pull request dan `gate`;
   - koordinasi desain backup bersama dengan sesi Kasir Latansa.
 - **Berikutnya:** S14 *Pengerasan* (perjalanan E2E lengkap, aksesibilitas, halaman galat, batas laju, tinjauan teks), lalu S15 dan S20; ringkasan checkpoint setelah S15.
 
@@ -107,6 +110,16 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
   - *Daftar dokumen* semua proyek dengan filter dan pencarian;
   - *Selesaikan proyek* bila semua cek lulus; Owner bisa *Selesaikan dengan catatan* (dengan alasan) dan *Buka kembali proyek*. *Batalkan proyek* ditolak bila ada pembayaran aktif atau tagihan final; draf yang terbuka dihapus dan dicatat. Proyek yang sudah ditutup menolak perubahan;
   - *Riwayat* proyek: semua aktivitas proyek dengan pelaku, waktu dan alasan.
+- **S20 (selesai di lokal, belum tergabung):** halaman *Pengaturan › Backup & Pemulihan*, khusus Owner (Admin Operasional tidak melihat menunya dan ditolak 403):
+  - *Kunci pemulihan* dibuat di browser Owner. Kunci rahasia tampil satu kali, bisa disimpan sebagai berkas atau dicetak, dan tidak pernah dikirim ke server; server hanya menyimpan kunci publik dan sidik jarinya. Tanpa kunci tidak ada cadangan yang dibuat;
+  - *Cadangkan sekarang* dan jadwal harian 02:30 WIB (diulang 03:30 dan 05:30 bila belum ada): paket terenkripsi berisi database dan berkas, dibaca ulang sebelum bertanda *Terverifikasi*; bila gagal tidak ada paket. Retensi 7 harian, 4 mingguan, 12 bulanan, dan 30 hari untuk cadangan manual, sebelum migrasi dan sebelum pemulihan;
+  - salinan eksternal: *Simpan ke penyimpanan eksternal* (Chrome atau Edge desktop menulis langsung ke lokasi pilihan lalu membaca ulang dan mengecek SHA-256), unduhan biasa di browser lain, dan *Periksa file cadangan*. Status salinan (*dibuat → terverifikasi → tersalin → salinan cocok → dikonfirmasi pemilik*) baru tampil setelah pemeriksaannya lulus;
+  - unduhan hanya lewat tautan sekali pakai (10 menit, terikat sesi) dan setiap unduhan dicatat; kunci, unduhan dan pemulihan meminta kata sandi lagi (berlaku 5 menit);
+  - *Pulihkan dari cadangan*: unggah bertahap yang bisa dilanjutkan, kunci hanya dipakai di memori, konfirmasi dengan kata sandi dan ketikan `PULIHKAN`. Kontainer ops menjalankannya langkah demi langkah dengan log, dalam mode pemeliharaan, setelah paket *Sebelum pemulihan* terverifikasi. Database lama dan paket itu disimpan sampai Owner menutup pemulihan, dan penomoran dicocokkan lagi supaya nomor dokumen dan kode barang tidak pernah terbit dua kali;
+  - `app:migrate` di database terlindungi kini membuat dan memverifikasi paket nyata lebih dulu; tanpa kunci pemulihan migrasi ditolak;
+  - *Perlu perhatian* di Beranda Owner: cadangan gagal atau lebih dari 26 jam, salinan eksternal lebih dari 7 hari, disk hampir penuh, pemulihan yang menunggu tindakan;
+  - salinan off-site rclone yang opsional: tanpa bucket tidak ada yang diunggah dan halaman menyatakannya;
+  - runbook bencana ([10 §12](10-DATA-PROTECTION.md#12-disaster-recovery-runbook-application-unavailable)) membuka paket hanya dengan `age`, `tar`, `jq`, `sha256sum` dan `pg_restore`, tanpa aplikasi; sudah dijalankan sebagai tes.
 
 ## 6. Perlindungan data production
 
@@ -117,16 +130,19 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 | Hak akses database terpisah | `database/sql/roles.sql` diuji di PostgreSQL 18 (T-DP-02): runtime hanya mengubah data, tidak bisa CREATE/ALTER/TRUNCATE/DROP/menonaktifkan trigger; peran backup hanya membaca | Terverifikasi CI (`gate` #10 hijau) |
 | Verifikasi hak akses di production | **Belum.** Server belum disiapkan (S19) | — |
 | Migrasi tidak berjalan saat kontainer start; `app:migrate` terbatas | Dirancang; dibangun di S15 (T-DP-03, T-DP-04) | — |
+| Paket cadangan nyata sebelum migrasi | S20 mengikat paket sungguhan ke `app:migrate`: di database terlindungi migrasi hanya jalan setelah paket baru terverifikasi, dan ditolak tanpa kunci pemulihan. Tes S15 untuk T-DP-03 tetap hijau | **Lulus di lokal** (Pest); belum terverifikasi CI |
 
 ## 7. Backup dan pemulihan
 
 | Hal | Status |
 | --- | --- |
-| Modul *Pengaturan › Backup & Pemulihan* | Dirancang ([10 §6–§9](10-DATA-PROTECTION.md#6-pengaturan--backup--pemulihan-s-76)); dibangun di S20 |
-| Backup otomatis | Dirancang: 02:30 WIB setiap hari; retensi 7 harian, 4 mingguan dan 12 bulanan; dibangun di S20 |
-| Backup eksternal | Dirancang. Di Chrome/Edge desktop, file ditulis langsung ke lokasi pilihan pemilik lalu dibaca ulang dan dicek SHA-256. Browser lain memakai unduhan biasa, lalu dicek dengan *Periksa file cadangan*. **Batasan:** browser tidak bisa memastikan lokasi itu flashdisk atau SSD eksternal, jadi pemilik yang mengonfirmasi. Verifikasi di perangkat fisik adalah HW-08, bukan tes otomatis |
-| Enkripsi | `age`, dengan kunci pemulihan yang dibuat di browser pemilik. Server hanya menyimpan kunci publik. **Tanpa kunci pemulihan, cadangan tidak bisa dipulihkan oleh siapa pun** |
-| Uji pemulihan terakhir | Belum ada (S20) |
+| Modul *Pengaturan › Backup & Pemulihan* | Dibangun di S20 ([10 §6–§9](10-DATA-PROTECTION.md#6-pengaturan--backup--pemulihan-s-76)). **Lokal:** semua tes T-BAK-01…07 lulus. Belum di-push, belum terverifikasi CI, belum ada di production |
+| Backup otomatis | Dibangun: 02:30 WIB setiap hari, diulang 03:30 dan 05:30 bila belum ada; retensi 7 harian, 4 mingguan dan 12 bulanan. Tes memanggil `backup:run` dan jadwalnya; kontainer ops asli dengan penjadwalnya baru teruji di production |
+| Backup eksternal | Dibangun. Di Chrome/Edge desktop, file ditulis langsung ke lokasi pilihan pemilik lalu dibaca ulang dan dicek SHA-256. Browser lain memakai unduhan biasa, lalu dicek dengan *Periksa file cadangan*. Di Playwright, `showSaveFilePicker` diganti stub di halaman. **Batasan:** browser tidak bisa memastikan lokasi itu flashdisk atau SSD eksternal, jadi pemilik yang mengonfirmasi. Verifikasi di perangkat fisik adalah **HW-08: belum dijalankan**, dan bukan tes otomatis |
+| Enkripsi | `age`, dengan kunci pemulihan yang dibuat di browser pemilik. Server hanya menyimpan kunci publik. Kunci dari browser dan `age`/`age-keygen` asli diuji dua arah (lokal). **Tanpa kunci pemulihan, cadangan tidak bisa dipulihkan oleh siapa pun** |
+| Uji pemulihan terakhir | Pemulihan penuh ke database dan folder terisolasi, lalu cutover, lulus sebagai tes di database percobaan (lokal; T-BAK-04 dan 43 kasus kegagalan serta proses mati di T-BAK-05). Latihan pemulihan di production (G-10) **belum** |
+| Runbook bencana | Ditulis ulang di [10 §12](10-DATA-PROTECTION.md#12-disaster-recovery-runbook-application-unavailable); langkah-langkahnya dijalankan sebagai tes dengan `age`, `tar`, `jq`, `sha256sum` dan `pg_restore` saja |
+| Salinan off-site (opsional, Q-11) | Dibangun dengan rclone; diuji pada remote lokal (T-OPS-03). Tanpa bucket tidak ada yang diunggah dan halaman menyatakannya |
 | 3-2-1 | **Belum dipenuhi.** Klaim kepatuhan penuh baru dibuat setelah salinan eksternal di lokasi lain terverifikasi |
 
 ## 8. Hostinger, Coolify dan CI/CD
@@ -283,9 +299,70 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
   - Pint, Prettier, ESLint, `tsc` dan `contracts:check` lulus;
   - Vitest 214 lulus; Pest 524 lulus (8.551 asersi) ditambah suite Concurrency 23 lulus, termasuk 4 tes balapan penyelesaian dan pembatalan proyek (selesai ganda, batal ganda, catatan vs buka kembali, finalisasi tagihan vs batal);
   - E2E penuh oleh worker: 161 lulus, 4 dilewati sesuai rencana, 0 gagal. Diulang pemimpin pada database yang baru di-seed: spesifikasi Beranda, daftar, pencarian dan shell 29 lulus (ponsel dan desktop, termasuk axe dan 360 px tanpa luapan).
+- S20, lokal (cabang `s20-backup`, database sekali-pakai; belum di-push dan belum CI; HW-08 belum):
+  - Pint, Prettier, ESLint, `tsc`, `contracts:check` dan `npm run build` lulus; `npm audit --audit-level=high` bersih; Gitleaks bersih (pohon kerja dan riwayat). `composer audit` melaporkan advisory pada `composer.lock` dasar yang tidak diubah S20 (LJ-S20-05);
+  - Vitest 252 lulus (27 berkas), termasuk dua tes interoperabilitas dengan `age` dan `age-keygen` asli (kunci dan paket dibuka dua arah);
+  - Pest 800 lulus (14.062 asersi) tanpa suite Concurrency, ditambah Concurrency 25 lulus (278 asersi). Suite Backup (112 tes, ±3 menit) memakai `age`, `rclone`, `pg_dump` dan `pg_restore` 18 asli di database dan folder sementara; di dalamnya 43 kasus kegagalan dan proses mati untuk T-BAK-05 dan runbook 10 §12 yang dijalankan dengan `age`, `tar`, `jq`, `sha256sum` dan `pg_restore` saja;
+  - E2E penuh pada database yang baru di-seed: ponsel 89 lulus, 4 dilewati sesuai rencana, 0 gagal; desktop 93 lulus, 0 gagal. Di dalamnya spesifikasi `backups` (8 tes per proyek: kunci dibuat di browser, 423 dan kata sandi, unduhan sekali pakai, simpan eksternal dengan stub File System Access, unggah 17 MiB dalam tiga potong dengan sambungan putus) dan `reachability` (S-76 ikut dirayapi; Admin Operasional mendapat 403);
+  - Tiga masalah ditemukan dan diperbaiki (LJ-S20-01 sampai LJ-S20-03); satu tes yang rapuh terhadap detik yang sama dibuat deterministik. Database templat tes (`lj_s20_gold_*`) kini dihapus sendiri saat prosesnya selesai, dan sisa proses yang mati dibersihkan pada run berikutnya.
 - Pengaman data: T-DP-01 dan T-DP-02 lulus di lokal (4 tes) dan di `gate` #10. Uji CLI sungguhan pada database percobaan juga lulus.
 
 ## 11. Isu, bug, dan hambatan
+
+### LJ-S20-05 — `composer audit` melaporkan advisory baru pada `composer.lock` dasar (di luar S20)
+
+| Kolom | Isi |
+| --- | --- |
+| Tingkat | Sedang (bisa menahan langkah *Audits* di job `checks` dan karena itu `gate`; tidak menyentuh data) |
+| Status | **OPEN** (ditemukan saat pemeriksaan akhir S20 pada 2026-12-11; bukan akibat S20) |
+| Gejala | `composer audit` di lokal melaporkan 8 advisory untuk 3 paket: `laravel/framework` 13.45.0 (6 sedang, diperbaiki di 13.46.0), `guzzlehttp/guzzle` 8.6.2 (rendah, diperbaiki di 8.6.4) dan `smalot/pdfparser` ≤2.14.0 (tinggi, hanya paket dev). `npm audit --audit-level=high`: 0 kerentanan |
+| Akar masalah | **Terkonfirmasi dari keluaran `composer audit`:** advisory terbit 2026-12-07 sampai 2026-12-09. S20 tidak mengubah `composer.lock` |
+| Solusi | Direncanakan oleh pemimpin: pembaruan `composer.lock` terpisah seperti LJ-005 (hanya paket yang terdampak), di luar pull request S20 |
+| Verifikasi | Belum |
+
+### LJ-S20-04 — Run CI pertama untuk S20 belum ada
+
+| Kolom | Isi |
+| --- | --- |
+| Tingkat | Sedang (bukan risiko data; bisa menahan `gate` pull request S20) |
+| Status | **OPEN** |
+| Gejala | Belum ada gejala. Job `checks` kini memasang `age`, `rclone`, `jq` dan klien PostgreSQL 18 di runner lalu menjalankan suite Backup; job `e2e` memasang `age`. Pemasangan paket dan lama waktunya belum terbukti di GitHub Actions |
+| Akar masalah | Belum ada; ini risiko yang diketahui, bukan kegagalan |
+| Solusi | Batas waktu job `checks` dinaikkan dari 15 ke 20 menit (suite Backup ±3 menit di laptop). Hasil `gate` pull request pertama dibaca dan, bila perlu, langkah pemasangan diperbaiki |
+| Verifikasi | Belum |
+
+### LJ-S20-03 — Folder komponen S-76 terabaikan oleh `.gitignore`
+
+| Kolom | Isi |
+| --- | --- |
+| Tingkat | Sedang (tidak menyentuh data; tanpa perbaikan, build CI gagal karena lima berkas komponen tidak ikut ter-commit) |
+| Status | **SOLVED** (diverifikasi lokal) |
+| Gejala | `resources/js/components/backups/` tidak muncul di `git status` dan tidak ada di commit checkpoint `bce8fd2` |
+| Akar masalah | **Terkonfirmasi dengan `git check-ignore`:** aturan `backups/` di `.gitignore` (pengaman agar cadangan tidak ikut ter-commit) cocok dengan folder bernama `backups` di mana pun, juga di kode |
+| Solusi | Folder diganti nama menjadi `resources/js/components/backup/`; aturan `.gitignore` tidak diubah |
+| Verifikasi | `git check-ignore` tidak lagi cocok dan folder tampil sebagai berkas baru; ESLint, `tsc`, Prettier, `npm run build` dan Playwright S-76 lulus setelah penggantian nama |
+
+### LJ-S20-02 — Pengulangan `backup:run --if-missing` salah menilai "hari ini" antara 00:00 dan 02:00 WIB
+
+| Kolom | Isi |
+| --- | --- |
+| Tingkat | Rendah (di production pengulangan hanya dijadwalkan 03:30 dan 05:30, jadi jalur ini tidak terjadi; tidak menyentuh data) |
+| Status | **SOLVED** (diverifikasi lokal; menunggu CI) |
+| Gejala | Tes T-BAK-06 gagal ketika suite dijalankan pukul 00:20 WIB: pengulangan membuat paket kedua padahal paket hari itu sudah ada |
+| Akar masalah | **Terkonfirmasi dari kode dan tes:** batas "sejak 02:00 WIB hari ini" dihitung dari awal hari kalender WIB, sehingga sebelum pukul 02:00 batas itu ada di masa depan dan cadangan yang baru dibuat tidak dihitung |
+| Solusi | Batas kini 02:00 WIB terakhir yang sudah lewat (sebelum 02:00: 02:00 hari sebelumnya) |
+| Verifikasi | Tes baru T-BAK-06 dengan waktu dibekukan pukul 01:30 dan 02:10 WIB: gagal dengan kode lama, lulus dengan perbaikan; seluruh suite Backup lulus lagi |
+
+### LJ-S20-01 — Pesan kata sandi salah di dialog konfirmasi berbahasa Inggris
+
+| Kolom | Isi |
+| --- | --- |
+| Tingkat | Rendah (hanya teks; tidak menyentuh data) |
+| Status | **SOLVED** (diverifikasi lokal; menunggu CI) |
+| Gejala | Dialog kata sandi S-76 menampilkan "The provided password was incorrect." |
+| Akar masalah | **Terkonfirmasi:** Fortify memakai teks bawaan berbahasa Inggris dan proyek belum punya terjemahan untuk kalimat itu |
+| Solusi | `lang/id.json` berisi "Kata sandi salah." |
+| Verifikasi | Pest memeriksa pesan 422 berbahasa Indonesia; Playwright memeriksa teksnya di dialog |
 
 ### LJ-007 — Pengaman baris catatan stok yang sudah diposting memakai presisi detik
 
@@ -330,6 +407,7 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 ## 12. Tindakan pemilik
 
 - **Tidak ada yang menghambat coding saat ini.**
+- **HW-08 (sebelum go-live, setelah S20 tergabung):** simpan satu paket dengan *Simpan ke penyimpanan eksternal* ke flashdisk atau SSD/HDD eksternal di Chrome atau Edge desktop, cabut dan pasang ulang, lalu periksa dengan *Periksa file cadangan*; ulangi dengan unduhan biasa di browser lain. Tes otomatis tidak menggantikan pemeriksaan ini.
 - **Q-24:** sesi coding memakai akun GitHub yang sama dengan pemilik, sehingga GitHub tidak bisa membedakan persetujuan deploy pemilik dan agen. Usulan: buat akun GitHub atau identitas aplikasi terpisah untuk agen. Sampai dijawab, agen tidak pernah menyetujui deploy.
 - **Konektor Hostinger:** pertimbangkan untuk tidak mengaktifkannya di sesi coding, dan memakainya di sesi operasional terpisah.
 - **Sebelum rilis:**
@@ -348,11 +426,14 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 4. Pemulihan: apakah cutover dengan mengganti nama database (yang lama disimpan sebagai `_pre_restore_`) dan pemulihan file secara aditif cukup aman, atau perlu volume file terpisah per pemulihan?
 5. Satu akun GitHub untuk pemilik dan agen (Q-24): apakah ada kontrol teknis lain yang lebih ringan selain akun terpisah?
 6. codebase-memory-mcp: apakah verifikasi SHA-256 dari `checksums.txt` rilis cukup, selama provenance Sigstore belum bisa diverifikasi di sesi cloud?
+7. Pemulihan (S20): berkas ditambahkan lebih dulu lewat jurnal yang aman terhadap proses mati, baru database di-cutover dan penanda generasinya diperiksa. Apakah ada celah antara kedua langkah itu yang belum tertutup oleh pemulihan otomatis saat proses mati di tengah jalan?
+8. Pemeriksaan kunci pemulihan sebelum pemulihan (A-BAK-13) berjalan sebagai satu permintaan web berbatas 15 menit karena kunci privat tidak boleh disimpan. Apakah itu dan jalur runbook untuk paket yang sangat besar cukup?
+9. Volume `latansajogja-backups` dipasang bisa-tulis di dua resource (web dan ops); pemisahan hanya di kode (web menulis `incoming/` dan `recovery/` saja). Apakah cukup, atau perlu volume terpisah untuk unggahan?
 
 ## 14. Biaya tambahan dan kesiapan production
 
 - **Biaya tambahan: Rp0.** GitHub Actions berjalan di runner GitHub; tidak ada layanan berbayar; `age`, klien PostgreSQL dan codebase-memory-mcp gratis.
-- **Production: belum siap.** R1 belum selesai (S14, S15, S20). Modul backup dan pemulihan wajib lulus sebelum CODING SELESAI — SIAP DEPLOYMENT.
+- **Production: belum siap.** R1 belum selesai (S14, S15; S20 selesai di lokal dan menunggu tinjauan, CI dan HW-08). Modul backup dan pemulihan wajib lulus sebelum CODING SELESAI — SIAP DEPLOYMENT: T-DP dan T-BAK lulus di lokal, CI dan HW-08 belum.
 
 ## 15. Artefak rilis
 

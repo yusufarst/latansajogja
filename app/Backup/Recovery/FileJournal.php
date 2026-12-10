@@ -74,7 +74,7 @@ final class FileJournal
             $ours = match ($entry['state']) {
                 'copied' => hash_file('sha256', $target) === $entry['sha256'],
                 // linked, or pending after a crash: the same inode as the restored copy proves it is the link we made
-                default => is_file($source) && fileinode($target) === fileinode($source) && filedev($target) === filedev($source),
+                default => is_file($source) && self::sameFile($target, $source),
             };
             if ($ours && @unlink($target)) {
                 $removed++;
@@ -100,7 +100,7 @@ final class FileJournal
             }
 
             // The same inode as the restored copy proves it is the link an earlier attempt of this recovery made.
-            if (fileinode($target) === fileinode($source) && filedev($target) === filedev($source)) {
+            if (self::sameFile($target, $source)) {
                 return 'linked';
             }
 
@@ -122,6 +122,15 @@ final class FileJournal
         }
 
         return 'copied';
+    }
+
+    /** Whether two paths are one file (the same device and inode): the proof that a link was made by this recovery. */
+    private static function sameFile(string $a, string $b): bool
+    {
+        $first = @stat($a);
+        $second = @stat($b);
+
+        return $first !== false && $second !== false && $first['dev'] === $second['dev'] && $first['ino'] === $second['ino'];
     }
 
     private function save(): void

@@ -1064,6 +1064,7 @@ return [
         'VERIFY_FAILED' => 'Pemulihan dibatalkan: pemeriksaan sesudah pergantian gagal dan data sebelumnya dikembalikan.',
         'RECOVERY_ATTENTION' => 'Pemulihan butuh tindakan Anda: keadaan data tidak bisa dipastikan. Basis data sebelumnya tidak dihapus; ikuti panduan pemulihan darurat.',
         'RECOVERY_INTERRUPTED' => 'Pemulihan terhenti karena proses berhenti mendadak. Data Anda tidak berubah; mulai pemulihan lagi.',
+        'MAINTENANCE' => 'Aplikasi sedang dipulihkan dari cadangan. Coba lagi dalam beberapa menit.',
     ],
     'capabilities' => [
         'projects.manage' => 'Kelola proyek',

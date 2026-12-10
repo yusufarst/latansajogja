@@ -2,6 +2,7 @@
 
 namespace App\Backup;
 
+use App\Models\BackupRecipient;
 use Closure;
 use RuntimeException;
 
@@ -29,7 +30,7 @@ final class Age
     /** Whether `age` itself accepts the recipient (bech32 checksum included). */
     public static function recipientWorks(string $recipient): bool
     {
-        if (! \App\Models\BackupRecipient::isWellFormed($recipient)) {
+        if (! BackupRecipient::isWellFormed($recipient)) {
             return false;
         }
         $result = Proc::run([self::bin(), '-r', $recipient], ['stdin_data' => 'x', 'timeout' => 30]);

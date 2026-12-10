@@ -111,7 +111,8 @@
     {"code":"CUTOVER_FAILED","status":500,"message":"Pemulihan dibatalkan saat pergantian data dan dikembalikan. Data sebelumnya utuh.","where":"Recovery job of A-BAK-14: the reason shown on S-76 when a recovery stops; not an HTTP response"},
     {"code":"VERIFY_FAILED","status":500,"message":"Pemulihan dibatalkan: pemeriksaan sesudah pergantian gagal dan data sebelumnya dikembalikan.","where":"Recovery job of A-BAK-14: the reason shown on S-76 when a recovery stops; not an HTTP response"},
     {"code":"RECOVERY_ATTENTION","status":500,"message":"Pemulihan butuh tindakan Anda: keadaan data tidak bisa dipastikan. Basis data sebelumnya tidak dihapus; ikuti panduan pemulihan darurat.","where":"Recovery job of A-BAK-14: the reason shown on S-76 when a recovery stops; not an HTTP response"},
-    {"code":"RECOVERY_INTERRUPTED","status":500,"message":"Pemulihan terhenti karena proses berhenti mendadak. Data Anda tidak berubah; mulai pemulihan lagi.","where":"Recovery job of A-BAK-14: the reason shown on S-76 when a recovery stops; not an HTTP response"}
+    {"code":"RECOVERY_INTERRUPTED","status":500,"message":"Pemulihan terhenti karena proses berhenti mendadak. Data Anda tidak berubah; mulai pemulihan lagi.","where":"Recovery job of A-BAK-14: the reason shown on S-76 when a recovery stops; not an HTTP response"},
+    {"code":"MAINTENANCE","status":503,"message":"Aplikasi sedang dipulihkan dari cadangan. Coba lagi dalam beberapa menit.","where":"Every request except sign-in, health and the owner's reads of S-76 while a recovery holds the application in maintenance (A-BAK-14)"}
   ],
   "patterns": [
     {
