@@ -2,7 +2,7 @@
 
 Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-11 06:00 WIB
+**Terakhir diperbarui:** 2026-12-11 06:05 WIB
 
 Status bukti selalu disebut terpisah:
 - **lokal**: hanya di sesi cloud;
@@ -330,6 +330,7 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
   - Diulang setelah container dimulai ulang, pada isi commit `b04f226`: Pint, ESLint, `tsc`, Prettier, `contracts:check` dan build lulus; Vitest 252, Pest 800 (14.062 asersi) dan Concurrency 25 lulus; spesifikasi `backups` 8 tes lulus di ponsel dan di desktop pada database yang baru di-seed. Pada database yang sudah dipakai beberapa run (tiap run memakai dua dari delapan paket sampel), dua tes gagal karena paket sampel habis; kini pesannya jelas (seed ulang), bukan menunggu batas waktu;
   - Tiga masalah ditemukan dan diperbaiki (LJ-011 sampai LJ-013); satu tes yang rapuh terhadap detik yang sama dibuat deterministik. Database templat tes (`lj_s20_gold_*`) kini dihapus sendiri saat prosesnya selesai, dan sisa proses yang mati dibersihkan pada run berikutnya.
 - S20: `gate` [#23](https://github.com/yusufarst/latansajogja/pull/23) hijau pada run 48659465665 (`checks` termasuk suite Backup dengan `age`, `rclone`, `jq` dan klien PostgreSQL 18 asli; empat job e2e; `secrets`). CI `main` setelah penggabungan hijau (run 48662160648); image rilis dengan S20 lulus build dan image smoke (run 48662160652).
+- Tinjauan visual akhir: `gate` pull request ini hijau pada `bc64ced` (run 48666525875: `checks`, empat job e2e, `secrets`). Run pertama merah karena LJ-015 dan karena strip Admin masih terpotong di Chromium CI pada 360 px; keduanya diperbaiki (UX-12 kini memberi ruang 7%).
 - Tinjauan visual akhir, lokal (cabang `fix-final-visual` di atas `0d2442e`): Prettier, ESLint, `tsc` dan `contracts:check` lulus; Vitest 252 lulus; E2E `home-lists`, `stock` dan `backups` di ponsel dan desktop: 45 lulus, 1 dilewati sesuai rencana. Satu kegagalan muncul hanya saat dipaksa dua worker pada data bersama, dan lulus dengan konfigurasi `workers: 1` (11 lulus). Tiap tes baru gagal pada kode lama: strip Admin pada 390 px, tanggal dokumen pada 360 px, dan ukuran cadangan di ponsel.
 - Pengaman data: T-DP-01 dan T-DP-02 lulus di lokal (4 tes) dan di `gate` #10. Uji CLI sungguhan pada database percobaan juga lulus.
 
@@ -340,11 +341,11 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 | Kolom | Isi |
 | --- | --- |
 | Tingkat | Rendah (hanya tes; perilaku aplikasi benar) |
-| Status | **VERIFYING** |
+| Status | **SOLVED** |
 | Gejala | `checks` pull request tinjauan visual akhir merah pada satu tes S20: T-BAK-01 *a download link is single-use, lasts 10 minutes…* menerima 410 (`DOWNLOAD_EXPIRED`), padahal tautan seharusnya masih berlaku 599 detik setelah dibuat (824 lulus, 1 gagal). Di `gate` #23 dan CI `main`, tes yang sama hijau |
 | Akar masalah | **Terkonfirmasi dengan reproduksi lokal:** tautan dibuat pada detik t0. Tes lalu melompat 599 detik dari waktu sedikit sesudahnya, t1. `expires_at` disimpan per detik, dan perbandingan dengan `now()` juga per detik. Bila batas detik jatuh di antara t0 dan t1, hasil lompatannya sama dengan `expires_at`, sehingga tautan dianggap kedaluwarsa. Dengan `sleep(1)` sementara di antara keduanya, tes gagal persis seperti di CI |
 | Solusi | Jam tes dibekukan pada detik bulat (`freezeSecond()`) sebelum tautan ketiga dibuat. Aplikasi tidak berubah. Tes lain yang memakai lompatan waktu hanya melompat melewati batas, jadi tidak terdampak |
-| Verifikasi | Lokal: gagal dengan `sleep(1)` sebelum perbaikan, lulus dengan `sleep(1)` sesudah perbaikan; seluruh `BackupHttpTest` 19 lulus (459 asersi). CI: menunggu `gate` pull request ini |
+| Verifikasi | Lokal: gagal dengan `sleep(1)` sebelum perbaikan, lulus dengan `sleep(1)` sesudah perbaikan; seluruh `BackupHttpTest` 19 lulus (459 asersi). CI: `checks` dan `gate` pull request tinjauan visual akhir hijau pada `bc64ced` (run 48666525875) |
 
 ### LJ-014 — Run CI pertama untuk S20
 
