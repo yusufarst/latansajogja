@@ -19,23 +19,7 @@ class DompdfRenderer implements DocumentRenderer
 
             $html = view('documents.'.$type, ['s' => $snapshot, 'draft' => $draft, 'images' => $images])->render();
 
-            $fontDir = storage_path('fonts');
-            if (! is_dir($fontDir)) {
-                mkdir($fontDir, 0775, true);
-            }
-
-            $options = new Options;
-            $options->setIsRemoteEnabled(false);
-            $options->setIsPhpEnabled(false);
-            $options->setIsJavascriptEnabled(false);
-            $options->setIsHtml5ParserEnabled(true);
-            $options->setChroot([resource_path('views/documents'), resource_path('fonts')]);
-            $options->setFontDir($fontDir);
-            $options->setFontCache($fontDir);
-            $options->setDefaultFont('Liberation Sans');
-            $options->setDefaultPaperSize('a4');
-
-            $dompdf = new Dompdf($options);
+            $dompdf = new Dompdf(self::options());
             $dompdf->setPaper('a4', 'portrait');
             $dompdf->loadHtml($html, 'UTF-8');
             $dompdf->render();
@@ -54,6 +38,28 @@ class DompdfRenderer implements DocumentRenderer
         } catch (Throwable $e) {
             throw new RenderFailed('PDF rendering failed: '.$e->getMessage(), 0, $e);
         }
+    }
+
+    /** The renderer's options: local files only, the PDF fonts of `resources/fonts`, installed into `storage/fonts`. */
+    public static function options(): Options
+    {
+        $fontDir = storage_path('fonts');
+        if (! is_dir($fontDir)) {
+            mkdir($fontDir, 0775, true);
+        }
+
+        $options = new Options;
+        $options->setIsRemoteEnabled(false);
+        $options->setIsPhpEnabled(false);
+        $options->setIsJavascriptEnabled(false);
+        $options->setIsHtml5ParserEnabled(true);
+        $options->setChroot([resource_path('views/documents'), resource_path('fonts')]);
+        $options->setFontDir($fontDir);
+        $options->setFontCache($fontDir);
+        $options->setDefaultFont('Liberation Sans');
+        $options->setDefaultPaperSize('a4');
+
+        return $options;
     }
 
     /** Footer on every page; running header on pages 2 and later (docs/09 §3). */

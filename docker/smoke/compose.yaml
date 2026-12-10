@@ -1,0 +1,70 @@
+# Image smoke (docs/07-DEPLOYMENT.md §2, T-OPS-01, T-DP-04): the exact release image as the web and the ops resources, with
+# PostgreSQL 18 and the real database roles of database/sql/roles.sql. CI only: synthetic data, throwaway keys and
+# passwords, plain HTTP on localhost. Every setting is production's except where a comment says otherwise.
+name: lj-smoke
+
+services:
+  db:
+    image: ${SMOKE_DB_IMAGE:-postgres@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328} # PostgreSQL 18; the override is for registry mirrors only
+    environment:
+      POSTGRES_USER: smoke_admin # the superuser only the smoke script uses (it plays the operator of docs/07 §3 step 4)
+      POSTGRES_PASSWORD: smoke-only
+      POSTGRES_DB: latansajogja
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U smoke_admin -d latansajogja']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  web:
+    image: ${LJ_IMAGE:?set LJ_IMAGE}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports: ['127.0.0.1:8080:8080']
+    volumes:
+      - files:/var/www/html/storage/app/private # as in production (docs/07 §3 step 7); T-DP-04 checks it survives a deployment
+    environment: &app
+      APP_NAME: Latansa Jogja
+      APP_ENV: production
+      APP_KEY: ${SMOKE_APP_KEY:?set SMOKE_APP_KEY}
+      APP_DEBUG: 'false'
+      APP_URL: http://127.0.0.1:8080
+      APP_LOCALE: id
+      APP_FALLBACK_LOCALE: id
+      LOG_LEVEL: warning
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: '5432'
+      DB_DATABASE: latansajogja
+      DB_USERNAME: latansajogja_app # the runtime role: data rights only
+      DB_PASSWORD: smoke-only
+      SESSION_DRIVER: database
+      SESSION_LIFETIME: '120'
+      SESSION_COOKIE: latansajogja_session
+      SESSION_SECURE_COOKIE: 'false' # plain HTTP on localhost; production sets true
+      CACHE_STORE: database
+      CACHE_PREFIX: latansajogja_
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: log
+      SSL_MODE: 'off'
+      PHP_FPM_PM_MAX_CHILDREN: '6'
+      PHP_MEMORY_LIMIT: 256M
+      PHP_MAX_EXECUTION_TIME: '60'
+      DEMO_PASSWORD: ${SMOKE_DEMO_PASSWORD:-smoke-synthetic} # read only by the one-off seeding run (DemoSeeder)
+
+  ops:
+    image: ${LJ_OPS_IMAGE:?set LJ_OPS_IMAGE} # built from deploy/ops/Dockerfile on top of the release image
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - files:/var/www/html/storage/app/private
+    environment:
+      <<: *app
+      OPS_CONTAINER: 'true' # set only on this resource (docs/07 §3 step 6)
+      DB_MIGRATOR_USERNAME: latansajogja_migrator
+      DB_MIGRATOR_PASSWORD: smoke-only
+
+volumes:
+  files:

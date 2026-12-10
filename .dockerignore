@@ -1,14 +1,33 @@
-# Keep the build context small and free of secrets/private data.
+# Build context of the release image (docs/07-DEPLOYMENT.md §2). The image holds code, vendor, built assets, the
+# generated contract files and fonts, never .env, keys, tests, docs, contracts/ or private files. vendor and
+# public/build are produced inside the build stage (composer install --no-dev, npm run build), never copied in.
+
+# Git, CI and agent state
 .git
 .github
 .gitignore
+.gitattributes
 .dockerignore
+.claude
+.cbmignore
+.devcontainer
+.idea
+.vscode
+.DS_Store
+Thumbs.db
+
+# Environment files, keys and credentials
 .env
 .env.*
-!.env.example
+auth.json
 *.pem
 *.key
-auth.json
+*.crt
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+.secrets
 
 # Private material, dumps, backups and real documents
 PRIVATE-REFERENCES
@@ -17,13 +36,26 @@ handoff
 backups
 dumps
 exports
+_review
 *.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.tgz
 *.sql
 *.sql.gz
 *.dump
+*.backup
 *.bak
 *.age
 *.gpg
+*.csv
+*.xlsx
+*.xls
+*.log
+*.mp4
+*.mov
 
 # Dependencies and build output are produced inside the image
 node_modules
@@ -31,28 +63,34 @@ vendor
 public/build
 public/hot
 public/storage
+resources/js/actions
+resources/js/routes
+resources/js/wayfinder
 
 # Runtime state
 storage/app/*
+storage/backups
+storage/fonts/*
 storage/framework/cache/*
 storage/framework/sessions/*
+storage/framework/testing
 storage/framework/views/*
+storage/framework/ops.lock
+storage/framework/ops-heartbeat
 storage/logs/*
 bootstrap/cache/*.php
 
-# Docs, tests and tool output are not needed at runtime
+# Docs, contracts, tests, scripts and tool output are not needed at runtime (the generated lang/id/actions.php and
+# resources/js/lib/actions.ts are committed, so contracts/ is never read in the image)
 docs
 contracts
 tests
+deploy
+docker
+scripts
 coverage
 test-results
 playwright-report
+blob-report
+reports
 *.md
-!README.md
-
-# Editors, OS and agent state
-.idea
-.vscode
-.claude
-.DS_Store
-Thumbs.db

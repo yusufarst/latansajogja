@@ -29,12 +29,16 @@ function Attention({ lines }: { lines: OwnerDashboardProps['attention'] }) {
                 <ul className="divide-y divide-border rounded-lg border border-border bg-card px-3">
                     {lines.map((line) => (
                         <li key={line.key} data-test={`attention-${line.key}`}>
-                            <LinkRow
-                                href={line.href}
-                                value={line.amount !== null ? <Money amount={line.amount} /> : undefined}
-                            >
-                                {line.text}
-                            </LinkRow>
+                            {line.href === null ? (
+                                <p className="flex min-h-11 items-center px-1 py-2 break-words">{line.text}</p>
+                            ) : (
+                                <LinkRow
+                                    href={line.href}
+                                    value={line.amount !== null ? <Money amount={line.amount} /> : undefined}
+                                >
+                                    {line.text}
+                                </LinkRow>
+                            )}
                         </li>
                     ))}
                 </ul>
