@@ -9,8 +9,9 @@ import { isPhone, openMenu } from './ui-helpers';
 /*
 | S-76 Backup & Pemulihan (docs/10 §6, §7, §9) in a browser. The packages are the synthetic ones of DemoSeeder: random bytes
 | with the sidecar of a package, which is all the page, the download, the copy states and the checks need (the server's reading
-| of a real package is proved by Pest). Each flow takes the newest package that has no copy yet, so no two flows share one. Nothing
-| here starts a backup or a recovery: the e2e server has no ops worker.
+| of a real package is proved by Pest). Each flow takes the newest package that has no copy yet, so no two flows share one (a run
+| uses two per project; re-seed the database before repeating it). Nothing here starts a backup or a recovery: the e2e server
+| has no ops worker.
 */
 
 const BACKUPS = '/settings/backups';
@@ -56,12 +57,23 @@ async function postJson(page: Page, path: string, data: unknown = {}) {
     });
 }
 
-/** The newest package that has no copy yet. */
-function freshRow(page: Page): Locator {
-    return page
+/**
+ * The newest package that has no copy yet. A package keeps its copy state for good and each run of this spec uses two per
+ * project, so a database that was not re-seeded for a few runs has none left: that is said here, not found by a timeout.
+ */
+async function freshRow(page: Page): Promise<Locator> {
+    await expect(page.locator('[data-test^="backup-row-"]').first()).toBeVisible();
+    const row = page
         .locator('[data-test^="backup-row-"]')
         .filter({ has: page.locator('[data-test="row-copy"][data-copy="none"]') })
         .first();
+    if ((await row.count()) === 0) {
+        throw new Error(
+            'S-76 shows no package without a copy state: re-seed the demo database (migrate:fresh --seed --seeder=DemoSeeder) before running this spec again.',
+        );
+    }
+
+    return row;
 }
 
 async function factsOf(row: Locator): Promise<{ id: number; fileName: string; sha256: string }> {
@@ -295,7 +307,7 @@ test.describe('T-BAK-07 external copy without the File System Access API (every 
         await signIn(page);
         await openBackups(page);
 
-        const row = freshRow(page);
+        const row = await freshRow(page);
         const pkg = await factsOf(row);
         expect(pkg.fileName).toMatch(/^latansajogja-\d{8}-\d{6}-[a-z_]+\.backup\.age$/);
         expect(pkg.sha256).toMatch(/^[0-9a-f]{64}$/);
@@ -393,7 +405,7 @@ test.describe('T-BAK-07 external copy without the File System Access API (every 
         await expect(page.locator('[data-test="fact-external-copy"]')).toContainText('hari ini');
 
         // The page-level check works the same for another package, and a copy the browser renamed still matches by its hash.
-        const other = await factsOf(freshRow(page));
+        const other = await factsOf(await freshRow(page));
         expect(other.id).not.toBe(pkg.id);
         const otherBytes = await bytesOf(page, other.id);
         expect(sha256(otherBytes)).toBe(other.sha256);
@@ -522,7 +534,7 @@ test.describe('T-BAK-07 external copy with the File System Access API', () => {
         });
         await openBackups(page);
 
-        const row = freshRow(page);
+        const row = await freshRow(page);
         const pkg = await factsOf(row);
         await row.locator('[data-action="A-BAK-04"]').click();
         const dialog = page.locator('[data-test="save-external-dialog"]');

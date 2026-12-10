@@ -2,7 +2,7 @@
 
 Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-11 00:50 WIB
+**Terakhir diperbarui:** 2026-12-11 04:32 WIB
 
 Status bukti selalu disebut terpisah:
 - **lokal**: hanya di sesi cloud;
@@ -32,7 +32,7 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 - **S12** *Pengeluaran dan hitung stok* **tergabung** ([#16](https://github.com/yusufarst/latansajogja/pull/16), `5a6e1ab`, `gate` hijau; CI `main` hijau).
 - **S13** *Beranda, daftar, pencarian dan penyelesaian proyek* **tergabung** ([#17](https://github.com/yusufarst/latansajogja/pull/17), `b3a52d0`, `gate` hijau setelah satu perbaikan tes; CI `main` hijau).
 - **S14** *Pengerasan*: **checkpoint WIP, belum terverifikasi** di cabang `s14-hardening`. Sisa pekerjaan: E2E perjalanan J2–J6 dan J13–J15, spesifikasi reachability, pemeriksaan penuh, tinjauan pemimpin, PR.
-- **S20** *Backup & Pemulihan*: **selesai di lokal, belum di-push, belum ada pull request, belum terverifikasi CI.** Dikerjakan di cabang `s20-backup` (worktree terpisah, di atas checkpoint WIP `bce8fd2`). Masih menunggu tinjauan pemimpin, penggabungan dengan S15 dan `gate`. Verifikasi di perangkat pemilik (HW-08) belum dilakukan.
+- **S20** *Backup & Pemulihan*: **selesai secara lokal, belum ada pull request, belum terverifikasi CI.** Dikerjakan di cabang `s20-backup` (worktree terpisah). Checkpoint `b04f226` sudah di-push oleh pemimpin ke `origin/s20-backup`; commit lanjutan (status dan pesan spesifikasi e2e) belum. Masih menunggu tinjauan pemimpin, penggabungan `main` (S15 sudah tergabung di sana) dan `gate`. Verifikasi di perangkat pemilik (HW-08) belum dilakukan.
 - **Kasir Latansa:** VS15 dikerjakan sesi terpisah di akun Aurra Beauty; implementasi dan deployment Kasir ditahan. Urutan rilis tetap Kasir lebih dulu.
 - **COMMON-STANDARD 1.5.0** diadopsi di S10. SHA-256 `15171eab…7ce131` cocok dengan salinan kanonis di `main` Kasir Latansa (`4b3e2de`), diperiksa sendiri.
 
@@ -42,7 +42,7 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 | --- | --- |
 | Tergabung dan terverifikasi CI | S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13 |
 | Checkpoint WIP (belum terverifikasi) | S14 (`s14-hardening`) |
-| Selesai di lokal, belum di-push dan belum CI | **S20** (`s20-backup`) |
+| Selesai di lokal; checkpoint di-push, belum ada PR dan belum CI | **S20** (`s20-backup`) |
 | Belum dimulai | S15 (dikerjakan di sesi lain) |
 | Butuh pemilik | S19 Rilis (keputusan go-live, penyiapan server, otorisasi rilis) |
 | *Should* (setelah R1) | S16, S17, S18 |
@@ -136,7 +136,7 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 
 | Hal | Status |
 | --- | --- |
-| Modul *Pengaturan › Backup & Pemulihan* | Dibangun di S20 ([10 §6–§9](10-DATA-PROTECTION.md#6-pengaturan--backup--pemulihan-s-76)). **Lokal:** semua tes T-BAK-01…07 lulus. Belum di-push, belum terverifikasi CI, belum ada di production |
+| Modul *Pengaturan › Backup & Pemulihan* | Dibangun di S20 ([10 §6–§9](10-DATA-PROTECTION.md#6-pengaturan--backup--pemulihan-s-76)). **Lokal:** semua tes T-BAK-01…07 lulus. Checkpoint di-push ke cabang `s20-backup`; belum ada PR, belum terverifikasi CI, belum ada di production |
 | Backup otomatis | Dibangun: 02:30 WIB setiap hari, diulang 03:30 dan 05:30 bila belum ada; retensi 7 harian, 4 mingguan dan 12 bulanan. Tes memanggil `backup:run` dan jadwalnya; kontainer ops asli dengan penjadwalnya baru teruji di production |
 | Backup eksternal | Dibangun. Di Chrome/Edge desktop, file ditulis langsung ke lokasi pilihan pemilik lalu dibaca ulang dan dicek SHA-256. Browser lain memakai unduhan biasa, lalu dicek dengan *Periksa file cadangan*. Di Playwright, `showSaveFilePicker` diganti stub di halaman. **Batasan:** browser tidak bisa memastikan lokasi itu flashdisk atau SSD eksternal, jadi pemilik yang mengonfirmasi. Verifikasi di perangkat fisik adalah **HW-08: belum dijalankan**, dan bukan tes otomatis |
 | Enkripsi | `age`, dengan kunci pemulihan yang dibuat di browser pemilik. Server hanya menyimpan kunci publik. Kunci dari browser dan `age`/`age-keygen` asli diuji dua arah (lokal). **Tanpa kunci pemulihan, cadangan tidak bisa dipulihkan oleh siapa pun** |
@@ -299,11 +299,12 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
   - Pint, Prettier, ESLint, `tsc` dan `contracts:check` lulus;
   - Vitest 214 lulus; Pest 524 lulus (8.551 asersi) ditambah suite Concurrency 23 lulus, termasuk 4 tes balapan penyelesaian dan pembatalan proyek (selesai ganda, batal ganda, catatan vs buka kembali, finalisasi tagihan vs batal);
   - E2E penuh oleh worker: 161 lulus, 4 dilewati sesuai rencana, 0 gagal. Diulang pemimpin pada database yang baru di-seed: spesifikasi Beranda, daftar, pencarian dan shell 29 lulus (ponsel dan desktop, termasuk axe dan 360 px tanpa luapan).
-- S20, lokal (cabang `s20-backup`, database sekali-pakai; belum di-push dan belum CI; HW-08 belum):
+- S20, lokal (cabang `s20-backup`, database sekali-pakai; checkpoint `b04f226` di-push, belum ada PR dan belum CI; HW-08 belum):
   - Pint, Prettier, ESLint, `tsc`, `contracts:check` dan `npm run build` lulus; `npm audit --audit-level=high` bersih; Gitleaks bersih (pohon kerja dan riwayat). `composer audit` melaporkan advisory pada `composer.lock` dasar yang tidak diubah S20 (LJ-S20-05);
   - Vitest 252 lulus (27 berkas), termasuk dua tes interoperabilitas dengan `age` dan `age-keygen` asli (kunci dan paket dibuka dua arah);
   - Pest 800 lulus (14.062 asersi) tanpa suite Concurrency, ditambah Concurrency 25 lulus (278 asersi). Suite Backup (112 tes, ±3 menit) memakai `age`, `rclone`, `pg_dump` dan `pg_restore` 18 asli di database dan folder sementara; di dalamnya 43 kasus kegagalan dan proses mati untuk T-BAK-05 dan runbook 10 §12 yang dijalankan dengan `age`, `tar`, `jq`, `sha256sum` dan `pg_restore` saja;
   - E2E penuh pada database yang baru di-seed: ponsel 89 lulus, 4 dilewati sesuai rencana, 0 gagal; desktop 93 lulus, 0 gagal. Di dalamnya spesifikasi `backups` (8 tes per proyek: kunci dibuat di browser, 423 dan kata sandi, unduhan sekali pakai, simpan eksternal dengan stub File System Access, unggah 17 MiB dalam tiga potong dengan sambungan putus) dan `reachability` (S-76 ikut dirayapi; Admin Operasional mendapat 403);
+  - Diulang setelah container dimulai ulang, pada isi commit `b04f226`: Pint, ESLint, `tsc`, Prettier, `contracts:check` dan build lulus; Vitest 252, Pest 800 (14.062 asersi) dan Concurrency 25 lulus; spesifikasi `backups` 8 tes lulus di ponsel dan di desktop pada database yang baru di-seed. Pada database yang sudah dipakai beberapa run (tiap run memakai dua dari delapan paket sampel), dua tes gagal karena paket sampel habis; kini pesannya jelas (seed ulang), bukan menunggu batas waktu;
   - Tiga masalah ditemukan dan diperbaiki (LJ-S20-01 sampai LJ-S20-03); satu tes yang rapuh terhadap detik yang sama dibuat deterministik. Database templat tes (`lj_s20_gold_*`) kini dihapus sendiri saat prosesnya selesai, dan sisa proses yang mati dibersihkan pada run berikutnya.
 - Pengaman data: T-DP-01 dan T-DP-02 lulus di lokal (4 tes) dan di `gate` #10. Uji CLI sungguhan pada database percobaan juga lulus.
 
