@@ -2,6 +2,10 @@ import { Link, router } from '@inertiajs/react';
 import { ChevronDown, EllipsisVertical } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { BillingStage } from '@/components/billing/billing-stage';
+import { ActivityStage } from '@/components/projects/activity-stage';
+import { CompletionStage } from '@/components/projects/completion-stage';
+import { LifecycleDialogs } from '@/components/projects/lifecycle-dialogs';
+import type { LifecycleDialog } from '@/components/projects/lifecycle-dialogs';
 import { CompanyBadge, StatusBadge } from '@/components/projects/badges';
 import { DocumentsStage } from '@/components/documents/pack/documents-stage';
 import { CostsStage } from '@/components/projects/costs-stage';
@@ -16,6 +20,7 @@ import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -25,15 +30,13 @@ import { formatRupiah } from '@/lib/format';
 import { newUuid } from '@/lib/uuid';
 import type { NextStepButton, ProjectShowProps } from '@/types/project';
 
-/** What a stage whose page is not built yet says: the plain fact, never a fabricated record. */
-const EMPTY_STAGE: Record<string, string> = {
-    completion: 'Proyek belum diselesaikan.',
-};
+/** What a stage with nothing to show says: the plain fact, never a fabricated record. */
+const EMPTY_STAGE: Record<string, string> = {};
 
 /**
  * S-22 Proyek (A-PRJ-13): the header, *Langkah berikutnya*, the stage rail (a *Tahap* selector below 1024 px) and the
- * stage on view (S-23 Barang & Harga, S-24 Penawaran & Pesanan, S-25 Pengiriman) or a page beside the stages (S-28
- * Dokumen proyek, S-29 Biaya & Pembelian).
+ * stage on view (S-23 Barang & Harga, S-24 Penawaran & Pesanan, S-25 Pengiriman, S-27 Selesai) or a page beside the
+ * stages (S-28 Dokumen proyek, S-29 Biaya & Pembelian, S-32 Riwayat).
  */
 export default function ProjectShow({
     project,
@@ -49,6 +52,8 @@ export default function ProjectShow({
     deliveries,
     billing,
     documents,
+    completion,
+    activity,
     links,
 }: ProjectShowProps) {
     const wide = useMediaQuery('(min-width: 768px)');
@@ -56,14 +61,20 @@ export default function ProjectShow({
     const stepUuid = useRef(newUuid());
     const [posting, setPosting] = useState(false);
     const [dialog, setDialog] = useState<ProjectDialogMode | null>(null);
+    // *Selesaikan proyek* from the next step arrives with `?selesaikan=1` and opens its confirmation once.
+    const [lifecycle, setLifecycle] = useState<LifecycleDialog | null>(
+        completion?.open_dialog && availability['A-PRJ-09'].enabled ? 'complete' : null,
+    );
     const viewing = viewedKey(rail, stage);
     // Dokumen proyek and Biaya & Pembelian are pages beside the stages: their label comes from the link, not from the rail.
-    const beside = stage === 'costs' || stage === 'documents';
+    const beside = stage === 'costs' || stage === 'documents' || stage === 'activity';
     const viewed = beside ? links.find((link) => link.current) : rail.find((item) => item.key === viewing);
     const grid = stage === 'items' && items !== null && tax !== null;
     const edit = availability['A-PRJ-03'];
     const duplicate = availability['A-PRJ-02'];
-    const hasMenu = edit.visible || duplicate.visible;
+    const finish = availability['A-PRJ-09'];
+    const cancel = availability['A-PRJ-12'];
+    const hasMenu = edit.visible || duplicate.visible || finish.visible || cancel.visible;
 
     const stepButton = (step: NextStepButton, primary: boolean) => {
         const size = 'min-h-11 md:min-h-9';
@@ -126,6 +137,40 @@ export default function ProjectShow({
                 >
                     <span>{actions['A-PRJ-02'].label}</span>
                 </DropdownMenuItem>
+            )}
+            {finish.visible && (
+                <DropdownMenuItem
+                    disabled={!finish.enabled}
+                    data-action="A-PRJ-09"
+                    onSelect={() => setLifecycle('complete')}
+                    className="min-h-11 items-start py-2 md:min-h-0"
+                >
+                    <span className="grid gap-0.5">
+                        <span>{actions['A-PRJ-09'].label}</span>
+                        {!finish.enabled && finish.reason && (
+                            <span className="text-xs whitespace-normal text-muted-foreground">{finish.reason}</span>
+                        )}
+                    </span>
+                </DropdownMenuItem>
+            )}
+            {cancel.visible && (
+                <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                        variant="destructive"
+                        disabled={!cancel.enabled}
+                        data-action="A-PRJ-12"
+                        onSelect={() => setLifecycle('cancel')}
+                        className="min-h-11 items-start py-2 md:min-h-0"
+                    >
+                        <span className="grid gap-0.5">
+                            <span>{actions['A-PRJ-12'].label}</span>
+                            {!cancel.enabled && cancel.reason && (
+                                <span className="text-xs whitespace-normal text-muted-foreground">{cancel.reason}</span>
+                            )}
+                        </span>
+                    </DropdownMenuItem>
+                </>
             )}
         </>
     );
@@ -284,6 +329,17 @@ export default function ProjectShow({
                             project={project}
                             view={billing}
                         />
+                    ) : stage === 'completion' && completion !== null ? (
+                        <CompletionStage
+                            key={project.id}
+                            label={viewed?.label ?? 'Selesai'}
+                            project={project}
+                            view={completion}
+                            availability={availability}
+                            onAction={setLifecycle}
+                        />
+                    ) : stage === 'activity' && activity !== null ? (
+                        <ActivityStage label={viewed?.label ?? 'Riwayat'} project={project} entries={activity} />
                     ) : stage === 'documents' && documents !== null ? (
                         <DocumentsStage
                             key={project.id}
@@ -302,6 +358,12 @@ export default function ProjectShow({
                 </div>
             </div>
 
+            <LifecycleDialogs
+                project={project}
+                dialog={lifecycle}
+                checks={completion?.checks ?? null}
+                onClose={() => setLifecycle(null)}
+            />
             {dialog && (
                 <ProjectDialog
                     key={dialog}

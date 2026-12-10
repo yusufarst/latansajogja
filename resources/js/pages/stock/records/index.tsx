@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
 import { useRef } from 'react';
 import { SelectField, TextField } from '@/components/companies/fields';
@@ -15,6 +15,7 @@ import { useListLayout } from '@/hooks/use-list-layout';
 import { useListSearch } from '@/hooks/use-list-search';
 import { useNavigating } from '@/hooks/use-navigating';
 import AppLayout from '@/layouts/app-layout';
+import { listCompanySelectVisible } from '@/lib/company-filter';
 import { formatDateCompact } from '@/lib/format';
 import { rowNumber } from '@/lib/list-query';
 import { cn } from '@/lib/utils';
@@ -48,6 +49,7 @@ const origin = (r: RecordSummary): string =>
 
 /** S-48 Riwayat stok: the stock records (TB, BK, SO) with their filters; a row opens the record. */
 export default function StockRecordsIndex({ records, filters, companies, types, statuses }: Props) {
+    const { companyFilter, companies: scoped } = usePage().props;
     const layout = useListLayout();
     const navigating = useNavigating();
     const searchRef = useRef<HTMLInputElement>(null);
@@ -103,15 +105,17 @@ export default function StockRecordsIndex({ records, filters, companies, types, 
                             options={Object.entries(statuses).map(([value, label]) => ({ value, label }))}
                             emptyLabel="Semua status"
                         />
-                        <SelectField
-                            id="records-company"
-                            label="Perusahaan"
-                            className="md:w-40"
-                            value={current.company}
-                            onValueChange={(company) => query.setFilters({ company })}
-                            options={companies.map((c) => ({ value: String(c.id), label: c.code }))}
-                            emptyLabel="Semua perusahaan"
-                        />
+                        {listCompanySelectVisible(scoped, companyFilter, filters.company) && (
+                            <SelectField
+                                id="records-company"
+                                label="Perusahaan"
+                                className="md:w-40"
+                                value={current.company}
+                                onValueChange={(company) => query.setFilters({ company })}
+                                options={companies.map((c) => ({ value: String(c.id), label: c.code }))}
+                                emptyLabel="Semua perusahaan"
+                            />
+                        )}
                         <TextField
                             id="records-from"
                             label="Dari tanggal"

@@ -154,6 +154,19 @@ One server-side rule set computes *Langkah berikutnya*, the current stage, the a
 
 The admin queue groups projects by rule (overdue first, then *Siap ditagihkan*, *Dokumen kurang data*, *Pengiriman belum dikonfirmasi*, drafts older than 3 days) and adds two company-level groups: *Barang belum diterima* (purchases *Dipesan* or *Diterima sebagian*, → A-PUR-04) and *Hitung stok menunggu posting* (counts with differences, → S-47). Rules are covered by T-PRJ-04.
 
+Implementation of the queue on *Beranda* (S13, A-DASH-01):
+
+- A project appears in the group of the **first** next-step rule that matches it, so it is listed once; an overdue invoice (rule 13 with days past due) outranks *Siap ditagihkan* (rule 12), *Dokumen kurang data* (rule 11), *Pengiriman belum dikonfirmasi* (rule 8) and an older draft (rules 4, 6, 10 with a draft older than 3 days). *Barang belum diterima* and *Hitung stok menunggu posting* are company-level and never hide a project.
+- The count strip holds *Terlambat dibayar, Siap ditagihkan, Dokumen, Barang belum diterima, Belum dikonfirmasi*; the other groups (older drafts, counts waiting) appear in the queue only. A count is the number of items in its group.
+- *Proyek berjalan* beside the admin queue lists active projects by last change, newest first (last change = the project's latest activity entry or its own update time). The owner's *Proyek perlu tindak lanjut* is the same set, oldest last change first, because the longest untouched project is the one to follow up.
+- The queue is limited to the companies in scope of the user and of the company filter ([04 §7.1](04-UI-UX.md#71-navigation)); a group shows at most 10 rows and its *Lihat semua* link opens the filtered list behind it.
+- The owner's *Tahap proyek* counts open projects per stage of their current next step; *Aktivitas terbaru* shows the latest activity entries of the companies in scope (owner only).
+
+### 3.1 Completing, cancelling and reopening a project
+
+- **Selesaikan proyek** (A-PRJ-09, `projects.manage`) runs the BR-90 checks (delivered, invoiced total equal to the project value, every invoice *Lunas*, required pack documents final, required uploads present, no draft delivery or invoice) under the project's row lock and sets *Selesai* only when every check passes; otherwise it is refused with the failing checks named. **Selesaikan dengan catatan** (A-PRJ-10, `projects.override`) sets *Selesai dengan catatan* with a mandatory reason and records the failing checks in the activity entry. **Buka kembali proyek** (A-PRJ-11, `projects.override`, reason required) returns *Selesai* or *Selesai dengan catatan* to *Berjalan*. **Batalkan proyek** (A-PRJ-12, `projects.manage`) follows BR-92. Each transition changes the status and writes one activity entry (the reason, the previous and new status); it creates no payment, delivery, stock movement, document or number.
+- A completed or cancelled project is closed: every action that checks the project status refuses writes on it with *Proyek sudah selesai atau batal, jadi tidak bisa diubah.*, except the reopening above ([06 T-PRJ-03](06-TEST-SECURITY.md)). Voiding an invoice or a payment keeps its own rules (BR-65, BR-73) and is not blocked by completion, because the contract refuses those two only for a cancelled project; reopening is the way to correct a completed one.
+
 ## 4. State machines
 
 ### 4.1 Project
@@ -606,7 +619,7 @@ Every visible control maps to one action in [`contracts/actions.json`](../contra
 | S-24 Penawaran & Pesanan | A-DOC-02, A-DOC-03, A-PRJ-07, A-PRJ-08, A-DOC-14, A-DOC-15, A-DOC-16 |
 | S-25 Pengiriman | A-DLV-01, A-DLV-03 … A-DLV-09, A-DOC-02 |
 | S-26 Tagihan & Pembayaran | A-INV-01 … A-INV-05, A-PAY-01, A-PAY-02, A-PAY-03, A-DOC-02 |
-| S-27 Selesai | A-PRJ-09, A-PRJ-10 |
+| S-27 Selesai | A-PRJ-09, A-PRJ-10, A-PRJ-11 |
 | S-28 Dokumen proyek | A-DOC-01, A-PRJ-06, A-DOC-07, A-DOC-09, A-DOC-14, A-DOC-15, A-DOC-16 |
 | S-29 Biaya & Pembelian | A-PUR-01, A-PUR-02, A-PUR-04, A-PUR-08, A-PUR-09 |
 | S-30 Editor dokumen | A-DOC-03, A-DOC-04, A-DOC-05, A-DOC-06, A-DOC-08, A-DOC-10, A-DOC-11, A-DOC-12 |

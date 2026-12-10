@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Route;
 // Documents (S6). A document binds only inside the user's company scope (404 outside it).
 Route::middleware(['auth'])->group(function () {
     // S-30 Editor dokumen (A-DOC-03), its preview (A-DOC-04) and download (A-DOC-08)
+    Route::get('documents', [DocumentController::class, 'index'])->name('documents.index'); // S-31 Daftar dokumen (A-DOC-13)
     Route::get('documents/{document}', [DocumentController::class, 'show'])->name('documents.show');
     Route::get('documents/{document}/preview', DocumentPreviewController::class)->name('documents.preview');
     Route::get('documents/{document}/download', DocumentDownloadController::class)->name('documents.download');

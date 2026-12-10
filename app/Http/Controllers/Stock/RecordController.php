@@ -9,6 +9,7 @@ use App\Models\Company;
 use App\Models\StockRecord;
 use App\Models\StockRecordLine;
 use App\Support\Availability;
+use App\Support\CompanyFilter;
 use App\Support\Listing;
 use App\Support\Quantity;
 use Brick\Math\BigDecimal;
@@ -69,7 +70,7 @@ class RecordController extends Controller
         return Inertia::render('stock/records/index', [
             'records' => Listing::page($query, $request, fn (StockRecord $r) => self::summary($r)),
             'filters' => [
-                'q' => $q, 'company' => $companyId ?: null, 'type' => $type, 'status' => $status,
+                'q' => $q, 'company' => CompanyFilter::explicit($request) ?: null, 'type' => $type, 'status' => $status,
                 'from' => $from, 'to' => $to, 'purchase' => $purchaseId ?: null, 'project' => $projectId ?: null,
             ],
             'companies' => Company::query()->whereIn('id', $user->companyIds())->orderBy('code')->get(['id', 'code', 'legal_name']),

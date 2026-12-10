@@ -16,6 +16,7 @@ import { useListLayout } from '@/hooks/use-list-layout';
 import { useListSearch } from '@/hooks/use-list-search';
 import { useNavigating } from '@/hooks/use-navigating';
 import AppLayout from '@/layouts/app-layout';
+import { listCompanySelectVisible } from '@/lib/company-filter';
 import { actions } from '@/lib/actions';
 import { formatDateCompact, formatRupiah } from '@/lib/format';
 import { rowNumber } from '@/lib/list-query';
@@ -45,7 +46,7 @@ export default function PurchasesIndex({
     filterProject: { id: number; number: string; title: string } | null;
     statuses: Record<string, string>;
 }) {
-    const { companies } = usePage().props;
+    const { companies, companyFilter } = usePage().props;
     const layout = useListLayout();
     const wide = layout === 'wide';
     const navigating = useNavigating();
@@ -64,7 +65,7 @@ export default function PurchasesIndex({
         Number(current.company !== '') +
         Number(current.supplier !== '') +
         Number(current.project !== '');
-    const multiCompany = companies.length > 1;
+    const showCompany = listCompanySelectVisible(companies, companyFilter, filters.company);
     const nothingYet = purchases.meta.total === 0 && filters.q === '' && !query.hasFilters;
 
     const newButton = (
@@ -106,7 +107,7 @@ export default function PurchasesIndex({
                             onValueChange={(status) => query.setFilters({ status })}
                             options={Object.entries(statuses).map(([value, label]) => ({ value, label }))}
                         />
-                        {multiCompany && (
+                        {showCompany && (
                             <SelectField
                                 id="purchase-filter-company"
                                 label="PT/CV"

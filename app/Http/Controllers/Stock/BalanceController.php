@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\Product;
 use App\Models\StockRecord;
+use App\Support\CompanyFilter;
 use App\Support\Listing;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -78,7 +79,7 @@ class BalanceController extends Controller
 
         return Inertia::render('stock/index', [
             'balances' => $page,
-            'filters' => ['q' => $q, 'company' => $companyId ?: null, 'minus' => $belowZero, 'hpp' => $incomplete],
+            'filters' => ['q' => $q, 'company' => CompanyFilter::explicit($request) ?: null, 'minus' => $belowZero, 'hpp' => $incomplete],
             'companies' => Company::query()->whereIn('id', $user->companyIds())->orderBy('code')->get(['id', 'code', 'legal_name']),
             'canSeeCosts' => $costs,
             // Nilai stok (docs/01 §6): the sum of balance values in the filtered companies, only with purchases.manage.
@@ -172,10 +173,6 @@ class BalanceController extends Controller
     /** The `company` query parameter when it is in scope, else the user's company filter, else 0 (all). */
     public static function companyFilter(Request $request): int
     {
-        $user = $request->user();
-        $ids = $user->companyIds();
-        $id = (int) $request->query('company', (string) ($user->company_filter_id ?? 0));
-
-        return in_array($id, $ids, true) ? $id : 0;
+        return CompanyFilter::effective($request);
     }
 }

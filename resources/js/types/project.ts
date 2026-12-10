@@ -1,3 +1,4 @@
+import type { PageMeta } from '@/components/list/types';
 import type { BillingView } from '@/types/billing';
 import type { Availability } from '@/components/companies/types';
 import type { DeliveriesView } from '@/types/delivery';
@@ -77,9 +78,53 @@ export type NextStepView = {
 };
 
 export type ProjectAvailability = Record<
-    'A-PRJ-03' | 'A-PRJ-02' | 'A-PRJ-04' | 'A-PRJ-07' | 'A-PRJ-08' | 'A-DOC-02' | 'A-DOC-14' | 'A-DOC-16',
+    | 'A-PRJ-03'
+    | 'A-PRJ-02'
+    | 'A-PRJ-04'
+    | 'A-PRJ-07'
+    | 'A-PRJ-08'
+    | 'A-PRJ-09'
+    | 'A-PRJ-10'
+    | 'A-PRJ-11'
+    | 'A-PRJ-12'
+    | 'A-DOC-02'
+    | 'A-DOC-14'
+    | 'A-DOC-16',
     Availability
 >;
+
+/** One BR-90 completion check of S-27 (CompletionChecks): `ok` or the detail of what is still open. */
+export type CompletionCheck = { key: string; name: string; label: string; ok: boolean; detail: string | null };
+
+/** How a project ended: when, by whom, with which note or reason, and the checks that were open (CompletionStage). */
+export type ProjectEnding = {
+    at: string | null;
+    by: string | null;
+    note: string | null;
+    cancel_reason: string | null;
+    failed_checks: { label: string; detail: string | null }[];
+};
+
+/** S-27 *Selesai*: the checks of a running project, or the ending of a closed one. */
+export type CompletionView = {
+    status: ProjectStatus;
+    checks: CompletionCheck[] | null;
+    passes: boolean;
+    ended: ProjectEnding | null;
+    /** `?selesaikan=1`: the confirmation of *Selesaikan proyek* opens on arrival (the next-step button). */
+    open_dialog: boolean;
+};
+
+/** One entry of S-32 *Riwayat* (ActivityPresenter): who did what and when, the reason and the key changes. */
+export type ActivityEntry = {
+    id: number;
+    at: string;
+    user_name: string | null;
+    action: string;
+    label: string;
+    reason: string | null;
+    changes: { key: string; label: string; before: string; after: string }[];
+};
 
 /** One saved row of the item grid (ProjectWorkspaceController::items). */
 export type ServerItem = {
@@ -147,7 +192,7 @@ export type ProjectLink = { key: string; label: string; href: string; current: b
 /** The props of `projects/show`. */
 export type ProjectShowProps = {
     project: ProjectDetail;
-    stage: 'items' | 'order' | 'costs' | 'deliveries' | 'billing' | 'documents' | null;
+    stage: 'items' | 'order' | 'costs' | 'deliveries' | 'billing' | 'documents' | 'completion' | 'activity' | null;
     rail: RailItem[];
     nextStep: NextStepView;
     availability: ProjectAvailability;
@@ -160,6 +205,8 @@ export type ProjectShowProps = {
     deliveries: DeliveriesView | null;
     billing: BillingView | null;
     documents: DocumentsView | null;
+    completion: CompletionView | null;
+    activity: { data: ActivityEntry[]; meta: PageMeta } | null;
     links: ProjectLink[];
     canSeePurchasePrices: boolean;
 };

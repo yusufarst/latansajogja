@@ -1,4 +1,5 @@
 import type { Availability } from '@/components/companies/types';
+import type { PageMeta } from '@/components/list/types';
 
 export type DocumentStatus = 'draft' | 'final' | 'revised' | 'void';
 
@@ -116,4 +117,36 @@ export type QuotationVersion = {
     /** Integer rupiah; null while the draft has no figures yet. */
     total: number | null;
     drift: boolean;
+};
+
+/** One row of S-31 *Daftar dokumen* (DocumentController@index). */
+export type DocumentListRow = {
+    id: number;
+    type: string;
+    type_label: string;
+    /** The printed number; null while the document is a draft. */
+    number: string | null;
+    status: DocumentStatus;
+    status_label: string;
+    document_date: string;
+    company: { id: number; code: string; legal_name: string } | null;
+    project: { id: number; number: string; title: string } | null;
+    client: string | null;
+    href: string;
+    /** The stored PDF of a final, revised or voided document; null for a draft. */
+    download_url: string | null;
+};
+
+export type DocumentListProps = {
+    documents: { data: DocumentListRow[]; meta: PageMeta };
+    filters: {
+        q: string;
+        type: string;
+        status: string;
+        company: number | null;
+        from: string;
+        to: string;
+    };
+    typeOptions: Record<string, string>;
+    statusOptions: Record<string, string>;
 };

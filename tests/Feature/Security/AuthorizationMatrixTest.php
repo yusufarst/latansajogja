@@ -255,3 +255,19 @@ test('every implemented action route answers guest, admin without capability and
 
     expect($checked)->toBeGreaterThanOrEqual(10);
 })->group('T-SEC-01');
+
+test('the routes of S13 are part of the matrix and the Owner decisions stay with the Owner', function () {
+    $routes = collect(implementedActionRoutes())->keyBy(0);
+    foreach (['A-DASH-01', 'A-DASH-02', 'A-DOC-13', 'A-PRJ-09', 'A-PRJ-10', 'A-PRJ-11', 'A-PRJ-12', 'A-PRJ-16', 'A-SRCH-01'] as $id) {
+        expect($routes->has($id))->toBeTrue("{$id} is registered and in the matrix");
+    }
+    expect($routes['A-PRJ-10'][3])->toBe('projects.override')->and($routes['A-PRJ-11'][3])->toBe('projects.override')
+        ->and($routes['A-PRJ-09'][3])->toBe('projects.manage')->and($routes['A-PRJ-12'][3])->toBe('projects.manage')
+        ->and($routes['A-SRCH-01'][3])->toBe('authenticated')->and($routes['A-DASH-02'][3])->toBe('authenticated');
+
+    // projects.override is owner-only: no toggle reaches an admin, so the matrix 403 for the admin is the rule, not a default.
+    $override = collect(contract('permissions')['capabilities'])->firstWhere('id', 'projects.override');
+    expect($override['owner_only'])->toBeTrue();
+    $everything = User::factory()->admin()->create(['can_purchases' => true, 'can_profit' => true, 'can_import' => true, 'can_reports' => true, 'can_stock_adjust' => true]);
+    expect($everything->hasCapability(Capability::ProjectsOverride))->toBeFalse();
+})->group('T-SEC-01');

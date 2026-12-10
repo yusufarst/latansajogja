@@ -8,7 +8,6 @@
         "T-BAK-05": "S20",
         "T-BAK-06": "S20",
         "T-BAK-07": "S20",
-        "T-DASH-01": "S13",
         "T-DP-03": "S15",
         "T-DP-04": "S15",
         "T-IMP-01": "S18",
@@ -17,12 +16,10 @@
         "T-OPS-02": "S15",
         "T-OPS-03": "S15",
         "T-OPS-04": "S15",
-        "T-PRJ-03": "S13",
         "T-PUR-03": "S17",
         "T-RPT-01": "S18",
         "T-RPT-02": "S18",
         "T-SEC-06": "S14",
-        "T-SRCH-01": "S13",
         "T-UI-02": "S14",
         "T-UI-03": "S14",
         "T-UI-04": "S14"
@@ -30,13 +27,10 @@
     "routes": {
         "DELETE /project-costs/{}": "later slice",
         "GET /device/test-label": "later slice",
-        "GET /documents": "later slice",
         "GET /imports": "later slice",
         "GET /imports/templates/{}": "later slice",
         "GET /labels": "later slice",
         "GET /labels/print": "later slice",
-        "GET /projects/{}/activity": "later slice",
-        "GET /projects/{}/completion": "later slice",
         "GET /projects/{}/{}": "later slice",
         "GET /reports/project-profit": "later slice",
         "GET /reports/receivables": "later slice",
@@ -44,17 +38,11 @@
         "GET /reports/stock-value": "later slice",
         "GET /reports/{}": "later slice",
         "GET /reports/{}/export": "later slice",
-        "GET /search": "later slice",
         "GET /settings/activity": "later slice",
         "POST /imports/preview": "later slice",
         "POST /imports/{}/apply": "later slice",
-        "POST /projects/{}/cancel": "later slice",
-        "POST /projects/{}/complete": "later slice",
-        "POST /projects/{}/complete-with-note": "later slice",
         "POST /projects/{}/costs": "later slice",
-        "POST /projects/{}/reopen": "later slice",
         "POST /purchase-payments/{}/void": "later slice",
-        "POST /purchases/{}/payments": "later slice",
-        "PUT /preferences/company-filter": "later slice"
+        "POST /purchases/{}/payments": "later slice"
     }
 }

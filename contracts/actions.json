@@ -1623,7 +1623,7 @@
       "confirmation": "none",
       "validation": "Value is 'all' or a company in scope.",
       "effect": "Stores the preference; reloads current page data.",
-      "success": "View narrowed to {perusahaan}.",
+      "success": "Tampilan dipersempit ke {perusahaan}.",
       "failure": "422 when the company is out of scope.",
       "recovery": "Choose Semua perusahaan.",
       "test": ["T-DASH-01"]

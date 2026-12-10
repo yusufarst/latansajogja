@@ -31,6 +31,8 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             companies: ScopedCompany[];
+            /** The company the switcher narrows every list and figure to (A-DASH-02); null = Semua perusahaan. */
+            companyFilter: number | null;
             sidebarOpen: boolean;
             [key: string]: unknown;
         };

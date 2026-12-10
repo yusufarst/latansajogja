@@ -6,21 +6,28 @@ use App\Domain\Billing\BillingStage;
 use App\Domain\Deliveries\DeliveryStage;
 use App\Domain\Documents\DriftDetector;
 use App\Domain\Documents\ProjectDocuments;
+use App\Domain\Projects\CompletionChecks;
+use App\Domain\Projects\CompletionStage;
 use App\Domain\Projects\NextStep;
+use App\Domain\Projects\ProjectLifecycle;
 use App\Domain\Projects\ProjectProgress;
 use App\Domain\Projects\ProjectStateBuilder;
 use App\Domain\Projects\ProjectTotals;
 use App\Domain\Projects\StageRail;
 use App\Domain\Projects\StepTargets;
 use App\Enums\Capability;
+use App\Enums\ProjectStatus;
 use App\Enums\TaxMode;
+use App\Models\ActivityLog;
 use App\Models\Attachment;
 use App\Models\Document;
 use App\Models\Project;
 use App\Models\ProjectItem;
 use App\Models\Purchase;
+use App\Support\ActivityPresenter;
 use App\Support\Availability;
 use App\Support\BusinessDate;
+use App\Support\Listing;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -41,7 +48,12 @@ class ProjectWorkspaceController extends Controller
         $stage ??= array_key_exists($step->stage, StepTargets::STAGE_ROUTES) ? $step->stage : null;
         $totals = ProjectTotals::of($project);
         $manage = $user->hasCapability(Capability::ProjectsManage);
+        $override = $user->hasCapability(Capability::ProjectsOverride);
         $open = ! $project->status->isClosed();
+        // The BR-90 checks of a running project: they decide the state of *Selesaikan proyek* and *Selesaikan dengan catatan*.
+        $running = $project->status === ProjectStatus::Active;
+        $checks = $running ? CompletionChecks::for($project) : null;
+        $passes = $checks !== null && CompletionChecks::passes($checks);
         $purchases = $user->hasCapability(Capability::PurchasesManage);
 
         return Inertia::render('projects/show', [
@@ -86,6 +98,15 @@ class ProjectWorkspaceController extends Controller
                 'A-PRJ-08' => $project->status->value === 'active'
                     ? Availability::for('A-PRJ-08', $manage, self::orderRemovable($project))
                     : Availability::hidden(),
+                // S-27 and the overflow menu: complete (all checks pass), complete with a note and reopen (the Owner), cancel.
+                'A-PRJ-09' => $running ? Availability::for('A-PRJ-09', $manage, $passes, ['daftar' => CompletionChecks::list($checks ?? [])]) : Availability::hidden(),
+                'A-PRJ-10' => $running && ! $passes ? Availability::for('A-PRJ-10', $override) : Availability::hidden(),
+                'A-PRJ-11' => in_array($project->status, [ProjectStatus::Completed, ProjectStatus::CompletedWithNote], true)
+                    ? Availability::for('A-PRJ-11', $override)
+                    : Availability::hidden(),
+                'A-PRJ-12' => in_array($project->status, [ProjectStatus::Quotation, ProjectStatus::Active], true)
+                    ? Availability::for('A-PRJ-12', $manage, ! ProjectLifecycle::blockedByMoney($project->id))
+                    : Availability::hidden(),
             ],
             'channels' => Project::CHANNELS,
             'items' => $stage === 'items' ? $this->items($project) : null,
@@ -112,7 +133,9 @@ class ProjectWorkspaceController extends Controller
             'deliveries' => $stage === 'deliveries' ? DeliveryStage::for($project, $user) : null,
             'billing' => $stage === 'billing' ? [...BillingStage::for($project, $user), 'open_dialog' => $request->boolean('buat')] : null,
             'documents' => $stage === 'documents' ? ProjectDocuments::for($project, $user) : null,
-            // Pages of the project beside its stages (docs/04 §8.4); *Riwayat* arrives with S13.
+            'completion' => $stage === 'completion' ? CompletionStage::for($project, $checks, $request->boolean('selesaikan')) : null,
+            'activity' => $stage === 'activity' ? self::activity($project, $request) : null,
+            // Pages of the project beside its stages (docs/04 §8.4).
             'links' => [
                 [
                     'key' => 'documents',
@@ -128,9 +151,28 @@ class ProjectWorkspaceController extends Controller
                     'current' => $stage === 'costs',
                     'count' => null,
                 ]] : []),
+                [
+                    'key' => 'activity',
+                    'label' => 'Riwayat',
+                    'href' => route('projects.activity', $project, false),
+                    'current' => $stage === 'activity',
+                    'count' => null,
+                ],
             ],
             'canSeePurchasePrices' => $purchases,
         ]);
+    }
+
+    /**
+     * S-32 *Riwayat* (A-PRJ-16): the entries of this project only, newest first, 25 per page.
+     *
+     * @return array{data: list<array<string, mixed>>, meta: array<string, mixed>}
+     */
+    private static function activity(Project $project, Request $request): array
+    {
+        $query = ActivityLog::query()->where('project_id', $project->id)->with('user:id,name')->orderByDesc('occurred_at')->orderByDesc('id');
+
+        return Listing::page($query, $request, fn (ActivityLog $entry) => ActivityPresenter::present($entry));
     }
 
     /** @return list<array<string, mixed>> */

@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Support\Activity;
 use App\Support\Availability;
 use App\Support\BusinessDate;
+use App\Support\CompanyFilter;
 use App\Support\Copy;
 use App\Support\Listing;
 use App\Support\Tx;
@@ -54,8 +55,7 @@ class PurchaseController extends Controller
         $user = $request->user();
         $q = trim((string) $request->query('q', ''));
         $status = array_key_exists((string) $request->query('status'), self::STATUS_FILTERS) ? (string) $request->query('status') : 'terbuka';
-        $companyId = (int) $request->query('company', 0);
-        $companyId = in_array($companyId, $user->companyIds(), true) ? $companyId : 0;
+        $companyId = CompanyFilter::effective($request);
         $supplierId = (int) $request->query('supplier', 0);
         $projectId = (int) $request->query('project', 0);
 
@@ -104,7 +104,7 @@ class PurchaseController extends Controller
                 'meta' => $page['meta'],
             ],
             'filters' => [
-                'q' => $q, 'status' => $status, 'company' => $companyId ?: null,
+                'q' => $q, 'status' => $status, 'company' => CompanyFilter::explicit($request) ?: null,
                 'supplier' => $supplierId ?: null, 'project' => $projectId ?: null,
             ],
             'filterSupplier' => $supplierId > 0 ? Supplier::query()->whereKey($supplierId)->first(['id', 'name']) : null,

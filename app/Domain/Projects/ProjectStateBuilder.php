@@ -104,30 +104,37 @@ final class ProjectStateBuilder
             $finalNotBilled = (bool) ($invoice->final_not_billed ?? false);
             $unsettled = (bool) ($invoice->unsettled ?? false);
             $overpaid = (bool) ($invoice->overpaid ?? false);
-            $states[$id] = new ProjectState(
-                closed: $project->status->isClosed(),
-                itemCount: $entry['count'],
-                deliveredItems: $entry['complete'],
-                serviceOnly: $entry['count'] > 0 && $entry['goods'] === 0,
-                quotation: isset($quotations[$id]) ? ($quotations[$id] ? 'final' : 'draft') : null,
-                hasClientOrder: $project->hasClientOrder(),
-                draftDelivery: (bool) ($deliveries[$id]->has_draft ?? false),
-                shortItem: ($deliveries[$id]->has_draft ?? false) ? self::shortItem($id) : null,
-                purchaseWaiting: $waiting->has($id),
-                remaining: $entry['remaining'],
-                sentNotReceived: (bool) ($deliveries[$id]->has_sent ?? false),
-                needsInvoice: $needsInvoice,
-                draftInvoice: (bool) ($invoice->has_draft ?? false),
-                finalNotBilled: $finalNotBilled,
-                unsettled: $unsettled,
-                overdueDays: $unsettled ? (int) $invoice->overdue_days : null,
-                overpaid: $overpaid,
-                invoiceCount: (int) ($invoice->n ?? 0),
-                billingDone: $invoice !== null && (int) $invoice->finals > 0 && ! $needsInvoice && ! (bool) $invoice->has_draft && ! $finalNotBilled && ! $unsettled && ! $overpaid,
-                packMissing: is_array($project->pack)
+            $facts = [
+                'closed' => $project->status->isClosed(),
+                'itemCount' => $entry['count'],
+                'deliveredItems' => $entry['complete'],
+                'serviceOnly' => $entry['count'] > 0 && $entry['goods'] === 0,
+                'quotation' => isset($quotations[$id]) ? ($quotations[$id] ? 'final' : 'draft') : null,
+                'hasClientOrder' => $project->hasClientOrder(),
+                'draftDelivery' => (bool) ($deliveries[$id]->has_draft ?? false),
+                'shortItem' => ($deliveries[$id]->has_draft ?? false) ? self::shortItem($id) : null,
+                'purchaseWaiting' => $waiting->has($id),
+                'remaining' => $entry['remaining'],
+                'sentNotReceived' => (bool) ($deliveries[$id]->has_sent ?? false),
+                'needsInvoice' => $needsInvoice,
+                'draftInvoice' => (bool) ($invoice->has_draft ?? false),
+                'finalNotBilled' => $finalNotBilled,
+                'unsettled' => $unsettled,
+                'overdueDays' => $unsettled ? (int) $invoice->overdue_days : null,
+                'overpaid' => $overpaid,
+                'invoiceCount' => (int) ($invoice->n ?? 0),
+                'billingDone' => $invoice !== null && (int) $invoice->finals > 0 && ! $needsInvoice && ! (bool) $invoice->has_draft && ! $finalNotBilled && ! $unsettled && ! $overpaid,
+                'packMissing' => is_array($project->pack)
                     ? DocumentPack::missingCount($project->pack, $finalTypes[$id] ?? [], $projectKinds[$id] ?? [], $companyKinds[$project->company_id] ?? [])
                     : 0,
-            );
+            ];
+            $state = new ProjectState(...$facts);
+            // Rule 15 against rule 16 is decided by the completion checks themselves (BR-90), asked only for a project
+            // whose earlier rules have all cleared, so a list of projects never pays for the others.
+            if (! $state->closed && NextStep::evaluate($state)->rule === 16 && CompletionChecks::passes(CompletionChecks::for($project))) {
+                $state = new ProjectState(...$facts, checksPass: true);
+            }
+            $states[$id] = $state;
         }
 
         return $states;

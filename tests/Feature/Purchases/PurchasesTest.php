@@ -334,7 +334,7 @@ test('purchase prices are absent without purchases.manage (VR-03)', function () 
     $this->get("/documents/{$po->id}")->assertNotFound();
     $this->get("/documents/{$po->id}/download")->assertNotFound();
     $this->get("/projects/{$project->id}/items")->assertInertia(fn (AssertableInertia $page) => $page
-        ->where('canSeePurchasePrices', false)->has('links', 1)->where('links.0.key', 'documents'));
+        ->where('canSeePurchasePrices', false)->has('links', 2)->where('links.0.key', 'documents')->where('links.1.key', 'activity'));
     $lookup = $this->getJson('/products/lookup?q=Kertas')->assertOk()->json('results.0');
     expect($lookup)->not->toHaveKey('last_purchase_price');
 

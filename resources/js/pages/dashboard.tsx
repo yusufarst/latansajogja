@@ -1,17 +1,11 @@
-import AppLayout from '@/layouts/app-layout';
+import { AdminDashboard } from '@/components/dashboard/admin-dashboard';
+import { OwnerDashboard } from '@/components/dashboard/owner-dashboard';
+import type { DashboardProps } from '@/types/dashboard';
 
-/** S-10 Beranda. The Owner dashboard and the Admin Operasional work queue arrive with their slices (S13). */
-export default function Dashboard() {
-    return (
-        <AppLayout title="Beranda" topBar="wordmark">
-            <section aria-labelledby="beranda-kosong" className="rounded-lg border border-border bg-card p-6">
-                <h2 id="beranda-kosong" className="text-base font-semibold">
-                    Belum ada data
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                    Ringkasan proyek, tagihan dan stok akan tampil di sini.
-                </p>
-            </section>
-        </AppLayout>
-    );
+/**
+ * S-10 Beranda (A-DASH-01, docs/04-UI-UX.md §8.2): each role lands on its own page and never sees the other's. The server
+ * decides the composition; the Owner gets the figures and the trend, the Admin Operasional the *Pekerjaan* queue.
+ */
+export default function Dashboard(props: DashboardProps) {
+    return props.composition === 'owner' ? <OwnerDashboard {...props} /> : <AdminDashboard {...props} />;
 }

@@ -23,6 +23,7 @@ import { useIgnoredScan, useScanNotice } from '@/hooks/use-scan-notice';
 import { useScanner } from '@/hooks/use-scanner';
 import { useFocusKey } from '@/hooks/use-slash-focus';
 import AppLayout from '@/layouts/app-layout';
+import { listCompanySelectVisible } from '@/lib/company-filter';
 import { actions } from '@/lib/actions';
 import { formatRupiah } from '@/lib/format';
 import { rowNumber } from '@/lib/list-query';
@@ -57,7 +58,7 @@ type Props = {
  * automatically. *Stok minus* and *HPP belum lengkap* are filters.
  */
 export default function StockIndex({ balances, filters, companies, canSeeCosts, totalValue }: Props) {
-    const { auth } = usePage().props;
+    const { auth, companyFilter, companies: scoped } = usePage().props;
     const layout = useListLayout();
     const navigating = useNavigating();
     const searchRef = useRef<HTMLInputElement>(null);
@@ -187,15 +188,20 @@ export default function StockIndex({ balances, filters, companies, canSeeCosts, 
                     />
                 }
                 filters={
-                    <SelectField
-                        id="stock-filter-company"
-                        label="Perusahaan"
-                        className="md:w-44"
-                        value={current.company}
-                        onValueChange={(company) => query.setFilters({ company })}
-                        options={companies.map((c) => ({ value: String(c.id), label: `${c.code} · ${c.legal_name}` }))}
-                        emptyLabel="Semua perusahaan"
-                    />
+                    listCompanySelectVisible(scoped, companyFilter, filters.company) && (
+                        <SelectField
+                            id="stock-filter-company"
+                            label="Perusahaan"
+                            className="md:w-44"
+                            value={current.company}
+                            onValueChange={(company) => query.setFilters({ company })}
+                            options={companies.map((c) => ({
+                                value: String(c.id),
+                                label: `${c.code} · ${c.legal_name}`,
+                            }))}
+                            emptyLabel="Semua perusahaan"
+                        />
+                    )
                 }
                 trailing={
                     <div className="flex flex-wrap items-center gap-2 md:pt-[22px]">

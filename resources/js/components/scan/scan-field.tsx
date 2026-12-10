@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react';
+import type { InputHTMLAttributes, ReactNode, RefObject } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,6 +39,7 @@ export function ScanField({
     className,
     inputClassName,
     showKetik = true,
+    inputProps,
 }: {
     id: string;
     label?: string;
@@ -61,6 +62,8 @@ export function ScanField({
     className?: string;
     inputClassName?: string;
     showKetik?: boolean;
+    /** Extra attributes for the input, e.g. the combobox roles of *Pencarian cepat*; the field's own props win. */
+    inputProps?: InputHTMLAttributes<HTMLInputElement>;
 }) {
     const internalRef = useRef<HTMLInputElement>(null);
     const ref = inputRef ?? internalRef;
@@ -112,6 +115,7 @@ export function ScanField({
             </Label>
             <div className="flex gap-2">
                 <Input
+                    {...inputProps}
                     ref={ref}
                     id={id}
                     type="search"

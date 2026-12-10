@@ -2,7 +2,7 @@
 
 Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-10 02:20 WIB
+**Terakhir diperbarui:** 2026-12-10 07:45 WIB
 
 Status bukti selalu disebut terpisah:
 - **lokal**: hanya di sesi cloud;
@@ -28,30 +28,31 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 - **S9** *Pengiriman* **tergabung** ([#13](https://github.com/yusufarst/latansajogja/pull/13), `a854cc6`, `gate` hijau; CI `main` hijau).
 - **S10** *Paket dokumen dan catatan bersama* **tergabung** ([#14](https://github.com/yusufarst/latansajogja/pull/14), `cf1138d`, `gate` hijau; CI `main` hijau).
 - **S11** *Tagihan dan pembayaran* **tergabung** ([#15](https://github.com/yusufarst/latansajogja/pull/15), `97b7c4d`, `gate` hijau; CI `main` hijau).
-- **S12** *Pengeluaran dan hitung stok*: pull request slice ini. Backend, frontend dan E2E selesai; semua pemeriksaan lokal lulus dan diulang sendiri oleh pemimpin (§10).
+- **S12** *Pengeluaran dan hitung stok* **tergabung** ([#16](https://github.com/yusufarst/latansajogja/pull/16), `5a6e1ab`, `gate` hijau; CI `main` hijau).
+- **S13** *Beranda, daftar, pencarian dan penyelesaian proyek*: pull request slice ini. Backend, frontend dan E2E selesai; semua pemeriksaan lokal lulus dan diulang sendiri oleh pemimpin (§10).
 - **COMMON-STANDARD 1.5.0** diadopsi di S10. SHA-256 `15171eab…7ce131` cocok dengan salinan kanonis di `main` Kasir Latansa (`4b3e2de`), diperiksa sendiri.
 
 ## 2. Slice
 
 | Kelompok | Slice |
 | --- | --- |
-| Tergabung dan terverifikasi CI | S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11 |
-| Pull request, menunggu `gate` | S12 |
-| Belum dimulai | S13, S14, S15, **S20** |
+| Tergabung dan terverifikasi CI | S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12 |
+| Pull request, menunggu `gate` | S13 |
+| Belum dimulai | S14, S15, **S20** |
 | Butuh pemilik | S19 Rilis (keputusan go-live, penyiapan server, otorisasi rilis) |
 | *Should* (setelah R1) | S16, S17, S18 |
 
 ## 3. Kemajuan nyata
 
-**69%**: 11 dari 16 slice coding R1 (S1–S15 ditambah S20) tergabung dengan `gate` hijau. Menjadi 75% (12 dari 16) setelah S12 tergabung.
+**75%**: 12 dari 16 slice coding R1 (S1–S15 ditambah S20) tergabung dengan `gate` hijau. Menjadi 81% (13 dari 16) setelah S13 tergabung.
 - Angka ini belum mencakup tinjauan visual akhir, yang wajib lulus sebelum CODING SELESAI — SIAP DEPLOYMENT (§8b).
 
 ## 4. Tugas sekarang dan berikutnya
 
 - **Sekarang:**
-  - pull request S12;
+  - pull request S13;
   - koordinasi desain backup bersama dengan sesi Kasir Latansa.
-- **Berikutnya:** S13 *Beranda, pencarian dan daftar* (termasuk *Daftar dokumen* S-31), lalu S14, S15 dan S20 secara berurutan; ringkasan checkpoint setelah S15.
+- **Berikutnya:** S14 *Pengerasan* (perjalanan E2E lengkap, aksesibilitas, halaman galat, batas laju, tinjauan teks), lalu S15 dan S20; ringkasan checkpoint setelah S15.
 
 ## 5. Fungsi terbaru
 
@@ -89,12 +90,20 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
   - *Hapuskan sisa piutang* khusus pemilik: dicatat sebagai kerugian, tidak pernah sebagai uang masuk;
   - dokumen Invoice, Nota, Kuitansi beserta Lampirannya (satu nomor), dan Surat Permintaan Pembayaran. Membatalkan tagihan ikut membatalkan Kuitansi, Lampiran dan SPP-nya, dan ditolak bila masih ada pembayaran aktif. Kuitansi tidak pernah mencatat uang dan mencetak *Untuk proses pembayaran* sebelum Lunas;
   - halaman *Daftar tagihan* dengan piutang, umur piutang, filter dan pencarian; menu *Tagihan* di navigasi dan bilah bawah ponsel.
-- **S12 (pull request ini):**
+- **S12 (tergabung, [#16](https://github.com/yusufarst/latansajogja/pull/16)):**
   - *Keluarkan barang* dengan scan: alasan (untuk proyek, pemakaian sendiri, rusak, hilang, sampel, lainnya dengan catatan), stok tersedia di tiap baris, dan stok minus ditolak sebelum nomor diambil, juga bila diminta bersamaan. Pengeluaran untuk proyek menjadi biaya proyek;
   - *Batalkan pengeluaran* dengan alasan: stok dan nilainya kembali tepat seperti semula;
   - *Hitung stok*: semua barang atau barang terpilih. Scan menambah hitungan, dan jumlah total bisa diketik. Hitungan tersimpan per barang dan dikirim ulang bila koneksi putus;
   - *Tinjau selisih* lalu *Posting penyesuaian*. Selisih hanya bisa diposting oleh pemegang hak penyesuaian stok; transaksi yang terjadi selama penghitungan tetap dihitung benar;
   - pintasan *Keluarkan barang* dan *Hitung stok* di halaman *Stok*.
+- **S13 (pull request ini):**
+  - *Beranda* Admin: antrean *Pekerjaan* (terlambat dibayar, siap ditagihkan, dokumen kurang data, barang belum diterima, pengiriman belum dikonfirmasi, draf lama, hitung stok menunggu posting) dan *Proyek berjalan*;
+  - *Beranda* Owner: empat angka (proyek berjalan, nilai ditagih, uang masuk, piutang) per bulan, kuartal atau tahun beserta pembandingnya, *Perlu perhatian*, grafik *Ditagih vs uang masuk*, proyek yang perlu ditindaklanjuti, tahap proyek dan aktivitas terbaru. Admin melihat angka uang hanya bila punya hak laporan;
+  - pemilih perusahaan: Beranda, daftar dan pencarian bisa dipersempit ke satu PT/CV;
+  - *Pencarian cepat* (Ctrl+K, atau ikon cari di ponsel): proyek, dokumen, tagihan, catatan stok, klien, supplier, barang dan tindakan. Scan di pencarian hanya mencari, tidak pernah mengubah data;
+  - *Daftar dokumen* semua proyek dengan filter dan pencarian;
+  - *Selesaikan proyek* bila semua cek lulus; Owner bisa *Selesaikan dengan catatan* (dengan alasan) dan *Buka kembali proyek*. *Batalkan proyek* ditolak bila ada pembayaran aktif atau tagihan final; draf yang terbuka dihapus dan dicatat. Proyek yang sudah ditutup menolak perubahan;
+  - *Riwayat* proyek: semua aktivitas proyek dengan pelaku, waktu dan alasan.
 
 ## 6. Perlindungan data production
 
@@ -180,7 +189,7 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 | Palet Corporate Navy, berbeda dari Warm Bronze Kasir | ✓ | ✓ | ✓ | ✓ | ✓ | Persetujuan visual palet masih menunggu pemilik (COMMON-STANDARD §6.3) |
 | Mobile-first, target sentuh ≥ 44 px, bilah aksi lengket | ✓ | ✓ | ✓ | ✓ | — | Diperiksa di lebar 390, 820 dan 1440 px. E2E memakai 360 px |
 | Daftar bernomor dan thumbnail barang | ✓ | ✓ | ✓ | ✓ | — | Data demo belum punya foto, jadi yang tampil placeholder |
-| Navigasi samping dan blok akun | ✓ | Sebagian | ✓ | ✓ | — | Blok akun kini menampilkan peran, bukan email. Menu *Tagihan* hadir sejak S11 (juga di bilah bawah ponsel). Grup *Stok* (S12) dan *Laporan* (S18) menyusul. *Proyek › Dokumen* (S-31) belum punya slice di docs/08; default-nya dibangun bersama S13 |
+| Navigasi samping dan blok akun | ✓ | Sebagian | ✓ | ✓ | — | Blok akun kini menampilkan peran, bukan email. Menu *Tagihan* hadir sejak S11 (juga di bilah bawah ponsel). *Stok* tersedia sejak S8–S12 dan *Proyek › Dokumen* (S-31) sejak S13; *Laporan* (S18) menyusul |
 | Pencarian Cepat (Ctrl K) dan pemilih perusahaan | ✓ | Belum | — | — | — | Dijadwalkan di S13 |
 | Beranda Owner dan Admin yang informatif | ✓ | Belum | — | — | ✓ | S13. Saat ini masih *Belum ada data* |
 | Bilah atas ponsel tanpa judul ganda | ✓ | ✓ | ✓ | ✓ | — | Judul baru muncul setelah judul halaman tergulir. Tujuan bilah bawah menampilkan wordmark |
@@ -219,6 +228,7 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
   - **UX-10:** bilah *Finalkan terpilih* di ponsel memakan tiga baris (±140 px) walau belum ada yang dipilih. Sekarang dua baris: alasan atau jumlah terpilih di samping *Pilih semua yang siap*, lalu tombol;
   - **UX-11:** di PDF BAPB, tanda kurung setelah **Penyedia** terlempar ke baris sendiri. Sekarang frasa itu tidak dipotong.
 - Temuan kecil yang dicatat untuk tinjauan akhir: pemilih *Tahap* di ponsel menampilkan *Pilih tahap* saat yang terbuka *Dokumen proyek* atau *Biaya & Pembelian* (tautan di bawahnya sudah menandai yang aktif).
+- **Tinjauan visual S13** (Owner dan Admin, 390, 820 dan 1440 px; *Beranda*, *Daftar dokumen*; *Pencarian cepat* diperiksa worker). Tidak ada temuan yang perlu diperbaiki. Worker memperbaiki sendiri luapan grafik di ponsel dan masalah axe pada tabel grafik yang tersembunyi.
 - **Tinjauan visual S12** (Owner, 390, 820 dan 1440 px; *Stok*, *Keluarkan barang*, *Hitung stok* dan hitungan yang sudah diposting). Tidak ada temuan yang perlu diperbaiki. Nilai selisih tampil Rp 0 untuk barang demo tanpa harga pokok, sesuai datanya.
 - **Tinjauan visual S11** (Owner dan Admin, 390, 820 dan 1440 px; tahap *Tagihan & Pembayaran* dan *Daftar tagihan*). Tidak ada temuan yang perlu diperbaiki. Catatan:
   - *Catat pembayaran* tetap tersedia pada tagihan Lunas (kontrak mengizinkan lebih bayar dengan konfirmasi), tetapi tampil sebagai tombol sekunder;
@@ -233,9 +243,9 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 | Pull request S1–S7 | [#1](https://github.com/yusufarst/latansajogja/pull/1) · [#2](https://github.com/yusufarst/latansajogja/pull/2) · [#3](https://github.com/yusufarst/latansajogja/pull/3) · [#4](https://github.com/yusufarst/latansajogja/pull/4) · [#5](https://github.com/yusufarst/latansajogja/pull/5) · [#6](https://github.com/yusufarst/latansajogja/pull/6) · [#8](https://github.com/yusufarst/latansajogja/pull/8) |
 | Perbaikan | LJ-001 [#7](https://github.com/yusufarst/latansajogja/pull/7) · LJ-002 [#9](https://github.com/yusufarst/latansajogja/pull/9) |
 | Perlindungan data | [#10](https://github.com/yusufarst/latansajogja/pull/10) |
-| Pull request S8–S11 | [#11](https://github.com/yusufarst/latansajogja/pull/11) · [#12](https://github.com/yusufarst/latansajogja/pull/12) · [#13](https://github.com/yusufarst/latansajogja/pull/13) · [#14](https://github.com/yusufarst/latansajogja/pull/14) · [#15](https://github.com/yusufarst/latansajogja/pull/15) |
-| Commit `main` terakhir | `97b7c4d` (S11, #15) |
-| CI `main` | `97b7c4d`: **hijau** ([run 48328698020](https://github.com/yusufarst/latansajogja/actions/runs/48328698020)) |
+| Pull request S8–S12 | [#11](https://github.com/yusufarst/latansajogja/pull/11) · [#12](https://github.com/yusufarst/latansajogja/pull/12) · [#13](https://github.com/yusufarst/latansajogja/pull/13) · [#14](https://github.com/yusufarst/latansajogja/pull/14) · [#15](https://github.com/yusufarst/latansajogja/pull/15) · [#16](https://github.com/yusufarst/latansajogja/pull/16) |
+| Commit `main` terakhir | `5a6e1ab` (S12, #16) |
+| CI `main` | `5a6e1ab`: **hijau** ([run 48386590225](https://github.com/yusufarst/latansajogja/actions/runs/48386590225)) |
 
 ## 10. Hasil tes dan bukti
 
@@ -265,6 +275,11 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
   - Pint, Prettier, ESLint, `tsc` dan `contracts:check` lulus;
   - Vitest 188 lulus; Pest 462 lulus (7.077 asersi) ditambah suite Concurrency 19 lulus, termasuk 6 tes balapan stok (dua pengeluaran untuk unit terakhir, posting ganda, posting vs simpan, pengeluaran vs posting);
   - E2E penuh oleh worker: 142 lulus, 3 dilewati sesuai rencana, 0 gagal. Diulang pemimpin pada database yang baru di-seed: spesifikasi pengeluaran dan hitung stok lulus di ponsel dan desktop (termasuk axe dan 360 px tanpa luapan).
+- S12: `gate` #16 hijau pada run pertama; CI `main` setelah penggabungan hijau.
+- S13, lokal (diulang sendiri oleh pemimpin):
+  - Pint, Prettier, ESLint, `tsc` dan `contracts:check` lulus;
+  - Vitest 214 lulus; Pest 524 lulus (8.551 asersi) ditambah suite Concurrency 23 lulus, termasuk 4 tes balapan penyelesaian dan pembatalan proyek (selesai ganda, batal ganda, catatan vs buka kembali, finalisasi tagihan vs batal);
+  - E2E penuh oleh worker: 161 lulus, 4 dilewati sesuai rencana, 0 gagal. Diulang pemimpin pada database yang baru di-seed: spesifikasi Beranda, daftar, pencarian dan shell 29 lulus (ponsel dan desktop, termasuk axe dan 360 px tanpa luapan).
 - Pengaman data: T-DP-01 dan T-DP-02 lulus di lokal (4 tes) dan di `gate` #10. Uji CLI sungguhan pada database percobaan juga lulus.
 
 ## 11. Isu, bug, dan hambatan
@@ -334,7 +349,7 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 ## 14. Biaya tambahan dan kesiapan production
 
 - **Biaya tambahan: Rp0.** GitHub Actions berjalan di runner GitHub; tidak ada layanan berbayar; `age`, klien PostgreSQL dan codebase-memory-mcp gratis.
-- **Production: belum siap.** R1 belum selesai (S12–S15, S20). Modul backup dan pemulihan wajib lulus sebelum CODING SELESAI — SIAP DEPLOYMENT.
+- **Production: belum siap.** R1 belum selesai (S13–S15, S20). Modul backup dan pemulihan wajib lulus sebelum CODING SELESAI — SIAP DEPLOYMENT.
 
 ## 15. Artefak rilis
 

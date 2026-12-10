@@ -849,7 +849,7 @@ return [
         'confirm' => null,
         'confirm_button' => null,
         'disabled_reason' => null,
-        'success' => 'View narrowed to {perusahaan}.',
+        'success' => 'Tampilan dipersempit ke {perusahaan}.',
     ],
     'A-RPT-01' => [
         'label' => 'Laporan piutang',

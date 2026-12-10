@@ -27,6 +27,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { useNavigating } from '@/hooks/use-navigating';
 import { openNewProject } from '@/hooks/use-new-project';
 import AppLayout from '@/layouts/app-layout';
+import { listCompanySelectVisible } from '@/lib/company-filter';
 import { formatRupiah } from '@/lib/format';
 import { rowNumber } from '@/lib/list-query';
 import { cn } from '@/lib/utils';
@@ -51,7 +52,7 @@ export default function ProjectsIndex({
     statuses: Record<string, string>;
     canManage: boolean;
 }) {
-    const { companies } = usePage().props;
+    const { companies, companyFilter } = usePage().props;
     const table = useMediaQuery('(min-width: 1024px)');
     const full = useMediaQuery('(min-width: 1440px)');
     const navigating = useNavigating();
@@ -67,7 +68,8 @@ export default function ProjectsIndex({
     const search = useListSearch(filters.q, (q) => query.setFilters({ q }));
     const activeFilters =
         Number(current.status !== defaults.status) + Number(current.company !== '') + Number(current.client !== '');
-    const multiCompany = companies.length > 1;
+    // The company switcher narrows every list; a list keeps its own select only while it is on all companies (A-DASH-02).
+    const showCompany = listCompanySelectVisible(companies, companyFilter, filters.company);
     const canCreate = canManage && companies.length > 0;
     const nothingYet = projects.meta.total === 0 && filters.q === '' && !query.hasFilters;
 
@@ -117,7 +119,7 @@ export default function ProjectsIndex({
                                 <ChevronDown className="size-4 shrink-0 opacity-50" aria-hidden="true" />
                             </Button>
                         </div>
-                        {multiCompany && (
+                        {showCompany && (
                             <SelectField
                                 id="project-filter-company"
                                 label="PT/CV"

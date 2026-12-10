@@ -13,6 +13,7 @@ use App\Domain\Documents\ReceiptSnapshot;
 use App\Domain\Numbering\DocumentNumber;
 use App\Enums\Capability;
 use App\Exceptions\StaleVersion;
+use App\Models\Company;
 use App\Models\CompanySignatory;
 use App\Models\Delivery;
 use App\Models\DeliveryLine;
@@ -24,7 +25,9 @@ use App\Models\Purchase;
 use App\Support\Activity;
 use App\Support\Availability;
 use App\Support\BusinessDate;
+use App\Support\CompanyFilter;
 use App\Support\Copy;
+use App\Support\Listing;
 use App\Support\Quantity;
 use App\Support\Tx;
 use Illuminate\Http\RedirectResponse;
@@ -41,6 +44,91 @@ use Inertia\Response;
  */
 class DocumentController extends Controller
 {
+    /** The status filter of S-31: every state of a document, or one. */
+    public const STATUS_FILTERS = ['semua' => 'Semua status', 'draft' => 'Draf', 'final' => 'Final', 'revised' => 'Direvisi', 'void' => 'Batal'];
+
+    /**
+     * S-31 *Daftar dokumen* (A-DOC-13): the documents of every project in the user's scope and company filter, newest
+     * document date first, 25 per page. A PO shows only with `purchases.manage` (it prints purchase prices, VR-03).
+     */
+    public function index(Request $request): Response
+    {
+        $user = $request->user();
+        $types = collect(DocumentType::codes())
+            ->reject(fn (string $code) => $code === 'PO' && ! $user->hasCapability(Capability::PurchasesManage))
+            ->mapWithKeys(fn (string $code) => [$code => DocumentType::of($code)->label])->all();
+        $q = trim((string) $request->query('q', ''));
+        $type = array_key_exists((string) $request->query('type'), $types) ? (string) $request->query('type') : '';
+        $status = array_key_exists((string) $request->query('status'), self::STATUS_FILTERS) ? (string) $request->query('status') : 'semua';
+        $from = self::dateParam($request, 'from');
+        $to = self::dateParam($request, 'to');
+        $companyId = CompanyFilter::effective($request);
+
+        $query = Document::query()->visibleTo($user)
+            ->leftJoin('projects as p', 'p.id', '=', 'documents.project_id')
+            ->leftJoin('clients as c', 'c.id', '=', 'p.client_id')
+            ->select('documents.*', 'p.number as project_number', 'p.title as project_title', 'c.name as client_name');
+        if ($companyId > 0) {
+            $query->where('documents.company_id', $companyId);
+        }
+        if ($type !== '') {
+            $query->where('documents.type', $type);
+        }
+        if ($status !== 'semua') {
+            $query->where('documents.status', $status);
+        }
+        if ($from !== '') {
+            $query->where('documents.document_date', '>=', $from);
+        }
+        if ($to !== '') {
+            $query->where('documents.document_date', '<=', $to);
+        }
+        if ($q !== '') {
+            $like = Listing::like($q);
+            $query->where(fn ($w) => $w->whereRaw('lower(documents.number) like ?', [$like])
+                ->orWhereRaw('lower(p.number) like ?', [$like])->orWhereRaw('lower(p.title) like ?', [$like])
+                ->orWhereRaw('lower(c.name) like ?', [$like]));
+        }
+        $query->orderByDesc('documents.document_date')->orderByDesc('documents.id');
+
+        $page = Listing::page($query, $request, fn (Document $d) => $d);
+        $companies = Company::query()->visibleTo($user)->get(['id', 'code', 'legal_name'])->keyBy('id');
+
+        return Inertia::render('documents/index', [
+            'documents' => [
+                'data' => array_map(fn (Document $d) => [
+                    'id' => $d->id,
+                    'type' => $d->type,
+                    'type_label' => DocumentType::of($d->type)->label,
+                    'number' => $d->printedNumber(),
+                    'status' => $d->status,
+                    'status_label' => Document::STATUS_LABELS[$d->status],
+                    'document_date' => $d->document_date->toDateString(),
+                    'company' => $companies[$d->company_id]?->only(['id', 'code', 'legal_name']),
+                    'project' => $d->project_id === null ? null : ['id' => $d->project_id, 'number' => $d->getAttribute('project_number'), 'title' => $d->getAttribute('project_title')],
+                    'client' => $d->getAttribute('client_name'),
+                    'href' => route('documents.show', $d, false),
+                    // A-DOC-08: a final, revised or voided document has its stored PDF; a draft is downloaded from its editor.
+                    'download_url' => $d->isDraft() ? null : route('documents.download', $d, false),
+                ], $page['data']),
+                'meta' => $page['meta'],
+            ],
+            'filters' => [
+                'q' => $q, 'type' => $type, 'status' => $status, 'company' => CompanyFilter::explicit($request) ?: null, 'from' => $from, 'to' => $to,
+            ],
+            'typeOptions' => $types,
+            'statusOptions' => self::STATUS_FILTERS,
+        ]);
+    }
+
+    /** A `Y-m-d` date of the query string, else an empty string (an invalid date is ignored, never an error). */
+    private static function dateParam(Request $request, string $key): string
+    {
+        $value = (string) $request->query($key, '');
+
+        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 && checkdate((int) substr($value, 5, 2), (int) substr($value, 8, 2), (int) substr($value, 0, 4)) ? $value : '';
+    }
+
     public function store(Request $request, Project $project): RedirectResponse
     {
         $data = $request->validate([
