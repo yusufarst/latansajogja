@@ -2,7 +2,7 @@
 
 Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-11 05:20 WIB
+**Terakhir diperbarui:** 2026-12-11 05:40 WIB
 
 Status bukti selalu disebut terpisah:
 - **lokal**: hanya di sesi cloud;
@@ -15,7 +15,7 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 
 ## 1. Status eksekusi
 
-**SEDANG DIKERJAKAN.** Sesi cloud akun Aurra Beauty melanjutkan R1 atas otorisasi pemilik di [issue #18](https://github.com/yusufarst/latansajogja/issues/18) (2026-12-10). Sesi yusufarst sebelumnya standby. S14 dan S15 tergabung; S20 diajukan sebagai pull request dari cabang `s20-backup-recovery`. Checkpoint terbaru selalu dicatat di issue #18; serah terima ada di [CONTINUATION-HANDOFF](CONTINUATION-HANDOFF.md).
+**CODING SELESAI — SIAP DEPLOYMENT → MENUNGGU OTORISASI DEPLOYMENT** (berlaku begitu pull request tinjauan visual akhir, cabang `fix-final-visual`, tergabung dengan `gate` hijau). Sesi cloud akun Aurra Beauty melanjutkan R1 atas otorisasi pemilik di [issue #18](https://github.com/yusufarst/latansajogja/issues/18) (2026-12-10). Sesi yusufarst sebelumnya standby. Semua 16 slice coding R1 tergabung (S1–S15 dan S20), termasuk T-DP dan T-BAK yang lulus di CI. Tinjauan visual akhir selesai, dan temuannya diperbaiki di pull request ini (§8b). Tidak ada yang di-deploy; pull request rilis [#22](https://github.com/yusufarst/latansajogja/pull/22) menunggu otorisasi pemilik, dan Kasir Latansa rilis lebih dulu. Checkpoint terbaru selalu dicatat di issue #18; serah terima ada di [CONTINUATION-HANDOFF](CONTINUATION-HANDOFF.md).
 
 
 - Perlindungan data production **tergabung** ([#10](https://github.com/yusufarst/latansajogja/pull/10), `9d92820`, `gate` hijau). Isinya:
@@ -33,7 +33,8 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 - **S13** *Beranda, daftar, pencarian dan penyelesaian proyek* **tergabung** ([#17](https://github.com/yusufarst/latansajogja/pull/17), `b3a52d0`, `gate` hijau setelah satu perbaikan tes; CI `main` hijau).
 - **S14** *Pengerasan* **tergabung** ([#19](https://github.com/yusufarst/latansajogja/pull/19), `21c9b13`, `gate` hijau pada run pertama).
 - **S15** *Operasi* **tergabung** ([#20](https://github.com/yusufarst/latansajogja/pull/20), `51da5aa`, `gate` dan image smoke hijau; CI `main` hijau, run 48596289550). Temuan CI yang diperbaiki sebelum merge: nama modul OPcache di image, MIME `.mjs` untuk worker pratinjau PDF, perbandingan data di image smoke, dan pembaruan keamanan dependensi (LJ-009). Setelah merge: `deploy` hanya menjalankan `plan` (job `deploy` dilewati, belum ada rilis) dan `smoke` berhenti di "nothing is released yet"; tidak ada yang menyentuh production. Pull request rilis pertama tertahan LJ-010, diperbaiki di [#21](https://github.com/yusufarst/latansajogja/pull/21) (`a578483`); pull request rilis [#22](https://github.com/yusufarst/latansajogja/pull/22) kini terbuka dan **tidak di-merge** tanpa otorisasi pemilik (§15).
-- **S20** *Backup & Pemulihan*: **pull request dibuka** dari `s20-backup-recovery` (perubahan S20 dari `s20-backup` dimainkan ulang di atas `main`). Semua cek lokal lulus (§10); menunggu `gate`. Tinjauan pemimpin atas kunci, pemulihan, guard dan matriks otorisasi selesai.
+- **S20** *Backup & Pemulihan* **tergabung** ([#23](https://github.com/yusufarst/latansajogja/pull/23), `0d2442e`). `gate` hijau pada run 48659465665: run pertama merah hanya pada T-BAK-02 (LJ-014), dan satu run dibatalkan oleh run ulang kepala lama. CI `main` setelah penggabungan hijau (run 48662160648), dan image rilis dengan S20 lulus build dan image smoke (`release.yml` run 48662160652). Perubahan S20 dari `s20-backup` dimainkan ulang di atas `main`; tinjauan pemimpin atas kunci, pemulihan, guard dan matriks otorisasi selesai.
+- **Tinjauan visual akhir** (Owner dan Admin; 360, 390, 820 dan 1440 px; locale `id-ID`): empat temuan diperbaiki dengan tes di pull request `fix-final-visual` (§8b). Bukti tangkapan layar tetap di sesi cloud dan tidak dimasukkan ke repositori.
 - **Kasir Latansa:** VS15 dikerjakan sesi terpisah di akun Aurra Beauty; implementasi dan deployment Kasir ditahan. Urutan rilis tetap Kasir lebih dulu.
 - **COMMON-STANDARD 1.5.0** diadopsi di S10. SHA-256 `15171eab…7ce131` cocok dengan salinan kanonis di `main` Kasir Latansa (`4b3e2de`), diperiksa sendiri.
 
@@ -41,20 +42,20 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 
 | Kelompok | Slice |
 | --- | --- |
-| Tergabung dan terverifikasi CI | S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15 |
-| Pull request terbuka | **S20** (`s20-backup-recovery`); pull request rilis #22 (menunggu otorisasi pemilik) |
+| Tergabung dan terverifikasi CI | S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15, S20 |
+| Pull request terbuka | Perbaikan tinjauan visual akhir (`fix-final-visual`); pull request rilis #22 (menunggu otorisasi pemilik, **tidak di-merge** oleh agen) |
 | Butuh pemilik | S19 Rilis (keputusan go-live, penyiapan server, otorisasi rilis) |
 | *Should* (setelah R1) | S16, S17, S18 |
 
 ## 3. Kemajuan nyata
 
-**94%**: 15 dari 16 slice coding R1 (S1–S15 ditambah S20) tergabung dengan `gate` hijau.
-- Angka ini belum mencakup tinjauan visual akhir, yang wajib lulus sebelum CODING SELESAI — SIAP DEPLOYMENT (§8b).
+**100% coding R1**: 16 dari 16 slice coding R1 (S1–S15 ditambah S20) tergabung dengan `gate` hijau, dan tinjauan visual akhir selesai (perbaikannya di pull request ini).
+- Belum termasuk S19 *Rilis*, yang butuh keputusan dan tindakan pemilik (§12), serta verifikasi production (belum ada deploy).
 
 ## 4. Tugas sekarang dan berikutnya
 
-- **Sekarang:** pull request S20 (`gate`).
-- **Berikutnya:** tinjauan visual akhir semua peran di tiga lebar, lalu serah terima dan berhenti di MENUNGGU OTORISASI DEPLOYMENT.
+- **Sekarang:** pull request perbaikan tinjauan visual akhir (`gate`), lalu berhenti di **MENUNGGU OTORISASI DEPLOYMENT**.
+- **Berikutnya (pemilik):** prasyarat deployment di §12, Kasir Latansa rilis lebih dulu, lalu otorisasi terpisah untuk pull request rilis #22.
 
 ## 5. Fungsi terbaru
 
@@ -126,13 +127,13 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 | Hak akses database terpisah | `database/sql/roles.sql` diuji di PostgreSQL 18 (T-DP-02): runtime hanya mengubah data, tidak bisa CREATE/ALTER/TRUNCATE/DROP/menonaktifkan trigger; peran backup hanya membaca | Terverifikasi CI (`gate` #10 hijau) |
 | Verifikasi hak akses di production | **Belum.** Server belum disiapkan (S19) | — |
 | Migrasi tidak berjalan saat kontainer start; `app:migrate` terbatas | Dibangun di S15 (T-DP-03, T-DP-04) | **Terverifikasi CI:** `gate` dan image smoke [#20](https://github.com/yusufarst/latansajogja/pull/20) |
-| Paket cadangan nyata sebelum migrasi | S20 mengikat paket sungguhan ke `app:migrate`: di database terlindungi migrasi hanya jalan setelah paket baru terverifikasi, dan ditolak tanpa kunci pemulihan. Tes S15 untuk T-DP-03 tetap hijau | **Lulus di lokal** (Pest, setelah digabung ke `main`); CI di pull request S20 |
+| Paket cadangan nyata sebelum migrasi | S20 mengikat paket sungguhan ke `app:migrate`: di database terlindungi migrasi hanya jalan setelah paket baru terverifikasi, dan ditolak tanpa kunci pemulihan. Tes S15 untuk T-DP-03 tetap hijau | **Terverifikasi CI:** `gate` [#23](https://github.com/yusufarst/latansajogja/pull/23) (run 48659465665) dan CI `main` (run 48662160648) |
 
 ## 7. Backup dan pemulihan
 
 | Hal | Status |
 | --- | --- |
-| Modul *Pengaturan › Backup & Pemulihan* | Dibangun di S20 ([10 §6–§9](10-DATA-PROTECTION.md#6-pengaturan--backup--pemulihan-s-76)). **Lokal:** semua tes T-BAK-01…07 lulus. Diajukan sebagai pull request S20; belum ada di production |
+| Modul *Pengaturan › Backup & Pemulihan* | Dibangun di S20 ([10 §6–§9](10-DATA-PROTECTION.md#6-pengaturan--backup--pemulihan-s-76)). T-BAK-01…07 **terverifikasi CI** (`gate` [#23](https://github.com/yusufarst/latansajogja/pull/23), CI `main` run 48662160648). Belum ada di production |
 | Backup otomatis | Dibangun: 02:30 WIB setiap hari, diulang 03:30 dan 05:30 bila belum ada; retensi 7 harian, 4 mingguan dan 12 bulanan. Tes memanggil `backup:run` dan jadwalnya; kontainer ops asli dengan penjadwalnya baru teruji di production |
 | Backup eksternal | Dibangun. Di Chrome/Edge desktop, file ditulis langsung ke lokasi pilihan pemilik lalu dibaca ulang dan dicek SHA-256. Browser lain memakai unduhan biasa, lalu dicek dengan *Periksa file cadangan*. Di Playwright, `showSaveFilePicker` diganti stub di halaman. **Batasan:** browser tidak bisa memastikan lokasi itu flashdisk atau SSD eksternal, jadi pemilik yang mengonfirmasi. Verifikasi di perangkat fisik adalah **HW-08: belum dijalankan**, dan bukan tes otomatis |
 | Enkripsi | `age`, dengan kunci pemulihan yang dibuat di browser pemilik. Server hanya menyimpan kunci publik. Kunci dari browser dan `age`/`age-keygen` asli diuji dua arah (lokal). **Tanpa kunci pemulihan, cadangan tidak bisa dipulihkan oleh siapa pun** |
@@ -202,15 +203,15 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 | --- | --- | --- | --- | --- | --- | --- |
 | Inter (self-hosted), ikon Lucide, komponen shadcn | ✓ | ✓ | ✓ | ✓ | — | Ikon alur proyek kini Lucide (sebelumnya karakter teks) |
 | Palet Corporate Navy, berbeda dari Warm Bronze Kasir | ✓ | ✓ | ✓ | ✓ | ✓ | Persetujuan visual palet masih menunggu pemilik (COMMON-STANDARD §6.3) |
-| Mobile-first, target sentuh ≥ 44 px, bilah aksi lengket | ✓ | ✓ | ✓ | ✓ | — | Diperiksa di lebar 390, 820 dan 1440 px. E2E memakai 360 px |
+| Mobile-first, target sentuh ≥ 44 px, bilah aksi lengket | ✓ | ✓ | ✓ | ✓ | — | Diperiksa di lebar 360, 390, 820 dan 1440 px. E2E memakai 360 px |
 | Daftar bernomor dan thumbnail barang | ✓ | ✓ | ✓ | ✓ | — | Data demo belum punya foto, jadi yang tampil placeholder |
 | Navigasi samping dan blok akun | ✓ | Sebagian | ✓ | ✓ | — | Blok akun kini menampilkan peran, bukan email. Menu *Tagihan* hadir sejak S11 (juga di bilah bawah ponsel). *Stok* tersedia sejak S8–S12 dan *Proyek › Dokumen* (S-31) sejak S13; *Laporan* (S18) menyusul |
-| Pencarian Cepat (Ctrl K) dan pemilih perusahaan | ✓ | Belum | — | — | — | Dijadwalkan di S13 |
-| Beranda Owner dan Admin yang informatif | ✓ | Belum | — | — | ✓ | S13. Saat ini masih *Belum ada data* |
+| Pencarian Cepat (Ctrl K) dan pemilih perusahaan | ✓ | ✓ | ✓ | ✓ | — | S13 (T-SRCH-01, T-CO-01) |
+| Beranda Owner dan Admin yang informatif | ✓ | ✓ | ✓ | ✓ | ✓ | S13. Strip hitungan Admin diperbaiki di tinjauan akhir (UX-12) |
 | Bilah atas ponsel tanpa judul ganda | ✓ | ✓ | ✓ | ✓ | — | Judul baru muncul setelah judul halaman tergulir. Tujuan bilah bawah menampilkan wordmark |
-| Gerak ringan dan `prefers-reduced-motion` | ✓ | Sebagian | ✓ | Sebagian | ✓ | Fade masuk halaman 180 ms dan transisi judul 150 ms. Tinjauan gerak lengkap ada di tinjauan akhir |
-| Status kosong, memuat, galat dan sukses | ✓ | Sebagian | Sebagian | Sebagian | — | Kelengkapannya diperiksa di S14 |
-| Data sintetis yang relevan | ✓ | Sebagian | ✓ | ✓ | — | **Kurang:** nama barang masih generik, stok 0, belum ada pembelian dan foto. Diperbaiki dengan seed pratinjau sebelum tinjauan akhir |
+| Gerak ringan dan `prefers-reduced-motion` | ✓ | ✓ | ✓ | Sebagian | ✓ | Fade masuk halaman 180 ms dan transisi judul 150 ms; gerak dimatikan dengan `prefers-reduced-motion`. Tangkapan layar tidak menilai gerak; penilaiannya oleh pemilik |
+| Status kosong, memuat, galat dan sukses | ✓ | ✓ | ✓ | ✓ | — | Diperiksa di S14 (T-UI-01…04, `ui-states.spec`) |
+| Data sintetis yang relevan | ✓ | Sebagian | ✓ | ✓ | ✓ | Tinjauan akhir memakai database yang diisi oleh journey E2E (proyek berjalan, dokumen final, pembelian, stok, cadangan). Seed demo tetap memakai nama barang generik tanpa foto (UX-06, diterima sebagai batasan data demo) |
 
 **Alat desain di sesi cloud ini** (dicek dari daftar skill dan plugin yang benar-benar dimuat):
 
@@ -249,7 +250,16 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
   - *Catat pembayaran* tetap tersedia pada tagihan Lunas (kontrak mengizinkan lebih bayar dengan konfirmasi), tetapi tampil sebagai tombol sekunder;
   - di ponsel, baris *Daftar tagihan* menampilkan klien, jenis, nomor dan nomor proyek; judul proyek tetap bisa dicari;
   - tahap *Tagihan & Pembayaran* bertanda selesai bila semua tagihan lunas dan nilai terkirim sudah tertagih (aturan *Langkah berikutnya* no. 9), walau sebagian nilai proyek belum dikirim dan belum ditagih.
-- **Tinjauan akhir yang wajib:** semua peran, tiga lebar layar, gerak, keyboard dan seluruh status. Dilakukan setelah S15 dan S20, sebelum CODING SELESAI.
+- **Tinjauan visual akhir** (2026-12-11, setelah S15 dan S20; lokal pada `main` `0d2442e` ditambah cabang `fix-final-visual`):
+  - Owner dan Admin Operasional, 27 halaman (semua menu, tahap proyek, editor dokumen, stok, pembelian, master data, pengaturan, Perangkat, Backup & Pemulihan) di lebar 360, 390, 820 dan 1440 px. Chromium dijalankan dengan `--lang=id-ID` dan zona waktu Asia/Jakarta: 204 halaman 200, dan 12 halaman 403 yang memang diharapkan (Admin pada *Perusahaan*, *Pengguna* dan *Backup & Pemulihan*);
+  - pemindaian otomatis luapan horizontal dan teks terpotong di setiap tangkapan, lalu pemeriksaan mata. Sisa tanda dari pemindaian hanya elemen khusus pembaca layar (tautan lewati, label pencarian, tabel grafik, *Tahap x dari 5*);
+  - **UX-07 selesai:** dengan locale `id-ID`, kolom tanggal tampil DD/MM/YYYY;
+  - temuan yang diperbaiki di pull request ini, masing-masing dengan tes yang gagal sebelum perbaikan dan lulus sesudahnya:
+    - **UX-12:** label *Belum dikonfirmasi* di strip hitungan Admin terpotong di ponsel 390 px. Sekarang 11 px dengan padding lebih kecil di bawah 640 px, tetap satu baris berisi lima hitungan (T-DASH-01 memeriksa 390 dan 360 px);
+    - **UX-13:** di *Daftar dokumen* ponsel, nomor dokumen final tidak punya titik patah dan mendorong tanggal keluar dari baris (360 dan 390 px). Sekarang tanggal pindah ke bawah nomor bila tidak muat. Daftar proyek, tagihan, pembelian dan biaya diberi pengaman yang sama (T-LIST-01 memeriksa 360 px);
+    - **UX-14:** riwayat cadangan di ponsel: ukuran paket turun ke bawah nomor baris. Sekarang nomor berada di kolom tetap dan semua isi baris sejajar di kolom kedua (T-BAK-01);
+    - **UX-15:** *Terima barang* menampilkan *Pilih sumber penerimaan dulu.* dua kali. Sekarang alasan hanya di samping tombol simpan dan daftar kosong berbunyi *Belum ada barang.* (T-STK-02);
+  - tanpa temuan pada keyboard dan axe: spesifikasi E2E yang disentuh lulus dengan axe di ponsel dan desktop.
 
 ## 9. Tautan
 
@@ -259,8 +269,10 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 | Perbaikan | LJ-001 [#7](https://github.com/yusufarst/latansajogja/pull/7) · LJ-002 [#9](https://github.com/yusufarst/latansajogja/pull/9) |
 | Perlindungan data | [#10](https://github.com/yusufarst/latansajogja/pull/10) |
 | Pull request S8–S12 | [#11](https://github.com/yusufarst/latansajogja/pull/11) · [#12](https://github.com/yusufarst/latansajogja/pull/12) · [#13](https://github.com/yusufarst/latansajogja/pull/13) · [#14](https://github.com/yusufarst/latansajogja/pull/14) · [#15](https://github.com/yusufarst/latansajogja/pull/15) · [#16](https://github.com/yusufarst/latansajogja/pull/16) |
-| Commit `main` terakhir | `5a6e1ab` (S12, #16) |
-| CI `main` | `5a6e1ab`: **hijau** ([run 48386590225](https://github.com/yusufarst/latansajogja/actions/runs/48386590225)) |
+| Pull request S13–S20 | [#17](https://github.com/yusufarst/latansajogja/pull/17) · [#19](https://github.com/yusufarst/latansajogja/pull/19) · [#20](https://github.com/yusufarst/latansajogja/pull/20) · [#21](https://github.com/yusufarst/latansajogja/pull/21) · [#23](https://github.com/yusufarst/latansajogja/pull/23) |
+| Pull request rilis | [#22](https://github.com/yusufarst/latansajogja/pull/22) (menunggu otorisasi pemilik) |
+| Commit `main` terakhir | `0d2442e` (S20, #23) |
+| CI `main` | `0d2442e`: **hijau** ([run 48662160648](https://github.com/yusufarst/latansajogja/actions/runs/48662160648)) |
 
 ## 10. Hasil tes dan bukti
 
@@ -317,6 +329,8 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
   - E2E penuh pada database yang baru di-seed: ponsel 89 lulus, 4 dilewati sesuai rencana, 0 gagal; desktop 93 lulus, 0 gagal. Di dalamnya spesifikasi `backups` (8 tes per proyek: kunci dibuat di browser, 423 dan kata sandi, unduhan sekali pakai, simpan eksternal dengan stub File System Access, unggah 17 MiB dalam tiga potong dengan sambungan putus) dan `reachability` (S-76 ikut dirayapi; Admin Operasional mendapat 403);
   - Diulang setelah container dimulai ulang, pada isi commit `b04f226`: Pint, ESLint, `tsc`, Prettier, `contracts:check` dan build lulus; Vitest 252, Pest 800 (14.062 asersi) dan Concurrency 25 lulus; spesifikasi `backups` 8 tes lulus di ponsel dan di desktop pada database yang baru di-seed. Pada database yang sudah dipakai beberapa run (tiap run memakai dua dari delapan paket sampel), dua tes gagal karena paket sampel habis; kini pesannya jelas (seed ulang), bukan menunggu batas waktu;
   - Tiga masalah ditemukan dan diperbaiki (LJ-011 sampai LJ-013); satu tes yang rapuh terhadap detik yang sama dibuat deterministik. Database templat tes (`lj_s20_gold_*`) kini dihapus sendiri saat prosesnya selesai, dan sisa proses yang mati dibersihkan pada run berikutnya.
+- S20: `gate` [#23](https://github.com/yusufarst/latansajogja/pull/23) hijau pada run 48659465665 (`checks` termasuk suite Backup dengan `age`, `rclone`, `jq` dan klien PostgreSQL 18 asli; empat job e2e; `secrets`). CI `main` setelah penggabungan hijau (run 48662160648); image rilis dengan S20 lulus build dan image smoke (run 48662160652).
+- Tinjauan visual akhir, lokal (cabang `fix-final-visual` di atas `0d2442e`): Prettier, ESLint, `tsc` dan `contracts:check` lulus; Vitest 252 lulus; E2E `home-lists`, `stock` dan `backups` di ponsel dan desktop: 45 lulus, 1 dilewati sesuai rencana. Satu kegagalan muncul hanya saat dipaksa dua worker pada data bersama, dan lulus dengan konfigurasi `workers: 1` (11 lulus). Tiap tes baru gagal pada kode lama: strip Admin pada 390 px, tanggal dokumen pada 360 px, dan ukuran cadangan di ponsel.
 - Pengaman data: T-DP-01 dan T-DP-02 lulus di lokal (4 tes) dan di `gate` #10. Uji CLI sungguhan pada database percobaan juga lulus.
 
 ## 11. Isu, bug, dan hambatan
@@ -326,11 +340,11 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 | Kolom | Isi |
 | --- | --- |
 | Tingkat | Sedang (bukan risiko data; menahan `gate` pull request S20) |
-| Status | **VERIFYING** |
+| Status | **SOLVED** |
 | Gejala | Run CI pertama pull request S20 (run 48658165444): pemasangan `age`, `rclone`, `jq` dan klien PostgreSQL 18 di runner berhasil dan suite Backup berjalan, tetapi `checks` merah karena satu tes: T-BAK-02 mengharapkan rilis `test-sha` di manifest, sedangkan manifest berisi SHA commit (824 lulus, 1 gagal) |
 | Akar masalah | **Terkonfirmasi dari log CI dan reproduksi lokal:** CI mengekspor `APP_VERSION` (SHA commit), dan `<env>` di `phpunit.xml` tidak menimpa variabel yang sudah ada. Di lokal variabel itu tidak ada, sehingga tes lulus |
 | Solusi | Tes menetapkan `config(['app.version' => 'test-sha'])` sendiri, seperti `HeadersAndErrorPagesTest`. Batas waktu job `checks` tetap 20 menit (run pertama: ±5 menit sampai akhir Pest) |
-| Verifikasi | Lokal dengan `APP_VERSION` gaya CI: gagal sebelum perbaikan, lulus sesudahnya (41 asersi). CI: menunggu `gate` pull request S20 |
+| Verifikasi | Lokal dengan `APP_VERSION` gaya CI: gagal sebelum perbaikan, lulus sesudahnya (41 asersi). CI: `checks` dan `gate` #23 hijau (run 48659465665), CI `main` hijau (run 48662160648) |
 
 ### LJ-013 — Folder komponen S-76 terabaikan oleh `.gitignore`
 
@@ -348,7 +362,7 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 | Kolom | Isi |
 | --- | --- |
 | Tingkat | Rendah (di production pengulangan hanya dijadwalkan 03:30 dan 05:30, jadi jalur ini tidak terjadi; tidak menyentuh data) |
-| Status | **SOLVED** (diverifikasi lokal; menunggu CI) |
+| Status | **SOLVED** (diverifikasi lokal dan di CI #23) |
 | Gejala | Tes T-BAK-06 gagal ketika suite dijalankan pukul 00:20 WIB: pengulangan membuat paket kedua padahal paket hari itu sudah ada |
 | Akar masalah | **Terkonfirmasi dari kode dan tes:** batas "sejak 02:00 WIB hari ini" dihitung dari awal hari kalender WIB, sehingga sebelum pukul 02:00 batas itu ada di masa depan dan cadangan yang baru dibuat tidak dihitung |
 | Solusi | Batas kini 02:00 WIB terakhir yang sudah lewat (sebelum 02:00: 02:00 hari sebelumnya) |
@@ -359,7 +373,7 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 | Kolom | Isi |
 | --- | --- |
 | Tingkat | Rendah (hanya teks; tidak menyentuh data) |
-| Status | **SOLVED** (diverifikasi lokal; menunggu CI) |
+| Status | **SOLVED** (diverifikasi lokal dan di CI #23) |
 | Gejala | Dialog kata sandi S-76 menampilkan "The provided password was incorrect." |
 | Akar masalah | **Terkonfirmasi:** Fortify memakai teks bawaan berbahasa Inggris dan proyek belum punya terjemahan untuk kalimat itu |
 | Solusi | `lang/id.json` berisi "Kata sandi salah." |
@@ -440,7 +454,8 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 
 ## 12. Tindakan pemilik
 
-- **Tidak ada yang menghambat coding saat ini.** LJ-009 selesai tanpa keputusan pemilik (§11).
+- **Tidak ada yang menghambat coding.** Coding R1 selesai; langkah berikutnya sepenuhnya milik pemilik.
+- **S19 Rilis (pemilik):** keputusan go-live; penyiapan server dan Coolify (dua resource dari satu image, peran database dari `roles.sql`, volume backup, environment GitHub `production` dengan secret dan persetujuan pemilik); kanal eksekusi `ops:lock` untuk `deploy.yml`.
 - **Q-24:** sesi coding memakai akun GitHub yang sama dengan pemilik, sehingga GitHub tidak bisa membedakan persetujuan deploy pemilik dan agen. Usulan: buat akun GitHub atau identitas aplikasi terpisah untuk agen. Sampai dijawab, agen tidak pernah menyetujui deploy.
 - **Konektor Hostinger:** pertimbangkan untuk tidak mengaktifkannya di sesi coding, dan memakainya di sesi operasional terpisah.
 - **Sebelum rilis:**
@@ -467,12 +482,20 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 ## 14. Biaya tambahan dan kesiapan production
 
 - **Biaya tambahan: Rp0.** GitHub Actions berjalan di runner GitHub; tidak ada layanan berbayar; `age`, klien PostgreSQL dan codebase-memory-mcp gratis.
-- **Production: belum siap.** R1 belum selesai (S20 dalam pull request, tinjauan visual akhir). Modul backup dan pemulihan wajib lulus di CI sebelum CODING SELESAI — SIAP DEPLOYMENT.
+- **Kode: siap deployment** (CODING SELESAI — SIAP DEPLOYMENT setelah pull request ini tergabung); T-DP dan T-BAK lulus di CI.
+- **Production: belum siap.** Masih menunggu prasyarat pemilik di §12: S19, kunci pemulihan, HW-08, Kasir Latansa lebih dulu, dan otorisasi rilis terpisah. Batasan yang diketahui:
+  - kontainer ops asli dengan penjadwalnya, hak akses database di production dan latihan pemulihan G-10 baru bisa diverifikasi setelah server disiapkan;
+  - 3-2-1 belum dipenuhi sampai salinan eksternal di lokasi lain terverifikasi;
+  - `deploy.yml` sengaja menolak deploy sampai S19.
 
 ## 15. Artefak rilis
 
-- **Pull request rilis [#22](https://github.com/yusufarst/latansajogja/pull/22)** (`release/next`, dibuat `release.yml` run 48605993546): image `ghcr.io/yusufarst/latansajogja@sha256:58d0224c3bb629c4f7768af662882e4ca9f8d0bf0a9e7759861e69ed72444b11` dari `a578483`, lulus image smoke; hanya baris `FROM` di `deploy/Dockerfile` dan `deploy/ops/Dockerfile` yang berubah; status `gate` hijau. Klasifikasi: butuh otorisasi pemilik terpisah; 16 migrasi pertama (catatan migrasi di PR). Setelah S20 tergabung, `release.yml` memperbarui pull request yang sama ke image baru.
-- Image sebelumnya `sha256:1d3b2b4a…` dari `51da5aa` lulus image smoke tetapi tidak pernah dipin (LJ-010).
+- **Pull request rilis [#22](https://github.com/yusufarst/latansajogja/pull/22)** (`release/next`, kini *Release 0d2442eb3506*, diperbarui `release.yml` run 48662160652 setelah S20 tergabung):
+  - image `ghcr.io/yusufarst/latansajogja@sha256:54913a83980cedf0751c00586af6cfbaa5d6109c225b956b0ac2337c9946c9e2` dari `0d2442e`, lulus build dan image smoke; versi `/version` = `0d2442eb3506f3fcf738929b4233423b8b079039`;
+  - hanya baris `FROM` di `deploy/Dockerfile` dan `deploy/ops/Dockerfile` yang berubah; `gate` hijau;
+  - klasifikasi: butuh otorisasi pemilik terpisah; 17 migrasi pertama (termasuk `create_backup_tables`), dengan catatan migrasi di PR;
+  - pull request perbaikan tinjauan visual akhir, setelah tergabung, memperbarui pull request rilis yang sama ke image baru.
+- Image sebelumnya: `sha256:58d0224c…` dari `a578483` (sebelum S20), dan `sha256:1d3b2b4a…` dari `51da5aa` yang tidak pernah dipin (LJ-010).
 - Pull request rilis hanya di-merge atas otorisasi pemilik, dan Kasir Latansa rilis lebih dulu.
 
 ## Riwayat terselesaikan
