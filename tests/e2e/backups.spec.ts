@@ -152,6 +152,12 @@ test.describe('T-BAK-01 Backup & Pemulihan page', () => {
         await expect(first.locator('[data-test="row-verified"]')).toHaveText('Terverifikasi');
         await expect(first.locator('[data-test="row-date"]')).toHaveText(/^\d{2}-\d{2}-\d{4} \d{2}:\d{2}:\d{2} WIB$/);
         await expect(first.locator('[data-action="A-BAK-04"]')).toHaveText('Simpan ke penyimpanan eksternal');
+        // Whatever wraps (the size on a phone) stays in the row's content column, never under its number.
+        const number = await first.locator('[data-test="list-row-number"]').boundingBox();
+        for (const part of ['row-size', 'row-verified', 'row-date']) {
+            const box = await first.locator(`[data-test="${part}"]`).boundingBox();
+            expect(box!.x, `${part} starts after the row number`).toBeGreaterThanOrEqual(number!.x + number!.width);
+        }
 
         await expectNoSidewaysScroll(page);
         await expectNoAxeViolations(page);
