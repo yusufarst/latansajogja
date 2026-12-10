@@ -298,6 +298,24 @@ test.describe('T-LIST-01 S-31 Daftar dokumen', () => {
         await expectNoAxeViolations(page);
         await snap(page, testInfo, 's-31-daftar-dokumen');
 
+        if (isPhone(page)) {
+            // A final number has no break point; the date wraps below it instead of leaving the row (360 px phone).
+            await page.setViewportSize({ width: 360, height: 800 });
+            await page.goto('/documents');
+            const outside = await page.locator('[data-test="document-link"]').evaluateAll((links) =>
+                links
+                    .map((link) => {
+                        const box = link.getBoundingClientRect();
+                        const date = link.querySelector('[data-test="list-row-date"]')!.getBoundingClientRect();
+                        return date.right <= box.right + 1 ? null : link.textContent;
+                    })
+                    .filter(Boolean),
+            );
+            expect(outside, 'document dates outside their row at 360 px').toEqual([]);
+            await expectNoHorizontalOverflow(page);
+            await page.setViewportSize(testInfo.project.use.viewport ?? { width: 390, height: 844 });
+        }
+
         // Empty after the filter: the sentence, Hapus pencarian; with a filter on, Hapus filter too.
         await page.getByLabel('Cari dokumen').fill('tidak-ada-dokumen-ini');
         await expect(page.locator('[data-test="list-no-match"]')).toContainText(

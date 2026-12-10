@@ -181,9 +181,12 @@ export default function DocumentsIndex({ documents, filters, typeOptions, status
                                         {rowNumber(documents.meta, index)}.
                                     </span>
                                     <span className="grid min-w-0 flex-1 gap-1">
-                                        <span className="flex items-start justify-between gap-3">
-                                            <span className="font-medium break-words">{titleOf(row)}</span>
-                                            <span className="shrink-0 text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+                                        <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+                                            <span className="min-w-0 font-medium wrap-anywhere">{titleOf(row)}</span>
+                                            <span
+                                                className="shrink-0 text-sm whitespace-nowrap text-muted-foreground tabular-nums"
+                                                data-test="list-row-date"
+                                            >
                                                 {formatDateCompact(row.document_date)}
                                             </span>
                                         </span>

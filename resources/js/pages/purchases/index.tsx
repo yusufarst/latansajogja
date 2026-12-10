@@ -181,7 +181,9 @@ export default function PurchasesIndex({
                                     </span>
                                     <span className="grid min-w-0 flex-1 gap-1">
                                         <span className="flex items-start justify-between gap-3">
-                                            <span className="font-medium break-words">{purchase.supplier.name}</span>
+                                            <span className="min-w-0 font-medium break-words">
+                                                {purchase.supplier.name}
+                                            </span>
                                             <span className="shrink-0 text-sm whitespace-nowrap tabular-nums">
                                                 {formatRupiah(purchase.total)}
                                             </span>
