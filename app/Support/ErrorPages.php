@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Http\Middleware\RequestId;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -15,6 +16,9 @@ final class ErrorPages
 {
     private const STATUSES = [403, 404, 419, 429, 500, 503];
 
+    /** The `error.code` of a JSON answer for a status that has no domain code of its own. */
+    private const JSON_CODES = [403 => 'FORBIDDEN', 404 => 'NOT_FOUND', 419 => 'SESSION_EXPIRED', 429 => 'THROTTLED', 500 => 'SERVER_ERROR', 503 => 'UNAVAILABLE'];
+
     /** Routes whose throttling message belongs beside a field (docs/05-FLOWS.md §5.1). */
     private const FIELD_THROTTLE = ['login.store' => 'email', 'two-factor.login.store' => 'code'];
 
@@ -25,12 +29,14 @@ final class ErrorPages
         if (! in_array($status, self::STATUSES, true) || config('app.debug')) {
             return $response;
         }
-        // JSON callers keep their JSON answer and its error code (BUSY, NUMBERING_LOCKED, …): only pages get HTML.
-        if ($request->expectsJson() && ! $request->header('X-Inertia')) {
-            return $response;
-        }
-
         $seconds = max(1, (int) ($response->headers->get('Retry-After') ?? 60));
+
+        // JSON callers keep their own answer and its error code (BUSY, NUMBERING_LOCKED, …): only pages get HTML. A
+        // framework default (*Too Many Attempts.*, *No query results for model …*) is replaced by the same Indonesian
+        // text and reference code the pages show, so nothing English or technical reaches the screen.
+        if ($request->expectsJson() && ! $request->header('X-Inertia')) {
+            return self::json($response, $status, $seconds);
+        }
 
         if ($request->header('X-Inertia') && ! $request->isMethod('GET')) {
             if ($status === 419) {
@@ -64,6 +70,27 @@ final class ErrorPages
         }
 
         return $page;
+    }
+
+    /** The error envelope of the JSON endpoints (search, scan lookup): `{ error: { code, message, reference } }`. */
+    private static function json(Response $response, int $status, int $seconds): Response
+    {
+        if ($response instanceof JsonResponse && isset($response->getData(true)['error'])) {
+            return $response;
+        }
+        $body = ['error' => [
+            'code' => self::JSON_CODES[$status],
+            'message' => $status === 429 ? self::throttled($seconds) : __("errors.{$status}.message"),
+            'reference' => RequestId::current() ?? '-',
+        ]];
+        $json = new JsonResponse($body, $status);
+        foreach (['Retry-After', 'X-RateLimit-Limit', 'X-RateLimit-Remaining', RequestId::HEADER] as $header) {
+            if ($response->headers->has($header)) {
+                $json->headers->set($header, $response->headers->get($header));
+            }
+        }
+
+        return $json;
     }
 
     /** THROTTLED: "Terlalu banyak permintaan. Coba lagi dalam {n} detik." */

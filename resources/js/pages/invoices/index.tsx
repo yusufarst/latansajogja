@@ -6,7 +6,7 @@ import { OverdueBadge, PaymentStatusBadge } from '@/components/billing/badges';
 import { PaymentDialog } from '@/components/billing/payment-dialog';
 import { SelectField } from '@/components/companies/fields';
 import { ListPagination } from '@/components/list/list-pagination';
-import { ListEmpty } from '@/components/list/list-states';
+import { ListEmpty, ListError, ListSkeleton } from '@/components/list/list-states';
 import { ListSearch, ListToolbar } from '@/components/list/list-toolbar';
 import { useListQuery } from '@/components/list/use-list-query';
 import { CompanyBadge } from '@/components/projects/badges';
@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useListLayout } from '@/hooks/use-list-layout';
 import { useListSearch } from '@/hooks/use-list-search';
-import { useNavigating } from '@/hooks/use-navigating';
+import { useListLoad } from '@/hooks/use-list-load';
 import AppLayout from '@/layouts/app-layout';
 import { listCompanySelectVisible } from '@/lib/company-filter';
 import { actions } from '@/lib/actions';
@@ -83,7 +83,7 @@ export default function InvoicesIndex({
     const { companies, companyFilter } = usePage().props;
     const layout = useListLayout();
     const wide = layout === 'wide';
-    const navigating = useNavigating();
+    const { navigating, slow, failed, retry } = useListLoad();
     const searchRef = useRef<HTMLInputElement>(null);
     const [paying, setPaying] = useState<InvoiceListRow | null>(null);
     const current = {
@@ -258,9 +258,16 @@ export default function InvoicesIndex({
             <div
                 data-test="invoices-list"
                 aria-busy={navigating}
-                className={cn('grid grid-cols-[minmax(0,1fr)] gap-4 transition-opacity', navigating && 'opacity-60')}
+                className={cn(
+                    'grid grid-cols-[minmax(0,1fr)] gap-4 transition-opacity',
+                    navigating && !slow && 'opacity-60',
+                )}
             >
-                {invoices.meta.total === 0 ? (
+                {failed ? (
+                    <ListError onRetry={retry} />
+                ) : slow ? (
+                    <ListSkeleton />
+                ) : invoices.meta.total === 0 ? (
                     <ListEmpty
                         emptyText="Belum ada tagihan."
                         query={filters.q}
@@ -396,7 +403,7 @@ export default function InvoicesIndex({
                         </TableBody>
                     </Table>
                 )}
-                <ListPagination meta={invoices.meta} onPage={query.goToPage} />
+                {!failed && !slow && <ListPagination meta={invoices.meta} onPage={query.goToPage} />}
             </div>
 
             {paying && (

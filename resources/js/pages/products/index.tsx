@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import ProductController from '@/actions/App/Http/Controllers/ProductController';
 import { SelectField } from '@/components/companies/fields';
 import { ListPagination } from '@/components/list/list-pagination';
-import { ListEmpty } from '@/components/list/list-states';
+import { ListEmpty, ListError, ListSkeleton } from '@/components/list/list-states';
 import { ListToolbar } from '@/components/list/list-toolbar';
 import type { Paged } from '@/components/list/types';
 import { statusOptions } from '@/components/list/types';
@@ -23,7 +23,7 @@ import { sheetClass } from '@/components/users/sheet-class';
 import { useDeviceSettings } from '@/hooks/use-device-settings';
 import { useListLayout } from '@/hooks/use-list-layout';
 import { useListSearch } from '@/hooks/use-list-search';
-import { useNavigating } from '@/hooks/use-navigating';
+import { useListLoad } from '@/hooks/use-list-load';
 import { useIgnoredScan, useScanNotice } from '@/hooks/use-scan-notice';
 import { useScanner } from '@/hooks/use-scanner';
 import { useFocusKey } from '@/hooks/use-slash-focus';
@@ -68,7 +68,7 @@ export default function ProductsIndex({
     newProduct: { barcode: string } | null;
 }) {
     const layout = useListLayout();
-    const navigating = useNavigating();
+    const { navigating, slow, failed, retry } = useListLoad();
     const searchRef = useRef<HTMLInputElement>(null);
     const query = useListQuery(ProductController.index.url(), filters, defaults);
     const search = useListSearch(filters.q, (q) => query.setFilters({ q }));
@@ -242,9 +242,13 @@ export default function ProductsIndex({
             <div
                 data-test="products-list"
                 aria-busy={navigating}
-                className={cn('grid gap-4 transition-opacity', navigating && 'opacity-60')}
+                className={cn('grid gap-4 transition-opacity', navigating && !slow && 'opacity-60')}
             >
-                {products.meta.total === 0 && unknown !== null ? null : products.meta.total === 0 ? (
+                {failed ? (
+                    <ListError onRetry={retry} />
+                ) : slow ? (
+                    <ListSkeleton />
+                ) : products.meta.total === 0 && unknown !== null ? null : products.meta.total === 0 ? (
                     <ListEmpty
                         emptyText="Belum ada barang atau jasa."
                         emptyAction={canManage ? addButton : undefined}
@@ -368,7 +372,7 @@ export default function ProductsIndex({
                         </TableBody>
                     </Table>
                 )}
-                <ListPagination meta={products.meta} onPage={query.goToPage} />
+                {!failed && !slow && <ListPagination meta={products.meta} onPage={query.goToPage} />}
             </div>
 
             <Dialog open={creating && canManage} onOpenChange={(open) => !open && closeForm()}>

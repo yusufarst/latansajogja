@@ -11,12 +11,15 @@ use App\Support\Activity;
 use App\Support\DataProtection;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -45,13 +48,36 @@ class AppServiceProvider extends ServiceProvider
         $this->configureAuthorization();
         $this->configureAuthEvents();
         $this->configureRouteParameters();
+        $this->configureRateLimits();
+    }
+
+    /**
+     * The rate limits of docs/06-TEST-SECURITY.md §7, one named limiter each. A numeric `throttle:N,M` would key every
+     * route on the user alone, so all of them would share one counter; a named limiter counts its own routes only.
+     * Sign-in and the 2FA challenge (5 a minute per e-mail and IP) are Fortify's own limiters.
+     */
+    private function configureRateLimits(): void
+    {
+        $by = fn (Request $request): string => (string) ($request->user()?->getAuthIdentifier() ?? $request->ip());
+        $limits = [
+            'search' => 60,      // Pencarian cepat (A-SRCH-01)
+            'lookup' => 120,     // scan lookup (A-MD-09)
+            'finalize' => 30,    // finalizing one document or a selection (A-DOC-06, A-DOC-07)
+            'downloads' => 120,  // downloads, previews and uploads viewed (A-DOC-04, A-DOC-08, A-DOC-15)
+            'bundles' => 20,     // the ZIP of a project's documents (A-DOC-09), heavier than one file
+            'writes' => 60,      // receipts, handovers, uploads and payments (A-DLV-04, A-DLV-07, A-DOC-14, A-PAY-01)
+            'password' => 6,     // changing the password (A-AUTH-04, A-AUTH-05)
+        ];
+        foreach ($limits as $name => $perMinute) {
+            RateLimiter::for($name, fn (Request $request) => Limit::perMinute($perMinute)->by($by($request)));
+        }
     }
 
     /** Record IDs are bigints: anything else is a 404 before it reaches PostgreSQL. */
     private function configureRouteParameters(): void
     {
         Route::patterns(array_fill_keys(
-            ['user', 'company', 'account', 'signatory', 'attachment', 'client', 'contact', 'unit', 'supplier', 'product', 'project', 'document', 'purchase', 'record', 'invoice', 'payment'],
+            ['user', 'company', 'account', 'signatory', 'attachment', 'client', 'contact', 'unit', 'supplier', 'product', 'project', 'document', 'purchase', 'record', 'delivery', 'return', 'invoice', 'payment'],
             '[0-9]{1,18}',
         ));
         Route::pattern('size', 'thumb|full');

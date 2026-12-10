@@ -476,7 +476,7 @@ const sidebarMenuButtonVariants = cva(
           "bg-background shadow-[0_0_0_1px_hsl(var(--sidebar-border))] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:shadow-[0_0_0_1px_hsl(var(--sidebar-accent))]",
       },
       size: {
-        default: "h-8 text-sm",
+        default: "h-8 text-sm max-md:h-11",
         sm: "h-7 text-xs",
         lg: "h-12 text-sm group-data-[collapsible=icon]:p-0!",
       },
@@ -515,7 +515,10 @@ function SidebarMenuButton({
     />
   )
 
-  if (!tooltip) {
+  // A tooltip only helps on the collapsed desktop rail. Elsewhere it is not rendered at all: a hidden Radix tooltip
+  // still opens on focus as a dismissable layer, so in the phone drawer the first Esc closed that invisible layer
+  // instead of the drawer (S14 reachability finding).
+  if (!tooltip || state !== "collapsed" || isMobile) {
     return button
   }
 

@@ -23,7 +23,14 @@ export default function Profile() {
                     <>
                         <div className="grid gap-2">
                             <Label htmlFor="name">Nama</Label>
-                            <Input id="name" name="name" defaultValue={auth.user.name} required autoComplete="name" />
+                            <Input
+                                id="name"
+                                name="name"
+                                className="max-md:h-11"
+                                defaultValue={auth.user.name}
+                                required
+                                autoComplete="name"
+                            />
                             <InputError message={errors.name} />
                         </div>
                         <div className="grid gap-2">
@@ -32,6 +39,7 @@ export default function Profile() {
                                 id="email"
                                 type="email"
                                 name="email"
+                                className="max-md:h-11"
                                 defaultValue={auth.user.email}
                                 required
                                 autoComplete="username"

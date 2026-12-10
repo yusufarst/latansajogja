@@ -21,7 +21,7 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('invoices/{invoice}', [InvoiceController::class, 'destroy'])->name('invoices.destroy'); // A-INV-03
         Route::post('invoices/{invoice}/billing', [InvoiceBillingController::class, 'store'])->name('invoices.billing.store'); // A-INV-04
         Route::delete('invoices/{invoice}/billing', [InvoiceBillingController::class, 'destroy'])->name('invoices.billing.destroy'); // A-INV-05
-        Route::post('invoices/{invoice}/payments', [PaymentController::class, 'store'])->middleware('throttle:60,1')->name('invoices.payments.store'); // A-PAY-01
+        Route::post('invoices/{invoice}/payments', [PaymentController::class, 'store'])->middleware('throttle:writes')->name('invoices.payments.store'); // A-PAY-01
         Route::post('payments/{payment}/void', PaymentVoidController::class)->name('payments.void'); // A-PAY-02
     });
     // The owner only: an admin gets 403, and the control is not rendered for them (A-PAY-03).

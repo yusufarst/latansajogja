@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import PurchaseController from '@/actions/App/Http/Controllers/PurchaseController';
 import { SelectField } from '@/components/companies/fields';
 import { ListPagination } from '@/components/list/list-pagination';
-import { ListEmpty } from '@/components/list/list-states';
+import { ListEmpty, ListError, ListSkeleton } from '@/components/list/list-states';
 import { ListSearch, ListToolbar } from '@/components/list/list-toolbar';
 import type { Paged } from '@/components/list/types';
 import { useListQuery } from '@/components/list/use-list-query';
@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useListLayout } from '@/hooks/use-list-layout';
 import { useListSearch } from '@/hooks/use-list-search';
-import { useNavigating } from '@/hooks/use-navigating';
+import { useListLoad } from '@/hooks/use-list-load';
 import AppLayout from '@/layouts/app-layout';
 import { listCompanySelectVisible } from '@/lib/company-filter';
 import { actions } from '@/lib/actions';
@@ -49,7 +49,7 @@ export default function PurchasesIndex({
     const { companies, companyFilter } = usePage().props;
     const layout = useListLayout();
     const wide = layout === 'wide';
-    const navigating = useNavigating();
+    const { navigating, slow, failed, retry } = useListLoad();
     const searchRef = useRef<HTMLInputElement>(null);
     const current = {
         q: filters.q,
@@ -146,9 +146,16 @@ export default function PurchasesIndex({
             <div
                 data-test="purchases-list"
                 aria-busy={navigating}
-                className={cn('grid grid-cols-[minmax(0,1fr)] gap-4 transition-opacity', navigating && 'opacity-60')}
+                className={cn(
+                    'grid grid-cols-[minmax(0,1fr)] gap-4 transition-opacity',
+                    navigating && !slow && 'opacity-60',
+                )}
             >
-                {purchases.meta.total === 0 ? (
+                {failed ? (
+                    <ListError onRetry={retry} />
+                ) : slow ? (
+                    <ListSkeleton />
+                ) : purchases.meta.total === 0 ? (
                     <ListEmpty
                         emptyText="Belum ada pembelian."
                         emptyAction={newButton}
@@ -290,7 +297,7 @@ export default function PurchasesIndex({
                         </TableBody>
                     </Table>
                 )}
-                <ListPagination meta={purchases.meta} onPage={query.goToPage} />
+                {!failed && !slow && <ListPagination meta={purchases.meta} onPage={query.goToPage} />}
             </div>
         </AppLayout>
     );

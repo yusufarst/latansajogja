@@ -105,7 +105,8 @@ class DeliveryController extends Controller
         try {
             $final = app(FinalizeDocument::class)->run($document, $document->version, (string) $request->input('finalize_uuid'), $request->user());
         } catch (InsufficientStock $e) {
-            Inertia::flash('toast', ['type' => 'error', 'message' => $e->messages()[0] ?? __('actions.errors.INSUFFICIENT_STOCK'), 'code' => 'INSUFFICIENT_STOCK']);
+            // The form shows the shortages itself, with their fixes (*Ubah ke Langsung dari pemasok*, *Catat penerimaan*), so
+            // the same sentence is not repeated in a toast (S14 copy review).
             Inertia::flash('shortages', $e->shortages);
 
             return redirect()->to($edit, 303);

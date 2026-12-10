@@ -588,7 +588,7 @@ flowchart TD
 | Session expired (419) | Framework | Sign-in page, then *Draf dipulihkan* | Sign in | Local draft kept |
 | Validation (422) | Form request | Errors beside fields, summary on long forms | Fix and resubmit | None |
 | No permission (403) | Policy | *Anda tidak punya akses ke halaman ini.* | Ask the owner | None |
-| Out of scope (404) | Scoped route binding | *Halaman tidak ditemukan.* | — | None |
+| Out of scope or unknown (404) | Scoped route binding; an ID that is not a number never reaches the database | *Halaman tidak ditemukan.* with *Alamat ini tidak ada, atau datanya tidak bisa Anda buka.* and *Kembali ke Beranda* (the same answer for a record that does not exist and one of another company) | — | None |
 | Version conflict (409) | `version` column | *Data ini baru diubah oleh {nama}. Muat ulang lalu terapkan lagi.* | Reload, re-apply | None |
 | Lock wait exceeded (503 `BUSY`) | `lock_timeout` 5 s | *Sedang diproses pengguna lain. Coba lagi.* | Retry | None |
 | Numbering locked after a database restore (503 `NUMBERING_LOCKED`) | Guard above the register ([02 §6.6](02-ARCHITECTURE.md#66-numbering-guard-and-reconciliation)) | *Penomoran dikunci sampai Owner menjalankan rekonsiliasi setelah pemulihan.* and an item in the owner's *Perlu perhatian* | Owner runs `app:numbering-reconcile` | None; drafts, payments and stock keep working |

@@ -22,12 +22,12 @@ Route::middleware(['auth'])->group(function () {
     // A-DASH-02 Pilih perusahaan: the company filter of the shell (a personal preference)
     Route::put('preferences/company-filter', [CompanyFilterController::class, 'update'])->name('preferences.company-filter');
     // A-SRCH-01 Pencarian cepat: grouped, scoped records (JSON for the dialog); a query, never a commit
-    Route::get('search', SearchController::class)->middleware('throttle:240,1')->name('search');
+    Route::get('search', SearchController::class)->middleware('throttle:search')->name('search');
 
     // S-03 Buat kata sandi baru; A-AUTH-04
     Route::get('account/password/new', [ForcedPasswordChangeController::class, 'edit'])->name('password.forced.edit');
     Route::put('account/password/new', [ForcedPasswordChangeController::class, 'update'])
-        ->middleware('throttle:6,1')
+        ->middleware('throttle:password')
         ->name('password.forced.update');
 });
 

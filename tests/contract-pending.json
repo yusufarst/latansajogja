@@ -18,11 +18,7 @@
         "T-OPS-04": "S15",
         "T-PUR-03": "S17",
         "T-RPT-01": "S18",
-        "T-RPT-02": "S18",
-        "T-SEC-06": "S14",
-        "T-UI-02": "S14",
-        "T-UI-03": "S14",
-        "T-UI-04": "S14"
+        "T-RPT-02": "S18"
     },
     "routes": {
         "DELETE /project-costs/{}": "later slice",

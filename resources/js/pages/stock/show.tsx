@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { ListPagination } from '@/components/list/list-pagination';
+import { ListError, ListSkeleton } from '@/components/list/list-states';
 import type { Paged } from '@/components/list/types';
 import { SelectField } from '@/components/companies/fields';
 import { ProductPhotoButton } from '@/components/products/product-photo';
@@ -8,7 +9,7 @@ import type { CompanyBalance, Movement } from '@/components/stock/types';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useListLayout } from '@/hooks/use-list-layout';
-import { useNavigating } from '@/hooks/use-navigating';
+import { useListLoad } from '@/hooks/use-list-load';
 import AppLayout from '@/layouts/app-layout';
 import { formatDateCompact, formatRupiah } from '@/lib/format';
 import { isBelowZero, signedQuantity, stockQuantity } from '@/lib/stock';
@@ -42,7 +43,7 @@ type Props = {
  */
 export default function StockShow({ product, company, balances, movements, canSeeCosts }: Props) {
     const layout = useListLayout();
-    const navigating = useNavigating();
+    const { navigating, slow, failed, retry } = useListLoad();
     const selected = balances.find((b) => b.company.id === company) ?? balances[0];
     const visit = (query: Record<string, number>) =>
         router.get(stockShow.url(product.id), query, { preserveScroll: query.page === undefined });
@@ -129,9 +130,13 @@ export default function StockShow({ product, company, balances, movements, canSe
                 <div
                     data-test="movements"
                     aria-busy={navigating}
-                    className={cn('grid gap-4 transition-opacity', navigating && 'opacity-60')}
+                    className={cn('grid gap-4 transition-opacity', navigating && !slow && 'opacity-60')}
                 >
-                    {movements.meta.total === 0 ? (
+                    {failed ? (
+                        <ListError onRetry={retry} />
+                    ) : slow ? (
+                        <ListSkeleton />
+                    ) : movements.meta.total === 0 ? (
                         <p className="py-4 text-sm text-muted-foreground" data-test="list-empty">
                             Belum ada pergerakan stok.
                         </p>
@@ -272,10 +277,12 @@ export default function StockShow({ product, company, balances, movements, canSe
                             </TableBody>
                         </Table>
                     )}
-                    <ListPagination
-                        meta={movements.meta}
-                        onPage={(page) => visit({ company: selected.company.id, page })}
-                    />
+                    {!failed && !slow && (
+                        <ListPagination
+                            meta={movements.meta}
+                            onPage={(page) => visit({ company: selected.company.id, page })}
+                        />
+                    )}
                 </div>
             </section>
         </AppLayout>

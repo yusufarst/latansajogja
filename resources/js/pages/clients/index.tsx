@@ -6,7 +6,7 @@ import { CreateClientDialog } from '@/components/clients/create-client-dialog';
 import type { ClientRow } from '@/components/clients/types';
 import { SelectField } from '@/components/companies/fields';
 import { ListPagination } from '@/components/list/list-pagination';
-import { ListEmpty } from '@/components/list/list-states';
+import { ListEmpty, ListError, ListSkeleton } from '@/components/list/list-states';
 import { ListSearch, ListToolbar } from '@/components/list/list-toolbar';
 import type { Paged } from '@/components/list/types';
 import { statusOptions } from '@/components/list/types';
@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useListLayout } from '@/hooks/use-list-layout';
 import { useListSearch } from '@/hooks/use-list-search';
-import { useNavigating } from '@/hooks/use-navigating';
+import { useListLoad } from '@/hooks/use-list-load';
 import AppLayout from '@/layouts/app-layout';
 import { actions } from '@/lib/actions';
 import { rowNumber } from '@/lib/list-query';
@@ -43,7 +43,7 @@ export default function ClientsIndex({
     canManage: boolean;
 }) {
     const layout = useListLayout();
-    const navigating = useNavigating();
+    const { navigating, slow, failed, retry } = useListLoad();
     const searchRef = useRef<HTMLInputElement>(null);
     const [creating, setCreating] = useState(false);
     const query = useListQuery(ClientController.index.url(), filters, defaults);
@@ -115,9 +115,13 @@ export default function ClientsIndex({
             <div
                 data-test="clients-list"
                 aria-busy={navigating}
-                className={cn('grid gap-4 transition-opacity', navigating && 'opacity-60')}
+                className={cn('grid gap-4 transition-opacity', navigating && !slow && 'opacity-60')}
             >
-                {clients.meta.total === 0 ? (
+                {failed ? (
+                    <ListError onRetry={retry} />
+                ) : slow ? (
+                    <ListSkeleton />
+                ) : clients.meta.total === 0 ? (
                     <ListEmpty
                         emptyText="Belum ada klien."
                         emptyAction={
@@ -229,7 +233,7 @@ export default function ClientsIndex({
                         </TableBody>
                     </Table>
                 )}
-                <ListPagination meta={clients.meta} onPage={query.goToPage} />
+                {!failed && !slow && <ListPagination meta={clients.meta} onPage={query.goToPage} />}
             </div>
 
             <CreateClientDialog open={creating} kinds={kinds} onOpenChange={setCreating} />

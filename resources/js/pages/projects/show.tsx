@@ -281,7 +281,11 @@ export default function ProjectShow({
 
             <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
                 <aside className="grid content-start gap-4">
-                    <StageSelect rail={rail} viewing={beside ? undefined : viewing} />
+                    <StageSelect
+                        rail={rail}
+                        viewing={beside ? undefined : viewing}
+                        page={beside && viewed ? { key: `page-${stage}`, label: viewed.label } : undefined}
+                    />
                     <div className="hidden lg:block">
                         <StageRail rail={rail} viewing={beside ? undefined : viewing} />
                     </div>

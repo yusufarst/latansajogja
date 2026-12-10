@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import ProjectController from '@/actions/App/Http/Controllers/ProjectController';
 import { SelectField } from '@/components/companies/fields';
 import { ListPagination } from '@/components/list/list-pagination';
-import { ListEmpty } from '@/components/list/list-states';
+import { ListEmpty, ListError, ListSkeleton } from '@/components/list/list-states';
 import { ListSearch, ListToolbar } from '@/components/list/list-toolbar';
 import type { Paged } from '@/components/list/types';
 import { useListQuery } from '@/components/list/use-list-query';
@@ -24,7 +24,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { sheetClass } from '@/components/users/sheet-class';
 import { useListSearch } from '@/hooks/use-list-search';
 import { useMediaQuery } from '@/hooks/use-media-query';
-import { useNavigating } from '@/hooks/use-navigating';
+import { useListLoad } from '@/hooks/use-list-load';
 import { openNewProject } from '@/hooks/use-new-project';
 import AppLayout from '@/layouts/app-layout';
 import { listCompanySelectVisible } from '@/lib/company-filter';
@@ -55,7 +55,7 @@ export default function ProjectsIndex({
     const { companies, companyFilter } = usePage().props;
     const table = useMediaQuery('(min-width: 1024px)');
     const full = useMediaQuery('(min-width: 1440px)');
-    const navigating = useNavigating();
+    const { navigating, slow, failed, retry } = useListLoad();
     const searchRef = useRef<HTMLInputElement>(null);
     const [pickingClient, setPickingClient] = useState(false);
     const current = {
@@ -140,9 +140,16 @@ export default function ProjectsIndex({
             <div
                 data-test="projects-list"
                 aria-busy={navigating}
-                className={cn('grid grid-cols-[minmax(0,1fr)] gap-4 transition-opacity', navigating && 'opacity-60')}
+                className={cn(
+                    'grid grid-cols-[minmax(0,1fr)] gap-4 transition-opacity',
+                    navigating && !slow && 'opacity-60',
+                )}
             >
-                {projects.meta.total === 0 ? (
+                {failed ? (
+                    <ListError onRetry={retry} />
+                ) : slow ? (
+                    <ListSkeleton />
+                ) : projects.meta.total === 0 ? (
                     <ListEmpty
                         emptyText="Belum ada proyek."
                         emptyAction={newButton}
@@ -267,7 +274,7 @@ export default function ProjectsIndex({
                         </TableBody>
                     </Table>
                 )}
-                <ListPagination meta={projects.meta} onPage={query.goToPage} />
+                {!failed && !slow && <ListPagination meta={projects.meta} onPage={query.goToPage} />}
             </div>
 
             <Dialog open={pickingClient} onOpenChange={setPickingClient}>

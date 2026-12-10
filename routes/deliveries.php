@@ -22,9 +22,9 @@ Route::middleware(['auth'])->group(function () {
         Route::post('projects/{project}/deliveries', [DeliveryController::class, 'store'])->name('projects.deliveries.store'); // A-DLV-01
         Route::patch('deliveries/{delivery}', [DeliveryController::class, 'update'])->name('deliveries.update'); // A-DLV-02
         Route::delete('deliveries/{delivery}', [DeliveryController::class, 'destroy'])->name('deliveries.destroy'); // A-DLV-03
-        Route::post('deliveries/{delivery}/receipt', [DeliveryReceiptController::class, 'store'])->middleware('throttle:60,1')->name('deliveries.receipt.store'); // A-DLV-04
+        Route::post('deliveries/{delivery}/receipt', [DeliveryReceiptController::class, 'store'])->middleware('throttle:writes')->name('deliveries.receipt.store'); // A-DLV-04
         Route::delete('deliveries/{delivery}/receipt', [DeliveryReceiptController::class, 'destroy'])->name('deliveries.receipt.destroy'); // A-DLV-05
-        Route::post('projects/{project}/handovers', [HandoverController::class, 'store'])->middleware('throttle:60,1')->name('projects.handovers.store'); // A-DLV-07
+        Route::post('projects/{project}/handovers', [HandoverController::class, 'store'])->middleware('throttle:writes')->name('projects.handovers.store'); // A-DLV-07
         Route::post('deliveries/{delivery}/returns', [DeliveryReturnController::class, 'store'])->name('deliveries.returns.store'); // A-DLV-08
     });
     Route::middleware('can:documents.correct')->group(function () {

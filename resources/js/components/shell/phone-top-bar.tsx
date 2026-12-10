@@ -62,7 +62,7 @@ export function PhoneTopBar({
             {mode === 'back' && backHref && (
                 <Link
                     href={backHref}
-                    className="-ml-2 flex size-11 items-center justify-center rounded-md"
+                    className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-md"
                     aria-label="Kembali"
                 >
                     <ChevronLeft className="size-5" aria-hidden="true" />
