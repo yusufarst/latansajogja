@@ -1,0 +1,563 @@
+{
+  "composition": "owner",
+  "scope": {
+    "all": true,
+    "count": 2,
+    "company": null
+  },
+  "period": {
+    "options": {
+      "bulan": "Bulan ini",
+      "kuartal": "Kuartal ini",
+      "tahun": "Tahun ini"
+    },
+    "presets": {
+      "hari_ini": "Hari ini",
+      "kemarin": "Kemarin",
+      "7_hari": "7 hari terakhir",
+      "30_hari": "30 hari terakhir",
+      "bulan": "Bulan ini",
+      "bulan_lalu": "Bulan lalu",
+      "kuartal": "Kuartal ini",
+      "tahun": "Tahun ini",
+      "tahun_lalu": "Tahun lalu",
+      "kustom": "Rentang tanggal"
+    },
+    "bounds": {
+      "min": "2000-01-01",
+      "max": "2026-06-10",
+      "max_days": 731
+    },
+    "key": "bulan",
+    "label": "Bulan ini",
+    "from": "2026-06-01",
+    "to": "2026-06-10",
+    "previous_from": "2026-05-01",
+    "previous_to": "2026-05-10",
+    "days": 10,
+    "granularity": "day",
+    "error": null,
+    "requested": null
+  },
+  "figures": {
+    "running": {
+      "count": 2,
+      "value": 42400000,
+      "baseline_count": 2,
+      "baseline_value": 42400000,
+      "href": "/projects?status=berjalan"
+    },
+    "invoiced": {
+      "amount": 0,
+      "previous": 5600000,
+      "href": "/invoices"
+    },
+    "collected": {
+      "amount": 0,
+      "previous": 0,
+      "href": "/invoices"
+    },
+    "receivable": {
+      "amount": 5600000,
+      "overdue": 5600000,
+      "overdue_count": 1,
+      "baseline": 5600000,
+      "href": "/invoices?billing=sudah",
+      "overdue_href": "/invoices?overdue=terlambat"
+    }
+  },
+  "series": {
+    "granularity": "day",
+    "current": [
+      {
+        "from": "2026-06-01",
+        "to": "2026-06-01",
+        "invoiced": 0,
+        "collected": 0,
+        "open": false
+      },
+      {
+        "from": "2026-06-02",
+        "to": "2026-06-02",
+        "invoiced": 0,
+        "collected": 0,
+        "open": false
+      },
+      {
+        "from": "2026-06-03",
+        "to": "2026-06-03",
+        "invoiced": 0,
+        "collected": 0,
+        "open": false
+      },
+      {
+        "from": "2026-06-04",
+        "to": "2026-06-04",
+        "invoiced": 0,
+        "collected": 0,
+        "open": false
+      },
+      {
+        "from": "2026-06-05",
+        "to": "2026-06-05",
+        "invoiced": 0,
+        "collected": 0,
+        "open": false
+      },
+      {
+        "from": "2026-06-06",
+        "to": "2026-06-06",
+        "invoiced": 0,
+        "collected": 0,
+        "open": false
+      },
+      {
+        "from": "2026-06-07",
+        "to": "2026-06-07",
+        "invoiced": 0,
+        "collected": 0,
+        "open": false
+      },
+      {
+        "from": "2026-06-08",
+        "to": "2026-06-08",
+        "invoiced": 0,
+        "collected": 0,
+        "open": false
+      },
+      {
+        "from": "2026-06-09",
+        "to": "2026-06-09",
+        "invoiced": 0,
+        "collected": 0,
+        "open": false
+      },
+      {
+        "from": "2026-06-10",
+        "to": "2026-06-10",
+        "invoiced": 0,
+        "collected": 0,
+        "open": true
+      }
+    ],
+    "previous": [
+      {
+        "from": "2026-05-01",
+        "to": "2026-05-01",
+        "invoiced": 5600000,
+        "collected": 0,
+        "open": false
+      },
+      {
+        "from": "2026-05-02",
+        "to": "2026-05-02",
+        "invoiced": 0,
+        "collected": 0,
+        "open": false
+      },
+      {
+        "from": "2026-05-03",
+        "to": "2026-05-03",
+        "invoiced": 0,
+        "collected": 0,
+        "open": false
+      },
+      {
+        "from": "2026-05-04",
+        "to": "2026-05-04",
+        "invoiced": 0,
+        "collected": 0,
+        "open": false
+      },
+      {
+        "from": "2026-05-05",
+        "to": "2026-05-05",
+        "invoiced": 0,
+        "collected": 0,
+        "open": false
+      },
+      {
+        "from": "2026-05-06",
+        "to": "2026-05-06",
+        "invoiced": 0,
+        "collected": 0,
+        "open": false
+      },
+      {
+        "from": "2026-05-07",
+        "to": "2026-05-07",
+        "invoiced": 0,
+        "collected": 0,
+        "open": false
+      },
+      {
+        "from": "2026-05-08",
+        "to": "2026-05-08",
+        "invoiced": 0,
+        "collected": 0,
+        "open": false
+      },
+      {
+        "from": "2026-05-09",
+        "to": "2026-05-09",
+        "invoiced": 0,
+        "collected": 0,
+        "open": false
+      },
+      {
+        "from": "2026-05-10",
+        "to": "2026-05-10",
+        "invoiced": 0,
+        "collected": 0,
+        "open": false
+      }
+    ]
+  },
+  "aging": {
+    "buckets": [
+      {
+        "key": "belum_jatuh_tempo",
+        "label": "Belum jatuh tempo",
+        "count": 0,
+        "amount": 0,
+        "href": "/invoices?billing=sudah"
+      },
+      {
+        "key": "1_30",
+        "label": "Terlambat 1–30 hari",
+        "count": 1,
+        "amount": 5600000,
+        "href": "/invoices?overdue=terlambat"
+      },
+      {
+        "key": "31_60",
+        "label": "Terlambat 31–60 hari",
+        "count": 0,
+        "amount": 0,
+        "href": "/invoices?overdue=terlambat"
+      },
+      {
+        "key": "61_90",
+        "label": "Terlambat 61–90 hari",
+        "count": 0,
+        "amount": 0,
+        "href": "/invoices?overdue=terlambat"
+      },
+      {
+        "key": "lebih_90",
+        "label": "Terlambat lebih dari 90 hari",
+        "count": 0,
+        "amount": 0,
+        "href": "/invoices?overdue=terlambat"
+      }
+    ],
+    "total": 5600000
+  },
+  "orders": {
+    "count": 0,
+    "value": 0,
+    "href": "/projects"
+  },
+  "procurement": {
+    "open_count": 0,
+    "open_value": 0,
+    "ordered_count": 0,
+    "ordered_value": 0,
+    "href": "/purchases"
+  },
+  "inventory": {
+    "value": 0,
+    "on_hand": 0,
+    "negative": 0,
+    "cost_incomplete": 0,
+    "href": "/stock"
+  },
+  "attention": [
+    {
+      "key": "overdue",
+      "text": "1 tagihan terlambat",
+      "count": 1,
+      "amount": 5600000,
+      "href": "/invoices?overdue=terlambat"
+    }
+  ],
+  "follow_up": {
+    "count": 2,
+    "rows": [
+      {
+        "id": 1,
+        "number": "T-PZJHE9BRJK",
+        "title": "Pengadaan Laptop Contoh",
+        "client": "Dinas Contoh Kota",
+        "company": "C002",
+        "step": "Kirim sisa 2 pcs Laptop 14 inci",
+        "changed_at": "2026-05-01T03:00:00+00:00",
+        "href": "/projects/1"
+      },
+      {
+        "id": 2,
+        "number": "T-MKW88UKPLB",
+        "title": "Pengadaan Laptop Contoh",
+        "client": "Dinas Contoh Kota",
+        "company": "C001",
+        "step": "Kirim sisa 2 pcs Laptop 14 inci",
+        "changed_at": "2026-05-01T03:00:00+00:00",
+        "href": "/projects/2"
+      }
+    ],
+    "href": "/projects?status=berjalan"
+  },
+  "chart": {
+    "year": 2026,
+    "months": [
+      {
+        "month": "2026-01",
+        "invoiced": 0,
+        "collected": 0,
+        "open": false
+      },
+      {
+        "month": "2026-02",
+        "invoiced": 0,
+        "collected": 0,
+        "open": false
+      },
+      {
+        "month": "2026-03",
+        "invoiced": 0,
+        "collected": 0,
+        "open": false
+      },
+      {
+        "month": "2026-04",
+        "invoiced": 0,
+        "collected": 0,
+        "open": false
+      },
+      {
+        "month": "2026-05",
+        "invoiced": 5600000,
+        "collected": 0,
+        "open": false
+      },
+      {
+        "month": "2026-06",
+        "invoiced": 0,
+        "collected": 0,
+        "open": true
+      },
+      {
+        "month": "2026-07",
+        "invoiced": 0,
+        "collected": 0,
+        "open": true
+      },
+      {
+        "month": "2026-08",
+        "invoiced": 0,
+        "collected": 0,
+        "open": true
+      },
+      {
+        "month": "2026-09",
+        "invoiced": 0,
+        "collected": 0,
+        "open": true
+      },
+      {
+        "month": "2026-10",
+        "invoiced": 0,
+        "collected": 0,
+        "open": true
+      },
+      {
+        "month": "2026-11",
+        "invoiced": 0,
+        "collected": 0,
+        "open": true
+      },
+      {
+        "month": "2026-12",
+        "invoiced": 0,
+        "collected": 0,
+        "open": true
+      }
+    ]
+  },
+  "stages": [
+    {
+      "key": "items",
+      "label": "Barang & Harga",
+      "count": 0
+    },
+    {
+      "key": "order",
+      "label": "Penawaran & Pesanan",
+      "count": 0
+    },
+    {
+      "key": "deliveries",
+      "label": "Pengiriman",
+      "count": 2
+    },
+    {
+      "key": "billing",
+      "label": "Tagihan & Pembayaran",
+      "count": 0
+    },
+    {
+      "key": "documents",
+      "label": "Dokumen proyek",
+      "count": 0
+    },
+    {
+      "key": "completion",
+      "label": "Selesai",
+      "count": 0
+    }
+  ],
+  "activity": [
+    {
+      "id": 3,
+      "at": "2026-05-01T03:00:00+00:00",
+      "user_name": "Owner Demo",
+      "label": "Tandai sudah ditagihkan",
+      "reason": null,
+      "project_number": "T-MKW88UKPLB",
+      "href": "/projects/2/activity"
+    },
+    {
+      "id": 2,
+      "at": "2026-05-01T03:00:00+00:00",
+      "user_name": "Owner Demo",
+      "label": "Finalkan",
+      "reason": null,
+      "project_number": "T-MKW88UKPLB",
+      "href": "/projects/2/activity"
+    },
+    {
+      "id": 1,
+      "at": "2026-05-01T03:00:00+00:00",
+      "user_name": "Owner Demo",
+      "label": "Buat tagihan",
+      "reason": null,
+      "project_number": "T-MKW88UKPLB",
+      "href": "/projects/2/activity"
+    }
+  ],
+  "per_company": [
+    {
+      "id": 2,
+      "code": "C001",
+      "name": "CV Contoh C001",
+      "running": 1,
+      "running_value": 22400000,
+      "invoiced": 0,
+      "collected": 0,
+      "receivable": 5600000,
+      "overdue": 5600000,
+      "ordered": 0,
+      "ordered_value": 0,
+      "open_purchases": 0,
+      "open_purchase_value": 0,
+      "stock_value": 0,
+      "href": "/projects?company=2&status=berjalan"
+    },
+    {
+      "id": 1,
+      "code": "C002",
+      "name": "CV Contoh C002",
+      "running": 1,
+      "running_value": 20000000,
+      "invoiced": 0,
+      "collected": 0,
+      "receivable": 0,
+      "overdue": 0,
+      "ordered": 0,
+      "ordered_value": 0,
+      "open_purchases": 0,
+      "open_purchase_value": 0,
+      "stock_value": 0,
+      "href": "/projects?company=1&status=berjalan"
+    }
+  ],
+  "checklist": [
+    {
+      "id": 2,
+      "code": "C001",
+      "name": "CV Contoh C001",
+      "done": 3,
+      "steps": [
+        {
+          "key": "identity",
+          "label": "Identitas dan logo",
+          "done": false,
+          "href": "/settings/companies/2"
+        },
+        {
+          "key": "bank",
+          "label": "Rekening bank",
+          "done": true,
+          "href": "/settings/companies/2"
+        },
+        {
+          "key": "signatory",
+          "label": "Penanda tangan",
+          "done": true,
+          "href": "/settings/companies/2"
+        },
+        {
+          "key": "tax",
+          "label": "Pajak",
+          "done": true,
+          "href": "/settings/companies/2"
+        },
+        {
+          "key": "texts",
+          "label": "Teks dan aturan dokumen",
+          "done": false,
+          "href": "/settings/companies/2"
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "code": "C002",
+      "name": "CV Contoh C002",
+      "done": 1,
+      "steps": [
+        {
+          "key": "identity",
+          "label": "Identitas dan logo",
+          "done": false,
+          "href": "/settings/companies/1"
+        },
+        {
+          "key": "bank",
+          "label": "Rekening bank",
+          "done": false,
+          "href": "/settings/companies/1"
+        },
+        {
+          "key": "signatory",
+          "label": "Penanda tangan",
+          "done": true,
+          "href": "/settings/companies/1"
+        },
+        {
+          "key": "tax",
+          "label": "Pajak",
+          "done": false,
+          "href": "/settings/companies/1"
+        },
+        {
+          "key": "texts",
+          "label": "Teks dan aturan dokumen",
+          "done": false,
+          "href": "/settings/companies/1"
+        }
+      ]
+    }
+  ],
+  "empty": false
+}

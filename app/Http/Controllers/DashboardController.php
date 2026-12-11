@@ -50,7 +50,7 @@ class DashboardController extends Controller
     private function owner(Request $request, array $companyIds): array
     {
         $today = BusinessDate::today();
-        $period = Period::resolve($request->query('periode'), $today);
+        $period = Period::resolve(self::text($request->query('periode')), $today, self::text($request->query('dari')), self::text($request->query('sampai')));
 
         $open = WorkQueue::evaluated($companyIds);
         $running = Figures::running($companyIds);
@@ -61,6 +61,10 @@ class DashboardController extends Controller
         $collectedThen = Figures::collected($companyIds, $period->previousFrom, $period->previousTo);
         $receivable = Figures::receivable($companyIds, $today);
         $receivableThen = Figures::receivableAt($companyIds, $period->from);
+        $aging = Figures::aging($companyIds, $today);
+        $ordered = Figures::ordered($companyIds, $period->startsAt(), $period->endsBefore());
+        $purchasing = Figures::purchasing($companyIds, $period->from, $period->to);
+        $inventory = Figures::inventory($companyIds);
 
         $followUp = array_map(fn (array $row) => $this->projectRow($row['project'], $row['step']->text, $row['changed_at'], route('projects.show', $row['project'], false)),
             WorkQueue::running($open, false));
@@ -68,7 +72,7 @@ class DashboardController extends Controller
         $hasProjects = Project::query()->whereIn('company_id', $companyIds)->exists();
 
         return [
-            'period' => ['options' => Period::LABELS, ...$period->toArray()],
+            'period' => ['options' => Period::LABELS, 'presets' => Period::PRESETS, 'bounds' => Period::bounds($today), ...$period->toArray()],
             'figures' => [
                 'running' => [
                     'count' => array_sum(array_column($running, 'count')), 'value' => array_sum(array_column($running, 'value')),
@@ -83,12 +87,32 @@ class DashboardController extends Controller
                     'href' => route('invoices.index', ['billing' => 'sudah'], false), 'overdue_href' => route('invoices.index', ['overdue' => 'terlambat'], false),
                 ],
             ],
+            'series' => [
+                'granularity' => $period->granularity(),
+                'current' => Figures::series($companyIds, $period->from, $period->to, $period->granularity(), $today),
+                'previous' => Figures::series($companyIds, $period->previousFrom, $period->previousTo, $period->granularity(), $today),
+            ],
+            'aging' => $this->agingRows($aging),
+            'orders' => [
+                'count' => array_sum(array_column($ordered, 'count')), 'value' => array_sum(array_column($ordered, 'value')),
+                'href' => route('projects.index', [], false),
+            ],
+            'procurement' => [
+                'open_count' => array_sum(array_column($purchasing, 'open_count')), 'open_value' => array_sum(array_column($purchasing, 'open_value')),
+                'ordered_count' => array_sum(array_column($purchasing, 'ordered_count')), 'ordered_value' => array_sum(array_column($purchasing, 'ordered_value')),
+                'href' => route('purchases.index', [], false),
+            ],
+            'inventory' => [
+                'value' => array_sum(array_column($inventory, 'value')), 'on_hand' => array_sum(array_column($inventory, 'on_hand')),
+                'negative' => array_sum(array_column($inventory, 'negative')), 'cost_incomplete' => array_sum(array_column($inventory, 'cost_incomplete')),
+                'href' => route('stock.index', [], false),
+            ],
             'attention' => Attention::lines($companyIds, WorkQueue::blockedByStock($open)),
             'follow_up' => ['count' => count($followUp), 'rows' => array_slice($followUp, 0, self::LIST_ROWS), 'href' => route('projects.index', ['status' => 'berjalan'], false)],
             'chart' => ['year' => Figures::yearOf($today), 'months' => Figures::trend($companyIds, Figures::yearOf($today), $today)],
             'stages' => $this->stageRows($stages),
             'activity' => $this->activity($companyIds),
-            'per_company' => count($companyIds) > 1 ? $this->perCompany($companyIds, $running, $invoiced, $collected, $receivable) : [],
+            'per_company' => count($companyIds) > 1 ? $this->perCompany($companyIds, $running, $invoiced, $collected, $receivable, $ordered, $purchasing, $inventory) : [],
             'checklist' => SetupChecklist::for($companyIds),
             'empty' => ! $hasProjects,
         ];
@@ -148,6 +172,35 @@ class DashboardController extends Controller
     }
 
     /**
+     * The aging buckets of *Piutang* over every company in scope, in a fixed order, so they add up to the strip's *Piutang*.
+     *
+     * @param  array<int, array<string, array{count: int, amount: int}>>  $aging
+     * @return array{buckets: list<array{key: string, label: string, count: int, amount: int, href: string}>, total: int}
+     */
+    private function agingRows(array $aging): array
+    {
+        $rows = [];
+        foreach (Figures::AGING as $key => $label) {
+            $count = 0;
+            $amount = 0;
+            foreach ($aging as $byBucket) {
+                $count += $byBucket[$key]['count'] ?? 0;
+                $amount += $byBucket[$key]['amount'] ?? 0;
+            }
+            $rows[] = ['key' => $key, 'label' => $label, 'count' => $count, 'amount' => $amount,
+                'href' => route('invoices.index', $key === 'belum_jatuh_tempo' ? ['billing' => 'sudah'] : ['overdue' => 'terlambat'], false)];
+        }
+
+        return ['buckets' => $rows, 'total' => array_sum(array_column($rows, 'amount'))];
+    }
+
+    /** A query value as text, or null for anything else (an array from `?dari[]=` is ignored, not an error). */
+    private static function text(mixed $value): ?string
+    {
+        return is_string($value) ? $value : null;
+    }
+
+    /**
      * The latest entries of the log in the companies in scope.
      *
      * @param  list<int>  $companyIds
@@ -174,15 +227,21 @@ class DashboardController extends Controller
      * @param  array<int, int>  $invoiced
      * @param  array<int, int>  $collected
      * @param  array<int, array{receivable: int, overdue: int, overdue_count: int}>  $receivable
+     * @param  array<int, array{count: int, value: int}>  $ordered
+     * @param  array<int, array{open_count: int, open_value: int, ordered_count: int, ordered_value: int}>  $purchasing
+     * @param  array<int, array{value: int, on_hand: int, negative: int, cost_incomplete: int}>  $inventory
      * @return list<array<string, mixed>>
      */
-    private function perCompany(array $companyIds, array $running, array $invoiced, array $collected, array $receivable): array
+    private function perCompany(array $companyIds, array $running, array $invoiced, array $collected, array $receivable, array $ordered, array $purchasing, array $inventory): array
     {
         return Company::query()->whereIn('id', $companyIds)->orderBy('code')->get(['id', 'code', 'legal_name'])->map(fn (Company $c) => [
             'id' => $c->id, 'code' => $c->code, 'name' => $c->legal_name,
             'running' => $running[$c->id]['count'] ?? 0, 'running_value' => $running[$c->id]['value'] ?? 0,
             'invoiced' => $invoiced[$c->id] ?? 0, 'collected' => $collected[$c->id] ?? 0,
             'receivable' => $receivable[$c->id]['receivable'] ?? 0, 'overdue' => $receivable[$c->id]['overdue'] ?? 0,
+            'ordered' => $ordered[$c->id]['count'] ?? 0, 'ordered_value' => $ordered[$c->id]['value'] ?? 0,
+            'open_purchases' => $purchasing[$c->id]['open_count'] ?? 0, 'open_purchase_value' => $purchasing[$c->id]['open_value'] ?? 0,
+            'stock_value' => $inventory[$c->id]['value'] ?? 0,
             'href' => route('projects.index', ['company' => $c->id, 'status' => 'berjalan'], false),
         ])->all();
     }

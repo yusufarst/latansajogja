@@ -1,0 +1,1264 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/dashboard.schema.json",
+  "title": "Beranda (A-DASH-01) page props",
+  "description": "Page-specific Inertia props of GET /dashboard, by composition. Shared props (auth, companies, companyFilter, errors, name, sidebarOpen) are not part of this contract. Money is integer rupiah; dates are inclusive Asia/Jakarta business dates (YYYY-MM-DD); timestamps are ISO 8601 with offset. See docs/DASHBOARD-DATA-CONTRACTS.md. Tested by T-DASH-02.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/owner"
+    },
+    {
+      "$ref": "#/$defs/admin"
+    }
+  ],
+  "$defs": {
+    "owner": {
+      "type": "object",
+      "required": [
+        "composition",
+        "scope",
+        "period",
+        "figures",
+        "series",
+        "aging",
+        "orders",
+        "procurement",
+        "inventory",
+        "attention",
+        "follow_up",
+        "chart",
+        "stages",
+        "activity",
+        "per_company",
+        "checklist",
+        "empty"
+      ],
+      "properties": {
+        "composition": {
+          "const": "owner"
+        },
+        "scope": {
+          "type": "object",
+          "required": [
+            "all",
+            "count",
+            "company"
+          ],
+          "properties": {
+            "all": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "company": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "required": [
+                "id",
+                "code",
+                "name"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "period": {
+          "type": "object",
+          "required": [
+            "options",
+            "presets",
+            "bounds",
+            "key",
+            "label",
+            "from",
+            "to",
+            "previous_from",
+            "previous_to",
+            "days",
+            "granularity",
+            "error",
+            "requested"
+          ],
+          "properties": {
+            "options": {
+              "type": "object",
+              "required": [
+                "bulan",
+                "kuartal",
+                "tahun"
+              ],
+              "properties": {
+                "bulan": {
+                  "type": "string"
+                },
+                "kuartal": {
+                  "type": "string"
+                },
+                "tahun": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "presets": {
+              "type": "object",
+              "required": [
+                "hari_ini",
+                "kemarin",
+                "7_hari",
+                "30_hari",
+                "bulan",
+                "bulan_lalu",
+                "kuartal",
+                "tahun",
+                "tahun_lalu",
+                "kustom"
+              ],
+              "properties": {
+                "hari_ini": {
+                  "type": "string"
+                },
+                "kemarin": {
+                  "type": "string"
+                },
+                "7_hari": {
+                  "type": "string"
+                },
+                "30_hari": {
+                  "type": "string"
+                },
+                "bulan": {
+                  "type": "string"
+                },
+                "bulan_lalu": {
+                  "type": "string"
+                },
+                "kuartal": {
+                  "type": "string"
+                },
+                "tahun": {
+                  "type": "string"
+                },
+                "tahun_lalu": {
+                  "type": "string"
+                },
+                "kustom": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "bounds": {
+              "type": "object",
+              "required": [
+                "min",
+                "max",
+                "max_days"
+              ],
+              "properties": {
+                "min": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "max": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "max_days": {
+                  "type": "integer"
+                }
+              },
+              "additionalProperties": false
+            },
+            "key": {
+              "enum": [
+                "hari_ini",
+                "kemarin",
+                "7_hari",
+                "30_hari",
+                "bulan",
+                "bulan_lalu",
+                "kuartal",
+                "tahun",
+                "tahun_lalu",
+                "kustom"
+              ]
+            },
+            "label": {
+              "type": "string"
+            },
+            "from": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "to": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "previous_from": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "previous_to": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "days": {
+              "type": "integer"
+            },
+            "granularity": {
+              "enum": [
+                "day",
+                "week",
+                "month"
+              ]
+            },
+            "error": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "requested": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "required": [
+                "from",
+                "to"
+              ],
+              "properties": {
+                "from": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "to": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "figures": {
+          "type": "object",
+          "required": [
+            "running",
+            "invoiced",
+            "collected",
+            "receivable"
+          ],
+          "properties": {
+            "running": {
+              "type": "object",
+              "required": [
+                "count",
+                "value",
+                "baseline_count",
+                "baseline_value",
+                "href"
+              ],
+              "properties": {
+                "count": {
+                  "type": "integer"
+                },
+                "value": {
+                  "type": "integer"
+                },
+                "baseline_count": {
+                  "type": "integer"
+                },
+                "baseline_value": {
+                  "type": "integer"
+                },
+                "href": {
+                  "type": "string",
+                  "pattern": "^/"
+                }
+              },
+              "additionalProperties": false
+            },
+            "invoiced": {
+              "type": "object",
+              "required": [
+                "amount",
+                "previous",
+                "href"
+              ],
+              "properties": {
+                "amount": {
+                  "type": "integer"
+                },
+                "previous": {
+                  "type": "integer"
+                },
+                "href": {
+                  "type": "string",
+                  "pattern": "^/"
+                }
+              },
+              "additionalProperties": false
+            },
+            "collected": {
+              "type": "object",
+              "required": [
+                "amount",
+                "previous",
+                "href"
+              ],
+              "properties": {
+                "amount": {
+                  "type": "integer"
+                },
+                "previous": {
+                  "type": "integer"
+                },
+                "href": {
+                  "type": "string",
+                  "pattern": "^/"
+                }
+              },
+              "additionalProperties": false
+            },
+            "receivable": {
+              "type": "object",
+              "required": [
+                "amount",
+                "overdue",
+                "overdue_count",
+                "baseline",
+                "href",
+                "overdue_href"
+              ],
+              "properties": {
+                "amount": {
+                  "type": "integer"
+                },
+                "overdue": {
+                  "type": "integer"
+                },
+                "overdue_count": {
+                  "type": "integer"
+                },
+                "baseline": {
+                  "type": "integer"
+                },
+                "href": {
+                  "type": "string",
+                  "pattern": "^/"
+                },
+                "overdue_href": {
+                  "type": "string",
+                  "pattern": "^/"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "series": {
+          "type": "object",
+          "required": [
+            "granularity",
+            "current",
+            "previous"
+          ],
+          "properties": {
+            "granularity": {
+              "enum": [
+                "day",
+                "week",
+                "month"
+              ]
+            },
+            "current": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "from",
+                  "to",
+                  "invoiced",
+                  "collected",
+                  "open"
+                ],
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "to": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "invoiced": {
+                    "type": "integer"
+                  },
+                  "collected": {
+                    "type": "integer"
+                  },
+                  "open": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "previous": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "from",
+                  "to",
+                  "invoiced",
+                  "collected",
+                  "open"
+                ],
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "to": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "invoiced": {
+                    "type": "integer"
+                  },
+                  "collected": {
+                    "type": "integer"
+                  },
+                  "open": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "aging": {
+          "type": "object",
+          "required": [
+            "buckets",
+            "total"
+          ],
+          "properties": {
+            "buckets": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "key",
+                  "label",
+                  "count",
+                  "amount",
+                  "href"
+                ],
+                "properties": {
+                  "key": {
+                    "enum": [
+                      "belum_jatuh_tempo",
+                      "1_30",
+                      "31_60",
+                      "61_90",
+                      "lebih_90"
+                    ]
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "count": {
+                    "type": "integer"
+                  },
+                  "amount": {
+                    "type": "integer"
+                  },
+                  "href": {
+                    "type": "string",
+                    "pattern": "^/"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "total": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        },
+        "orders": {
+          "type": "object",
+          "required": [
+            "count",
+            "value",
+            "href"
+          ],
+          "properties": {
+            "count": {
+              "type": "integer"
+            },
+            "value": {
+              "type": "integer"
+            },
+            "href": {
+              "type": "string",
+              "pattern": "^/"
+            }
+          },
+          "additionalProperties": false
+        },
+        "procurement": {
+          "type": "object",
+          "required": [
+            "open_count",
+            "open_value",
+            "ordered_count",
+            "ordered_value",
+            "href"
+          ],
+          "properties": {
+            "open_count": {
+              "type": "integer"
+            },
+            "open_value": {
+              "type": "integer"
+            },
+            "ordered_count": {
+              "type": "integer"
+            },
+            "ordered_value": {
+              "type": "integer"
+            },
+            "href": {
+              "type": "string",
+              "pattern": "^/"
+            }
+          },
+          "additionalProperties": false
+        },
+        "inventory": {
+          "type": "object",
+          "required": [
+            "value",
+            "on_hand",
+            "negative",
+            "cost_incomplete",
+            "href"
+          ],
+          "properties": {
+            "value": {
+              "type": "integer"
+            },
+            "on_hand": {
+              "type": "integer"
+            },
+            "negative": {
+              "type": "integer"
+            },
+            "cost_incomplete": {
+              "type": "integer"
+            },
+            "href": {
+              "type": "string",
+              "pattern": "^/"
+            }
+          },
+          "additionalProperties": false
+        },
+        "attention": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "text",
+              "count",
+              "amount",
+              "href"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "count": {
+                "type": "integer"
+              },
+              "amount": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "href": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "follow_up": {
+          "type": "object",
+          "required": [
+            "count",
+            "rows",
+            "href"
+          ],
+          "properties": {
+            "count": {
+              "type": "integer"
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "number",
+                  "title",
+                  "client",
+                  "company",
+                  "step",
+                  "changed_at",
+                  "href"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "integer"
+                  },
+                  "number": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "client": {
+                    "type": "string"
+                  },
+                  "company": {
+                    "type": "string"
+                  },
+                  "step": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "changed_at": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+                  },
+                  "href": {
+                    "type": "string",
+                    "pattern": "^/"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "href": {
+              "type": "string",
+              "pattern": "^/"
+            }
+          },
+          "additionalProperties": false
+        },
+        "chart": {
+          "type": "object",
+          "required": [
+            "year",
+            "months"
+          ],
+          "properties": {
+            "year": {
+              "type": "integer"
+            },
+            "months": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "month",
+                  "invoiced",
+                  "collected",
+                  "open"
+                ],
+                "properties": {
+                  "month": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}$"
+                  },
+                  "invoiced": {
+                    "type": "integer"
+                  },
+                  "collected": {
+                    "type": "integer"
+                  },
+                  "open": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "stages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "label",
+              "count"
+            ],
+            "properties": {
+              "key": {
+                "enum": [
+                  "items",
+                  "order",
+                  "deliveries",
+                  "billing",
+                  "documents",
+                  "completion"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "count": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "activity": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "at",
+              "user_name",
+              "label",
+              "reason",
+              "project_number",
+              "href"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "at": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+              },
+              "user_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "project_number": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "href": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "per_company": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "code",
+              "name",
+              "running",
+              "running_value",
+              "invoiced",
+              "collected",
+              "receivable",
+              "overdue",
+              "ordered",
+              "ordered_value",
+              "open_purchases",
+              "open_purchase_value",
+              "stock_value",
+              "href"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "running": {
+                "type": "integer"
+              },
+              "running_value": {
+                "type": "integer"
+              },
+              "invoiced": {
+                "type": "integer"
+              },
+              "collected": {
+                "type": "integer"
+              },
+              "receivable": {
+                "type": "integer"
+              },
+              "overdue": {
+                "type": "integer"
+              },
+              "ordered": {
+                "type": "integer"
+              },
+              "ordered_value": {
+                "type": "integer"
+              },
+              "open_purchases": {
+                "type": "integer"
+              },
+              "open_purchase_value": {
+                "type": "integer"
+              },
+              "stock_value": {
+                "type": "integer"
+              },
+              "href": {
+                "type": "string",
+                "pattern": "^/"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "checklist": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "code",
+              "name",
+              "done",
+              "steps"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "done": {
+                "type": "integer"
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "key",
+                    "label",
+                    "done",
+                    "href"
+                  ],
+                  "properties": {
+                    "key": {
+                      "enum": [
+                        "identity",
+                        "bank",
+                        "signatory",
+                        "tax",
+                        "texts"
+                      ]
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "done": {
+                      "type": "boolean"
+                    },
+                    "href": {
+                      "type": "string",
+                      "pattern": "^/"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "empty": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin": {
+      "type": "object",
+      "required": [
+        "composition",
+        "scope",
+        "queue",
+        "running",
+        "running_count",
+        "running_href",
+        "money",
+        "can_create",
+        "empty"
+      ],
+      "properties": {
+        "composition": {
+          "const": "admin"
+        },
+        "scope": {
+          "type": "object",
+          "required": [
+            "all",
+            "count",
+            "company"
+          ],
+          "properties": {
+            "all": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "integer"
+            },
+            "company": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "required": [
+                "id",
+                "code",
+                "name"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "queue": {
+          "type": "object",
+          "required": [
+            "total",
+            "strip",
+            "groups"
+          ],
+          "properties": {
+            "total": {
+              "type": "integer"
+            },
+            "strip": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "key",
+                  "label",
+                  "count"
+                ],
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "count": {
+                    "type": "integer"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "groups": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "key",
+                  "label",
+                  "short",
+                  "count",
+                  "rows",
+                  "more"
+                ],
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "short": {
+                    "type": "string"
+                  },
+                  "count": {
+                    "type": "integer"
+                  },
+                  "rows": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "key",
+                        "project_id",
+                        "title",
+                        "detail",
+                        "step",
+                        "button",
+                        "href"
+                      ],
+                      "properties": {
+                        "key": {
+                          "type": "string"
+                        },
+                        "project_id": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "detail": {
+                          "type": "string"
+                        },
+                        "step": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "button": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "required": [
+                            "label",
+                            "href"
+                          ],
+                          "properties": {
+                            "label": {
+                              "type": "string"
+                            },
+                            "href": {
+                              "type": "string",
+                              "pattern": "^/"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "href": {
+                          "type": "string",
+                          "pattern": "^/"
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "more": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "required": [
+                      "label",
+                      "href"
+                    ],
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "href": {
+                        "type": "string",
+                        "pattern": "^/"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "running": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "number",
+              "title",
+              "client",
+              "company",
+              "step",
+              "changed_at",
+              "href"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "number": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "client": {
+                "type": "string"
+              },
+              "company": {
+                "type": "string"
+              },
+              "step": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "changed_at": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}"
+              },
+              "href": {
+                "type": "string",
+                "pattern": "^/"
+              },
+              "value": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "running_count": {
+          "type": "integer"
+        },
+        "running_href": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "money": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "receivable",
+            "overdue",
+            "unbilled",
+            "href"
+          ],
+          "properties": {
+            "receivable": {
+              "type": "integer"
+            },
+            "overdue": {
+              "type": "integer"
+            },
+            "unbilled": {
+              "type": "integer"
+            },
+            "href": {
+              "type": "string",
+              "pattern": "^/"
+            }
+          },
+          "additionalProperties": false
+        },
+        "can_create": {
+          "type": "boolean"
+        },
+        "empty": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

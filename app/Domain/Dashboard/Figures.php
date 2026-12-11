@@ -157,6 +157,134 @@ final class Figures
         return $months;
     }
 
+    /**
+     * *Ditagih* and *Uang masuk* per bucket of a period (day, ISO week or month, {@see Period::buckets()}), from the same
+     * sources as {@see self::invoiced()} and {@see self::collected()}, so the buckets add up to the figures. A bucket that
+     * reaches past today is `open`. Two grouped queries, whatever the number of buckets.
+     *
+     * @param  list<int>  $companyIds
+     * @return list<array{from: string, to: string, invoiced: int, collected: int, open: bool}>
+     */
+    public static function series(array $companyIds, string $from, string $to, string $granularity, ?string $today = null): array
+    {
+        $today ??= BusinessDate::today();
+        $buckets = Period::buckets($from, $to, $granularity);
+        $invoiced = DB::table('invoices as i')->joinSub(self::issued(), 'd', 'd.source_id', '=', 'i.id')
+            ->whereIn('i.company_id', $companyIds)->where('i.status', 'final')->whereBetween('d.issued_on', [$from, $to])
+            ->groupBy('d.issued_on')->selectRaw("to_char(d.issued_on, 'YYYY-MM-DD') as day, sum(i.total)::bigint as amount")
+            ->pluck('amount', 'day');
+        $collected = DB::table('payments')->whereIn('company_id', $companyIds)->where('status', 'active')->whereBetween('received_date', [$from, $to])
+            ->groupBy('received_date')->selectRaw("to_char(received_date, 'YYYY-MM-DD') as day, sum(cash_amount)::bigint as amount")
+            ->pluck('amount', 'day');
+
+        return array_map(function (array $b) use ($invoiced, $collected, $today) {
+            $in = fn ($amounts) => (int) collect($amounts)->filter(fn ($v, $day) => $day >= $b['from'] && $day <= $b['to'])->sum();
+
+            return [...$b, 'invoiced' => $in($invoiced), 'collected' => $in($collected), 'open' => $b['to'] >= $today];
+        }, $buckets);
+    }
+
+    /** The aging buckets of *Piutang*, by days past the due date (BR-63, BR-64). */
+    public const AGING = [
+        'belum_jatuh_tempo' => 'Belum jatuh tempo',
+        '1_30' => 'Terlambat 1–30 hari',
+        '31_60' => 'Terlambat 31–60 hari',
+        '61_90' => 'Terlambat 61–90 hari',
+        'lebih_90' => 'Terlambat lebih dari 90 hari',
+    ];
+
+    /**
+     * *Piutang* today split by age, by company: the remaining amount of billed final invoices (the rows of
+     * {@see self::receivable()}, so the buckets add up to it). An invoice without a due date is not yet due.
+     *
+     * @param  list<int>  $companyIds
+     * @return array<int, array<string, array{count: int, amount: int}>>
+     */
+    public static function aging(array $companyIds, ?string $today = null): array
+    {
+        $today ??= BusinessDate::today();
+        $rows = DB::table('invoices as i')->join('invoice_balances as b', 'b.invoice_id', '=', 'i.id')
+            ->whereIn('i.company_id', $companyIds)->where('i.status', 'final')->whereNotNull('i.billed_date')->where('b.remaining', '>', 0)
+            ->selectRaw("i.company_id, case
+                    when i.due_date is null or i.due_date >= ?::date then 'belum_jatuh_tempo'
+                    when ?::date - i.due_date <= 30 then '1_30'
+                    when ?::date - i.due_date <= 60 then '31_60'
+                    when ?::date - i.due_date <= 90 then '61_90'
+                    else 'lebih_90' end as bucket, count(*) as n, sum(b.remaining)::bigint as amount", [$today, $today, $today, $today])
+            ->groupBy('i.company_id', 'bucket')->get();
+        $out = [];
+        foreach ($rows as $row) {
+            $out[(int) $row->company_id][$row->bucket] = ['count' => (int) $row->n, 'amount' => (int) $row->amount];
+        }
+
+        return $out;
+    }
+
+    /**
+     * Projects whose client order was recorded in a period (half-open on the WIB day starts), with their live *Nilai
+     * proyek*, by company. A cancelled project is left out.
+     *
+     * @param  list<int>  $companyIds
+     * @return array<int, array{count: int, value: int}>
+     */
+    public static function ordered(array $companyIds, string $startsAt, string $endsBefore): array
+    {
+        $projects = Project::query()->whereIn('company_id', $companyIds)->where('status', '<>', 'cancelled')
+            ->where('order_recorded_at', '>=', $startsAt)->where('order_recorded_at', '<', $endsBefore)
+            ->get(['id', 'company_id', 'tax_mode']);
+
+        return self::valued($projects);
+    }
+
+    /**
+     * Purchases, by company: the ones still waiting for goods today (`ordered`, `partially_received`) with their totals,
+     * and the ones ordered in the period (order date, any status but draft and cancelled) with their totals.
+     *
+     * @param  list<int>  $companyIds
+     * @return array<int, array{open_count: int, open_value: int, ordered_count: int, ordered_value: int}>
+     */
+    public static function purchasing(array $companyIds, string $from, string $to): array
+    {
+        $rows = DB::table('purchases')->whereIn('company_id', $companyIds)->whereNotIn('status', ['draft', 'cancelled'])
+            ->groupBy('company_id')
+            ->selectRaw("company_id,
+                count(*) filter (where status in ('ordered', 'partially_received')) as open_count,
+                coalesce(sum(total) filter (where status in ('ordered', 'partially_received')), 0)::bigint as open_value,
+                count(*) filter (where order_date between ?::date and ?::date) as ordered_count,
+                coalesce(sum(total) filter (where order_date between ?::date and ?::date), 0)::bigint as ordered_value", [$from, $to, $from, $to])
+            ->get();
+        $out = [];
+        foreach ($rows as $row) {
+            $out[(int) $row->company_id] = ['open_count' => (int) $row->open_count, 'open_value' => (int) $row->open_value,
+                'ordered_count' => (int) $row->ordered_count, 'ordered_value' => (int) $row->ordered_value];
+        }
+
+        return $out;
+    }
+
+    /**
+     * The stock position today, by company, from `stock_balances` (moving average, BR-102): the value of the products
+     * on hand, how many products are on hand, how many are below zero, and how many carry *HPP belum lengkap*.
+     *
+     * @param  list<int>  $companyIds
+     * @return array<int, array{value: int, on_hand: int, negative: int, cost_incomplete: int}>
+     */
+    public static function inventory(array $companyIds): array
+    {
+        $rows = DB::table('stock_balances')->whereIn('company_id', $companyIds)->groupBy('company_id')
+            ->selectRaw('company_id, coalesce(sum(value) filter (where quantity > 0), 0)::bigint as value,
+                count(*) filter (where quantity > 0) as on_hand, count(*) filter (where quantity < 0) as negative,
+                count(*) filter (where cost_incomplete) as cost_incomplete')
+            ->get();
+        $out = [];
+        foreach ($rows as $row) {
+            $out[(int) $row->company_id] = ['value' => (int) $row->value, 'on_hand' => (int) $row->on_hand,
+                'negative' => (int) $row->negative, 'cost_incomplete' => (int) $row->cost_incomplete];
+        }
+
+        return $out;
+    }
+
     /** First-issue date of each invoice's Invoice or Nota: the date *Nilai ditagih* is recognised on (revisions keep it). */
     private static function issued(): Builder
     {
