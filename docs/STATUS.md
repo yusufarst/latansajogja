@@ -2,7 +2,7 @@
 
 Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-11 15:35 WIB
+**Terakhir diperbarui:** 2026-12-11 15:30 WIB
 
 Status bukti selalu disebut terpisah:
 - **lokal**: hanya di sesi cloud;
@@ -15,12 +15,17 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 
 ## 1. Status eksekusi
 
-**SEDANG DIKERJAKAN — backend handoff (reset pemilik 2026-12-11).** Pemilik menyatakan **visual DITOLAK** untuk kedua aplikasi Latansa dan **production NO-GO**. Persetujuan visual dan hasil tinjauan visual otomatis sebelumnya tidak berlaku lagi. Backend, kontrak dan CI tetap dipakai. Sesi cloud akun Aurra Beauty melanjutkan **khusus backend** atas otorisasi pemilik (BACKEND ONLY, 2026-12-11; checkpoint di [issue #18](https://github.com/yusufarst/latansajogja/issues/18)); akun yusufarst standby. Lingkupnya: perbaikan backend, cakupan fungsi, kontrak data dashboard, rentang tanggal kustom, keandalan preview, data demo sintetis yang kaya, dan dokumen serah terima untuk perombakan frontend (mode terang) oleh Antigravity. Tidak ada redesain estetika di sini. Pull request rilis [#22](https://github.com/yusufarst/latansajogja/pull/22) tetap terbuka dan **tidak di-merge**; tidak ada deployment dan tidak ada perubahan server. Target berhenti: **BACKEND COMPLETE — READY FOR ANTIGRAVITY FRONTEND OVERHAUL**.
+**BACKEND COMPLETE — READY FOR ANTIGRAVITY FRONTEND OVERHAUL (reset pemilik 2026-12-11; berlaku setelah pull request ini tergabung dengan `gate` hijau).** Pemilik menyatakan **visual DITOLAK** untuk kedua aplikasi Latansa dan **production NO-GO**. Persetujuan visual dan hasil tinjauan visual otomatis sebelumnya tidak berlaku lagi. Backend, kontrak dan CI tetap dipakai. Sesi cloud akun Aurra Beauty melanjutkan **khusus backend** atas otorisasi pemilik (BACKEND ONLY, 2026-12-11; checkpoint di [issue #18](https://github.com/yusufarst/latansajogja/issues/18)); akun yusufarst standby. Lingkupnya: perbaikan backend, cakupan fungsi, kontrak data dashboard, rentang tanggal kustom, keandalan preview, data demo sintetis yang kaya, dan dokumen serah terima untuk perombakan frontend (mode terang) oleh Antigravity. Tidak ada redesain estetika di sini. Pull request rilis [#22](https://github.com/yusufarst/latansajogja/pull/22) tetap terbuka dan **tidak di-merge**; tidak ada deployment dan tidak ada perubahan server. Target berhenti: **BACKEND COMPLETE — READY FOR ANTIGRAVITY FRONTEND OVERHAUL**.
 
 - **Kontrak data dashboard dan rentang tanggal** (S21) **tergabung** ([#25](https://github.com/yusufarst/latansajogja/pull/25), `018cbfc`, `gate` hijau pada run pertama): preset tanggal, rentang kustom inklusif WIB, pembanding, bucket seri, aging piutang, pengadaan, persediaan; [DASHBOARD-DATA-CONTRACTS](DASHBOARD-DATA-CONTRACTS.md).
 - **Risiko korektnes setara Kasir** **tergabung** ([#26](https://github.com/yusufarst/latansajogja/pull/26), `f98c771`, `gate` hijau pada run pertama, run 48704679229): kedua hipotesis diperiksa dengan tes deterministik dan **keduanya terbukti** di Jogja dalam bentuk masing-masing, lalu diperbaiki. Pagar tulis setelah drain pemulihan (LJ-016) dan ID baris tidak dipakai ulang setelah pemulihan (LJ-017).
 - **Keandalan preview Codespaces** **tergabung** ([#27](https://github.com/yusufarst/latansajogja/pull/27), `e9c9413`; `gate` dan job `preview` hijau, run 48741456346 dan 48741456157): sinkron `.env` dengan database preview, URL publik Codespace dihitung ulang setiap start, server terlepas dari terminal dengan 4 worker, `demo:totp` untuk kode 2FA demo, dan workflow `preview-smoke` yang membangun devcontainer nyata di CI dan memeriksa login, 2FA, redirect dan aset pada alamat publik. Run pertama `checks` merah karena batas waktu workflow 30 menit melanggar T-OPS-01 (maks 15); diturunkan ke 15 (job cukup ±2 menit). Temuan reload tak terduga (REV-10) di [PREVIEW-GUIDE §4](PREVIEW-GUIDE.md).
-- **Data demo sintetis kaya** (pull request `s21-showcase-data`): `ShowcaseSeeder` di atas `DemoSeeder` untuk preview, membangun empat perusahaan, ±25 klien, ±70 produk dengan foto buatan kode sendiri, dan ±50 proyek selama 12 bulan di semua status dan semua bucket aging piutang. Semua dibuat lewat route aplikasi sendiri (validasi, kunci, idempotensi dan penomoran asli). Tidak pernah dipakai di production; menolak database yang tidak disposable (T-DEMO-01). Status: **lokal**, menunggu `gate` dan `preview-smoke`.
+- **Data demo sintetis kaya** **tergabung** ([#28](https://github.com/yusufarst/latansajogja/pull/28), `f7f9201`, `gate` dan `preview` hijau): `ShowcaseSeeder` di atas `DemoSeeder` untuk preview, membangun empat perusahaan, ±25 klien, ±70 produk dengan foto buatan kode sendiri, dan ±50 proyek selama 12 bulan di semua status dan semua bucket aging piutang. Semua dibuat lewat route aplikasi sendiri (validasi, kunci, idempotensi dan penomoran asli). Tidak pernah dipakai di production; menolak database yang tidak disposable (T-DEMO-01).
+- **Matriks kapabilitas backend dan dokumen serah terima** (pull request ini, `s21-capability-matrix`):
+  - [BACKEND-CAPABILITY-MATRIX](BACKEND-CAPABILITY-MATRIX.md) dan registri `contracts/capability-matrix.json`, dibuat dan diperiksa oleh T-CAP-01. Isinya 40 halaman dan 146 aksi: 121 terimplementasi, 16 untuk slice berikutnya, 1 sebagian, 8 khusus browser, **0 hilang**. Setiap aksi yang terimplementasi dirujuk oleh frontend, kecuali 4 yang URL-nya dikirim server lewat props;
+  - temuan **Pengguna**: berfungsi (khusus owner, di menu akun, di balik konfirmasi kata sandi 15 menit). Layar kosong di preview kemungkinan besar akibat cacat alamat preview yang diperbaiki di #27; bukan cacat backend;
+  - [ANTIGRAVITY-FRONTEND-HANDOFF](ANTIGRAVITY-FRONTEND-HANDOFF.md) (mulai di sini), [ARCHITECTURE-DATA-MAP](ARCHITECTURE-DATA-MAP.md) (11 diagram Mermaid, divalidasi render), [OWNER-VISUAL-REJECTION](OWNER-VISUAL-REJECTION.md) (REV-01…14, tujuh keputusan, disposisi dan bukti).
+- **Material privat:** 8 file logo asli dan 12 screenshot tinjauan pemilik tetap di paket privat pemilik dan **tidak** dipublikasikan. Tidak ada jalur output privat di sesi ini, jadi ZIP serah terima privat tidak dibuat; pemilik menyerahkan logo langsung ke Antigravity secara privat.
 - Tahap R1 sebelumnya (16 slice coding dan tinjauan visual akhir [#24](https://github.com/yusufarst/latansajogja/pull/24), `5020476`) **tergabung dan terverifikasi CI**; ringkasannya di bawah tetap berlaku sebagai riwayat.
 
 - Perlindungan data production **tergabung** ([#10](https://github.com/yusufarst/latansajogja/pull/10), `9d92820`, `gate` hijau). Isinya:
@@ -56,12 +61,12 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 ## 3. Kemajuan nyata
 
 **100% coding R1** (16 dari 16 slice tergabung, `gate` hijau), tetapi **visual DITOLAK** pemilik pada 2026-12-11, sehingga R1 belum bisa dirilis.
-- Backend handoff S21: kontrak dashboard dan rentang tanggal tergabung (#25); pagar pemulihan tergabung (#26); preview tergabung (#27); data demo di pull request; matriks kapabilitas dan dokumen serah terima sedang dikerjakan.
+- Backend handoff S21 **selesai**: kontrak dashboard dan rentang tanggal (#25), pagar pemulihan (#26), preview (#27), data demo (#28), matriks kapabilitas dan dokumen serah terima (pull request ini).
 - Belum termasuk perombakan frontend (Antigravity), penerimaan visual pemilik, S19 *Rilis* dan verifikasi production.
 
 ## 4. Tugas sekarang dan berikutnya
 
-- **Sekarang:** S21 backend handoff, bagian demi bagian, masing-masing dengan `gate` hijau.
+- **Sekarang:** sesi backend berhenti setelah pull request ini tergabung, dengan checkpoint akhir di issue #18. Peran penulis diserahkan ke Antigravity ([handoff §9](ANTIGRAVITY-FRONTEND-HANDOFF.md#9-one-writer-at-a-time)).
 - **Berikutnya:** perombakan frontend mode terang oleh Antigravity, lalu tinjauan pemilik pada aplikasi nyata di tiap milestone. Rilis tetap butuh otorisasi pemilik terpisah, Kasir Latansa lebih dulu.
 
 ## 5. Fungsi terbaru
@@ -276,10 +281,12 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 | Perbaikan | LJ-001 [#7](https://github.com/yusufarst/latansajogja/pull/7) · LJ-002 [#9](https://github.com/yusufarst/latansajogja/pull/9) |
 | Perlindungan data | [#10](https://github.com/yusufarst/latansajogja/pull/10) |
 | Pull request S8–S12 | [#11](https://github.com/yusufarst/latansajogja/pull/11) · [#12](https://github.com/yusufarst/latansajogja/pull/12) · [#13](https://github.com/yusufarst/latansajogja/pull/13) · [#14](https://github.com/yusufarst/latansajogja/pull/14) · [#15](https://github.com/yusufarst/latansajogja/pull/15) · [#16](https://github.com/yusufarst/latansajogja/pull/16) |
-| Pull request S13–S20 | [#17](https://github.com/yusufarst/latansajogja/pull/17) · [#19](https://github.com/yusufarst/latansajogja/pull/19) · [#20](https://github.com/yusufarst/latansajogja/pull/20) · [#21](https://github.com/yusufarst/latansajogja/pull/21) · [#23](https://github.com/yusufarst/latansajogja/pull/23) |
-| Pull request rilis | [#22](https://github.com/yusufarst/latansajogja/pull/22) (menunggu otorisasi pemilik) |
-| Commit `main` terakhir | `0d2442e` (S20, #23) |
-| CI `main` | `0d2442e`: **hijau** ([run 48662160648](https://github.com/yusufarst/latansajogja/actions/runs/48662160648)) |
+| Pull request S13–S20 | [#17](https://github.com/yusufarst/latansajogja/pull/17) · [#19](https://github.com/yusufarst/latansajogja/pull/19) · [#20](https://github.com/yusufarst/latansajogja/pull/20) · [#21](https://github.com/yusufarst/latansajogja/pull/21) · [#23](https://github.com/yusufarst/latansajogja/pull/23) · [#24](https://github.com/yusufarst/latansajogja/pull/24) |
+| Pull request S21 (backend handoff) | [#25](https://github.com/yusufarst/latansajogja/pull/25) · [#26](https://github.com/yusufarst/latansajogja/pull/26) · [#27](https://github.com/yusufarst/latansajogja/pull/27) · [#28](https://github.com/yusufarst/latansajogja/pull/28) · pull request ini |
+| Pull request rilis | [#22](https://github.com/yusufarst/latansajogja/pull/22) (terbuka, **tidak di-merge**; production NO-GO) |
+| Commit `main` terakhir | `f7f9201` (#28); SHA akhir setelah pull request ini ada di checkpoint issue #18 |
+| CI `main` | hijau pada setiap penggabungan S21 (run per pull request di §10) |
+| Checkpoint | [issue #18](https://github.com/yusufarst/latansajogja/issues/18) |
 
 ## 10. Hasil tes dan bukti
 
@@ -338,6 +345,12 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
   - Tiga masalah ditemukan dan diperbaiki (LJ-011 sampai LJ-013); satu tes yang rapuh terhadap detik yang sama dibuat deterministik. Database templat tes (`lj_s20_gold_*`) kini dihapus sendiri saat prosesnya selesai, dan sisa proses yang mati dibersihkan pada run berikutnya.
 - S20: `gate` [#23](https://github.com/yusufarst/latansajogja/pull/23) hijau pada run 48659465665 (`checks` termasuk suite Backup dengan `age`, `rclone`, `jq` dan klien PostgreSQL 18 asli; empat job e2e; `secrets`). CI `main` setelah penggabungan hijau (run 48662160648); image rilis dengan S20 lulus build dan image smoke (run 48662160652).
 - Tinjauan visual akhir: `gate` pull request ini hijau pada `bc64ced` (run 48666525875: `checks`, empat job e2e, `secrets`). Run pertama merah karena LJ-015 dan karena strip Admin masih terpotong di Chromium CI pada 360 px; keduanya diperbaiki (UX-12 kini memberi ruang 7%).
+- **S21 backend handoff** (semua bukti terverifikasi CI kecuali disebut lain):
+  - #25: `gate` hijau pada run pertama; T-DASH-02 (11 tes) dan skema `contracts/dashboard.schema.json` diperiksa terhadap props nyata;
+  - #26: `gate` hijau pada run pertama (run 48704679229); tes pagar dan ID gagal tanpa perbaikan, lulus dengan perbaikan;
+  - #27: `gate` hijau (run 48741456346); job `preview` membangun devcontainer nyata dan uji asap 16 pemeriksaan lulus (run 48741456157);
+  - #28: `gate` hijau pada run pertama (run 48743694247) dan job `preview` memuat data showcase di devcontainer nyata (run 48743694223); T-DEMO-01, seed ±38 detik, sapuan 2.236 GET tanpa 5xx (lokal);
+  - pull request ini: T-CAP-01 (4 tes); suite Pest penuh lokal 842 lulus, 0 gagal (1 *risky* lama di RouteInventoryTest); 11 diagram Mermaid dirender tanpa galat (lokal).
 - Tinjauan visual akhir, lokal (cabang `fix-final-visual` di atas `0d2442e`): Prettier, ESLint, `tsc` dan `contracts:check` lulus; Vitest 252 lulus; E2E `home-lists`, `stock` dan `backups` di ponsel dan desktop: 45 lulus, 1 dilewati sesuai rencana. Satu kegagalan muncul hanya saat dipaksa dua worker pada data bersama, dan lulus dengan konfigurasi `workers: 1` (11 lulus). Tiap tes baru gagal pada kode lama: strip Admin pada 390 px, tanggal dokumen pada 360 px, dan ukuran cadangan di ponsel.
 - Pengaman data: T-DP-01 dan T-DP-02 lulus di lokal (4 tes) dan di `gate` #10. Uji CLI sungguhan pada database percobaan juga lulus.
 
@@ -495,7 +508,11 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 
 ## 12. Tindakan pemilik
 
-- **Tidak ada yang menghambat coding.** Coding R1 selesai; langkah berikutnya sepenuhnya milik pemilik.
+- **Backend handoff selesai; tidak ada hambatan backend.** Langkah berikutnya milik pemilik:
+  - mengaktifkan Antigravity untuk perombakan frontend (brief/06) dengan [ANTIGRAVITY-FRONTEND-HANDOFF](ANTIGRAVITY-FRONTEND-HANDOFF.md);
+  - menyerahkan 8 file logo asli secara privat ke Antigravity (tidak pernah di-commit sebelum pemilik mengizinkan publikasi);
+  - mencoba preview Codespace baru ([PREVIEW-GUIDE](PREVIEW-GUIDE.md)): menu akun → Pengguna, data showcase, login 2FA dengan `php artisan demo:totp`;
+  - meninjau aplikasi nyata di tiap milestone M0–M3.
 - **S19 Rilis (pemilik):** keputusan go-live; penyiapan server dan Coolify (dua resource dari satu image, peran database dari `roles.sql`, volume backup, environment GitHub `production` dengan secret dan persetujuan pemilik); kanal eksekusi `ops:lock` untuk `deploy.yml`.
 - **Q-24:** sesi coding memakai akun GitHub yang sama dengan pemilik, sehingga GitHub tidak bisa membedakan persetujuan deploy pemilik dan agen. Usulan: buat akun GitHub atau identitas aplikasi terpisah untuk agen. Sampai dijawab, agen tidak pernah menyetujui deploy.
 - **Konektor Hostinger:** pertimbangkan untuk tidak mengaktifkannya di sesi coding, dan memakainya di sesi operasional terpisah.
@@ -523,8 +540,9 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 ## 14. Biaya tambahan dan kesiapan production
 
 - **Biaya tambahan: Rp0.** GitHub Actions berjalan di runner GitHub; tidak ada layanan berbayar; `age`, klien PostgreSQL dan codebase-memory-mcp gratis.
-- **Kode: siap deployment** (CODING SELESAI — SIAP DEPLOYMENT setelah pull request ini tergabung); T-DP dan T-BAK lulus di CI.
-- **Production: belum siap.** Masih menunggu prasyarat pemilik di §12: S19, kunci pemulihan, HW-08, Kasir Latansa lebih dulu, dan otorisasi rilis terpisah. Batasan yang diketahui:
+- **Backend: siap untuk perombakan frontend** (BACKEND COMPLETE — READY FOR ANTIGRAVITY FRONTEND OVERHAUL); T-DP, T-BAK, T-CAP-01 dan seluruh `gate` lulus di CI. Ini **bukan** otorisasi rilis.
+- **Visual: DITOLAK** pemilik (2026-12-11). Status sebelumnya *CODING SELESAI — SIAP DEPLOYMENT* sudah tidak berlaku.
+- **Production: NO-GO.** Menunggu perombakan frontend dan penerimaan visual pemilik, lalu prasyarat pemilik di §12: S19, kunci pemulihan, HW-08, Kasir Latansa lebih dulu, dan otorisasi rilis terpisah. Batasan yang diketahui:
   - kontainer ops asli dengan penjadwalnya, hak akses database di production dan latihan pemulihan G-10 baru bisa diverifikasi setelah server disiapkan;
   - 3-2-1 belum dipenuhi sampai salinan eksternal di lokasi lain terverifikasi;
   - `deploy.yml` sengaja menolak deploy sampai S19.
