@@ -43,6 +43,15 @@ if [ "$users" = "0" ] || [ "$(cat "$SEED_MARK" 2>/dev/null || true)" != "$curren
     printf '%s\n' "$current_mark" > "$SEED_MARK"
 fi
 
+# The rich showcase (companies, about fifty projects over a year, product photos) on top of DemoSeeder. It is a no-op once
+# finished and refuses a database that is not disposable; a failure leaves the preview running with the DemoSeeder data.
+if [ "${PREVIEW_SHOWCASE:-1}" = "1" ]; then
+    echo "Memeriksa data showcase (ShowcaseSeeder; pertama kali sekitar 1 menit)..."
+    if ! php artisan db:seed --class=ShowcaseSeeder --force --no-interaction; then
+        echo "Peringatan: data showcase gagal dimuat. Pratinjau tetap berjalan dengan data DemoSeeder." >&2
+    fi
+fi
+
 # Stop a server from an earlier start, so a restart never leaves two servers or a server on another port.
 stop_server() {
     local pid
