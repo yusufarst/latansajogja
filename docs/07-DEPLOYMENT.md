@@ -185,7 +185,8 @@ Kept outside this repository: the VPS address and access; the Coolify URL and ac
 
 The preview is a GitHub Codespace as defined in [COMMON-STANDARD §12.6][cs126]: synthetic data only, no secrets, never connected to production or the shared server, deleted after each checkpoint, and not a staging environment.
 
-- `.devcontainer/` starts PHP 8.4, Node LTS and `postgres:18` through Docker Compose; on creation it installs dependencies, migrates, runs `DemoSeeder` (companies CV Contoh Jaya and PT Contoh Abadi, clients, products with barcodes, stock, projects in every state) and prints demo sign-in details generated for that Codespace.
+- `.devcontainer/` starts PHP 8.4, Node LTS and `postgres:18` through Docker Compose; on creation it installs dependencies and builds, and at every start it migrates (additively), runs `DemoSeeder` when the database has no users (companies CV Contoh Jaya and PT Contoh Abadi, clients, products with barcodes, stock, projects in every state) and prints the demo sign-in details generated for that Codespace.
+- **Runtime details** (what `setup.sh` and `start.sh` do, the preview `.env`, the trusted-proxy boundary, sign-in with 2FA through `php artisan demo:totp`, troubleshooting) are in [PREVIEW-GUIDE](PREVIEW-GUIDE.md); the preview is checked in CI by `preview-smoke.yml` (T-PRV-01).
 - **Owner steps:** open the repository on GitHub → **Code** → **Codespaces** → **Create codespace** on `main` (or on the branch named in the checkpoint) → wait until the terminal says the app is ready → open the forwarded port → sign in with the demo details shown in the terminal.
 - **Phones and scanners:** the owner's own phone opens the private forwarded port after signing in to GitHub. For a staff phone, set the port to Public only for that session, then back to Private; nobody signs in to GitHub on a shared device.
 - **Cost:** within the free personal Codespaces allowance when stopped after use; it stops after 30 idle minutes.

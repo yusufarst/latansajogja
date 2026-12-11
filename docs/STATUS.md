@@ -2,7 +2,7 @@
 
 Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-11 10:17 WIB
+**Terakhir diperbarui:** 2026-12-11 14:58 WIB
 
 Status bukti selalu disebut terpisah:
 - **lokal**: hanya di sesi cloud;
@@ -18,7 +18,8 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 **SEDANG DIKERJAKAN — backend handoff (reset pemilik 2026-12-11).** Pemilik menyatakan **visual DITOLAK** untuk kedua aplikasi Latansa dan **production NO-GO**. Persetujuan visual dan hasil tinjauan visual otomatis sebelumnya tidak berlaku lagi. Backend, kontrak dan CI tetap dipakai. Sesi cloud akun Aurra Beauty melanjutkan **khusus backend** atas otorisasi pemilik (BACKEND ONLY, 2026-12-11; checkpoint di [issue #18](https://github.com/yusufarst/latansajogja/issues/18)); akun yusufarst standby. Lingkupnya: perbaikan backend, cakupan fungsi, kontrak data dashboard, rentang tanggal kustom, keandalan preview, data demo sintetis yang kaya, dan dokumen serah terima untuk perombakan frontend (mode terang) oleh Antigravity. Tidak ada redesain estetika di sini. Pull request rilis [#22](https://github.com/yusufarst/latansajogja/pull/22) tetap terbuka dan **tidak di-merge**; tidak ada deployment dan tidak ada perubahan server. Target berhenti: **BACKEND COMPLETE — READY FOR ANTIGRAVITY FRONTEND OVERHAUL**.
 
 - **Kontrak data dashboard dan rentang tanggal** (S21) **tergabung** ([#25](https://github.com/yusufarst/latansajogja/pull/25), `018cbfc`, `gate` hijau pada run pertama): preset tanggal, rentang kustom inklusif WIB, pembanding, bucket seri, aging piutang, pengadaan, persediaan; [DASHBOARD-DATA-CONTRACTS](DASHBOARD-DATA-CONTRACTS.md).
-- **Risiko korektnes setara Kasir** (pull request `s21-recovery-fence`): kedua hipotesis diperiksa dengan tes deterministik dan **keduanya terbukti** di Jogja dalam bentuk masing-masing. Pagar tulis setelah drain pemulihan (LJ-016) dan ID baris tidak dipakai ulang setelah pemulihan (LJ-017). Status: **lokal**, menunggu `gate`.
+- **Risiko korektnes setara Kasir** **tergabung** ([#26](https://github.com/yusufarst/latansajogja/pull/26), `f98c771`, `gate` hijau pada run pertama, run 48704679229): kedua hipotesis diperiksa dengan tes deterministik dan **keduanya terbukti** di Jogja dalam bentuk masing-masing, lalu diperbaiki. Pagar tulis setelah drain pemulihan (LJ-016) dan ID baris tidak dipakai ulang setelah pemulihan (LJ-017).
+- **Keandalan preview Codespaces** (pull request `fix-preview-runtime`): sinkron `.env` dengan database preview, URL publik Codespace dihitung ulang setiap start, server terlepas dari terminal dengan 4 worker, `demo:totp` untuk kode 2FA demo, dan workflow `preview-smoke` yang membangun devcontainer di CI. Temuan reload tak terduga (REV-10) di [PREVIEW-GUIDE §4](PREVIEW-GUIDE.md). Status: **lokal**, menunggu `gate` dan run pertama `preview-smoke`.
 - Tahap R1 sebelumnya (16 slice coding dan tinjauan visual akhir [#24](https://github.com/yusufarst/latansajogja/pull/24), `5020476`) **tergabung dan terverifikasi CI**; ringkasannya di bawah tetap berlaku sebagai riwayat.
 
 - Perlindungan data production **tergabung** ([#10](https://github.com/yusufarst/latansajogja/pull/10), `9d92820`, `gate` hijau). Isinya:
@@ -54,7 +55,7 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 ## 3. Kemajuan nyata
 
 **100% coding R1** (16 dari 16 slice tergabung, `gate` hijau), tetapi **visual DITOLAK** pemilik pada 2026-12-11, sehingga R1 belum bisa dirilis.
-- Backend handoff S21: kontrak dashboard dan rentang tanggal tergabung (#25); pagar pemulihan di pull request; preview, data demo, matriks kapabilitas dan dokumen serah terima sedang dikerjakan.
+- Backend handoff S21: kontrak dashboard dan rentang tanggal tergabung (#25); pagar pemulihan tergabung (#26); preview di pull request; data demo, matriks kapabilitas dan dokumen serah terima sedang dikerjakan.
 - Belum termasuk perombakan frontend (Antigravity), penerimaan visual pemilik, S19 *Rilis* dan verifikasi production.
 
 ## 4. Tugas sekarang dan berikutnya
@@ -346,22 +347,22 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 | Kolom | Isi |
 | --- | --- |
 | Tingkat | Sedang (integritas: draf lokal di browser dan tautan bisa jatuh ke record lain) |
-| Status | **VERIFYING** (perbaikan di pull request `s21-recovery-fence`, menunggu `gate`) |
+| Status | **SOLVED** (tergabung di [#26](https://github.com/yusufarst/latansajogja/pull/26), `f98c771`; terverifikasi CI) |
 | Gejala | Hipotesis setara Kasir ("validator cache berbasis MAX(id) tidak aman terhadap restore"). Jogja tidak punya ETag, `Last-Modified` atau cache berbasis `MAX(id)`: foto memakai URL hash isi (aman), unduhan `no-store`. Tetapi draf lokal (barang proyek, pembelian, dokumen, pengiriman, hitung stok) dikunci dengan `id` + `version` record. Setelah pemulihan dari paket lama, sequence ID kembali ke nilai paket, sehingga proyek baru bisa mendapat ID proyek yang hilang bersama paket lama dan draf lamanya bisa muncul di proyek lain |
 | Akar masalah | **Terkonfirmasi dengan tes:** pemulihan hanya menaikkan `document_number_seq` dan `product_code_seq`, tidak menaikkan sequence ID. Tanpa perbaikan, proyek pertama setelah pemulihan mendapat ID 2, padahal ID 2 dan 3 sudah dipakai sebelum pemulihan |
 | Solusi | Langkah *Penomoran* pemulihan menaikkan semua sequence skema `public` ke nilai live (tidak pernah menurunkan), dicatat di `numbering.ids` file kontrol. ID yang sudah pernah dibagikan tidak pernah dibagikan lagi. [10 §10.1](10-DATA-PROTECTION.md#101-numbering-after-a-restore) |
-| Verifikasi | Lokal: T-BAK-04 *stale package* gagal tanpa perbaikan ("2 is greater than 3") dan lulus dengan perbaikan; seluruh `tests/Backup` 115 lulus |
+| Verifikasi | Lokal: T-BAK-04 *stale package* gagal tanpa perbaikan ("2 is greater than 3") dan lulus dengan perbaikan; seluruh `tests/Backup` 115 lulus. CI: `gate` hijau pada run 48704679229 (kepala `d9d9494`) |
 
 ### LJ-016 — Tulisan masih diterima setelah drain pemulihan
 
 | Kolom | Isi |
 | --- | --- |
 | Tingkat | Tinggi (tulisan yang dikonfirmasi ke pengguna bisa hilang dari cadangan pengaman dan dari database hasil pemulihan) |
-| Status | **VERIFYING** (perbaikan di pull request `s21-recovery-fence`, menunggu `gate`) |
+| Status | **SOLVED** (tergabung di [#26](https://github.com/yusufarst/latansajogja/pull/26), `f98c771`; terverifikasi CI) |
 | Gejala | Hipotesis setara Kasir ("drain pemulihan perlu pagar tulis"). Drain hanya menunggu sesi yang sedang aktif atau dalam transaksi. Request yang lolos pemeriksaan maintenance sebelum maintenance dimulai, dengan sesi yang sedang idle saat drain, masih bisa menulis sesudahnya |
 | Akar masalah | **Terkonfirmasi dengan tes deterministik:** login aplikasi non-superuser yang terhubung dan idle saat drain menulis setelah cadangan pengaman dibuat. Tulisan itu diterima (`written`), padahal tidak ada di paket pengaman maupun di database hasil pemulihan |
 | Solusi | Pagar tulis setelah drain: `CONNECT` pada database live dicabut dari `PUBLIC` dan login aplikasi (pemegangnya dicatat dulu bersama oid database), lalu semua sesi lain di database live diakhiri kecuali sesi pemulihan sendiri. Setiap undo, dan restart sebelum cutover, mengembalikan `CONNECT` tepat ke database asal. Login backup dan recovery tidak dipagari. [10 §9 langkah 6](10-DATA-PROTECTION.md) |
-| Verifikasi | Lokal: tes baru gagal sebelum perbaikan (`written`) dan lulus sesudahnya (`refused`); tes kegagalan setelah drain dan crash tepat setelah pagar membuktikan `CONNECT` kembali persis; seluruh `tests/Backup` 115 lulus |
+| Verifikasi | Lokal: tes baru gagal sebelum perbaikan (`written`) dan lulus sesudahnya (`refused`); tes kegagalan setelah drain dan crash tepat setelah pagar membuktikan `CONNECT` kembali persis; seluruh `tests/Backup` 115 lulus. CI: `gate` hijau pada run 48704679229 (kepala `d9d9494`) |
 
 ### LJ-015 — Tes tautan unduhan cadangan bergantung pada batas detik
 

@@ -1,0 +1,83 @@
+# Preview Codespace smoke (T-PRV-01; docs/07-DEPLOYMENT.md §12, docs/PREVIEW-GUIDE.md).
+#
+# Starts the devcontainer stack the way a Codespace does (PHP image, Node feature, postgres:18, setup.sh, start.sh) with a
+# fake Codespace address, then checks through the forwarder-style headers that no localhost address leaks and that the
+# demo admin and the demo owner (2FA) can sign in. Synthetic data only; it holds no secret and is not part of the
+# required `gate` check (it runs only when the preview files change, and by hand).
+name: preview-smoke
+
+on:
+  pull_request:
+    paths:
+      - '.devcontainer/**'
+      - '.github/workflows/preview-smoke.yml'
+      - 'bootstrap/app.php'
+      - 'app/Console/Commands/DemoTotp.php'
+      - 'database/seeders/DemoSeeder.php'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-smoke-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Pinned: the CLI that implements the devcontainer specification.
+  DEVCONTAINERS_CLI: '@devcontainers/cli@0.92.0'
+  NODE_VERSION: '24'
+  # The address a Codespace would publish; fake values, nothing here is reachable.
+  CODESPACE_NAME: ci-preview
+  GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN: app.github.dev
+
+jobs:
+  preview:
+    name: preview
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # `up` builds the compose stack, installs the Node feature and runs postCreateCommand (setup.sh) and
+      # postStartCommand (start.sh) as the devcontainer user, exactly as a Codespace does on creation.
+      - name: Create the devcontainer (setup.sh and start.sh)
+        run: |
+          npx --yes "$DEVCONTAINERS_CLI" up --workspace-folder . \
+            --remote-env "CODESPACE_NAME=${CODESPACE_NAME}" \
+            --remote-env "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN=${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}"
+
+      # A Codespace start after a stop: start.sh runs again, must be idempotent and must recompute the public address.
+      - name: Restart (start.sh a second time)
+        run: |
+          WS="/workspaces/${GITHUB_WORKSPACE##*/}"
+          npx --yes "$DEVCONTAINERS_CLI" exec --workspace-folder . \
+            --remote-env "CODESPACE_NAME=${CODESPACE_NAME}" \
+            --remote-env "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN=${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}" \
+            bash -c "cd '${WS}' && bash .devcontainer/start.sh"
+
+      - name: Smoke (addresses, assets, redirects, admin and owner sign-in)
+        run: |
+          WS="/workspaces/${GITHUB_WORKSPACE##*/}"
+          npx --yes "$DEVCONTAINERS_CLI" exec --workspace-folder . \
+            --remote-env "CODESPACE_NAME=${CODESPACE_NAME}" \
+            --remote-env "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN=${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}" \
+            bash -c "cd '${WS}' && bash .devcontainer/preview-smoke.sh"
+
+      - name: Logs on failure
+        if: ${{ failure() }}
+        run: |
+          WS="/workspaces/${GITHUB_WORKSPACE##*/}"
+          docker ps -a
+          for container in $(docker ps -aq); do
+            echo "--- $(docker inspect --format '{{.Name}}' "$container")"
+            docker logs --tail 40 "$container" 2>&1 | tail -n 40 || true
+          done
+          npx --yes "$DEVCONTAINERS_CLI" exec --workspace-folder . \
+            bash -c "cd '${WS}' && tail -n 80 storage/logs/serve.log storage/logs/laravel.log" || true
