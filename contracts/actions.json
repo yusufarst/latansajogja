@@ -1640,12 +1640,12 @@
       "method": "GET", "route": "/dashboard", "handler": "DashboardController",
       "precondition": "—", "enabled_when": "Always.", "disabled_reason": "—",
       "confirmation": "none",
-      "validation": "Period filter (owner): bulan, kuartal or tahun to date; default bulan.",
+      "validation": "Period filter (owner): periode = hari_ini, kemarin, 7_hari, 30_hari, bulan, bulan_lalu, kuartal, tahun, tahun_lalu or kustom with dari and sampai (YYYY-MM-DD, inclusive Asia/Jakarta, at most 731 days, not after today, not before 2000-01-01); default and fallback bulan; an invalid custom range returns period.error and period.requested (docs/DASHBOARD-DATA-CONTRACTS.md).",
       "effect": "Role-specific landing page, never shared. Admin Operasional (docs/04-UI-UX.md section 8.2): Pekerjaan queue (next-step rules, including purchases waiting for goods and counts waiting for posting), the page action Proyek baru (projects.manage), Proyek berjalan by last change, and money figures only with reports.view; never the Owner figures or chart. Owner: four figures, each with its comparison baseline (Proyek berjalan, Nilai ditagih, Uang masuk, Piutang with its overdue part); one trend chart, Ditagih vs uang masuk per month; Perlu perhatian (overdue invoices, invoices ready to bill, deliveries blocked by stock, counts with differences waiting for posting, products flagged HPP belum lengkap, a missing or failed file backup); projects needing action; recent activity; setup checklist until complete. Always limited to companies in scope and the company filter.",
       "success": "Page shown.",
       "failure": "Gagal memuat data. Coba lagi.",
       "recovery": "Retry.",
-      "test": ["T-DASH-01"]
+      "test": ["T-DASH-01", "T-DASH-02"]
     },
     {
       "id": "A-DASH-02", "page": "Company switcher (sidebar; phone top bar)", "label": "Pilih perusahaan", "kind": "update", "permission": "authenticated",

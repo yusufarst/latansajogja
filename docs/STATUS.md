@@ -2,7 +2,7 @@
 
 Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-11 06:05 WIB
+**Terakhir diperbarui:** 2026-12-11 09:58 WIB
 
 Status bukti selalu disebut terpisah:
 - **lokal**: hanya di sesi cloud;
@@ -15,8 +15,10 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 
 ## 1. Status eksekusi
 
-**CODING SELESAI — SIAP DEPLOYMENT → MENUNGGU OTORISASI DEPLOYMENT** (berlaku begitu pull request tinjauan visual akhir, cabang `fix-final-visual`, tergabung dengan `gate` hijau). Sesi cloud akun Aurra Beauty melanjutkan R1 atas otorisasi pemilik di [issue #18](https://github.com/yusufarst/latansajogja/issues/18) (2026-12-10). Sesi yusufarst sebelumnya standby. Semua 16 slice coding R1 tergabung (S1–S15 dan S20), termasuk T-DP dan T-BAK yang lulus di CI. Tinjauan visual akhir selesai, dan temuannya diperbaiki di pull request ini (§8b). Tidak ada yang di-deploy; pull request rilis [#22](https://github.com/yusufarst/latansajogja/pull/22) menunggu otorisasi pemilik, dan Kasir Latansa rilis lebih dulu. Checkpoint terbaru selalu dicatat di issue #18; serah terima ada di [CONTINUATION-HANDOFF](CONTINUATION-HANDOFF.md).
+**SEDANG DIKERJAKAN — backend handoff (reset pemilik 2026-12-11).** Pemilik menyatakan **visual DITOLAK** untuk kedua aplikasi Latansa dan **production NO-GO**. Persetujuan visual dan hasil tinjauan visual otomatis sebelumnya tidak berlaku lagi. Backend, kontrak dan CI tetap dipakai. Sesi cloud akun Aurra Beauty melanjutkan **khusus backend** atas otorisasi pemilik (BACKEND ONLY, 2026-12-11; checkpoint di [issue #18](https://github.com/yusufarst/latansajogja/issues/18)); akun yusufarst standby. Lingkupnya: perbaikan backend, cakupan fungsi, kontrak data dashboard, rentang tanggal kustom, keandalan preview, data demo sintetis yang kaya, dan dokumen serah terima untuk perombakan frontend (mode terang) oleh Antigravity. Tidak ada redesain estetika di sini. Pull request rilis [#22](https://github.com/yusufarst/latansajogja/pull/22) tetap terbuka dan **tidak di-merge**; tidak ada deployment dan tidak ada perubahan server. Target berhenti: **BACKEND COMPLETE — READY FOR ANTIGRAVITY FRONTEND OVERHAUL**.
 
+- **Kontrak data dashboard dan rentang tanggal** (S21, pull request `s21-dashboard-range`): preset tanggal, rentang kustom inklusif WIB, pembanding, bucket seri, aging piutang, pengadaan, persediaan; [DASHBOARD-DATA-CONTRACTS](DASHBOARD-DATA-CONTRACTS.md). Status: **lokal**, menunggu `gate`.
+- Tahap R1 sebelumnya (16 slice coding dan tinjauan visual akhir [#24](https://github.com/yusufarst/latansajogja/pull/24), `5020476`) **tergabung dan terverifikasi CI**; ringkasannya di bawah tetap berlaku sebagai riwayat.
 
 - Perlindungan data production **tergabung** ([#10](https://github.com/yusufarst/latansajogja/pull/10), `9d92820`, `gate` hijau). Isinya:
   - kebijakan [10-DATA-PROTECTION](10-DATA-PROTECTION.md);
@@ -43,19 +45,21 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 | Kelompok | Slice |
 | --- | --- |
 | Tergabung dan terverifikasi CI | S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15, S20 |
-| Pull request terbuka | Perbaikan tinjauan visual akhir (`fix-final-visual`); pull request rilis #22 (menunggu otorisasi pemilik, **tidak di-merge** oleh agen) |
+| Sedang dikerjakan | S21 Backend handoff (reset pemilik 2026-12-11): kontrak dashboard dan rentang tanggal, preview, data demo, matriks kapabilitas, dokumen serah terima |
+| Pull request terbuka | Pull request rilis #22 (production NO-GO; **tidak di-merge** oleh agen) |
 | Butuh pemilik | S19 Rilis (keputusan go-live, penyiapan server, otorisasi rilis) |
 | *Should* (setelah R1) | S16, S17, S18 |
 
 ## 3. Kemajuan nyata
 
-**100% coding R1**: 16 dari 16 slice coding R1 (S1–S15 ditambah S20) tergabung dengan `gate` hijau, dan tinjauan visual akhir selesai (perbaikannya di pull request ini).
-- Belum termasuk S19 *Rilis*, yang butuh keputusan dan tindakan pemilik (§12), serta verifikasi production (belum ada deploy).
+**100% coding R1** (16 dari 16 slice tergabung, `gate` hijau), tetapi **visual DITOLAK** pemilik pada 2026-12-11, sehingga R1 belum bisa dirilis.
+- Backend handoff S21: 1 dari 5 bagian sedang di pull request (kontrak dashboard dan rentang tanggal); preview, data demo, matriks kapabilitas dan dokumen serah terima sedang dikerjakan.
+- Belum termasuk perombakan frontend (Antigravity), penerimaan visual pemilik, S19 *Rilis* dan verifikasi production.
 
 ## 4. Tugas sekarang dan berikutnya
 
-- **Sekarang:** pull request perbaikan tinjauan visual akhir (`gate`), lalu berhenti di **MENUNGGU OTORISASI DEPLOYMENT**.
-- **Berikutnya (pemilik):** prasyarat deployment di §12, Kasir Latansa rilis lebih dulu, lalu otorisasi terpisah untuk pull request rilis #22.
+- **Sekarang:** S21 backend handoff, bagian demi bagian, masing-masing dengan `gate` hijau.
+- **Berikutnya:** perombakan frontend mode terang oleh Antigravity, lalu tinjauan pemilik pada aplikasi nyata di tiap milestone. Rilis tetap butuh otorisasi pemilik terpisah, Kasir Latansa lebih dulu.
 
 ## 5. Fungsi terbaru
 

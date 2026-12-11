@@ -1,0 +1,113 @@
+{
+  "composition": "admin",
+  "scope": {
+    "all": true,
+    "count": 1,
+    "company": null
+  },
+  "queue": {
+    "total": 0,
+    "strip": [
+      {
+        "key": "overdue",
+        "label": "Terlambat dibayar",
+        "count": 0
+      },
+      {
+        "key": "ready_to_bill",
+        "label": "Siap ditagihkan",
+        "count": 0
+      },
+      {
+        "key": "documents",
+        "label": "Dokumen",
+        "count": 0
+      },
+      {
+        "key": "goods_pending",
+        "label": "Barang belum diterima",
+        "count": 0
+      },
+      {
+        "key": "unconfirmed",
+        "label": "Belum dikonfirmasi",
+        "count": 0
+      }
+    ],
+    "groups": [
+      {
+        "key": "overdue",
+        "label": "Terlambat dibayar",
+        "short": "Terlambat dibayar",
+        "count": 0,
+        "rows": [],
+        "more": null
+      },
+      {
+        "key": "ready_to_bill",
+        "label": "Siap ditagihkan",
+        "short": "Siap ditagihkan",
+        "count": 0,
+        "rows": [],
+        "more": null
+      },
+      {
+        "key": "documents",
+        "label": "Dokumen kurang data",
+        "short": "Dokumen",
+        "count": 0,
+        "rows": [],
+        "more": null
+      },
+      {
+        "key": "goods_pending",
+        "label": "Barang belum diterima",
+        "short": "Barang belum diterima",
+        "count": 0,
+        "rows": [],
+        "more": null
+      },
+      {
+        "key": "unconfirmed",
+        "label": "Pengiriman belum dikonfirmasi",
+        "short": "Belum dikonfirmasi",
+        "count": 0,
+        "rows": [],
+        "more": null
+      },
+      {
+        "key": "stale_drafts",
+        "label": "Draf lebih dari 3 hari",
+        "short": "Draf",
+        "count": 0,
+        "rows": [],
+        "more": null
+      },
+      {
+        "key": "counts_waiting",
+        "label": "Hitung stok menunggu posting",
+        "short": "Hitung stok",
+        "count": 0,
+        "rows": [],
+        "more": null
+      }
+    ]
+  },
+  "running": [
+    {
+      "id": 2,
+      "number": "T-MKW88UKPLB",
+      "title": "Pengadaan Laptop Contoh",
+      "client": "Dinas Contoh Kota",
+      "company": "C001",
+      "step": "Kirim sisa 2 pcs Laptop 14 inci",
+      "changed_at": "2026-05-01T03:00:00+00:00",
+      "href": "/projects/2"
+    }
+  ],
+  "running_count": 1,
+  "running_href": "/projects?status=berjalan",
+  "money": null,
+  "can_create": true,
+  "empty": false
+}
