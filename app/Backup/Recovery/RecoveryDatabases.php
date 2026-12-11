@@ -94,6 +94,46 @@ final class RecoveryDatabases
         $this->db()->unprepared('alter database '.self::quote($name).' with allow_connections '.($allow ? 'true' : 'false'));
     }
 
+    /**
+     * Who of PUBLIC and the application's login holds CONNECT on `$name` (directly or by the default privileges): the
+     * grants the write fence takes away and gives back. `PUBLIC` or a role name.
+     *
+     * @return list<string>
+     */
+    public function fenceHolders(string $name): array
+    {
+        $login = (string) config('database.connections.'.config('database.default').'.username');
+        $rows = $this->db()->select("select distinct case when a.grantee = 0 then 'PUBLIC' else r.rolname end as holder
+            from pg_database d cross join lateral aclexplode(coalesce(d.datacl, acldefault('d', d.datdba))) a
+            left join pg_roles r on r.oid = a.grantee
+            where d.datname = ? and a.privilege_type = 'CONNECT'", [$name]);
+
+        return array_values(array_filter(array_map(fn ($row) => (string) $row->holder, $rows), fn (string $h) => $h === 'PUBLIC' || $h === $login));
+    }
+
+    /**
+     * The write fence of the drain (docs/10 §9): takes CONNECT on `$name` from `$holders`, then ends every session on it but
+     * this one and `$ownPid`, so no session that was idle at the drain, and no new one, can write to the live database
+     * after it. A superuser login (development only) is not held back by the revoke; production logins never are superusers.
+     *
+     * @param  list<string>  $holders
+     */
+    public function fence(string $name, array $holders, int $ownPid): void
+    {
+        foreach ($holders as $holder) {
+            $this->db()->unprepared('revoke connect on database '.self::quote($name).' from '.($holder === 'PUBLIC' ? 'public' : self::quote($holder)));
+        }
+        $this->db()->select('select pg_terminate_backend(pid) from pg_stat_activity where datname = ? and pid <> pg_backend_pid() and pid <> ?', [$name, $ownPid]);
+    }
+
+    /** Gives back the CONNECT the fence took. @param list<string> $holders */
+    public function unfence(string $name, array $holders): void
+    {
+        foreach ($holders as $holder) {
+            $this->db()->unprepared('grant connect on database '.self::quote($name).' to '.($holder === 'PUBLIC' ? 'public' : self::quote($holder)));
+        }
+    }
+
     /** Gives `$role` the right to connect to `$database` and takes it from everyone else, when the role exists (docs/10 §2). */
     public function grantConnect(string $database, string $role): void
     {

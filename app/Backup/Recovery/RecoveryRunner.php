@@ -133,6 +133,11 @@ final class RecoveryRunner
             if (is_array($names) && $cutover !== null && $databases->exists($names['live'])) {
                 $databases->allowConnections($names['live'], true);
             }
+            // A crash after the drain left the original database fenced: before the cutover it is rolled back, and the lease
+            // below needs the application's login on it (LJ-016).
+            if (is_array($names)) {
+                $this->unfence($control, $databases);
+            }
             $lease = $this->lock->acquire('recovery', [
                 'requested_by' => $state['requested_by'] ?? null,
                 'release' => (string) config('app.version'),
@@ -208,6 +213,7 @@ final class RecoveryRunner
             Recoveries::enterMaintenance($id);
             $this->enter($control, $lease, 'drain');
             $this->drain($databases, $names['live']);
+            $this->fence($control, $databases, $names['live']);
             $this->enter($control, $lease, 'safety_backup');
             try {
                 $package = $this->backups->runLocked('pre_recovery', $state['requested_by'] ?? null, $lease);
@@ -336,6 +342,39 @@ final class RecoveryRunner
         }
     }
 
+    /**
+     * Closes the live database to the application once the drain is over (LJ-016): a request that passed the maintenance
+     * check before it began, and whose session was idle during the drain, could otherwise still commit a write that is in
+     * neither the safety package nor the restored database. Who lost CONNECT is recorded before anything is revoked, with
+     * the oid of the database, so that an undo (or a restart after a crash) gives it back to exactly that database.
+     */
+    private function fence(RecoveryControl $control, RecoveryDatabases $databases, string $live): void
+    {
+        $control->update(['fence' => ['oid' => $databases->oid($live), 'holders' => $databases->fenceHolders($live)]]);
+        $databases->fence($live, $control->state()['fence']['holders'], (int) DB::scalar('select pg_backend_pid()'));
+        Faults::check('recovery.fenced');
+    }
+
+    /**
+     * Gives the application its CONNECT back on the original database, when that database is live again (a failure or a
+     * restart before the cutover, or an undone cutover). A restored database that went live has its own grants; the
+     * previous one stays closed to the application. Idempotent.
+     */
+    private function unfence(RecoveryControl $control, RecoveryDatabases $databases): void
+    {
+        $state = $control->state();
+        $fence = $state['fence'] ?? null;
+        $live = $state['names']['live'] ?? null;
+        if (! is_array($fence) || ($fence['holders'] ?? []) === [] || ($fence['released'] ?? false) || $live === null) {
+            return;
+        }
+        if ($databases->oid($live) !== ($fence['oid'] ?? null)) {
+            return;
+        }
+        $databases->unfence($live, $fence['holders']);
+        $control->update(['fence' => [...$fence, 'released' => true]]);
+    }
+
     /** Production mark and generation marker on the copy, and (when the roles exist) the grants of docs/10 §2. */
     private function finishRestoredDatabase(RecoveryDatabases $databases, array $names, string $id, ?string $owner): void
     {
@@ -454,6 +493,7 @@ final class RecoveryRunner
             throw $e;
         } catch (Throwable $e) {
             $this->undoRenames($control, $databases);
+            $this->unfence($control, $databases);
             $this->reconnect($lease);
             throw new Refusal('CUTOVER_FAILED', [], Redact::message($e->getMessage()));
         }
@@ -467,6 +507,7 @@ final class RecoveryRunner
             }
             $this->dropRuntimeConnections();
             $this->undoRenames($control, $databases);
+            $this->unfence($control, $databases);
             $this->reconnect($lease);
             throw new Refusal('VERIFY_FAILED', [], Redact::message($e->getMessage()));
         }
@@ -628,9 +669,11 @@ final class RecoveryRunner
         if (in_array($cutover, ['started', 'live_renamed', 'switched', 'undone'], true)) {
             $this->dropRuntimeConnections();
             $this->undoRenames($control, $databases);
+            $this->unfence($control, $databases);
             $this->reconnectDefault();
             $status = 'rolled_back';
         }
+        $this->unfence($control, $databases);
         $guard = $control->state()['guard'] ?? [];
         if (($guard['applied'] ?? false) === true) {
             $this->undoGuard($control, $guard);
