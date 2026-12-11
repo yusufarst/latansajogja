@@ -2,7 +2,7 @@
 
 Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-11 15:30 WIB
+**Terakhir diperbarui:** 2026-12-11 20:45 WIB (Fase 1 infrastruktur, COMMON-STANDARD 1.7.0)
 
 Status bukti selalu disebut terpisah:
 - **lokal**: hanya di sesi cloud;
@@ -14,6 +14,8 @@ Status bukti selalu disebut terpisah:
 Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisnis nyata, identitas server, kredensial, isi backup atau kunci pemulihan.
 
 ## 1. Status eksekusi
+
+**Fase 1 — persiapan infrastruktur (otorisasi pemilik 2026-12-11), dikoordinasi dari repo Kasir Latansa ([STATUS Kasir §3c](https://github.com/yusufarst/kasir-latansa/blob/main/docs/STATUS.md)).** Urutan deployment-first: Kasir dipasang dan diverifikasi lebih dulu, lalu Jogja. Concurrent builds = 1 dan firewall VPS (hanya 22/80/443) sudah diterapkan. Resource Jogja belum dibuat. PR rilis [#22](https://github.com/yusufarst/latansajogja/pull/22) **tidak** di-merge, tanpa migrasi atau deployment. Blocker bersama: server Coolify tidak terjangkau (INF-01) dan DNS `app` harus dibuat pemilik di Cloudflare (INF-02). Keputusan pemilik sebelum rilis pertama Jogja: `deploy.yml` (token Coolify di GitHub) didaftarkan sebagai pengecualian atau diganti pemicu GitHub App. Anggaran: 3 GB RAM (limit yang ditegakkan 2.304 MB) dan 40 GB penyimpanan (reservasi, tidak ditegakkan).
 
 **BACKEND COMPLETE — READY FOR ANTIGRAVITY FRONTEND OVERHAUL (reset pemilik 2026-12-11; berlaku setelah pull request ini tergabung dengan `gate` hijau).** Pemilik menyatakan **visual DITOLAK** untuk kedua aplikasi Latansa dan **production NO-GO**. Persetujuan visual dan hasil tinjauan visual otomatis sebelumnya tidak berlaku lagi. Backend, kontrak dan CI tetap dipakai. Sesi cloud akun Aurra Beauty melanjutkan **khusus backend** atas otorisasi pemilik (BACKEND ONLY, 2026-12-11; checkpoint di [issue #18](https://github.com/yusufarst/latansajogja/issues/18)); akun yusufarst standby. Lingkupnya: perbaikan backend, cakupan fungsi, kontrak data dashboard, rentang tanggal kustom, keandalan preview, data demo sintetis yang kaya, dan dokumen serah terima untuk perombakan frontend (mode terang) oleh Antigravity. Tidak ada redesain estetika di sini. Pull request rilis [#22](https://github.com/yusufarst/latansajogja/pull/22) tetap terbuka dan **tidak di-merge**; tidak ada deployment dan tidak ada perubahan server. Target berhenti: **BACKEND COMPLETE — READY FOR ANTIGRAVITY FRONTEND OVERHAUL**.
 
@@ -46,7 +48,7 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 - **S20** *Backup & Pemulihan* **tergabung** ([#23](https://github.com/yusufarst/latansajogja/pull/23), `0d2442e`). `gate` hijau pada run 48659465665: run pertama merah hanya pada T-BAK-02 (LJ-014), dan satu run dibatalkan oleh run ulang kepala lama. CI `main` setelah penggabungan hijau (run 48662160648), dan image rilis dengan S20 lulus build dan image smoke (`release.yml` run 48662160652). Perubahan S20 dari `s20-backup` dimainkan ulang di atas `main`; tinjauan pemimpin atas kunci, pemulihan, guard dan matriks otorisasi selesai.
 - **Tinjauan visual akhir** (Owner dan Admin; 360, 390, 820 dan 1440 px; locale `id-ID`): empat temuan diperbaiki dengan tes di pull request `fix-final-visual` (§8b). Bukti tangkapan layar tetap di sesi cloud dan tidak dimasukkan ke repositori.
 - **Kasir Latansa:** VS15 dikerjakan sesi terpisah di akun Aurra Beauty; implementasi dan deployment Kasir ditahan. Urutan rilis tetap Kasir lebih dulu.
-- **COMMON-STANDARD 1.5.0** diadopsi di S10. SHA-256 `15171eab…7ce131` cocok dengan salinan kanonis di `main` Kasir Latansa (`4b3e2de`), diperiksa sendiri.
+- **COMMON-STANDARD 1.7.0** diadopsi di Fase 1 (2026-12-11), SHA-256 `0d51bbf2…e79102`, termasuk overlay reset pemilik 1.6.0 (§0.1) dan overlay deployment-first (§0.2). Sebelumnya 1.5.0 di S10 (`15171eab…7ce131`).
 
 ## 2. Slice
 
