@@ -52,6 +52,7 @@ req() {
     done < <(grep -i '^set-cookie:' "$hdr" | tr -d '\r' || true)
 }
 
+# shellcheck disable=SC2016 # PHP code, expanded by PHP, not the shell
 xsrf() { php -r 'echo urldecode($argv[1]);' "${JAR[XSRF-TOKEN]:-}"; }
 
 # post_form PATH field=value ...: a browser form post with the CSRF token of the session.

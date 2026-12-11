@@ -108,6 +108,7 @@ preview_prepare_env() {
 
 # preview_db_scalar SQL: one value from the preview database, read with PDO from .env (the same values the app uses).
 preview_db_scalar() {
+    # shellcheck disable=SC2016 # PHP code, expanded by PHP, not the shell
     H=$(env_get "$PREVIEW_ENV_FILE" DB_HOST) P=$(env_get "$PREVIEW_ENV_FILE" DB_PORT) D=$(env_get "$PREVIEW_ENV_FILE" DB_DATABASE) \
         U=$(env_get "$PREVIEW_ENV_FILE" DB_USERNAME) W=$(env_get "$PREVIEW_ENV_FILE" DB_PASSWORD) Q=$1 \
         php -r '$p = new PDO("pgsql:host=".getenv("H").";port=".getenv("P").";dbname=".getenv("D"), getenv("U"), getenv("W"), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]); echo $p->query(getenv("Q"))->fetchColumn();'
