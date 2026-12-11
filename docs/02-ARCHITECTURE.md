@@ -239,7 +239,7 @@ Write transactions go through `App\Support\Tx`: it sets `lock_timeout` 5 s and `
 
 ## 10. Shared platform with Kasir Latansa
 
-- **Conformance.** Latansa Jogja conforms to **COMMON-STANDARD 1.7.1**, kept in the Kasir Latansa repository ([link][cs]); the README states it. Jogja adopted 1.5.0 with slice S10 (2026-12-09) and 1.7.0 (with the 1.6.0 owner reset overlay it contains) in Phase 1 (2026-12-11), and records the SHA-256 in [08 §10](08-EXECUTION.md#10-progress-log), so the two apps are consistent at 1.7.0 ([COMMON-STANDARD §15][cs15]).
+- **Conformance.** Latansa Jogja conforms to **COMMON-STANDARD 1.8.0**, kept in the Kasir Latansa repository ([link][cs]); the README states it. Jogja adopted 1.5.0 with slice S10 (2026-12-09) and 1.7.0 (with the 1.6.0 owner reset overlay it contains) in Phase 1 (2026-12-11), and records the SHA-256 in [08 §10](08-EXECUTION.md#10-progress-log), so the two apps are consistent at 1.7.0 ([COMMON-STANDARD §15][cs15]).
 - **Shared, by link:** stack (§2), architecture patterns (§3), authentication foundation (§4), UX, navigation, patterns and accessibility (§5), design tokens (§6), motion (§7), scanning and commit safety (§8), printing (§9), verification (§10), security baseline (§11), delivery, releases, backups, preview and server operations (§12), agent and cost policy (§13).
 - **Shared, by copy** (with the header `COMMON-STANDARD 1.4.1 §n`): `resources/js/lib/scanner.ts`, `resources/js/lib/format.ts`, `resources/css/tokens.css` (shared tokens and motion). `resources/css/brand.css` holds Jogja's brand column and is never copied. No shared package, runtime or monorepo.
 - **Jogja extensions** (registered in [§14][cs14]):
