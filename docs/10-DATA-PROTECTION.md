@@ -298,7 +298,7 @@ The recovery workflow is a guided flow on S-76 (A-BAK-09 to A-BAK-15). Every ste
    - type the company-neutral phrase `PULIHKAN`;
    - an explicit *Pulihkan* button.
 5. **Capacity check.** Refuse, with the free space needed, unless the disk holds 3 × (current database size + package) plus a 20 % reserve. Without the room, the safe alternative is the disaster runbook on a second machine (§12). The page shows the space needed and the space free before the owner confirms, and the check is repeated at the start of the run. S20 measures the backups and files volumes; the database server's own volume is the operator's to watch (07 §8).
-6. **Maintenance.** Turn on maintenance mode with a bypass for the owner's session and stop the scheduler.
+6. **Maintenance, drain and write fence.** Turn on maintenance mode with a bypass for the owner's session and stop the scheduler. Drain the writes: let running requests finish for up to 0.75 of the step's time, then terminate the runtime sessions that are still busy. Then fence the live database (LJ-016): take `CONNECT` on it from `PUBLIC` and the application's login (recording who held it, with the database oid, in the control file before anything is revoked) and end every other session on it but the recovery's own. A request that passed the maintenance check before it began, with a session idle during the drain, can otherwise still commit a write that is in neither the safety package nor the restored database. Any undo, and a restart before the cutover, gives `CONNECT` back to exactly that database; a restored database that goes live has the grants of §2, and the previous one stays closed to the application. The backup and recovery logins are never fenced. A superuser login (development only) is not held back by the revoke.
 7. **Safety backup.** Create and verify a *Sebelum pemulihan* package of the current state. If it fails, stop and change nothing.
 8. **Isolated restore.** Restore into a new database `latansajogja_restore_{id}` (`pg_restore --no-owner --role=latansajogja_owner`, then the grants of §2) and the files into `latansajogja-files/restore/{id}/`. A restore never creates a role: the owner role comes from `DB_RECOVERY_OWNER_ROLE`.
 9. **Validate the restored copy.** Run `app:integrity` against it:
@@ -314,7 +314,7 @@ The recovery workflow is a guided flow on S-76 (A-BAK-09 to A-BAK-15). Every ste
 10. **Numbering.** Reconcile with the guard and the high-water marks (§10.1) before reopening.
 11. **Cutover:**
     1. Move the restored files into place additively, with a crash-safe journal (hard links; nothing on the volume is deleted or overwritten). Files are immutable and uniquely named, so extra files are harmless if the switch of the database does not happen; `app:prune` removes the unreferenced ones after 24 hours.
-    2. Drain the writes: let running requests finish for up to 0.75 of the step's time, then terminate the runtime sessions.
+    2. End the remaining sessions on the live database and close it to connections (writes were drained and fenced at step 6).
     3. Rename the live database to `latansajogja_pre_restore_{id}`, then the restored one to `latansajogja`.
     4. Verify the generation: the restored database must answer under the live name with the marker of this recovery, and the numbering guard is raised again (§10.1).
 
@@ -357,7 +357,7 @@ Recovery step 10 runs `app:numbering-reconcile` with the highest of:
 - the live database's sequence, which is readable from the pre-restore package;
 - the PDFs.
 
-It also moves `product_code_seq` forward. If the marks disagree in a way it cannot resolve, finalizing stays locked and the owner is asked. A number range is never guessed (T-BAK-04). The step fails closed: while it cannot be completed the live database is not switched. So a package older than the numbers already issued can never cause a document number or a product code to be issued twice (T-BAK-05).
+It also moves `product_code_seq` forward, and raises every other sequence of the schema (the row ids) to the live value, so an id the live system handed out is never handed out again (LJ-017): a link, a log line or a draft kept in a browser for a record lost with the older package can never land on a different record. If the marks disagree in a way it cannot resolve, finalizing stays locked and the owner is asked. A number range is never guessed (T-BAK-04). The step fails closed: while it cannot be completed the live database is not switched. So a package older than the numbers already issued can never cause a document number or a product code to be issued twice (T-BAK-05).
 
 ## 11. Delivery pipeline and data safety
 

@@ -58,6 +58,7 @@ function activityAfterPackage(): array
         'product_codes' => DB::table('products')->orderBy('id')->pluck('code')->all(),
         'counts' => BackupWorld::counts(),
         'pdfs' => DB::table('documents')->whereNotNull('pdf_path')->pluck('pdf_path')->all(),
+        'max_project_id' => (int) DB::table('projects')->max('id'),
     ];
 }
 
@@ -137,6 +138,11 @@ test('T-BAK-04 after a recovery from a stale package no document number and no p
     $next = BackupWorld::finalDocument($this, $this->data['company'], 'Proyek Setelah Pemulihan');
     expect((int) $next->sequence)->toBe(4)
         ->and(DB::table('documents')->where('sequence', 2)->count())->toBe(0);
+
+    // No row id the live system had handed out is handed out again (LJ-017): the project made after the package keeps its
+    // id to itself, so a link or a browser draft for it can never land on a newer project.
+    expect((int) DB::table('projects')->where('title', 'Proyek Setelah Pemulihan')->value('id'))->toBeGreaterThan($after['max_project_id'])
+        ->and(RecoveryControl::find($accepted['id'])->state()['numbering']['ids'])->toHaveKey('projects_id_seq');
 
     // A product created now gets a code beyond every code the live system had (+ the reconcile jump), never one of them.
     // (Only the generated P###### codes count: the seeded product of the factory has a free-form code.)

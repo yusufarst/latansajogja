@@ -17,11 +17,15 @@ use Throwable;
  * `product_code_seq` moves forward by the reconcile jump past the higher of the two sequences. A mark that cannot be read
  * is never guessed: the plan is `locked`, finalizing stays blocked with NUMBERING_LOCKED (the guard goes above the register)
  * and the owner is told to run the reconciliation with the number they know.
+ *
+ * Every other sequence of the schema (the row ids) is raised to the live value as well (LJ-017): an id the live system
+ * already handed out is never handed out again, so a link, a log line or a draft kept in a browser for a record that was
+ * lost with the older package can never land on a different record that reuses its id.
  */
 final class RecoveryNumbering
 {
     /**
-     * @return array{target: int, guard_target: int, locked: bool, reason: string, marks: array<string, int|null>, product_code: array{live: int, restored: int, next: int}}
+     * @return array{target: int, guard_target: int, locked: bool, reason: string, marks: array<string, int|null>, product_code: array{live: int, restored: int, next: int}, ids: array<string, int>}
      */
     public static function plan(Connection $restored, Connection $live, string $liveRoot, string $restoredRoot): array
     {
@@ -56,6 +60,12 @@ final class RecoveryNumbering
         } catch (Throwable) {
             $unreadable[] = 'product_code_seq';
         }
+        $ids = [];
+        try {
+            $ids = self::idSequences($live);
+        } catch (Throwable) {
+            $unreadable[] = 'id_sequences';
+        }
         $locked = $unreadable !== [];
 
         return [
@@ -70,6 +80,7 @@ final class RecoveryNumbering
                 'restored' => $productRestored,
                 'next' => max($productLive, $productRestored) + NumberingReconcile::PRODUCT_CODE_JUMP,
             ],
+            'ids' => $ids,
         ];
     }
 
@@ -91,7 +102,29 @@ final class RecoveryNumbering
             }
             $productCurrent = self::sequence($restored, 'product_code_seq');
             $restored->select("select setval('product_code_seq', ?, true)", [max($plan['product_code']['next'], $productCurrent, 1)]);
+            $present = self::idSequences($restored);
+            foreach ($plan['ids'] ?? [] as $name => $liveValue) {
+                if (array_key_exists($name, $present) && $liveValue > $present[$name]) {
+                    $restored->select("select setval(format('%I.%I', 'public', ?::text)::regclass, ?, true)", [$name, $liveValue]);
+                }
+            }
         });
+    }
+
+    /**
+     * The last value of every sequence of the public schema but the two numbering counters, by name (0 when never used).
+     *
+     * @return array<string, int>
+     */
+    public static function idSequences(Connection $db): array
+    {
+        $out = [];
+        foreach ($db->select("select sequencename, last_value from pg_sequences where schemaname = 'public'
+            and sequencename not in ('document_number_seq', 'product_code_seq') order by 1") as $row) {
+            $out[(string) $row->sequencename] = (int) ($row->last_value ?? 0);
+        }
+
+        return $out;
     }
 
     public static function register(Connection $db): int
