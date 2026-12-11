@@ -2,7 +2,7 @@
 
 Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-11 14:58 WIB
+**Terakhir diperbarui:** 2026-12-11 15:35 WIB
 
 Status bukti selalu disebut terpisah:
 - **lokal**: hanya di sesi cloud;
@@ -19,7 +19,8 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 
 - **Kontrak data dashboard dan rentang tanggal** (S21) **tergabung** ([#25](https://github.com/yusufarst/latansajogja/pull/25), `018cbfc`, `gate` hijau pada run pertama): preset tanggal, rentang kustom inklusif WIB, pembanding, bucket seri, aging piutang, pengadaan, persediaan; [DASHBOARD-DATA-CONTRACTS](DASHBOARD-DATA-CONTRACTS.md).
 - **Risiko korektnes setara Kasir** **tergabung** ([#26](https://github.com/yusufarst/latansajogja/pull/26), `f98c771`, `gate` hijau pada run pertama, run 48704679229): kedua hipotesis diperiksa dengan tes deterministik dan **keduanya terbukti** di Jogja dalam bentuk masing-masing, lalu diperbaiki. Pagar tulis setelah drain pemulihan (LJ-016) dan ID baris tidak dipakai ulang setelah pemulihan (LJ-017).
-- **Keandalan preview Codespaces** (pull request `fix-preview-runtime`): sinkron `.env` dengan database preview, URL publik Codespace dihitung ulang setiap start, server terlepas dari terminal dengan 4 worker, `demo:totp` untuk kode 2FA demo, dan workflow `preview-smoke` yang membangun devcontainer di CI. Temuan reload tak terduga (REV-10) di [PREVIEW-GUIDE §4](PREVIEW-GUIDE.md). Status: **lokal**, menunggu `gate` dan run pertama `preview-smoke`.
+- **Keandalan preview Codespaces** **tergabung** ([#27](https://github.com/yusufarst/latansajogja/pull/27), `e9c9413`; `gate` dan job `preview` hijau, run 48741456346 dan 48741456157): sinkron `.env` dengan database preview, URL publik Codespace dihitung ulang setiap start, server terlepas dari terminal dengan 4 worker, `demo:totp` untuk kode 2FA demo, dan workflow `preview-smoke` yang membangun devcontainer nyata di CI dan memeriksa login, 2FA, redirect dan aset pada alamat publik. Run pertama `checks` merah karena batas waktu workflow 30 menit melanggar T-OPS-01 (maks 15); diturunkan ke 15 (job cukup ±2 menit). Temuan reload tak terduga (REV-10) di [PREVIEW-GUIDE §4](PREVIEW-GUIDE.md).
+- **Data demo sintetis kaya** (pull request `s21-showcase-data`): `ShowcaseSeeder` di atas `DemoSeeder` untuk preview, membangun empat perusahaan, ±25 klien, ±70 produk dengan foto buatan kode sendiri, dan ±50 proyek selama 12 bulan di semua status dan semua bucket aging piutang. Semua dibuat lewat route aplikasi sendiri (validasi, kunci, idempotensi dan penomoran asli). Tidak pernah dipakai di production; menolak database yang tidak disposable (T-DEMO-01). Status: **lokal**, menunggu `gate` dan `preview-smoke`.
 - Tahap R1 sebelumnya (16 slice coding dan tinjauan visual akhir [#24](https://github.com/yusufarst/latansajogja/pull/24), `5020476`) **tergabung dan terverifikasi CI**; ringkasannya di bawah tetap berlaku sebagai riwayat.
 
 - Perlindungan data production **tergabung** ([#10](https://github.com/yusufarst/latansajogja/pull/10), `9d92820`, `gate` hijau). Isinya:
@@ -55,7 +56,7 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 ## 3. Kemajuan nyata
 
 **100% coding R1** (16 dari 16 slice tergabung, `gate` hijau), tetapi **visual DITOLAK** pemilik pada 2026-12-11, sehingga R1 belum bisa dirilis.
-- Backend handoff S21: kontrak dashboard dan rentang tanggal tergabung (#25); pagar pemulihan tergabung (#26); preview di pull request; data demo, matriks kapabilitas dan dokumen serah terima sedang dikerjakan.
+- Backend handoff S21: kontrak dashboard dan rentang tanggal tergabung (#25); pagar pemulihan tergabung (#26); preview tergabung (#27); data demo di pull request; matriks kapabilitas dan dokumen serah terima sedang dikerjakan.
 - Belum termasuk perombakan frontend (Antigravity), penerimaan visual pemilik, S19 *Rilis* dan verifikasi production.
 
 ## 4. Tugas sekarang dan berikutnya
