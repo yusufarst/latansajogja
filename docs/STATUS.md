@@ -2,7 +2,7 @@
 
 Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-12 00:45 WIB (Fase 1: endpoint webhook GitHub App bersama, COMMON-STANDARD 1.7.1)
+**Terakhir diperbarui:** 2026-12-12 04:30 WIB (Fase 1: COMMON-STANDARD 1.8.0, Backend Completeness Gate)
 
 Status bukti selalu disebut terpisah:
 - **lokal**: hanya di sesi cloud;
@@ -48,7 +48,8 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 - **S20** *Backup & Pemulihan* **tergabung** ([#23](https://github.com/yusufarst/latansajogja/pull/23), `0d2442e`). `gate` hijau pada run 48659465665: run pertama merah hanya pada T-BAK-02 (LJ-014), dan satu run dibatalkan oleh run ulang kepala lama. CI `main` setelah penggabungan hijau (run 48662160648), dan image rilis dengan S20 lulus build dan image smoke (`release.yml` run 48662160652). Perubahan S20 dari `s20-backup` dimainkan ulang di atas `main`; tinjauan pemimpin atas kunci, pemulihan, guard dan matriks otorisasi selesai.
 - **Tinjauan visual akhir** (Owner dan Admin; 360, 390, 820 dan 1440 px; locale `id-ID`): empat temuan diperbaiki dengan tes di pull request `fix-final-visual` (§8b). Bukti tangkapan layar tetap di sesi cloud dan tidak dimasukkan ke repositori.
 - **Kasir Latansa:** VS15 dikerjakan sesi terpisah di akun Aurra Beauty; implementasi dan deployment Kasir ditahan. Urutan rilis tetap Kasir lebih dulu.
-- **COMMON-STANDARD 1.7.1** diadopsi di Fase 1 (2026-12-11), SHA-256 `d758b60a…6fc7ce`, termasuk overlay reset pemilik 1.6.0 (§0.1) dan overlay deployment-first (§0.2); 1.7.1 mencatat keputusan pemilik tentang webhook. Sebelumnya 1.5.0 di S10 (`15171eab…7ce131`).
+- **COMMON-STANDARD 1.8.0** diadopsi di Fase 1 (2026-12-11), SHA-256 `ae7c4b38…fdb489d9`, termasuk overlay reset pemilik 1.6.0 (§0.1) dan overlay deployment-first (§0.2); 1.7.1 mencatat keputusan pemilik tentang webhook. Sebelumnya 1.5.0 di S10 (`15171eab…7ce131`).
+- **Backend Completeness Gate (COMMON 1.8.0 §0.2 butir 8):** sebelum serah ke Antigravity, semua kebutuhan yang disetujui di docs/01 dan tambahan esensial yang disetujui pemilik harus DONE atau CUT oleh pemilik dalam matriks kebutuhan, tanpa UI mati, dengan integritas teruji dan verifikasi independen. Temuan audit read-only (Claude Duet) masuk ke issue koordinasi #18 sebagai `AUD-JOG-nn`. Smoke terautentikasi di server selama Basic Auth aktif (butir 3) diterapkan executor Jogja sebelum instalasi pertama. Urutan tetap: Kasir dulu, lalu Jogja.
 - **Webhook GitHub App bersama (2026-12-11):** `https://webhook.latansajogja.co.id` terverifikasi oleh koordinator deployment. Hanya event GitHub yang bertanda tangan sampai ke Coolify; dashboard, API dan port 8000 tetap tertutup. App `latansa-production-deployer` akan dipasang hanya di `kasir-latansa` dan `latansajogja`. Auto-deploy tetap mati. Resource Coolify Jogja belum dibuat; keputusan `deploy.yml` vs pemicu GitHub App tetap di pemilik sebelum rilis pertama Jogja.
 
 ## 2. Slice
