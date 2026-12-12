@@ -2937,7 +2937,7 @@
             "precondition": "Signed in.",
             "enabled_when": "Form changed.",
             "disabled_reason": "—",
-            "validation": "Name required; email valid and unique.",
+            "validation": "Name required; email valid and unique; changing the email needs a password confirmation within 15 minutes (else the confirmation page first, then save again).",
             "effect": "Updates name and email; activity logged.",
             "success": "Profil disimpan.",
             "failure": "Email sudah dipakai.",
