@@ -19,8 +19,8 @@ import {
 |
 | The axe pages are those of docs/04 §13 (S-01, S-10, S-20, S-22, S-23, S-28, S-30, S-33, S-40, S-45, S-47, S-53, S-55,
 | S-70, S-75). The pages of other specs also call axe, but each key page is measured here once in each project so that the
-| list in the document is one list of tests; S-55 (*Cetak label*) arrives with S16 and is picked up by the registry check
-| below as soon as its route is no longer pending in tests/contract-pending.json.
+| list in the document is one list of tests. S-55 (*Cetak label*, S16) is listed below; the registry check demands its axe
+| test as soon as its route leaves tests/contract-pending.json.
 */
 
 /** Where each key page of docs/04 §13 is opened; `data` pages need the project the first of them makes. */
@@ -37,6 +37,7 @@ const KEY_PAGES: Record<string, { name: string; path: (data: { projectId: number
     'S-45': { name: 'Terima barang', path: () => '/stock/receipts/create' },
     'S-47': { name: 'Hitung stok', path: () => '/stock/counts' },
     'S-53': { name: 'Barang & Jasa', path: () => '/products' },
+    'S-55': { name: 'Cetak label', path: () => '/labels' },
     'S-70': { name: 'Perusahaan', path: () => '/settings/companies' },
     'S-75': { name: 'Perangkat ini', path: () => '/device' },
 };
@@ -64,7 +65,7 @@ test.describe('T-UI-04 axe on the key pages', () => {
         for (const id of KEY_IDS) {
             const entry = pages.find((page) => page.id === id);
             expect(entry, `${id} is a page of contracts/actions.json`).toBeDefined();
-            // A page whose routes are all pending belongs to a later slice (S-55 → S16); any other needs a test below.
+            // A page whose routes are all pending belongs to a later slice (S17, S18); any other needs a test below.
             if (entry!.patterns.length > 0) {
                 expect(KEY_PAGES[id], `${id} is delivered: it needs an axe test`).toBeDefined();
             }
