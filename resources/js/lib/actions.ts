@@ -2135,7 +2135,7 @@ export const errorCodes = {
     },
     "PACKAGE_UNSAFE": {
         "status": 422,
-        "message": "Isi cadangan tidak aman (jalur terlarang, tautan, atau jumlah entri berlebihan). Cadangan ditolak, tidak ada yang diubah."
+        "message": "Isi cadangan tidak aman (jalur terlarang, tautan, jumlah entri berlebihan, atau objek basis data yang tidak dibuat aplikasi ini). Cadangan ditolak, tidak ada yang diubah."
     },
     "PACKAGE_TOO_LARGE": {
         "status": 422,
