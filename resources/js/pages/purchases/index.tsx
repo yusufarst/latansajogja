@@ -2,6 +2,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { ChevronRight, Plus, X } from 'lucide-react';
 import { useRef } from 'react';
 import PurchaseController from '@/actions/App/Http/Controllers/PurchaseController';
+import { PaymentStatusBadge } from '@/components/billing/badges';
 import { SelectField } from '@/components/companies/fields';
 import { ListPagination } from '@/components/list/list-pagination';
 import { ListEmpty, ListError, ListSkeleton } from '@/components/list/list-states';
@@ -197,6 +198,12 @@ export default function PurchasesIndex({
                                                 label={purchase.status_label}
                                             />
                                             <CompanyBadge company={purchase.company} />
+                                            {purchase.payment_status && (
+                                                <PaymentStatusBadge
+                                                    status={purchase.payment_status}
+                                                    label={purchase.payment_status_label ?? undefined}
+                                                />
+                                            )}
                                             {purchase.po_number && (
                                                 <span className="break-all text-muted-foreground">
                                                     {purchase.po_number}
@@ -287,6 +294,15 @@ export default function PurchasesIndex({
                                     </TableCell>
                                     <TableCell className="text-right align-top whitespace-nowrap tabular-nums">
                                         {formatRupiah(purchase.remaining)}
+                                        {purchase.payment_status_label && (
+                                            <div
+                                                className="text-xs whitespace-normal text-muted-foreground"
+                                                data-test="purchase-payment-status"
+                                                data-status={purchase.payment_status ?? undefined}
+                                            >
+                                                {purchase.payment_status_label}
+                                            </div>
+                                        )}
                                     </TableCell>
                                     <TableCell className="align-top break-all whitespace-normal">
                                         {purchase.po_number ?? '—'}

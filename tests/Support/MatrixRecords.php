@@ -15,9 +15,11 @@ use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Project;
+use App\Models\ProjectCostEntry;
 use App\Models\ProjectItem;
 use App\Models\Purchase;
 use App\Models\PurchaseLine;
+use App\Models\PurchasePayment;
 use App\Models\StockRecord;
 use App\Models\Supplier;
 use Illuminate\Support\Facades\Storage;
@@ -117,6 +119,20 @@ final class MatrixRecords
                 $payment->save();
                 $records['{invoice}'] = $invoice->id;
                 $records['{payment}'] = $payment->id;
+
+                // S17: a supplier payment on the purchase and an other cost of the project.
+                $supplierPayment = (new PurchasePayment)->forceFill([
+                    'company_id' => $company->id, 'purchase_id' => $purchase->id, 'paid_date' => '2026-06-01', 'amount' => 100,
+                    'method' => 'tunai', 'status' => 'active', 'client_uuid' => (string) Str::uuid(),
+                ]);
+                $supplierPayment->save();
+                $records['{supplierPayment}'] = $supplierPayment->id;
+                $cost = (new ProjectCostEntry)->forceFill([
+                    'company_id' => $company->id, 'project_id' => $project->id, 'cost_date' => '2026-06-01', 'category' => 'lainnya',
+                    'description' => 'Biaya contoh', 'amount' => 100, 'client_uuid' => (string) Str::uuid(),
+                ]);
+                $cost->save();
+                $records['{cost}'] = $cost->id;
             }
 
             return $records;

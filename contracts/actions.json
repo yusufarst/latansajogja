@@ -1433,7 +1433,7 @@
     },
     {
       "id": "A-PUR-06", "page": "S-42 Pembelian", "label": "Batalkan pembayaran supplier", "kind": "command", "permission": "purchases.manage",
-      "method": "POST", "route": "/purchase-payments/{payment}/void", "handler": "PurchasePaymentVoidController",
+      "method": "POST", "route": "/purchase-payments/{supplierPayment}/void", "handler": "PurchasePaymentVoidController",
       "precondition": "Supplier payment active.", "enabled_when": "Always.", "disabled_reason": "—",
       "confirmation": "Batalkan pembayaran supplier Rp{jumlah} tanggal {tanggal}? Alasan wajib. Button: Batalkan pembayaran",
       "validation": "Reason 10-500 characters.",

@@ -66,6 +66,13 @@ class Attachment extends Model
         if (DB::table('payments')->where('proof_attachment_id', $this->id)->exists()) {
             return 'pembayaran';
         }
+        // S17: the proof of a supplier payment (kept with a voided one, BR-81) or of an other project cost (BR-82).
+        if (DB::table('purchase_payments')->where('proof_attachment_id', $this->id)->exists()) {
+            return 'pembayaran';
+        }
+        if (DB::table('project_costs')->where('proof_attachment_id', $this->id)->exists()) {
+            return 'biaya';
+        }
 
         return null;
     }

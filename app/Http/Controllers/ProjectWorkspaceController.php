@@ -15,6 +15,7 @@ use App\Domain\Projects\ProjectStateBuilder;
 use App\Domain\Projects\ProjectTotals;
 use App\Domain\Projects\StageRail;
 use App\Domain\Projects\StepTargets;
+use App\Domain\Purchases\ProjectCost;
 use App\Enums\Capability;
 use App\Enums\ProjectStatus;
 use App\Enums\TaxMode;
@@ -22,6 +23,7 @@ use App\Models\ActivityLog;
 use App\Models\Attachment;
 use App\Models\Document;
 use App\Models\Project;
+use App\Models\ProjectCostEntry;
 use App\Models\ProjectItem;
 use App\Models\Purchase;
 use App\Support\ActivityPresenter;
@@ -184,8 +186,8 @@ class ProjectWorkspaceController extends Controller
     }
 
     /**
-     * S-29 *Biaya & Pembelian*: the purchases of the project with their PO. Other costs and supplier payments
-     * arrive with T-PUR-03 and the project cost with stock (S8, BR-83).
+     * S-29 *Biaya & Pembelian*: the purchases of the project with their PO, the other costs (A-PUR-08, A-PUR-09), the
+     * project cost of BR-83 and *Uang keluar* (docs/01 §6). Project profit comes with the reports (S18).
      *
      * @return array<string, mixed>
      */
@@ -194,7 +196,9 @@ class ProjectWorkspaceController extends Controller
         $purchases = Purchase::query()->where('project_id', $project->id)->with('supplier:id,name')->withCount('lines')
             ->orderByDesc('order_date')->orderByDesc('id')->get();
         $po = PurchaseController::purchaseOrders($purchases->pluck('id')->map(fn ($id) => (int) $id)->all());
-        $active = $purchases->where('status', '<>', 'cancelled')->pluck('id')->all();
+        $cost = ProjectCost::of($project);
+        $out = ProjectCost::moneyOut($project);
+        $cancelled = $project->status->value === 'cancelled';
 
         return [
             'purchases' => $purchases->map(fn (Purchase $p) => [
@@ -208,12 +212,37 @@ class ProjectWorkspaceController extends Controller
                 'po_number' => $po[$p->id]['number'] ?? null,
                 'href' => route('purchases.show', $p, false),
             ])->values()->all(),
+            // BR-82: the other costs, newest first.
+            'other_costs' => ProjectCostEntry::query()->where('project_id', $project->id)->with('proof:id,original_name')
+                ->orderByDesc('cost_date')->orderByDesc('id')->get()
+                ->map(fn (ProjectCostEntry $c) => [
+                    'id' => $c->id,
+                    'cost_date' => $c->cost_date->toDateString(),
+                    'category' => $c->category,
+                    'category_label' => ProjectCostEntry::CATEGORY_LABELS[$c->category] ?? $c->category,
+                    'description' => $c->description,
+                    'amount' => $c->amount,
+                    'proof' => $c->proof ? ['name' => $c->proof->original_name, 'href' => route('attachments.show', $c->proof->id, false)] : null,
+                ])->values()->all(),
+            // docs/01 §6: Biaya per BR-83 and Uang keluar; see ProjectCost.
             'summary' => [
                 'purchases_total' => (int) $purchases->where('status', '<>', 'cancelled')->sum('total'),
-                // BR-83: lines bought straight for the project (not *Masuk stok*) are project cost when bought.
-                'direct_lines_total' => (int) DB::table('purchase_lines')->whereIn('purchase_id', $active)->where('into_stock', false)->sum('amount'),
+                'stock_issued_total' => $cost['stock_issued'],
+                'direct_lines_total' => $cost['direct_lines'],
+                'other_costs_total' => $cost['other_costs'],
+                'fees_total' => $cost['fees'],
+                'cost_total' => $cost['total'],
+                'cost_incomplete' => $cost['incomplete'],
+                'supplier_paid_total' => $out['supplier_payments'],
+                'money_out_total' => $out['total'],
             ],
-            'create_href' => $project->status->value === 'cancelled' ? null : route('purchases.create', ['project' => $project->id], false),
+            'categories' => array_map(fn (string $value, string $label) => ['value' => $value, 'label' => $label],
+                array_keys(ProjectCostEntry::CATEGORY_LABELS), ProjectCostEntry::CATEGORY_LABELS),
+            'availability' => [
+                'A-PUR-08' => $cancelled ? Availability::hidden() : Availability::enabled(),
+                'A-PUR-09' => Availability::enabled(),
+            ],
+            'create_href' => $cancelled ? null : route('purchases.create', ['project' => $project->id], false),
         ];
     }
 

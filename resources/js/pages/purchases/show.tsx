@@ -16,6 +16,8 @@ import { PurchaseStatusBadge } from '@/components/purchases/badges';
 import { LineEditor } from '@/components/purchases/line-editor';
 import type { LinePatch } from '@/components/purchases/line-editor';
 import { ProductSearch } from '@/components/purchases/product-search';
+import { SupplierPaymentDialog } from '@/components/purchases/supplier-payment-dialog';
+import { SupplierPaymentsSection } from '@/components/purchases/supplier-payments-section';
 import { clearDraft, usePurchaseForm } from '@/components/purchases/use-purchase-form';
 import { Button } from '@/components/ui/button';
 import {
@@ -30,9 +32,10 @@ import { useLatest } from '@/hooks/use-latest';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import AppLayout from '@/layouts/app-layout';
 import { actions } from '@/lib/actions';
+import { plainRupiah } from '@/lib/billing';
 import { fillCopy } from '@/lib/copy';
 import { formKeyDown } from '@/lib/forms';
-import { formatDate, formatRupiah } from '@/lib/format';
+import { formatDate, formatDateCompact, formatRupiah } from '@/lib/format';
 import type { ProductResult } from '@/lib/product-api';
 import {
     allLineIssues,
@@ -45,7 +48,7 @@ import {
 import type { LineIssues, PurchaseLine } from '@/lib/purchase';
 import { newUuid } from '@/lib/uuid';
 import { create as receiptCreate } from '@/routes/stock/receipts';
-import type { PurchaseShowProps } from '@/types/purchase';
+import type { PurchaseShowProps, SupplierPayment } from '@/types/purchase';
 
 /** S-42 Pembelian: the form is keyed by purchase, so the page after a first save starts afresh. */
 export default function PurchaseShow(props: PurchaseShowProps) {
@@ -73,6 +76,9 @@ function Editor(props: PurchaseShowProps) {
     const [dialog, setDialog] = useState<Dialog>(null);
     const [busy, setBusy] = useState(false);
     const [failure, setFailure] = useState<string | undefined>(undefined);
+    const [paying, setPaying] = useState(false);
+    const [voiding, setVoiding] = useState<SupplierPayment | null>(null);
+    const [voidFailure, setVoidFailure] = useState<string | undefined>(undefined);
     const searchRef = useRef<HTMLInputElement>(null);
     const pendingFocus = useRef<string | null>(null);
     const pendingScroll = useRef<string | null>(null);
@@ -86,6 +92,7 @@ function Editor(props: PurchaseShowProps) {
     const cancel = availability?.['A-PUR-07'];
     const makePo = availability?.['A-PUR-11'];
     const receive = availability?.['A-PUR-04'];
+    const recordPayment = availability?.['A-PUR-05'];
 
     useLeaveGuard(dirty);
 
@@ -423,6 +430,27 @@ function Editor(props: PurchaseShowProps) {
                     }
                 },
                 onError: (serverErrors) => setFailure(serverErrors.reason ?? Object.values(serverErrors)[0]),
+            },
+        );
+    };
+
+    const confirmVoid = (reason: string) => {
+        if (!voiding) {
+            return;
+        }
+        router.post(
+            `/purchase-payments/${voiding.id}/void`,
+            { reason },
+            {
+                preserveScroll: true,
+                onStart: () => setBusy(true),
+                onFinish: () => setBusy(false),
+                onSuccess: (page) => {
+                    if (page.flash?.toast?.type !== 'error') {
+                        setVoiding(null);
+                    }
+                },
+                onError: (serverErrors) => setVoidFailure(serverErrors.reason ?? Object.values(serverErrors)[0]),
             },
         );
     };
@@ -939,6 +967,19 @@ function Editor(props: PurchaseShowProps) {
                             )}
                             {errors.lines && <p className="text-sm text-destructive">{errors.lines}</p>}
                         </section>
+
+                        {purchase && (
+                            <SupplierPaymentsSection
+                                balance={props.balance ?? null}
+                                payments={props.payments ?? []}
+                                record={recordPayment}
+                                onRecord={() => setPaying(true)}
+                                onVoid={(payment) => {
+                                    setVoidFailure(undefined);
+                                    setVoiding(payment);
+                                }}
+                            />
+                        )}
                     </div>
 
                     <aside className="grid content-start gap-4 lg:sticky lg:top-4" aria-label="Ringkasan dan aksi">
@@ -999,6 +1040,34 @@ function Editor(props: PurchaseShowProps) {
                 )}
             </form>
 
+            {paying && purchase && (
+                <SupplierPaymentDialog
+                    target={{
+                        id: purchase.id,
+                        supplierName: purchase.supplier.name,
+                        remaining: props.balance?.remaining ?? 0,
+                        hasProject: purchase.project_id !== null,
+                    }}
+                    methods={props.paymentMethods ?? []}
+                    today={today}
+                    onClose={() => setPaying(false)}
+                />
+            )}
+            {voiding && (
+                <ReasonDialog
+                    action="A-PUR-06"
+                    text={fillCopy(actions['A-PUR-06'].confirmation.text, {
+                        jumlah: plainRupiah(voiding.amount),
+                        tanggal: formatDateCompact(voiding.paid_date),
+                    })}
+                    open
+                    busy={busy}
+                    destructive
+                    error={voidFailure}
+                    onCancel={() => !busy && setVoiding(null)}
+                    onConfirm={confirmVoid}
+                />
+            )}
             {dialog === 'cancel' && purchase && (
                 <ReasonDialog
                     action="A-PUR-07"

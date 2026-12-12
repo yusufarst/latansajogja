@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Documents\DriftDetector;
 use App\Domain\Purchases\PurchaseWriter;
+use App\Domain\Purchases\SupplierPayments;
 use App\Domain\Stock\Receiving;
 use App\Enums\Capability;
 use App\Enums\TaxMode;
@@ -15,6 +16,7 @@ use App\Models\Project;
 use App\Models\ProjectItem;
 use App\Models\Purchase;
 use App\Models\PurchaseLine;
+use App\Models\PurchasePayment;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Support\Activity;
@@ -29,6 +31,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -84,6 +87,7 @@ class PurchaseController extends Controller
         $query->orderByDesc('order_date')->orderByDesc('id');
         $page = Listing::page($query, $request, fn (Purchase $p) => $p);
         $po = self::purchaseOrders(array_map(fn (Purchase $p) => $p->id, $page['data']));
+        $balances = self::balances(array_map(fn (Purchase $p) => $p->id, $page['data']));
 
         return Inertia::render('purchases/index', [
             'purchases' => [
@@ -97,8 +101,10 @@ class PurchaseController extends Controller
                     'project' => $p->project?->only(['id', 'number', 'title']),
                     'line_count' => (int) $p->lines_count,
                     'total' => $p->total,
-                    // Supplier payments arrive with T-PUR-03; until then the whole total is still payable.
-                    'remaining' => $p->status === 'cancelled' ? 0 : $p->total,
+                    // BR-81: what is still owed to the supplier, never below 0 (an overpayment shows as Lunas).
+                    'remaining' => max(0, (int) ($balances[$p->id]->remaining ?? 0)),
+                    'payment_status' => $balances[$p->id]->payment_status ?? null,
+                    'payment_status_label' => isset($balances[$p->id]) ? PurchasePayment::BALANCE_LABELS[$balances[$p->id]->payment_status] : null,
                     'po_number' => $po[$p->id]['number'] ?? null,
                 ], $page['data']),
                 'meta' => $page['meta'],
@@ -249,12 +255,13 @@ class PurchaseController extends Controller
                 'A-PUR-04' => in_array($purchase->status, ['ordered', 'partially_received'], true)
                     ? Availability::for('A-PUR-04', $user->can(Capability::InventoryManage->value), Receiving::hasRemaining($purchase))
                     : Availability::hidden(),
-                // Supplier payments (A-PUR-05) arrive with T-PUR-03.
+                'A-PUR-05' => $cancelled ? Availability::hidden() : Availability::enabled(),
                 'A-PUR-07' => $cancelled ? Availability::hidden() : Availability::for('A-PUR-07', true, self::cancellable($purchase)),
                 'A-PUR-11' => $cancelled || ($po !== null && $po['status'] !== 'void')
                     ? Availability::hidden()
                     : Availability::for('A-PUR-11', true, $lines->isNotEmpty()),
             ],
+            ...self::payments($purchase),
             'prefill' => null,
             ...self::formOptions($user, $purchase, $request->query('project') !== null ? (int) $request->query('project') : null),
         ]);
@@ -330,9 +337,58 @@ class PurchaseController extends Controller
      * sebagian* or *Diterima* (BR-80), so the status carries the receipt check; supplier payments add theirs with
      * T-PUR-03.
      */
+    /** A-PUR-07: nothing received and no active supplier payment (BR-80, BR-81). */
     public static function cancellable(Purchase $purchase): bool
     {
-        return in_array($purchase->status, ['draft', 'ordered'], true);
+        return in_array($purchase->status, ['draft', 'ordered'], true) && ! SupplierPayments::hasActive($purchase->id);
+    }
+
+    /**
+     * The `purchase_balances` rows of purchases that are not cancelled, by purchase id (BR-81).
+     *
+     * @param  list<int>  $ids
+     * @return array<int, object>
+     */
+    private static function balances(array $ids): array
+    {
+        return DB::table('purchase_balances')->whereIn('purchase_id', $ids)->get()->keyBy('purchase_id')->all();
+    }
+
+    /**
+     * S-42: the supplier payments of a purchase, newest first, and its balance (A-PUR-05, A-PUR-06; BR-81).
+     *
+     * @return array{payments: list<array<string, mixed>>, balance: array<string, mixed>|null, paymentMethods: list<array{value: string, label: string}>}
+     */
+    private static function payments(Purchase $purchase): array
+    {
+        $balance = self::balances([$purchase->id])[$purchase->id] ?? null;
+
+        return [
+            'payments' => PurchasePayment::query()->where('purchase_id', $purchase->id)->with('proof:id,original_name')
+                ->orderByDesc('paid_date')->orderByDesc('id')->get()
+                ->map(fn (PurchasePayment $p) => [
+                    'id' => $p->id,
+                    'paid_date' => $p->paid_date->toDateString(),
+                    'amount' => $p->amount,
+                    'method' => $p->method,
+                    'method_label' => PurchasePayment::METHOD_LABELS[$p->method] ?? $p->method,
+                    'reference' => $p->reference,
+                    'proof' => $p->proof ? ['name' => $p->proof->original_name, 'href' => route('attachments.show', $p->proof->id, false)] : null,
+                    'status' => $p->status,
+                    'status_label' => $p->status === 'void' ? 'Dibatalkan' : null,
+                    'void_reason' => $p->void_reason,
+                    'availability' => ['A-PUR-06' => $p->status === 'active' ? Availability::enabled() : Availability::hidden()],
+                ])->values()->all(),
+            'balance' => $balance === null ? null : [
+                'total' => (int) $balance->total,
+                'paid' => (int) $balance->paid,
+                'remaining' => (int) $balance->remaining,
+                'status' => $balance->payment_status,
+                'status_label' => PurchasePayment::BALANCE_LABELS[$balance->payment_status],
+            ],
+            'paymentMethods' => array_map(fn (string $value, string $label) => ['value' => $value, 'label' => $label],
+                array_keys(PurchasePayment::METHOD_LABELS), PurchasePayment::METHOD_LABELS),
+        ];
     }
 
     public static function hasIssuedPurchaseOrder(Purchase $purchase): bool

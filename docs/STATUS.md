@@ -22,6 +22,7 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 | Batch | ID | Status | Bukti |
 | --- | --- | --- | --- |
 | 1 — pajak dan dokumen | JOGJA-DEF-002, JOGJA-DEF-001, JOGJA-DEF-003, JOGJA-DEF-004 | **di-push**, menunggu `gate` (pull request batch 1) | Tes regresi T-INV-03, T-INV-01, T-PRJ-03, T-DOC-05; semua gagal pada kode `main` sebelum perbaikan dan lulus sesudahnya (lokal). Ketertelusuran di [REQUIREMENTS-MATRIX](REQUIREMENTS-MATRIX.md) |
+| 6a — pembelian (S17) | JOGJA-GAP-002, JOGJA-GAP-004, JOGJA-GAP-001, JOGJA-GAP-034 | **di-push**, menunggu `gate` (pull request batch 6a) | T-PUR-03 (`SupplierPaymentsTest.php`): pembayaran supplier dengan status turunan, konfirmasi lebih bayar dan pembatalan; biaya lain; Biaya proyek BR-83 dan *Uang keluar*. Tes ditulis lebih dulu dan gagal pada kode `main`. |
 
 Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis subtotal untuk BR-61/BR-90 bersama Q-04. Satu tafsiran untuk dikonfirmasi koordinator: SPP hanya diminta untuk tagihan final yang masih punya sisa (S-28 memang tidak bisa membuatnya bila sisa nol).
 
@@ -80,8 +81,8 @@ Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis sub
 
 ## 4. Tugas sekarang dan berikutnya
 
-- **Sekarang:** remediasi batch 1 (pajak dan dokumen) oleh sesi cloud penulis tunggal.
-- **Berikutnya:** batch 2 (backup dan pipeline), 3 (isolasi perusahaan dan otorisasi), 4 (akun), 5 (kontrak frontend), 6 (sepuluh kebutuhan wajib), 7 (sisa P1/P2); lalu regresi, verifikasi ulang independen dan Backend Completeness Gate. Rilis tetap butuh otorisasi pemilik terpisah, Kasir Latansa lebih dulu.
+- **Sekarang:** remediasi batch 6a (pembelian S17: pembayaran supplier, biaya lain, biaya proyek BR-83) oleh sesi cloud penulis tunggal; batch 2–5 menunggu keputusan merge pemilik.
+- **Berikutnya:** sisa batch 6 (label S16, laporan/impor/aktivitas S18, piutang awal, KW per pembayaran), 7 (sisa P1/P2); lalu regresi, verifikasi ulang independen dan Backend Completeness Gate. Rilis tetap butuh otorisasi pemilik terpisah, Kasir Latansa lebih dulu.
 
 ## 5. Fungsi terbaru
 

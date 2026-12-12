@@ -3,12 +3,10 @@
     "scenarios": {
         "T-IMP-01": "S18",
         "T-LBL-01": "S16",
-        "T-PUR-03": "S17",
         "T-RPT-01": "S18",
         "T-RPT-02": "S18"
     },
     "routes": {
-        "DELETE /project-costs/{}": "later slice",
         "GET /device/test-label": "later slice",
         "GET /imports": "later slice",
         "GET /imports/templates/{}": "later slice",
@@ -23,9 +21,6 @@
         "GET /reports/{}/export": "later slice",
         "GET /settings/activity": "later slice",
         "POST /imports/preview": "later slice",
-        "POST /imports/{}/apply": "later slice",
-        "POST /projects/{}/costs": "later slice",
-        "POST /purchase-payments/{}/void": "later slice",
-        "POST /purchases/{}/payments": "later slice"
+        "POST /imports/{}/apply": "later slice"
     }
 }
