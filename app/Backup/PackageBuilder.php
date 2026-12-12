@@ -268,7 +268,7 @@ final class PackageBuilder
             $plan[] = ['path' => 'files/'.FileSet::guardPath(), 'content' => $content, 'size' => strlen($content), 'sha256' => hash('sha256', $content)];
         }
 
-        $manifest = [
+        $manifest = ManifestSeal::sign([
             'format' => Manifest::FORMAT,
             'application' => Manifest::APPLICATION,
             'kind' => $kind,
@@ -277,7 +277,7 @@ final class PackageBuilder
             'db' => ['path' => 'db.dump', 'size' => (int) filesize($dump), 'sha256' => (string) hash_file('sha256', $dump)],
             'files' => array_map(fn (array $f) => ['path' => $f['path'], 'size' => $f['size'], 'sha256' => $f['sha256']], $plan),
             ...($missing === [] && $mismatched === [] ? [] : ['incomplete' => ['missing_files' => $missing, 'mismatched_files' => $mismatched]]),
-        ];
+        ]);
 
         return [$manifest, $plan];
     }

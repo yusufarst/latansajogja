@@ -1047,6 +1047,7 @@ return [
         'PACKAGE_UNSAFE' => 'Isi cadangan tidak aman (jalur terlarang, tautan, atau jumlah entri berlebihan). Cadangan ditolak, tidak ada yang diubah.',
         'PACKAGE_TOO_LARGE' => 'Isi cadangan setelah dibuka terlalu besar dan melebihi batas aman. Cadangan ditolak, tidak ada yang diubah.',
         'PACKAGE_FOREIGN' => 'Cadangan ini bukan milik Latansa Jogja (aplikasi: {aplikasi}). Cadangan ditolak, tidak ada yang diubah.',
+        'PACKAGE_UNVERIFIED' => 'Cadangan ini tidak dibuat oleh server Latansa Jogja ini, atau APP_KEY server berbeda dari saat cadangan dibuat. Cadangan ditolak, tidak ada yang diubah. Bila server dipasang ulang, pasang APP_KEY dari salinan offline lalu coba lagi.',
         'PACKAGE_NEWER_FORMAT' => 'Format cadangan ini lebih baru daripada aplikasi ini. Perbarui aplikasi dulu.',
         'PACKAGE_NEWER_SCHEMA' => 'Cadangan ini dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasi ke versi tersebut dulu.',
         'PACKAGE_HASH_MISMATCH' => 'Isi cadangan tidak cocok dengan catatannya ({berkas}). Cadangan ditolak, tidak ada yang diubah.',
