@@ -423,7 +423,7 @@ test.describe('J13 J14 J15 stock by scanning', () => {
         // Done: *Penerimaan TB-… tersimpan.*, the result panel and the purchase *Diterima sebagian*.
         const result = page.locator('[data-test="receipt-result"]');
         await expect(result).toContainText(/Penerimaan TB-C002-\d{4}-\d+ tersimpan\./);
-        await expect(result.getByRole('link', { name: 'Cetak' })).toHaveAttribute(
+        await expect(result.getByRole('link', { name: 'Cetak', exact: true })).toHaveAttribute(
             'href',
             /\/stock\/records\/\d+\/print$/,
         );

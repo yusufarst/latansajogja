@@ -179,7 +179,7 @@ test.describe('T-STK-04 Keluarkan barang', () => {
         const result = page.locator('[data-test="issue-result"]');
         await expect(result).toBeVisible();
         await expect(result).toContainText(/Pengeluaran BK-C001-\d{4}-\d+ tersimpan\./);
-        await expect(result.getByRole('link', { name: 'Cetak' })).toHaveAttribute(
+        await expect(result.getByRole('link', { name: 'Cetak', exact: true })).toHaveAttribute(
             'href',
             /\/stock\/records\/\d+\/print$/,
         );
@@ -366,7 +366,7 @@ test.describe('T-STK-05 Hitung stok', () => {
         const result = page.locator('[data-test="count-result"]');
         await expect(result).toBeVisible();
         await expect(result).toContainText(/Hitung stok SO-C001-\d{4}-\d+ diposting\./);
-        await expect(result.getByRole('link', { name: 'Cetak' })).toHaveAttribute(
+        await expect(result.getByRole('link', { name: 'Cetak', exact: true })).toHaveAttribute(
             'href',
             /\/stock\/records\/\d+\/print$/,
         );
