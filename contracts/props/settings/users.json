@@ -11,6 +11,32 @@
         "owner": {
             "type": "object",
             "properties": {
+                "companies": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "code": {
+                                "type": "string"
+                            },
+                            "id": {
+                                "type": "integer"
+                            },
+                            "is_active": {
+                                "type": "boolean"
+                            },
+                            "legal_name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "code",
+                            "id",
+                            "is_active",
+                            "legal_name"
+                        ]
+                    }
+                },
                 "users": {
                     "type": "array",
                     "items": {
@@ -222,6 +248,7 @@
                 }
             },
             "required": [
+                "companies",
                 "users"
             ]
         }

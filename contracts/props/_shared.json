@@ -63,15 +63,6 @@
                             },
                             "legal_name": {
                                 "type": "string"
-                            },
-                            "po_title": {
-                                "type": "string"
-                            },
-                            "stock_negative_allowed": {
-                                "type": "boolean"
-                            },
-                            "tax_mode": {
-                                "type": "string"
                             }
                         },
                         "required": [
@@ -98,7 +89,6 @@
             },
             "required": [
                 "auth",
-                "companies",
                 "companyFilter",
                 "errors",
                 "name",
@@ -299,31 +289,13 @@
                     "items": {
                         "type": "object",
                         "properties": {
-                            "city": {
-                                "type": "string"
-                            },
                             "code": {
                                 "type": "string"
                             },
                             "id": {
                                 "type": "integer"
                             },
-                            "is_active": {
-                                "type": "boolean"
-                            },
-                            "legal_form": {
-                                "type": "string"
-                            },
                             "legal_name": {
-                                "type": "string"
-                            },
-                            "po_title": {
-                                "type": "string"
-                            },
-                            "stock_negative_allowed": {
-                                "type": "boolean"
-                            },
-                            "tax_mode": {
                                 "type": "string"
                             }
                         },
@@ -351,7 +323,6 @@
             },
             "required": [
                 "auth",
-                "companies",
                 "companyFilter",
                 "errors",
                 "name",
@@ -359,7 +330,5 @@
             ]
         }
     },
-    "uncaptured": [
-        "S-33 /deliveries/{delivery}/edit as owner: no record opened the page"
-    ]
+    "uncaptured": []
 }

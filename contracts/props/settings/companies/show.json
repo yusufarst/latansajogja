@@ -260,7 +260,10 @@
                     ]
                 },
                 "currentTaxId": {
-                    "type": "integer"
+                    "type": [
+                        "integer",
+                        "null"
+                    ]
                 },
                 "documentTypes": {
                     "type": "array",

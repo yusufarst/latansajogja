@@ -5,7 +5,8 @@
         "S-33"
     ],
     "routes": [
-        "GET /projects/{project}/deliveries/create"
+        "GET /projects/{project}/deliveries/create",
+        "GET /deliveries/{delivery}/edit"
     ],
     "roles": {
         "admin": {
@@ -192,7 +193,10 @@
                                     "type": "boolean"
                                 },
                                 "reason": {
-                                    "type": "string"
+                                    "type": [
+                                        "null",
+                                        "string"
+                                    ]
                                 },
                                 "visible": {
                                     "type": "boolean"
@@ -262,10 +266,130 @@
                     }
                 },
                 "delivery": {
-                    "type": "null"
+                    "type": [
+                        "null",
+                        "object"
+                    ],
+                    "properties": {
+                        "address": {
+                            "type": "string"
+                        },
+                        "document_id": {
+                            "type": "integer"
+                        },
+                        "id": {
+                            "type": "integer"
+                        },
+                        "notes": {
+                            "type": "string"
+                        },
+                        "recipient_name": {
+                            "type": "string"
+                        },
+                        "send_date": {
+                            "type": "string"
+                        },
+                        "updated_by_name": {
+                            "type": "string"
+                        },
+                        "version": {
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "address",
+                        "document_id",
+                        "id",
+                        "notes",
+                        "recipient_name",
+                        "send_date",
+                        "updated_by_name",
+                        "version"
+                    ]
                 },
                 "items": {
-                    "type": "array"
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "barcodes": {
+                                "type": "array"
+                            },
+                            "id": {
+                                "type": "integer"
+                            },
+                            "line": {
+                                "type": [
+                                    "null",
+                                    "object"
+                                ],
+                                "properties": {
+                                    "quantity": {
+                                        "type": "string"
+                                    },
+                                    "serial_numbers": {
+                                        "type": "null"
+                                    },
+                                    "source": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "quantity",
+                                    "serial_numbers",
+                                    "source"
+                                ]
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "ordered": {
+                                "type": "string"
+                            },
+                            "photo_url": {
+                                "type": "null"
+                            },
+                            "product_code": {
+                                "type": "string"
+                            },
+                            "product_id": {
+                                "type": "integer"
+                            },
+                            "remaining": {
+                                "type": "string"
+                            },
+                            "specification": {
+                                "type": "null"
+                            },
+                            "stock": {
+                                "type": [
+                                    "null",
+                                    "string"
+                                ]
+                            },
+                            "tracked": {
+                                "type": "boolean"
+                            },
+                            "unit": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "barcodes",
+                            "id",
+                            "line",
+                            "name",
+                            "ordered",
+                            "photo_url",
+                            "product_code",
+                            "product_id",
+                            "remaining",
+                            "specification",
+                            "stock",
+                            "tracked",
+                            "unit"
+                        ]
+                    }
                 },
                 "project": {
                     "type": "object",
@@ -311,7 +435,22 @@
                     ]
                 },
                 "sjDocument": {
-                    "type": "null"
+                    "type": [
+                        "null",
+                        "object"
+                    ],
+                    "properties": {
+                        "id": {
+                            "type": "integer"
+                        },
+                        "preview_url": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "id",
+                        "preview_url"
+                    ]
                 },
                 "suggestions": {
                     "type": "object",

@@ -11,6 +11,40 @@
         "owner": {
             "type": "object",
             "properties": {
+                "companies": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "city": {
+                                "type": "string"
+                            },
+                            "code": {
+                                "type": "string"
+                            },
+                            "id": {
+                                "type": "integer"
+                            },
+                            "is_active": {
+                                "type": "boolean"
+                            },
+                            "legal_form": {
+                                "type": "string"
+                            },
+                            "legal_name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "city",
+                            "code",
+                            "id",
+                            "is_active",
+                            "legal_form",
+                            "legal_name"
+                        ]
+                    }
+                },
                 "legalForms": {
                     "type": "array",
                     "items": {
@@ -22,6 +56,7 @@
                 }
             },
             "required": [
+                "companies",
                 "legalForms",
                 "nextCode"
             ]

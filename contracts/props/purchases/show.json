@@ -119,6 +119,36 @@
                         "A-PUR-11"
                     ]
                 },
+                "companies": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "code": {
+                                "type": "string"
+                            },
+                            "id": {
+                                "type": "integer"
+                            },
+                            "legal_name": {
+                                "type": "string"
+                            },
+                            "po_title": {
+                                "type": "string"
+                            },
+                            "tax_mode": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "code",
+                            "id",
+                            "legal_name",
+                            "po_title",
+                            "tax_mode"
+                        ]
+                    }
+                },
                 "linesEditable": {
                     "type": "boolean"
                 },
@@ -524,6 +554,7 @@
                 }
             },
             "required": [
+                "companies",
                 "poTitles",
                 "prefill",
                 "projectItems",
@@ -644,6 +675,36 @@
                         "A-PUR-11"
                     ]
                 },
+                "companies": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "code": {
+                                "type": "string"
+                            },
+                            "id": {
+                                "type": "integer"
+                            },
+                            "legal_name": {
+                                "type": "string"
+                            },
+                            "po_title": {
+                                "type": "string"
+                            },
+                            "tax_mode": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "code",
+                            "id",
+                            "legal_name",
+                            "po_title",
+                            "tax_mode"
+                        ]
+                    }
+                },
                 "linesEditable": {
                     "type": "boolean"
                 },
@@ -1049,6 +1110,7 @@
                 }
             },
             "required": [
+                "companies",
                 "poTitles",
                 "prefill",
                 "projectItems",

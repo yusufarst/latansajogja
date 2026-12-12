@@ -11,6 +11,32 @@
         "admin": {
             "type": "object",
             "properties": {
+                "companies": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "code": {
+                                "type": "string"
+                            },
+                            "id": {
+                                "type": "integer"
+                            },
+                            "legal_name": {
+                                "type": "string"
+                            },
+                            "stock_negative_allowed": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "code",
+                            "id",
+                            "legal_name",
+                            "stock_negative_allowed"
+                        ]
+                    }
+                },
                 "company": {
                     "type": "integer"
                 },
@@ -135,6 +161,7 @@
                 }
             },
             "required": [
+                "companies",
                 "company",
                 "products",
                 "project",
@@ -146,6 +173,32 @@
         "owner": {
             "type": "object",
             "properties": {
+                "companies": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "code": {
+                                "type": "string"
+                            },
+                            "id": {
+                                "type": "integer"
+                            },
+                            "legal_name": {
+                                "type": "string"
+                            },
+                            "stock_negative_allowed": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "code",
+                            "id",
+                            "legal_name",
+                            "stock_negative_allowed"
+                        ]
+                    }
+                },
                 "company": {
                     "type": "integer"
                 },
@@ -273,6 +326,7 @@
                 }
             },
             "required": [
+                "companies",
                 "company",
                 "products",
                 "project",
