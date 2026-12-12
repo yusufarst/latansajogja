@@ -5,6 +5,7 @@ namespace App\Domain\Documents;
 use App\Domain\Billing\InvoiceBalances;
 use App\Domain\Billing\InvoiceDocuments;
 use App\Domain\Numbering\DocumentNumber;
+use App\Enums\ProjectStatus;
 use App\Exceptions\IdempotencyMismatch;
 use App\Models\Company;
 use App\Models\CompanySignatory;
@@ -274,7 +275,7 @@ final class DocumentDrafts
         }
 
         return Tx::run(function () use ($document, $reason, $uuid, $user): Document {
-            self::lockProject($document);
+            self::lockOpenProjectOf($document, 'reason');
             /** @var Document $locked */
             $locked = Document::query()->whereKey($document->id)->lockForUpdate()->firstOrFail();
             if ($locked->status !== 'final' || $locked->type === 'LKW') {
@@ -437,6 +438,19 @@ final class DocumentDrafts
 
         // E-05: the validity date defaults to the document date plus the company's validity period (C-16).
         return ['validity_date' => CarbonImmutable::createFromFormat('!Y-m-d', $date)->addDays($days)->toDateString(), 'notes' => null];
+    }
+
+    /**
+     * {@see lockProject}, then refuses a document of a cancelled project (05 §3.1, BR-92): its documents stay as history,
+     * so saving, finalizing or revising one is refused under the lock. Voiding (A-DOC-11, A-PUR-07) and deleting a draft
+     * keep their own rules and do not call this.
+     */
+    public static function lockOpenProjectOf(Document $document, string $field = 'document'): void
+    {
+        self::lockProject($document);
+        if ($document->project_id !== null && Project::query()->whereKey($document->project_id)->value('status') === ProjectStatus::Cancelled) {
+            throw ValidationException::withMessages([$field => __('projects.closed')]);
+        }
     }
 
     /** Lock order of every document action: project, then the purchase of a PO, the delivery of a Surat Jalan or the invoice of an invoice document, then the document. */

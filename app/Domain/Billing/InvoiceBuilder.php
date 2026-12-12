@@ -6,6 +6,7 @@ use App\Domain\Deliveries\DeliveryProgress;
 use App\Domain\Money\LineAmount;
 use App\Domain\Money\TaxCalculator;
 use App\Domain\Money\TaxResult;
+use App\Domain\Money\TaxSettings;
 use App\Enums\TaxMode;
 use App\Models\Company;
 use App\Models\Delivery;
@@ -52,7 +53,7 @@ final class InvoiceBuilder
 
         return match ($kind) {
             'full' => self::full($items, $counting->isNotEmpty(), $mode, $projectResult, $strict),
-            'termin' => self::termin($project, $input, $existing, $counting, $mode, $tax, $projectResult, (int) $items->sum('amount'), $strict),
+            'termin' => self::termin($project, $input, $existing, $counting, $mode, $tax, $projectResult, (int) $items->sum('amount'), $date, $strict),
             default => self::perDelivery($project, $input, $existing, $items, $mode, $tax, $strict),
         };
     }
@@ -75,7 +76,7 @@ final class InvoiceBuilder
      * @param  array<string, mixed>  $input
      * @param  Collection<int, Invoice>  $counting
      */
-    private static function termin(Project $project, array $input, ?Invoice $existing, $counting, TaxMode $mode, $tax, TaxResult $projectResult, int $projectSubtotal, bool $strict): InvoicePlan
+    private static function termin(Project $project, array $input, ?Invoice $existing, $counting, TaxMode $mode, TaxSettings $tax, TaxResult $projectResult, int $projectSubtotal, string $date, bool $strict): InvoicePlan
     {
         $percent = self::percent($input['termin_percent'] ?? null);
         $amount = isset($input['termin_amount']) && $input['termin_amount'] !== '' ? (int) $input['termin_amount'] : null;
@@ -98,6 +99,12 @@ final class InvoiceBuilder
         // What completes the project is judged against the invoices made before this one, so a termin made later never
         // changes the figures of an earlier invoice (its document would drift without any change to its own data).
         $prior = $existing === null ? $counting : $counting->filter(fn (Invoice $i) => $i->id < $existing->id)->values();
+        // BR-22/BR-23: every invoice is taxed under the version of its own document date. The exact remainder, component
+        // by component, is only right when every earlier invoice used the same version; otherwise the completing termin
+        // bills what is left of the project subtotal under its own version, and the document warns.
+        $company = Company::query()->findOrFail($project->company_id);
+        $sameVersion = $prior->every(fn (Invoice $i) => BillingFigures::sameTax(BillingFigures::taxOf($i, $company), $tax));
+        $leftShare = max(0, $projectSubtotal - BillingFigures::shareOf($prior, $project->tax_mode));
 
         if ($percent !== null) {
             $share = BigDecimal::of($projectSubtotal)->multipliedBy($percent)->dividedBy('100', 0, RoundingMode::HalfUp)->toInt();
@@ -114,13 +121,19 @@ final class InvoiceBuilder
             // An amount termin is the invoice total: the tax inside it is derived with the inclusive formula (BR-60).
             $appliedMode = $existing !== null && $existing->status !== 'draft' ? $existing->tax_mode : ($mode === TaxMode::None ? TaxMode::None : TaxMode::Inclusive);
             $totals = TaxCalculator::compute($amount, $appliedMode, $tax);
-            $completing = $amount === max(0, $projectResult->total - (int) $prior->sum('total')) && $amount > 0;
+            $due = $sameVersion ? max(0, $projectResult->total - (int) $prior->sum('total')) : TaxCalculator::compute($leftShare, $mode, $tax)->total;
+            $completing = $amount === $due && $amount > 0;
             $label = sprintf('Termin %d — %s', $terminNo, $title);
             $storedPercent = null;
             $storedAmount = $amount;
         }
-        if ($completing) {
+        if ($completing && $sameVersion) {
             $totals = self::remainder($projectResult, $prior, $appliedMode, $totals);
+        } elseif ($completing) {
+            // What is left of the project subtotal under this invoice's own version and the project's tax mode, so its
+            // PPN is exactly the rate of its version (BR-22) and the shares still add up to the project subtotal.
+            $appliedMode = $existing !== null && $existing->status !== 'draft' ? $existing->tax_mode : $mode;
+            $totals = TaxCalculator::compute($leftShare, $appliedMode, $tax);
         }
         $line = [
             'project_item_id' => null,
@@ -132,7 +145,7 @@ final class InvoiceBuilder
             'amount' => $totals->subtotal,
         ];
 
-        return new InvoicePlan('termin', $terminNo, $storedPercent, $storedAmount, $appliedMode, $totals, [$line], [], $completing);
+        return new InvoicePlan('termin', $terminNo, $storedPercent, $storedAmount, $appliedMode, $totals, [$line], [], $completing, ! $sameVersion);
     }
 
     /**

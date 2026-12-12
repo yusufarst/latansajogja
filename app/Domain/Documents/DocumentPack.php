@@ -106,24 +106,10 @@ final class DocumentPack
         ];
     }
 
-    /**
-     * Next-step rule 11 (docs/05 §3): the ticked types without a final document plus the required uploads still absent.
-     *
-     * @param  array<string, mixed>  $pack  the project's saved pack
-     * @param  list<string>  $finalTypes  the types the project has a final document of
-     * @param  list<string>  $projectKinds  the upload kinds the project has
-     * @param  list<string>  $companyKinds  the company upload kinds the issuing company has
-     */
-    public static function missingCount(array $pack, array $finalTypes, array $projectKinds, array $companyKinds): int
+    /** The number of pack entries still missing: the count of {@see PackCompleteness::missing()} (rule 11 of the next steps). */
+    public static function missingCount(Project $project): int
     {
-        $shaped = self::shape($pack);
-        $missing = count(array_filter($shaped['types'], fn (string $type) => ! in_array($type, $finalTypes, true)));
-        foreach ($shaped['uploads'] as $kind) {
-            $have = array_key_exists($kind, Attachment::COMPANY_KINDS) ? $companyKinds : $projectKinds;
-            $missing += in_array($kind, $have, true) ? 0 : 1;
-        }
-
-        return $missing;
+        return count(PackCompleteness::missing($project));
     }
 
     /**

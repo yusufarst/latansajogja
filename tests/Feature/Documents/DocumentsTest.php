@@ -432,3 +432,31 @@ test('the database refuses changes to a final document and its deletion; only fi
     expect(rejected(fn () => $row()->update(['void_reason' => 'Alasan lain'])))->toThrow(QueryException::class, 'cannot change')
         ->and(rejected(fn () => $row()->update(['status' => 'final'])))->toThrow(QueryException::class, 'cannot go from');
 })->group('T-SEC-04');
+
+test('a document of a cancelled project is neither saved, finalized nor revised, while voiding keeps its own rule', function () {
+    $closed = 'Proyek sudah selesai atau batal, jadi tidak bisa diubah.';
+    $project = readyProject();
+    $final = finalPenawaran($project);
+    $this->post("/projects/{$project->id}/cancel", ['reason' => 'Klien membatalkan seluruh pesanan.'])->assertSessionHasNoErrors();
+    expect($project->fresh()->status->value)->toBe('cancelled');
+
+    $this->postJson("/documents/{$final->id}/revise", ['reason' => 'Harga kertas berubah dari pemasok.', 'client_uuid' => (string) Str::uuid()])
+        ->assertStatus(422)->assertJsonValidationErrors(['reason' => $closed]);
+    expect(Document::query()->where('lineage_id', $final->lineage_id)->count())->toBe(1);
+    $page = $this->get("/documents/{$final->id}")->assertOk()->viewData('page')['props'];
+    expect($page['availability']['A-DOC-10']['visible'])->toBeFalse();
+
+    // A draft that was opened before the project was cancelled stays as it is.
+    $other = readyProject();
+    $draft = createPenawaran($other);
+    DB::table('projects')->where('id', $other->id)->update(['status' => 'cancelled', 'cancel_reason' => 'Klien membatalkan seluruh pesanan.', 'cancelled_at' => now()]);
+    $this->patchJson("/documents/{$draft->id}", ['version' => $draft->version, 'document_date' => '2026-06-09', 'signatory_id' => $draft->signatory_id])
+        ->assertStatus(422)->assertJsonValidationErrors(['document' => $closed]);
+    finalizeDocument($draft)->assertStatus(422)->assertJsonValidationErrors(['document' => $closed]);
+    $after = $draft->fresh();
+    expect($after->version)->toBe($draft->version)->and($after->status)->toBe('draft')->and($after->number)->toBeNull()
+        ->and($after->document_date->toDateString())->toBe($draft->document_date->toDateString());
+
+    $this->post("/documents/{$final->id}/void", ['reason' => 'Penawaran ditarik oleh perusahaan.'])->assertSessionHasNoErrors();
+    expect($final->fresh()->status)->toBe('void');
+})->group('T-DOC-05');

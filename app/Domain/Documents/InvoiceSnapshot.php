@@ -71,7 +71,8 @@ final class InvoiceSnapshot implements SnapshotBuilder
             'company' => InvoiceParts::company($document, $company),
             'party' => $source['party'],
             'project' => $source['project'],
-            'invoice' => $source['invoice'],
+            // Outside the source hash: a warning of this build, never a fact that makes a final document drift.
+            'invoice' => [...$source['invoice'], 'mixed_tax' => $plan->mixedTax],
             'lines' => $lines,
             'totals' => $source['totals'],
             'tax' => $source['tax'],
@@ -111,6 +112,7 @@ final class InvoiceSnapshot implements SnapshotBuilder
         }
         InvoiceParts::requireDateAndSignatory($r, $snapshot);
         $r->warn('npwp', 'NPWP perusahaan kosong padahal perusahaan PKP', $snapshot['tax']['is_pkp'] && $snapshot['company']['npwp'] === null);
+        $r->warn('tax_version', __('billing.warn_mixed_tax'), (bool) ($snapshot['invoice']['mixed_tax'] ?? false));
 
         return $r;
     }

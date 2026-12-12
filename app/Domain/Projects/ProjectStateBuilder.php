@@ -3,9 +3,9 @@
 namespace App\Domain\Projects;
 
 use App\Domain\Deliveries\DeliveryStock;
-use App\Domain\Documents\DocumentPack;
+use App\Domain\Documents\PackCompleteness;
 use App\Domain\Money\LineAmount;
-use App\Domain\Money\TaxCalculator;
+use App\Enums\TaxMode;
 use App\Models\Delivery;
 use App\Models\Project;
 use App\Support\BusinessDate;
@@ -61,7 +61,7 @@ final class ProjectStateBuilder
         // Rules 9–14: invoices that count and their settlement, from one grouped query over the balances view.
         $invoices = DB::table('invoices as i')->leftJoin('invoice_balances as b', 'b.invoice_id', '=', 'i.id')
             ->whereIn('i.project_id', array_keys($byId))->where('i.status', '<>', 'void')->groupBy('i.project_id')
-            ->selectRaw("i.project_id, count(*) as n, coalesce(sum(i.total), 0) as committed,
+            ->selectRaw("i.project_id, count(*) as n, coalesce(sum(i.total), 0) as committed, coalesce(sum(i.total - i.ppn), 0) as committed_net,
                 bool_or(i.status = 'draft') as has_draft, count(*) filter (where i.status = 'final') as finals,
                 bool_or(i.status = 'final' and i.billed_date is null) as final_not_billed,
                 bool_or(i.status = 'final' and i.billed_date is not null and b.remaining > 0) as unsettled,
@@ -84,23 +84,19 @@ final class ProjectStateBuilder
         $waiting = DB::table('purchases')->whereIn('project_id', array_keys($byId))->whereIn('status', ['ordered', 'partially_received'])
             ->distinct()->pluck('project_id')->flip();
 
-        // Rule 11: the documents and uploads of a saved pack that are still missing (two grouped queries, never one per project).
-        $finalTypes = DB::table('documents')->whereIn('project_id', array_keys($byId))->where('status', 'final')
-            ->select('project_id', 'type')->distinct()->get()->groupBy('project_id')->map(fn ($rows) => $rows->pluck('type')->all());
-        $projectKinds = DB::table('attachments')->whereIn('project_id', array_keys($byId))->select('project_id', 'kind')->distinct()
-            ->get()->groupBy('project_id')->map(fn ($rows) => $rows->pluck('kind')->all());
-        $companyKinds = DB::table('attachments')->whereNull('project_id')->whereIn('company_id', collect($byId)->pluck('company_id')->unique()->all())
-            ->select('company_id', 'kind')->distinct()->get()->groupBy('company_id')->map(fn ($rows) => $rows->pluck('kind')->all());
+        // Rule 11: what the saved pack still misses, the same reading as S-28 and S-27 (grouped queries, never one per project).
+        $packMissing = PackCompleteness::many($byId);
 
         $states = [];
         foreach ($byId as $id => $project) {
             $entry = $perProject[$id] ?? ['count' => 0, 'goods' => 0, 'remaining' => null, 'complete' => 0];
             $invoice = $invoices[$id] ?? null;
-            $committed = (int) ($invoice->committed ?? 0);
-            $projectTotal = $values[$id]->total;
-            $deliveredTotal = TaxCalculator::compute((int) ($entry['delivered_subtotal'] ?? 0), $project->tax_mode, ProjectTotals::settings($project->company_id))->total;
+            // Rule 9 on the subtotal side (BR-61): each invoice's share before PPN, so a change of tax version never moves it.
+            $committed = (int) ($project->tax_mode === TaxMode::Exclusive ? ($invoice->committed_net ?? 0) : ($invoice->committed ?? 0));
+            $projectSubtotal = $values[$id]->subtotal;
+            $deliveredSubtotal = (int) ($entry['delivered_subtotal'] ?? 0);
             // Rule 9: nothing invoiced yet, or the delivered value is above the invoiced value, while value is left to invoice.
-            $needsInvoice = $projectTotal > $committed && ($invoice === null || $deliveredTotal > $committed);
+            $needsInvoice = $projectSubtotal > $committed && ($invoice === null || $deliveredSubtotal > $committed);
             $finalNotBilled = (bool) ($invoice->final_not_billed ?? false);
             $unsettled = (bool) ($invoice->unsettled ?? false);
             $overpaid = (bool) ($invoice->overpaid ?? false);
@@ -124,9 +120,7 @@ final class ProjectStateBuilder
                 'overpaid' => $overpaid,
                 'invoiceCount' => (int) ($invoice->n ?? 0),
                 'billingDone' => $invoice !== null && (int) $invoice->finals > 0 && ! $needsInvoice && ! (bool) $invoice->has_draft && ! $finalNotBilled && ! $unsettled && ! $overpaid,
-                'packMissing' => is_array($project->pack)
-                    ? DocumentPack::missingCount($project->pack, $finalTypes[$id] ?? [], $projectKinds[$id] ?? [], $companyKinds[$project->company_id] ?? [])
-                    : 0,
+                'packMissing' => count($packMissing[$id] ?? []),
             ];
             $state = new ProjectState(...$facts);
             // Rule 15 against rule 16 is decided by the completion checks themselves (BR-90), asked only for a project

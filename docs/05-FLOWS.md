@@ -146,7 +146,7 @@ One server-side rule set computes *Langkah berikutnya*, the current stage, the a
 | 8 | A delivery is *Dikirim* but not *Diterima* | Konfirmasi penerimaan barang | *Konfirmasi diterima* → A-DLV-04 | Pengiriman |
 | 9 | Nothing invoiced yet, or delivered value above invoiced value | Buat tagihan | *Buat tagihan* → A-INV-01 | Tagihan & Pembayaran |
 | 10 | An invoice is a draft | Finalkan invoice | *Buka invoice* → A-DOC-03 | Tagihan & Pembayaran |
-| 11 | Required pack documents not final | Lengkapi paket dokumen ({n}) | *Buka dokumen proyek* → A-DOC-01 page | Dokumen proyek |
+| 11 | Required pack documents not final ({n} = the gaps S-28 and the pack check of S-27 name, BR-90) | Lengkapi paket dokumen ({n}) | *Buka dokumen proyek* → A-DOC-01 page | Dokumen proyek |
 | 12 | A final invoice is not billed | Tandai sudah ditagihkan | *Tandai sudah ditagihkan* → A-INV-04 | Tagihan & Pembayaran |
 | 13 | A billed invoice is not settled | Catat pembayaran (adds *terlambat {n} hari* when overdue) | *Catat pembayaran* → A-PAY-01 | Tagihan & Pembayaran |
 | 14 | An invoice is *Lebih bayar* | Periksa lebih bayar | *Buka tagihan* → A-PRJ-13 (stage billing) | Tagihan & Pembayaran |
@@ -166,7 +166,7 @@ Implementation of the queue on *Beranda* (S13, A-DASH-01):
 ### 3.1 Completing, cancelling and reopening a project
 
 - **Selesaikan proyek** (A-PRJ-09, `projects.manage`) runs the BR-90 checks (delivered, invoiced total equal to the project value, every invoice *Lunas*, required pack documents final, required uploads present, no draft delivery or invoice) under the project's row lock and sets *Selesai* only when every check passes; otherwise it is refused with the failing checks named. **Selesaikan dengan catatan** (A-PRJ-10, `projects.override`) sets *Selesai dengan catatan* with a mandatory reason and records the failing checks in the activity entry. **Buka kembali proyek** (A-PRJ-11, `projects.override`, reason required) returns *Selesai* or *Selesai dengan catatan* to *Berjalan*. **Batalkan proyek** (A-PRJ-12, `projects.manage`) follows BR-92. Each transition changes the status and writes one activity entry (the reason, the previous and new status); it creates no payment, delivery, stock movement, document or number.
-- A completed or cancelled project is closed: every action that checks the project status refuses writes on it with *Proyek sudah selesai atau batal, jadi tidak bisa diubah.*, except the reopening above ([06 T-PRJ-03](06-TEST-SECURITY.md)). Voiding an invoice or a payment keeps its own rules (BR-65, BR-73) and is not blocked by completion, because the contract refuses those two only for a cancelled project; reopening is the way to correct a completed one.
+- A completed or cancelled project is closed: every action that checks the project status refuses writes on it with *Proyek sudah selesai atau batal, jadi tidak bisa diubah.*, except the reopening above. The documents of a cancelled project are history: saving, finalizing and revising one is refused by the server under the project lock (voiding and deleting a draft keep their own rules) ([06 T-PRJ-03](06-TEST-SECURITY.md)). Voiding an invoice or a payment keeps its own rules (BR-65, BR-73) and is not blocked by completion, because the contract refuses those two only for a cancelled project; reopening is the way to correct a completed one.
 
 ## 4. State machines
 

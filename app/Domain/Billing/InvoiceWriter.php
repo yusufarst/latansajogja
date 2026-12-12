@@ -130,16 +130,17 @@ final class InvoiceWriter
      */
     public static function assertCap(Project $locked, InvoicePlan $plan, ?int $exceptId): ?string
     {
-        $remaining = BillingFigures::remaining($locked, $exceptId);
-        if ($plan->total() > $remaining) {
+        // BR-61 on the subtotal side (the share before PPN), so a change of tax version never moves the cap.
+        $share = BillingFigures::share($plan->total(), $plan->totals->ppn, $locked->tax_mode);
+        if ($share > BillingFigures::remainingShare($locked, $exceptId)) {
+            $remaining = BillingFigures::remaining($locked, $exceptId);
             throw ValidationException::withMessages([$plan->kind === 'termin' ? ($plan->terminPercent !== null ? 'termin_percent' : 'termin_amount') : 'kind' => Copy::fill(
                 $remaining === 0 ? Copy::action('A-INV-01', 'disabled_reason') : __('billing.cap_exceeded'),
                 ['x' => BillingFigures::plain($remaining)],
             )]);
         }
-        $delivered = BillingFigures::deliveredTotal($locked);
-        if ($plan->kind !== 'per_delivery' && BillingFigures::committed($locked->id, $exceptId) + $plan->total() > $delivered) {
-            return Copy::fill(__('billing.warn_over_delivered'), ['x' => BillingFigures::plain($delivered)]);
+        if ($plan->kind !== 'per_delivery' && BillingFigures::committedShare($locked, $exceptId) + $share > BillingFigures::deliveredSubtotal($locked)) {
+            return Copy::fill(__('billing.warn_over_delivered'), ['x' => BillingFigures::plain(BillingFigures::deliveredTotal($locked))]);
         }
 
         return null;

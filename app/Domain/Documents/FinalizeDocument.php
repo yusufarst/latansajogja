@@ -48,7 +48,7 @@ final class FinalizeDocument
         }
 
         $final = Tx::run(function () use ($document, $version, $uuid, $user): Document {
-            DocumentDrafts::lockProject($document);
+            DocumentDrafts::lockOpenProjectOf($document);
             // A first Surat Jalan issues stock: its balances are locked before the document (docs/02 §9, lock order 6).
             $delivery = $document->type === 'SJ' && $document->revision === 0
                 ? Delivery::query()->findOrFail($document->source_id) : null;

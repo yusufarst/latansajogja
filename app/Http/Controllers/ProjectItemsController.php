@@ -166,11 +166,13 @@ class ProjectItemsController extends Controller
             $locked->version = $locked->version + 1;
             $locked->save();
             $after = ProjectTotals::of($locked)->total;
-            // BR-61: the invoices that count never exceed the project value, so a value below them is refused (nothing is saved).
-            $committed = BillingFigures::committed($locked->id);
-            if ($committed > $after) {
+            // BR-61 on the subtotal side: the invoices that count never take more than the project subtotal, so a subtotal
+            // below their share is refused (nothing is saved); a change of tax version alone never blocks an edit.
+            $committed = BillingFigures::committedShare($locked);
+            $subtotal = BillingFigures::projectSubtotal($locked->id);
+            if ($committed > $subtotal) {
                 throw ValidationException::withMessages(['items' => Copy::fill(__('billing.value_below_invoiced'), [
-                    'x' => BillingFigures::plain($committed), 'y' => BillingFigures::plain($after),
+                    'x' => BillingFigures::plain($committed), 'y' => BillingFigures::plain($subtotal),
                 ])]);
             }
 
