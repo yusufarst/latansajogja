@@ -1,8 +1,11 @@
 <?php
 
+use App\Http\Controllers\ProjectCostController;
 use App\Http\Controllers\PurchaseCancellationController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\PurchaseOrderDocumentController;
+use App\Http\Controllers\PurchasePaymentController;
+use App\Http\Controllers\PurchasePaymentVoidController;
 use App\Http\Controllers\PurchaseStatusController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,4 +21,10 @@ Route::middleware(['auth', 'can:purchases.manage'])->group(function () {
     Route::post('purchases/{purchase}/ordered', [PurchaseStatusController::class, 'ordered'])->name('purchases.ordered'); // A-PUR-03
     Route::post('purchases/{purchase}/cancel', PurchaseCancellationController::class)->name('purchases.cancel'); // A-PUR-07
     Route::post('purchases/{purchase}/po', PurchaseOrderDocumentController::class)->name('purchases.po'); // A-PUR-11
+
+    // Supplier payments and other project costs (S17, BR-81, BR-82).
+    Route::post('purchases/{purchase}/payments', [PurchasePaymentController::class, 'store'])->name('purchases.payments.store'); // A-PUR-05
+    Route::post('purchase-payments/{payment}/void', PurchasePaymentVoidController::class)->name('purchase-payments.void'); // A-PUR-06
+    Route::post('projects/{project}/costs', [ProjectCostController::class, 'store'])->name('projects.costs.store'); // A-PUR-08
+    Route::delete('project-costs/{cost}', [ProjectCostController::class, 'destroy'])->name('project-costs.destroy'); // A-PUR-09
 });

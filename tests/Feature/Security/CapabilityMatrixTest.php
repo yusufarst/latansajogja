@@ -7,6 +7,7 @@ use Tests\Support\CapabilityMatrix;
 | docs/BACKEND-CAPABILITY-MATRIX.md) is current with the contracts, the registered routes, their handlers and middleware,
 | the navigation and the tests, and every contract action is implemented, browser-only or listed for a later slice.
 | Regenerate with: CAPABILITY_MATRIX_WRITE=1 php artisan test --filter=T-CAP-01
+| Without PHP at hand, the failure message carries both files between CAPABILITY-MATRIX markers.
 */
 
 function capabilityMatrix(): array
@@ -33,8 +34,12 @@ test('T-CAP-01 the committed capability matrix matches the contracts, routes, ha
         file_put_contents($docPath, $newDoc);
     }
 
-    expect((string) file_get_contents(base_path(CapabilityMatrix::JSON)))->toBe($json, 'Stale contracts/capability-matrix.json: regenerate with CAPABILITY_MATRIX_WRITE=1')
-        ->and($doc === $newDoc || getenv('CAPABILITY_MATRIX_WRITE') === '1')->toBeTrue('Stale docs/BACKEND-CAPABILITY-MATRIX.md: regenerate with CAPABILITY_MATRIX_WRITE=1');
+    $stale = (string) file_get_contents(base_path(CapabilityMatrix::JSON)) !== $json || ($doc !== $newDoc && getenv('CAPABILITY_MATRIX_WRITE') !== '1');
+    // Without PHP at hand, the failure message carries both generated files (JSON map, gzip, base64) between markers.
+    expect($stale)->toBeFalse('Stale contracts/capability-matrix.json or docs/BACKEND-CAPABILITY-MATRIX.md: regenerate with CAPABILITY_MATRIX_WRITE=1'
+        ."\nCAPABILITY-MATRIX-BEGIN\n".chunk_split(base64_encode((string) gzencode(json_encode([
+            CapabilityMatrix::JSON => $json, CapabilityMatrix::DOC => $newDoc,
+        ], JSON_THROW_ON_ERROR), 9)), 100, "\n").'CAPABILITY-MATRIX-END');
 })->group('T-CAP-01');
 
 test('T-CAP-01 every contract action and page is implemented, browser-only or listed for a later slice', function () {
