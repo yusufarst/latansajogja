@@ -4,6 +4,7 @@ namespace Tests\Support;
 
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\User;
+use Closure;
 use Illuminate\Contracts\Routing\UrlRoutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -38,7 +39,6 @@ final class PropsContracts
     public static function build(TestCase $test, string $root, array $actors, User $mustChange): array
     {
         $matrix = json_decode((string) file_get_contents($root.'/contracts/capability-matrix.json'), true, flags: JSON_THROW_ON_ERROR);
-        $sharedKeys = [...array_keys((new HandleInertiaRequests)->share(Request::create('/'))), 'errors'];
         $files = [];
         $shared = [];
         $uncaptured = [];
@@ -60,14 +60,17 @@ final class PropsContracts
                     default => $actors,
                 };
                 foreach ($who as $role => $user) {
+                    $baseline = self::baseline($user);
                     $samples = self::samples($test, $route, $endpoint['inertia'], $user, $page['id']);
                     foreach ($samples as $sample) {
                         $component = $sample->component;
                         $props = $sample->props;
+                        // A shared prop is moved to _shared.json unless the page sends its own value under that name.
                         $sharedPart = new stdClass;
-                        foreach ($sharedKeys as $key) {
-                            if (property_exists($props, $key)) {
-                                $sharedPart->{$key} = $props->{$key};
+                        foreach (get_object_vars($props) as $key => $value) {
+                            $shape = self::shape($value);
+                            if ($key === 'errors' || (isset($baseline[$key]) && self::merge($baseline[$key], $shape) === $baseline[$key])) {
+                                $sharedPart->{$key} = $value;
                                 unset($props->{$key});
                             }
                         }
@@ -104,6 +107,27 @@ final class PropsContracts
             'uncaptured' => $uncaptured,
         ];
         ksort($out);
+
+        return $out;
+    }
+
+    /**
+     * The shape of each prop HandleInertiaRequests shares for the user, as the middleware builds it.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private static function baseline(?User $user): array
+    {
+        $request = Request::create('/');
+        $request->setUserResolver(fn () => $user);
+        $out = [];
+        foreach ((new HandleInertiaRequests)->share($request) as $key => $value) {
+            if ($key === 'errors') {
+                continue;
+            }
+            $value = $value instanceof Closure ? $value() : $value;
+            $out[$key] = self::shape(json_decode(json_encode($value, JSON_THROW_ON_ERROR), false));
+        }
 
         return $out;
     }
