@@ -24,7 +24,7 @@ Route::middleware(['auth', 'can:purchases.manage'])->group(function () {
 
     // Supplier payments and other project costs (S17, BR-81, BR-82).
     Route::post('purchases/{purchase}/payments', [PurchasePaymentController::class, 'store'])->name('purchases.payments.store'); // A-PUR-05
-    Route::post('purchase-payments/{payment}/void', PurchasePaymentVoidController::class)->name('purchase-payments.void'); // A-PUR-06
+    Route::post('purchase-payments/{supplierPayment}/void', PurchasePaymentVoidController::class)->name('purchase-payments.void'); // A-PUR-06
     Route::post('projects/{project}/costs', [ProjectCostController::class, 'store'])->name('projects.costs.store'); // A-PUR-08
     Route::delete('project-costs/{cost}', [ProjectCostController::class, 'destroy'])->name('project-costs.destroy'); // A-PUR-09
 });

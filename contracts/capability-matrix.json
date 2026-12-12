@@ -57,8 +57,8 @@
         "endpoints": 149,
         "actions_by_status": {
             "browser-only": 8,
-            "implemented": 121,
-            "later slice": 16,
+            "implemented": 125,
+            "later slice": 12,
             "partly later slice": 1
         },
         "implemented_actions_without_frontend_reference": [
@@ -1200,6 +1200,7 @@
                     "idempotency": [],
                     "tables": [
                         "projects",
+                        "purchase_payments",
                         "purchases",
                         "suppliers",
                         "users"
@@ -10437,34 +10438,67 @@
             "failure": "422 beside fields.",
             "recovery": "A-PUR-06.",
             "handler": "PurchasePaymentController@store",
-            "frontend": [],
+            "frontend": [
+                "resources/js/components/purchases/supplier-payment-dialog.tsx",
+                "resources/js/components/purchases/supplier-payments-section.tsx",
+                "resources/js/pages/purchases/show.tsx",
+                "resources/js/types/purchase.ts"
+            ],
             "endpoints": [
                 {
                     "method": "POST",
                     "uri": "/purchases/{purchase}/payments",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "purchases.payments.store",
+                    "controller": "PurchasePaymentController@store",
+                    "middleware": [
+                        "auth",
+                        "can:purchases.manage"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
-                    "record_parameters": [],
+                    "record_parameters": [
+                        "purchase"
+                    ],
                     "inertia": [],
-                    "response": [],
-                    "idempotency": [],
-                    "tables": []
+                    "response": [
+                        "redirect"
+                    ],
+                    "idempotency": [
+                        "client_uuid (repeat returns the first result; other payload 409)"
+                    ],
+                    "tables": [
+                        "attachments",
+                        "projects",
+                        "purchase_balances",
+                        "purchase_payments",
+                        "purchases",
+                        "users"
+                    ]
                 }
             ],
-            "idempotency": [],
-            "tables": [],
+            "idempotency": [
+                "client_uuid (repeat returns the first result; other payload 409)"
+            ],
+            "tables": [
+                "attachments",
+                "projects",
+                "purchase_balances",
+                "purchase_payments",
+                "purchases",
+                "users"
+            ],
             "tests": {
                 "T-PUR-03": [
-                    "pending: S17"
+                    "tests/Feature/Purchases/SupplierPaymentsTest.php"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01",
+                "T-SEC-02"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-PUR-06",
@@ -10488,34 +10522,63 @@
             "failure": "422 reason.",
             "recovery": "Record again.",
             "handler": "PurchasePaymentVoidController",
-            "frontend": [],
+            "frontend": [
+                "resources/js/components/documents/reason-dialog.tsx",
+                "resources/js/components/purchases/supplier-payments-section.tsx",
+                "resources/js/pages/purchases/show.tsx",
+                "resources/js/types/purchase.ts"
+            ],
             "endpoints": [
                 {
                     "method": "POST",
-                    "uri": "/purchase-payments/{payment}/void",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "uri": "/purchase-payments/{supplierPayment}/void",
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "purchase-payments.void",
+                    "controller": "PurchasePaymentVoidController",
+                    "middleware": [
+                        "auth",
+                        "can:purchases.manage"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
-                    "record_parameters": [],
+                    "record_parameters": [
+                        "payment"
+                    ],
                     "inertia": [],
-                    "response": [],
+                    "response": [
+                        "redirect"
+                    ],
                     "idempotency": [],
-                    "tables": []
+                    "tables": [
+                        "attachments",
+                        "projects",
+                        "purchase_balances",
+                        "purchase_payments",
+                        "purchases",
+                        "users"
+                    ]
                 }
             ],
             "idempotency": [],
-            "tables": [],
+            "tables": [
+                "attachments",
+                "projects",
+                "purchase_balances",
+                "purchase_payments",
+                "purchases",
+                "users"
+            ],
             "tests": {
                 "T-PUR-03": [
-                    "pending: S17"
+                    "tests/Feature/Purchases/SupplierPaymentsTest.php"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01",
+                "T-SEC-02"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-PUR-07",
@@ -10629,34 +10692,62 @@
             "failure": "422 beside fields.",
             "recovery": "A-PUR-09.",
             "handler": "ProjectCostController@store",
-            "frontend": [],
+            "frontend": [
+                "resources/js/components/projects/costs-stage.tsx",
+                "resources/js/components/projects/other-cost-dialog.tsx",
+                "resources/js/types/purchase.ts"
+            ],
             "endpoints": [
                 {
                     "method": "POST",
                     "uri": "/projects/{project}/costs",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "projects.costs.store",
+                    "controller": "ProjectCostController@store",
+                    "middleware": [
+                        "auth",
+                        "can:purchases.manage"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
-                    "record_parameters": [],
+                    "record_parameters": [
+                        "project"
+                    ],
                     "inertia": [],
-                    "response": [],
-                    "idempotency": [],
-                    "tables": []
+                    "response": [
+                        "redirect"
+                    ],
+                    "idempotency": [
+                        "client_uuid (repeat returns the first result; other payload 409)"
+                    ],
+                    "tables": [
+                        "attachments",
+                        "project_costs",
+                        "projects",
+                        "users"
+                    ]
                 }
             ],
-            "idempotency": [],
-            "tables": [],
+            "idempotency": [
+                "client_uuid (repeat returns the first result; other payload 409)"
+            ],
+            "tables": [
+                "attachments",
+                "project_costs",
+                "projects",
+                "users"
+            ],
             "tests": {
                 "T-PUR-03": [
-                    "pending: S17"
+                    "tests/Feature/Purchases/SupplierPaymentsTest.php"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01",
+                "T-SEC-02"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-PUR-09",
@@ -10680,34 +10771,58 @@
             "failure": "None specific.",
             "recovery": "Record again.",
             "handler": "ProjectCostController@destroy",
-            "frontend": [],
+            "frontend": [
+                "resources/js/components/companies/confirm-dialog.tsx",
+                "resources/js/components/projects/costs-stage.tsx",
+                "resources/js/types/purchase.ts"
+            ],
             "endpoints": [
                 {
                     "method": "DELETE",
                     "uri": "/project-costs/{cost}",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "project-costs.destroy",
+                    "controller": "ProjectCostController@destroy",
+                    "middleware": [
+                        "auth",
+                        "can:purchases.manage"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
-                    "record_parameters": [],
+                    "record_parameters": [
+                        "cost"
+                    ],
                     "inertia": [],
-                    "response": [],
+                    "response": [
+                        "redirect"
+                    ],
                     "idempotency": [],
-                    "tables": []
+                    "tables": [
+                        "attachments",
+                        "project_costs",
+                        "projects",
+                        "users"
+                    ]
                 }
             ],
             "idempotency": [],
-            "tables": [],
+            "tables": [
+                "attachments",
+                "project_costs",
+                "projects",
+                "users"
+            ],
             "tests": {
                 "T-PUR-03": [
-                    "pending: S17"
+                    "tests/Feature/Purchases/SupplierPaymentsTest.php"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01",
+                "T-SEC-02"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-PUR-10",
@@ -10760,6 +10875,7 @@
                     "idempotency": [],
                     "tables": [
                         "projects",
+                        "purchase_payments",
                         "purchases",
                         "suppliers",
                         "users"
@@ -10769,6 +10885,7 @@
             "idempotency": [],
             "tables": [
                 "projects",
+                "purchase_payments",
                 "purchases",
                 "suppliers",
                 "users"

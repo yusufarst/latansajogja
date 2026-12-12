@@ -146,7 +146,9 @@ test('recording is idempotent on client_uuid; the same key with other data is a 
     paySupplier($purchase, ['client_uuid' => $uuid, 'amount' => 120_000])->assertSessionHasNoErrors();
     paySupplier($purchase, ['client_uuid' => $uuid, 'amount' => 120_000])->assertSessionHasNoErrors();
     expect(PurchasePayment::query()->count())->toBe(1)->and(ActivityLog::query()->where('action', 'A-PUR-05')->count())->toBe(1);
-    paySupplier($purchase, ['client_uuid' => $uuid, 'amount' => 130_000])->assertStatus(409);
+    $this->postJson("/purchases/{$purchase->id}/payments", [
+        'client_uuid' => $uuid, 'paid_date' => '2026-06-10', 'amount' => 130_000, 'method' => 'transfer',
+    ])->assertStatus(409)->assertJsonPath('error.code', 'IDEMPOTENCY_MISMATCH');
     expect(PurchasePayment::query()->count())->toBe(1);
 })->group('T-PUR-03');
 
@@ -171,13 +173,14 @@ test('Batalkan pembayaran supplier needs a reason, recomputes the status and is 
         ->where('payments.0.status', 'void')->where('payments.0.status_label', 'Dibatalkan')->where('payments.0.void_reason', $reason)
         ->where('payments.0.availability.A-PUR-06.visible', false));
 
-    // A second void is refused; the row is never edited back or deleted (docs/03 §6).
+    // A second void is refused; the row is never edited back or deleted (docs/03 §6). Each refused statement runs in a
+    // savepoint, so the test transaction stays usable.
     $this->post("/purchase-payments/{$payment->id}/void", ['reason' => $reason])->assertSessionHasErrors('payment');
-    expect(fn () => DB::table('purchase_payments')->where('id', $payment->id)->update(['status' => 'active']))->toThrow(QueryException::class);
-    expect(fn () => DB::table('purchase_payments')->where('id', $payment->id)->delete())->toThrow(QueryException::class);
+    expect(fn () => DB::transaction(fn () => DB::table('purchase_payments')->where('id', $payment->id)->update(['status' => 'active'])))->toThrow(QueryException::class);
+    expect(fn () => DB::transaction(fn () => DB::table('purchase_payments')->where('id', $payment->id)->delete()))->toThrow(QueryException::class);
     paySupplier($purchase, ['amount' => 50_000])->assertSessionHasNoErrors();
     $active = PurchasePayment::query()->where('status', 'active')->sole();
-    expect(fn () => DB::table('purchase_payments')->where('id', $active->id)->update(['amount' => 60_000]))->toThrow(QueryException::class);
+    expect(fn () => DB::transaction(fn () => DB::table('purchase_payments')->where('id', $active->id)->update(['amount' => 60_000])))->toThrow(QueryException::class);
 })->group('T-PUR-03');
 
 test('a purchase with an active supplier payment cannot be cancelled until the payment is voided (A-PUR-07)', function () {
@@ -282,7 +285,9 @@ test('Catat biaya lain validates its fields, is idempotent and is refused on a c
     addCost($project, ['client_uuid' => $uuid])->assertSessionHasNoErrors();
     addCost($project, ['client_uuid' => $uuid])->assertSessionHasNoErrors();
     expect(ProjectCostEntry::query()->count())->toBe(1);
-    addCost($project, ['client_uuid' => $uuid, 'amount' => 1])->assertStatus(409);
+    $this->postJson("/projects/{$project->id}/costs", [
+        'client_uuid' => $uuid, 'cost_date' => '2026-06-10', 'category' => 'pengiriman', 'description' => 'Ongkos kirim ke lokasi', 'amount' => 1,
+    ])->assertStatus(409)->assertJsonPath('error.code', 'IDEMPOTENCY_MISMATCH');
 
     $project->forceFill(['status' => 'cancelled', 'cancel_reason' => 'Dibatalkan oleh klien', 'cancelled_at' => now()])->save();
     addCost($project)->assertSessionHasErrors('project');
