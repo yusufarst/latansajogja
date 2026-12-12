@@ -7,7 +7,8 @@ use Illuminate\Database\Migrations\Migrator;
 
 /**
  * `manifest.json` of a package (docs/10 §8): what the package is, what it holds and how to check it. Reading refuses the
- * package of another application, a newer format and a schema newer than this release, each with its own code.
+ * package of another application, a newer format, a manifest this server did not seal ({@see ManifestSeal}) and a schema
+ * newer than this release, each with its own code.
  */
 final class Manifest
 {
@@ -48,6 +49,8 @@ final class Manifest
         if ($format > self::FORMAT) {
             throw new Refusal('PACKAGE_NEWER_FORMAT', [], "Package format {$format} is newer than ".self::FORMAT.'.');
         }
+        // The origin: only a manifest this server sealed is read further (docs/10 §8 step 3).
+        ManifestSeal::verify($manifest);
 
         $listed = $manifest['migrations'] ?? null;
         if (! is_array($listed) || ! array_is_list($listed) || $listed === [] || array_filter($listed, fn ($m) => ! is_string($m)) !== []) {

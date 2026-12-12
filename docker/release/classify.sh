@@ -8,11 +8,15 @@ set -euo pipefail
 base="${1:--}"
 head="${2:?usage: classify.sh <base-sha|-> <head-sha>}"
 
+# Every changed path, NUL-separated and unquoted, so a path with quotes, spaces or other special characters is still read
+# as itself. Renames are listed as a deletion and an addition, so the old path of a moved file is classified too.
 list_files() {
   if [ "$base" != "-" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
-    git diff --name-only "$base" "$head"
+    git diff --name-status -z --no-renames "$base" "$head" | while IFS= read -r -d '' _status && IFS= read -r -d '' path; do
+      printf '%s\0' "$path"
+    done
   else
-    git ls-tree -r --name-only "$head"
+    git ls-tree -r -z --name-only "$head"
   fi
 }
 
@@ -21,9 +25,9 @@ list_files() {
 sensitive='^(database/|app/Domain/|app/Ops/|app/Support/DataProtection|app/Console/Commands/(Migrate|Integrity|OpsLock|OpsWork|Prune|Backup)|app/Policies/|app/Http/Middleware/(CompanyScope|EnsureActiveUser|EnsureOwnerTwoFactor|EnsurePasswordChanged)|app/Enums/(Capability|Role)\.php|app/Actions/Fortify/|app/Providers/FortifyServiceProvider\.php|config/(auth|fortify|database|ops)\.php|contracts/permissions\.json|deploy/|\.github/|Dockerfile$|docker/|\.dockerignore$)'
 
 reasons=""
-while IFS= read -r path; do
+while IFS= read -r -d '' path; do
   [ -n "$path" ] || continue
-  if printf '%s\n' "$path" | grep -Eq "$sensitive"; then
+  if [[ $path =~ $sensitive ]]; then
     area="${path%%/*}"
     case "$path" in
       database/*) area="database" ;;
@@ -41,7 +45,18 @@ while IFS= read -r path; do
 done < <(list_files)
 
 # Migrations the release adds over the previous one (names without .php).
-list_migrations() { git ls-tree --name-only "$1" database/migrations/ | sed -nE 's#^database/migrations/(.+)\.php$#\1#p' | LC_ALL=C sort; }
+# A name outside a-z, 0-9 and _ becomes a marker (`!invalid-<hash>`) that the check below refuses.
+list_migrations() {
+  git ls-tree -z --name-only "$1" database/migrations/ | while IFS= read -r -d '' path; do
+    case "$path" in
+      database/migrations/*.php)
+        name="${path#database/migrations/}"
+        name="${name%.php}"
+        if [[ $name =~ ^[0-9a-z_]+$ ]]; then echo "$name"; else echo "!invalid-$(printf '%s' "$name" | sha256sum | cut -c1-12)"; fi
+        ;;
+    esac
+  done | LC_ALL=C sort
+}
 if [ "$base" != "-" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
   new="$(LC_ALL=C comm -13 <(list_migrations "$base") <(list_migrations "$head"))"
 else
@@ -49,6 +64,12 @@ else
 fi
 count=0
 [ -z "$new" ] || count="$(printf '%s\n' "$new" | wc -l | tr -d ' ')"
+# A migration name is only lower-case letters, digits and underscores: release.yml builds paths and notes from it, so any
+# other name stops the release here instead of reaching a shell.
+if [ -n "$new" ] && printf '%s\n' "$new" | grep -Evq '^[0-9a-z_]+$'; then
+  echo "classify.sh: a migration file name has characters other than a-z, 0-9 and _; rename it before releasing" >&2
+  exit 1
+fi
 
 if [ -n "$reasons" ]; then echo "class=owner-authorization"; else echo "class=routine"; fi
 echo "reasons=$reasons"

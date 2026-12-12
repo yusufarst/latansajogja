@@ -18,7 +18,12 @@ set -euo pipefail
 
 : "${COOLIFY_URL:?COOLIFY_URL is not set}" "${COOLIFY_TOKEN:?COOLIFY_TOKEN is not set}"
 base="${COOLIFY_URL%/}/api/v1"
-auth=(-H "Authorization: Bearer ${COOLIFY_TOKEN}" -H 'Accept: application/json')
+# The token reaches curl through a header file readable only by this user, never as an argument: arguments are visible to
+# every process on the runner. The file is removed when the script ends.
+header_file="$(umask 077 && mktemp)"
+trap 'rm -f "$header_file"' EXIT
+printf 'Authorization: Bearer %s\n' "$COOLIFY_TOKEN" > "$header_file"
+auth=(-H "@${header_file}" -H 'Accept: application/json')
 
 api() { # method path [curl args...] -> body on stdout; a non-2xx answer is an error naming only the status
   local method="$1" path="$2"
