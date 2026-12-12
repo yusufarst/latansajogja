@@ -3,7 +3,6 @@
     "scenarios": {
         "T-IMP-01": "S18",
         "T-LBL-01": "S16",
-        "T-PUR-03": "S17",
         "T-RPT-01": "S18",
         "T-RPT-02": "S18"
     },
