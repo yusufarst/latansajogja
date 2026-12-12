@@ -275,7 +275,7 @@ class DocumentController extends Controller
                     : Availability::hidden(),
                 'A-DOC-08' => Availability::enabled(),
                 // A Surat Jalan is revised only while its delivery is Dikirim (docs/09 §4.2).
-                'A-DOC-10' => $document->status === 'final' && $type->code !== 'LKW' && ($type->code !== 'SJ' || $delivery?->status === 'sent')
+                'A-DOC-10' => $document->status === 'final' && $projectOpen && $type->code !== 'LKW' && ($type->code !== 'SJ' || $delivery?->status === 'sent')
                     ? Availability::for('A-DOC-10', $user->hasCapability(Capability::DocumentsCorrect), $openRevision === null)
                     : Availability::hidden(),
                 'A-DOC-11' => $document->status === 'final' && ! in_array($type->code, ['LKW', 'SJ'], true)
@@ -336,6 +336,7 @@ class DocumentController extends Controller
         $user = $request->user();
 
         $version = Tx::run(function () use ($document, $data, $scope, $user): int {
+            DocumentDrafts::lockOpenProjectOf($document);
             /** @var Document $locked */
             $locked = Document::query()->whereKey($document->id)->lockForUpdate()->firstOrFail();
             if (! $locked->isDraft()) {

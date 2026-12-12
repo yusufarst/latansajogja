@@ -551,6 +551,7 @@ Data untuk dokumen: 3 data belum diisi — pejabat penerima, tim pemeriksa, kode
 - **Data untuk dokumen** (*Lengkapi*, A-PRJ-06) is one form for shared facts (client order number/date, officials, location, funding source, account code); each field lists the documents that use it.
 - Only *Siap* drafts have a checkbox. *Finalkan terpilih* shows one confirmation listing every document; each finalizes on its own, and the result lists any that failed with the reason. *Unduh ZIP* sits in `⋯` on phones.
 - Readiness vocabulary per row: *Belum dibuat*, *Perlu {sumber}*, *Draf · Kurang n data*, *Draf · Siap*, *Final*, *Direvisi*, *Batal*.
+- *Paket belum lengkap (n): …* under the facts banner names what the saved pack still misses, the same list as the pack checks of *Selesaikan proyek* and the count of next-step rule 11 (BR-90). An SPP row appears only for a final invoice with something left to pay.
 
 ### 8.7 Document editor
 

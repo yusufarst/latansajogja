@@ -5,7 +5,7 @@ return [
     'project_not_running' => 'Proyek tidak sedang berjalan, jadi tagihan tidak bisa dibuat atau diubah.',
     'cap_exceeded' => 'Melebihi nilai proyek yang belum ditagih (sisa Rp{x}).',
     'full_not_allowed' => 'Tagihan Penuh hanya bisa dibuat bila belum ada tagihan lain. Pilih Termin atau Per pengiriman.',
-    'value_below_invoiced' => 'Nilai proyek Rp{y} tidak boleh di bawah total tagihan yang sudah dibuat (Rp{x}).',
+    'value_below_invoiced' => 'Subtotal proyek Rp{y} tidak boleh di bawah subtotal tagihan yang sudah dibuat (Rp{x}).',
     'no_items' => 'Isi barang dan harga proyek terlebih dahulu.',
     'kind_invalid' => 'Pilih jenis tagihan.',
     'termin_required' => 'Isi persentase atau jumlah termin.',
@@ -19,6 +19,7 @@ return [
     'not_draft' => 'Tagihan ini bukan draf lagi.',
     'not_final' => 'Tagihan ini belum final atau sudah dibatalkan.',
     'draft_saved' => 'Draf tagihan tersimpan.',
+    'warn_mixed_tax' => 'Tarif atau faktor PPN termin ini berbeda dari tagihan sebelumnya; PPN dihitung dari sisa subtotal dengan pengaturan pajak tanggal dokumen ini.',
     'warn_over_delivered' => 'Total tagihan melebihi nilai barang yang sudah dikirim (Rp{x}).',
     // Billing mark (BR-63).
     'billed_future' => 'Tanggal ditagihkan tidak boleh setelah hari ini.',

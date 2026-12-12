@@ -116,7 +116,14 @@ export type DocumentsView = {
     rows: PackRow[];
     /** Document type code => its title, for the *Dipakai di* lists. */
     type_labels: Record<string, string>;
-    summary: { drafts: number; ready: number; final: number; missing_facts: MissingFact[] };
+    summary: {
+        drafts: number;
+        ready: number;
+        final: number;
+        missing_facts: MissingFact[];
+        /** What the saved pack still misses: the list the completion check names (BR-90). */
+        pack_missing: { key: string; label: string }[];
+    };
     facts: {
         values: FactsValues;
         version: number;

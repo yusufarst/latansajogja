@@ -2,9 +2,9 @@
 
 namespace App\Domain\Projects;
 
-use App\Domain\Documents\DocumentPack;
-use App\Domain\Documents\DocumentType;
-use App\Models\Attachment;
+use App\Domain\Billing\BillingFigures;
+use App\Domain\Documents\PackCompleteness;
+use App\Models\Invoice;
 use App\Models\Project;
 use App\Support\Quantity;
 use Brick\Math\BigDecimal;
@@ -87,14 +87,18 @@ final class CompletionChecks
         return self::check('delivered', 'pengiriman', 'Semua barang sudah dikirim atau diserahterimakan', $details);
     }
 
-    /** *Nilai ditagih* (final, non-voided invoices) equals *Nilai proyek* (01-PRODUCT §6). */
+    /**
+     * *Nilai ditagih* equals *Nilai proyek* on the subtotal side (BR-90): the shares of the final, non-voided invoices
+     * add up to the project subtotal, so a later change of tax version never reopens a fully billed project.
+     */
     private static function invoiced(Project $project): array
     {
-        $value = ProjectTotals::of($project)->total;
-        $invoiced = (int) DB::table('invoices')->where('project_id', $project->id)->where('status', 'final')->sum('total');
+        $value = BillingFigures::projectSubtotal($project->id);
+        $finals = Invoice::query()->where('project_id', $project->id)->where('status', 'final')->get(['id', 'total', 'ppn']);
+        $invoiced = BillingFigures::shareOf($finals, $project->tax_mode);
 
         return self::check('invoiced', 'total tagihan', 'Total tagihan sama dengan nilai proyek',
-            $invoiced === $value ? [] : ['Ditagih Rp '.number_format($invoiced, 0, ',', '.').' dari nilai proyek Rp '.number_format($value, 0, ',', '.').'.']);
+            $invoiced === $value ? [] : ['Ditagih Rp '.number_format($invoiced, 0, ',', '.').' dari subtotal proyek Rp '.number_format($value, 0, ',', '.').' (sebelum PPN).']);
     }
 
     /** Every final, non-voided invoice is *Lunas* (derived by the `invoice_balances` view, BR-71). */
@@ -115,23 +119,10 @@ final class CompletionChecks
      */
     private static function pack(Project $project): array
     {
-        $pack = is_array($project->pack) ? DocumentPack::shape($project->pack) : ['types' => [], 'uploads' => []];
-        $finalTypes = DB::table('documents')->where('project_id', $project->id)->where('status', 'final')->distinct()->pluck('type')->all();
-        $projectKinds = DB::table('attachments')->where('project_id', $project->id)->distinct()->pluck('kind')->all();
-        $companyKinds = DB::table('attachments')->whereNull('project_id')->where('company_id', $project->company_id)->distinct()->pluck('kind')->all();
-
-        $documents = array_map(
-            fn (string $type) => DocumentType::of($type)->label,
-            array_values(array_filter($pack['types'], fn (string $type) => ! in_array($type, $finalTypes, true))),
-        );
-        $labels = DocumentPack::uploadLabels();
-        $uploads = [];
-        foreach ($pack['uploads'] as $kind) {
-            $have = array_key_exists($kind, Attachment::COMPANY_KINDS) ? $companyKinds : $projectKinds;
-            if (! in_array($kind, $have, true)) {
-                $uploads[] = $labels[$kind] ?? $kind;
-            }
-        }
+        // One reading with S-28 and the next steps (PackCompleteness), so the three name the same gaps.
+        $missing = collect(PackCompleteness::missing($project));
+        $documents = $missing->where('kind', 'document')->pluck('label')->all();
+        $uploads = $missing->where('kind', 'upload')->pluck('label')->all();
 
         return [
             self::check('documents', 'dokumen paket', 'Semua dokumen paket sudah final', $documents === [] ? [] : ['Belum final: '.self::some($documents).'.']),

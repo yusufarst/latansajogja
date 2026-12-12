@@ -324,7 +324,6 @@
                     ],
                     "idempotency": [],
                     "tables": [
-                        "attachments",
                         "clients",
                         "companies",
                         "deliveries",
@@ -6181,6 +6180,7 @@
                     "tables": [
                         "activity_log",
                         "companies",
+                        "documents",
                         "invoices",
                         "products",
                         "project_items",
@@ -6194,6 +6194,7 @@
             "tables": [
                 "activity_log",
                 "companies",
+                "documents",
                 "invoices",
                 "products",
                 "project_items",
@@ -6562,6 +6563,8 @@
             "tests": {
                 "T-PRJ-03": [
                     "tests/Concurrency/ParallelProjectLifecycleTest.php",
+                    "tests/Feature/Billing/TaxVersionTest.php",
+                    "tests/Feature/Documents/PackCompletenessTest.php",
                     "tests/Feature/Projects/ClosedProjectGuardsTest.php",
                     "tests/Feature/Projects/CompletionTest.php",
                     "tests/e2e/home-lists.spec.ts"
@@ -6647,6 +6650,8 @@
             "tests": {
                 "T-PRJ-03": [
                     "tests/Concurrency/ParallelProjectLifecycleTest.php",
+                    "tests/Feature/Billing/TaxVersionTest.php",
+                    "tests/Feature/Documents/PackCompletenessTest.php",
                     "tests/Feature/Projects/ClosedProjectGuardsTest.php",
                     "tests/Feature/Projects/CompletionTest.php",
                     "tests/e2e/home-lists.spec.ts"
@@ -6731,6 +6736,8 @@
             "tests": {
                 "T-PRJ-03": [
                     "tests/Concurrency/ParallelProjectLifecycleTest.php",
+                    "tests/Feature/Billing/TaxVersionTest.php",
+                    "tests/Feature/Documents/PackCompletenessTest.php",
                     "tests/Feature/Projects/ClosedProjectGuardsTest.php",
                     "tests/Feature/Projects/CompletionTest.php",
                     "tests/e2e/home-lists.spec.ts"
@@ -6816,6 +6823,8 @@
             "tests": {
                 "T-PRJ-03": [
                     "tests/Concurrency/ParallelProjectLifecycleTest.php",
+                    "tests/Feature/Billing/TaxVersionTest.php",
+                    "tests/Feature/Documents/PackCompletenessTest.php",
                     "tests/Feature/Projects/ClosedProjectGuardsTest.php",
                     "tests/Feature/Projects/CompletionTest.php",
                     "tests/e2e/home-lists.spec.ts"
@@ -6999,7 +7008,6 @@
                     ],
                     "idempotency": [],
                     "tables": [
-                        "attachments",
                         "clients",
                         "companies",
                         "deliveries",
@@ -7013,7 +7021,6 @@
             ],
             "idempotency": [],
             "tables": [
-                "attachments",
                 "clients",
                 "companies",
                 "deliveries",
@@ -7551,6 +7558,7 @@
                         "invoices",
                         "project_items",
                         "projects",
+                        "purchases",
                         "users"
                     ]
                 }
@@ -7569,6 +7577,7 @@
                 "invoices",
                 "project_items",
                 "projects",
+                "purchases",
                 "users"
             ],
             "tests": {
@@ -9364,6 +9373,7 @@
                 "T-INV-01": [
                     "tests/Concurrency/ParallelBillingTest.php",
                     "tests/Feature/Billing/InvoicesTest.php",
+                    "tests/Feature/Billing/TaxVersionTest.php",
                     "tests/e2e/billing.spec.ts",
                     "tests/js/billing.test.ts"
                 ]
@@ -9454,6 +9464,7 @@
                 "T-INV-01": [
                     "tests/Concurrency/ParallelBillingTest.php",
                     "tests/Feature/Billing/InvoicesTest.php",
+                    "tests/Feature/Billing/TaxVersionTest.php",
                     "tests/e2e/billing.spec.ts",
                     "tests/js/billing.test.ts"
                 ]
@@ -9541,6 +9552,7 @@
                 "T-INV-01": [
                     "tests/Concurrency/ParallelBillingTest.php",
                     "tests/Feature/Billing/InvoicesTest.php",
+                    "tests/Feature/Billing/TaxVersionTest.php",
                     "tests/e2e/billing.spec.ts",
                     "tests/js/billing.test.ts"
                 ]

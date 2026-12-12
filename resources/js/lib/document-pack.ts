@@ -354,5 +354,12 @@ export function missingBanner(missing: readonly MissingFact[]): string | null {
         : `${missing.length} data belum diisi: ${missing.map((fact) => lowerFirst(fact.label)).join(', ')}`;
 }
 
+/** *Paket belum lengkap: …* — the gaps of the saved pack, the same ones *Selesaikan proyek* names; null when none. */
+export function packMissingLine(missing: readonly { label: string }[]): string | null {
+    return missing.length === 0
+        ? null
+        : `Paket belum lengkap (${missing.length}): ${missing.map((m) => m.label).join(', ')}.`;
+}
+
 /** The fact keys the form shows first: the ones a document of the project is still waiting for. */
 export const missingKeys = (missing: readonly MissingFact[]): string[] => missing.map((fact) => fact.key);

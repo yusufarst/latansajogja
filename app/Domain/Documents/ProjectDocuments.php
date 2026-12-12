@@ -143,6 +143,8 @@ final class ProjectDocuments
                 'ready' => $readyCount,
                 'final' => $finals->count(),
                 'missing_facts' => array_values($missingFacts),
+                // What the pack still misses: the same list as the pack checks of *Selesaikan proyek* and rule 11 on Beranda.
+                'pack_missing' => array_map(fn (array $m) => ['key' => $m['key'], 'label' => $m['label']], PackCompleteness::missing($project)),
             ],
             'facts' => self::factsView($project, $facts, $user),
             'pack' => self::packView($project, $current, $saved, $purchases),
@@ -379,9 +381,11 @@ final class ProjectDocuments
             if ($live($code)->contains(fn (Document $d) => (int) $d->source_id === $invoice->id)) {
                 continue;
             }
-            $unpaid = $code !== 'SPP' || InvoiceBalances::remaining($invoice) > 0;
-            $availability = ! $can['manage'] ? Availability::hidden()
-                : ($unpaid ? Availability::enabled() : Availability::disabled('A-DOC-02', 'Sisa tagihan sudah nol, jadi tidak ada yang diminta.'));
+            // An SPP asks for what is left to pay: an invoice with nothing left needs none (PackCompleteness agrees).
+            if ($code === 'SPP' && InvoiceBalances::remaining($invoice) <= 0) {
+                continue;
+            }
+            $availability = ! $can['manage'] ? Availability::hidden() : Availability::enabled();
             $rows[] = [...$base('missing-'.$code.'-'.$invoice->id, 'Belum dibuat', 'Dibuat dari tagihan', [
                 ...$none(), 'label' => Copy::action('A-DOC-02', 'label', ['jenis dokumen' => $title]), 'type' => $code, 'source_id' => $invoice->id,
                 'availability' => $availability->jsonSerialize(),
