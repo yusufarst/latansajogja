@@ -17,6 +17,14 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 
 **REMEDIASI BACKEND (directive pemilik 2026-12-12 "backend completeness first").** Urutan baru (COMMON-STANDARD 1.9.0 §0.2 butir 2): rekonsiliasi audit → backend kedua aplikasi lengkap → regresi → verifikasi ulang independen → Backend Completeness Gate → deploy Kasir lalu Jogja (otorisasi terpisah) → overhaul Antigravity → penerimaan dan go-live. Audit independen fase 2 (baseline `e38d74f`) menyatakan backend Jogja **belum lengkap** dan gerbangnya **TIDAK LULUS**: 61 temuan terbuka untuk Jogja termasuk temuan bersama (12 P0, 13 P1), ditambah sepuluh kebutuhan wajib yang sebelumnya dijadwalkan untuk rilis berikutnya dan kini ditarik ke cakupan sebelum gate. Status per ID opak ada di dasbor gabungan [AUDIT-REMEDIATION](https://github.com/yusufarst/kasir-latansa/blob/main/docs/AUDIT-REMEDIATION.md); detail temuan rahasia dan disimpan di luar Git. Penulis implementasi tunggal repo ini: sesi cloud "Latansa Jogja build S1–S15". Sesi lokal "LATANSA JOGJA Autonomous" hanya mereview read-only. Production **NO-GO**; PR rilis [#22](https://github.com/yusufarst/latansajogja/pull/22) tidak di-merge.
 
+**Kemajuan remediasi (ID opak saja):**
+
+| Batch | ID | Status | Bukti |
+| --- | --- | --- | --- |
+| 1 — pajak dan dokumen | JOGJA-DEF-002, JOGJA-DEF-001, JOGJA-DEF-003, JOGJA-DEF-004 | **di-push**, menunggu `gate` (pull request batch 1) | Tes regresi T-INV-03, T-INV-01, T-PRJ-03, T-DOC-05; semua gagal pada kode `main` sebelum perbaikan dan lulus sesudahnya (lokal). Ketertelusuran di [REQUIREMENTS-MATRIX](REQUIREMENTS-MATRIX.md) |
+
+Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis subtotal untuk BR-61/BR-90 bersama Q-04. Satu tafsiran untuk dikonfirmasi koordinator: SPP hanya diminta untuk tagihan final yang masih punya sisa (S-28 memang tidak bisa membuatnya bila sisa nol).
+
 **Fase 1 — persiapan infrastruktur (otorisasi pemilik 2026-12-11), dikoordinasi dari repo Kasir Latansa ([STATUS Kasir §3c](https://github.com/yusufarst/kasir-latansa/blob/main/docs/STATUS.md)).** Urutan deployment-first: Kasir dipasang dan diverifikasi lebih dulu, lalu Jogja. Concurrent builds = 1 dan firewall VPS (hanya 22/80/443) sudah diterapkan. Resource Jogja belum dibuat. PR rilis [#22](https://github.com/yusufarst/latansajogja/pull/22) **tidak** di-merge, tanpa migrasi atau deployment. INF-01 (server Coolify terjangkau) dan INF-02 (DNS `app` di Cloudflare) sudah SOLVED, begitu pula INF-03; INF-04 (smoke terautentikasi Kasir) VERIFYING, sama dengan STATUS Kasir. Keputusan pemilik sebelum rilis pertama Jogja: `deploy.yml` (token Coolify di GitHub) didaftarkan sebagai pengecualian atau diganti pemicu GitHub App. Anggaran: 3 GB RAM (limit yang ditegakkan 2.304 MB) dan 40 GB penyimpanan (reservasi, tidak ditegakkan).
 
 **Riwayat, tidak berlaku lagi sejak audit fase 2 (2026-12-12):** "BACKEND COMPLETE — READY FOR ANTIGRAVITY FRONTEND OVERHAUL" (reset pemilik 2026-12-11). Pemilik menyatakan **visual DITOLAK** untuk kedua aplikasi Latansa dan **production NO-GO**. Persetujuan visual dan hasil tinjauan visual otomatis sebelumnya tidak berlaku lagi. Backend, kontrak dan CI tetap dipakai. Sesi cloud akun Aurra Beauty melanjutkan **khusus backend** atas otorisasi pemilik (BACKEND ONLY, 2026-12-11; checkpoint di [issue #18](https://github.com/yusufarst/latansajogja/issues/18)); akun yusufarst standby. Lingkupnya: perbaikan backend, cakupan fungsi, kontrak data dashboard, rentang tanggal kustom, keandalan preview, data demo sintetis yang kaya, dan dokumen serah terima untuk perombakan frontend (mode terang) oleh Antigravity. Tidak ada redesain estetika di sini. Pull request rilis [#22](https://github.com/yusufarst/latansajogja/pull/22) tetap terbuka dan **tidak di-merge**; tidak ada deployment dan tidak ada perubahan server. Target berhenti: **BACKEND COMPLETE — READY FOR ANTIGRAVITY FRONTEND OVERHAUL**.
@@ -72,8 +80,8 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 
 ## 4. Tugas sekarang dan berikutnya
 
-- **Sekarang:** sesi backend berhenti setelah pull request ini tergabung, dengan checkpoint akhir di issue #18. Peran penulis diserahkan ke Antigravity ([handoff §9](ANTIGRAVITY-FRONTEND-HANDOFF.md#9-one-writer-at-a-time)).
-- **Berikutnya:** perombakan frontend mode terang oleh Antigravity, lalu tinjauan pemilik pada aplikasi nyata di tiap milestone. Rilis tetap butuh otorisasi pemilik terpisah, Kasir Latansa lebih dulu.
+- **Sekarang:** remediasi batch 1 (pajak dan dokumen) oleh sesi cloud penulis tunggal.
+- **Berikutnya:** batch 2 (backup dan pipeline), 3 (isolasi perusahaan dan otorisasi), 4 (akun), 5 (kontrak frontend), 6 (sepuluh kebutuhan wajib), 7 (sisa P1/P2); lalu regresi, verifikasi ulang independen dan Backend Completeness Gate. Rilis tetap butuh otorisasi pemilik terpisah, Kasir Latansa lebih dulu.
 
 ## 5. Fungsi terbaru
 

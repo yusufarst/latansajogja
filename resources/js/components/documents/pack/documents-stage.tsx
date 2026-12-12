@@ -17,7 +17,14 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { actions } from '@/lib/actions';
-import { missingBanner, pruneSelection, selectAllReady, selectionCaption, toggleKey } from '@/lib/document-pack';
+import {
+    missingBanner,
+    packMissingLine,
+    pruneSelection,
+    selectAllReady,
+    selectionCaption,
+    toggleKey,
+} from '@/lib/document-pack';
 import { newUuid } from '@/lib/uuid';
 import { cn } from '@/lib/utils';
 import type { DocumentsView, PackCreate } from '@/types/document-pack';
@@ -62,6 +69,8 @@ export function DocumentsStage({
     const ready = selectAllReady(rows);
     const hasSelect = ready.length > 0;
     const banner = missingBanner(view.summary.missing_facts);
+    // The same gaps the completion check names (BR-90): one line, never a second list of rows.
+    const packGap = packMissingLine(view.summary.pack_missing);
     const canFinalize = bulk.visible && view.summary.drafts > 0;
     // *Pilih dokumen yang berstatus Siap.* says what a disabled *Finalkan terpilih* waits for (A-DOC-07).
     const bulkReason = actions['A-DOC-07'].disabled_reason ?? '';
@@ -259,6 +268,12 @@ export function DocumentsStage({
                         </Button>
                     )}
                 </section>
+            )}
+
+            {packGap !== null && (
+                <p className="text-sm text-muted-foreground" data-test="pack-missing">
+                    {packGap}
+                </p>
             )}
 
             {empty ? (

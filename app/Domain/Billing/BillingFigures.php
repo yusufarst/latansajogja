@@ -6,7 +6,10 @@ use App\Domain\Deliveries\DeliveryProgress;
 use App\Domain\Money\LineAmount;
 use App\Domain\Money\TaxCalculator;
 use App\Domain\Money\TaxResult;
+use App\Domain\Money\TaxSettings;
+use App\Enums\TaxMode;
 use App\Models\Company;
+use App\Models\Document;
 use App\Models\Invoice;
 use App\Models\Project;
 use App\Models\ProjectItem;
@@ -49,10 +52,70 @@ final class BillingFigures
             ->when($exceptId !== null, fn ($q) => $q->where('id', '<>', $exceptId))->sum('total');
     }
 
-    /** What may still be invoiced: the project value today less every invoice that counts, never below 0 (BR-61). */
+    /** The project subtotal: the sum of its item amounts, before the tax of any version (BR-22). */
+    public static function projectSubtotal(int $projectId): int
+    {
+        return (int) DB::table('project_items')->where('project_id', $projectId)->sum('amount');
+    }
+
+    /**
+     * An invoice's share of the project subtotal (BR-61, BR-90): what it bills before PPN when the project adds PPN,
+     * else its total. It does not move when the tax version changes, so invoices taxed under different versions add up.
+     */
+    public static function share(int $total, int $ppn, TaxMode $projectMode): int
+    {
+        return $projectMode === TaxMode::Exclusive ? $total - $ppn : $total;
+    }
+
+    /** @param  Collection<int, Invoice>  $invoices */
+    public static function shareOf(Collection $invoices, TaxMode $projectMode): int
+    {
+        return (int) $invoices->sum(fn (Invoice $i) => self::share((int) $i->total, (int) $i->ppn, $projectMode));
+    }
+
+    /** The share of the project subtotal taken by every invoice that counts, drafts included (BR-61). */
+    public static function committedShare(Project $project, ?int $exceptId = null): int
+    {
+        return self::shareOf(self::counting($project->id, $exceptId), $project->tax_mode);
+    }
+
+    /** The share of the project subtotal still free to invoice, never below 0 (BR-61). */
+    public static function remainingShare(Project $project, ?int $exceptId = null): int
+    {
+        return max(0, self::projectSubtotal($project->id) - self::committedShare($project, $exceptId));
+    }
+
+    /** What may still be invoiced, shown as a total: the free share of the subtotal under today's tax (BR-61). */
     public static function remaining(Project $project, ?int $exceptId = null): int
     {
-        return max(0, self::projectResult($project, BusinessDate::today())->total - self::committed($project->id, $exceptId));
+        return TaxCalculator::compute(self::remainingShare($project, $exceptId), $project->tax_mode, Company::query()->findOrFail($project->company_id)->taxOn(BusinessDate::today()))->total;
+    }
+
+    /**
+     * The tax settings an invoice was computed under (BR-23): the snapshot of its final Invoice or Nota, else the settings
+     * effective on the date of its draft document.
+     *
+     * @return array<string, mixed>
+     */
+    public static function taxOf(Invoice $invoice, Company $company): array
+    {
+        $document = Document::query()->where('source_type', 'invoice')->where('source_id', $invoice->id)->whereIn('type', ['INV', 'NOTA'])
+            ->whereIn('status', ['final', 'draft'])->orderByRaw("status = 'final' desc")->orderByDesc('revision')->orderByDesc('id')->first();
+        if ($document !== null && $document->status === 'final' && is_array($document->snapshot['tax'] ?? null)) {
+            return $document->snapshot['tax'];
+        }
+
+        return $company->taxOn($document?->document_date?->toDateString() ?? BusinessDate::today())->toArray();
+    }
+
+    /** Whether two tax settings compute the same figures: equal rate, DPP factor and rounding, or both not PKP. @param  array<string, mixed>  $settings */
+    public static function sameTax(array $settings, TaxSettings $other): bool
+    {
+        $key = fn (array $t): string => empty($t['is_pkp']) ? 'non-pkp' : implode('|', [
+            (string) BigDecimal::of((string) $t['ppn_rate'])->toScale(2), (int) $t['dpp_numerator'], (int) $t['dpp_denominator'], (string) $t['rounding'],
+        ]);
+
+        return $key($settings) === $key($other->toArray());
     }
 
     /**
@@ -60,6 +123,12 @@ final class BillingFigures
      * invoice is compared with for the *melebihi nilai terkirim* warning (BR-61).
      */
     public static function deliveredTotal(Project $project): int
+    {
+        return TaxCalculator::compute(self::deliveredSubtotal($project), $project->tax_mode, Company::query()->findOrFail($project->company_id)->taxOn(BusinessDate::today()))->total;
+    }
+
+    /** The value of the goods delivered so far (net of posted returns) before tax: the subtotal side of the warning of BR-61. */
+    public static function deliveredSubtotal(Project $project): int
     {
         $items = ProjectItem::query()->where('project_id', $project->id)->get();
         $delivered = DeliveryProgress::delivered($items->pluck('id')->map(fn ($id) => (int) $id)->all());
@@ -71,7 +140,7 @@ final class BillingFigures
             }
         }
 
-        return TaxCalculator::compute($subtotal, $project->tax_mode, Company::query()->findOrFail($project->company_id)->taxOn(BusinessDate::today()))->total;
+        return $subtotal;
     }
 
     /**

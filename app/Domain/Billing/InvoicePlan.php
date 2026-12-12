@@ -27,6 +27,8 @@ final readonly class InvoicePlan
         public array $deliveryIds,
         /** The termin that completes the project value and so takes the exact remainder (BR-60). */
         public bool $completing = false,
+        /** An earlier invoice of the project was taxed under another tax version than this one (BR-23): a warning. */
+        public bool $mixedTax = false,
     ) {}
 
     public function total(): int
