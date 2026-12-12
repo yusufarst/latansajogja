@@ -1,8 +1,10 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use PragmaRX\Google2FA\Google2FA;
 
 /*
 | T-SEC-03: CSRF on every non-GET route, the session cookie, the session lifetime, session ID changes and the rate
@@ -146,4 +148,110 @@ test('an expired session on an Inertia form opens Masuk with a message', functio
 
     $response->assertRedirect('/login');
     expect(session('toast')['message'])->toBe('Sesi Anda berakhir. Masuk lagi, lalu coba lagi.');
+})->group('T-SEC-03');
+
+/** Signs in with "remember me" and returns the remember cookie (name and decrypted value), as another device would keep it. */
+function rememberedDevice(User $user): array
+{
+    $name = Auth::guard('web')->getRecallerName();
+    $cookie = test()->post('/login', ['email' => $user->email, 'password' => 'password', 'remember' => 'on'])->getCookie($name);
+    expect($cookie)->not->toBeNull();
+    leaveDevice();
+
+    return [$name, $cookie->getValue()];
+}
+
+/** Forgets the signed-in user and the session, as if the next request came from another browser. */
+function leaveDevice(): void
+{
+    app('auth')->forgetGuards();
+    test()->flushSession();
+}
+
+test('JOGJA-DEF-007 a remembered device stops signing in after a password reset or a password change', function () {
+    $victim = User::factory()->admin()->create();
+    [$name, $value] = rememberedDevice($victim);
+    $this->withCookie($name, $value)->get('/dashboard')->assertOk();
+    $this->assertAuthenticatedAs($victim);
+    leaveDevice();
+
+    // The owner resets the password: the remember cookie no longer signs in.
+    $this->actingAs(User::factory()->owner()->create())->withSession(['auth.password_confirmed_at' => time()])
+        ->post("/settings/users/{$victim->id}/password-reset")->assertRedirect('/settings/users');
+    leaveDevice();
+    $this->withCookie($name, $value)->get('/dashboard')->assertRedirect('/login');
+    $this->assertGuest();
+
+    // The user's own password change ends the remembered sign-in of their other devices too.
+    $user = User::factory()->admin()->create();
+    [$name, $value] = rememberedDevice($user);
+    $this->actingAs($user)->put('/settings/password', [
+        'current_password' => 'password', 'password' => 'kata-sandi-baru-123', 'password_confirmation' => 'kata-sandi-baru-123',
+    ])->assertSessionHasNoErrors();
+    leaveDevice();
+    $this->withCookie($name, $value)->get('/dashboard')->assertRedirect('/login');
+    $this->assertGuest();
+})->group('T-SEC-03');
+
+test('JOGJA-DEF-007 every reset, deactivation and password change gives the account a new remember token', function () {
+    $owner = User::factory()->owner()->create();
+    $target = User::factory()->admin()->withTwoFactor()->create();
+    $token = fn (User $user): ?string => $user->fresh()->remember_token;
+    $this->actingAs($owner)->withSession(['auth.password_confirmed_at' => time()]);
+    foreach (['two-factor-reset', 'password-reset', 'deactivate'] as $action) {
+        $before = $token($target);
+        $this->post("/settings/users/{$target->id}/{$action}")->assertRedirect('/settings/users');
+        expect($token($target))->not->toBe($before)->and(strlen((string) $token($target)))->toBe(60);
+    }
+
+    $forced = User::factory()->admin()->mustChangePassword()->create();
+    $before = $token($forced);
+    $this->actingAs($forced)->put('/account/password/new', ['password' => 'kata-sandi-baru-1', 'password_confirmation' => 'kata-sandi-baru-1'])
+        ->assertRedirect('/dashboard');
+    expect($token($forced))->not->toBe($before);
+})->group('T-SEC-03');
+
+test('JOGJA-DEF-015 confirming or disabling 2FA gives this session a new ID and ends the other sessions', function () {
+    config(['session.driver' => 'database']);
+    $user = User::factory()->admin()->create();
+    $other = fn (string $id) => DB::table('sessions')->insert(['id' => $id, 'user_id' => $user->id, 'payload' => '', 'last_activity' => time()]);
+    $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])->get('/settings/two-factor')->assertOk();
+    $this->post('/user/two-factor-authentication')->assertRedirect();
+    $other('perangkat-lama');
+    $before = session()->getId();
+    $token = $user->fresh()->remember_token;
+
+    $secret = decrypt($user->fresh()->two_factor_secret);
+    $this->post('/user/confirmed-two-factor-authentication', ['code' => app(Google2FA::class)->getCurrentOtp($secret)])->assertSessionHasNoErrors();
+    expect($user->fresh()->hasConfirmedTwoFactor())->toBeTrue()
+        ->and(session()->getId())->not->toBe($before)
+        ->and(DB::table('sessions')->where('id', 'perangkat-lama')->exists())->toBeFalse()
+        ->and($user->fresh()->remember_token)->not->toBe($token);
+    $this->get('/settings/two-factor')->assertOk();
+
+    $other('perangkat-lain');
+    $before = session()->getId();
+    $this->delete('/user/two-factor-authentication')->assertRedirect();
+    expect($user->fresh()->hasConfirmedTwoFactor())->toBeFalse()
+        ->and(session()->getId())->not->toBe($before)
+        ->and(DB::table('sessions')->where('id', 'perangkat-lain')->exists())->toBeFalse();
+    $this->get('/settings/two-factor')->assertOk();
+})->group('T-SEC-03');
+
+test('JOGJA-DEF-013 the password confirmation is limited to 6 attempts a minute per user, then 429 with the waiting time', function () {
+    $user = User::factory()->admin()->create();
+    $this->actingAs($user);
+    foreach (range(1, 6) as $_) {
+        $this->post('/user/confirm-password', ['password' => 'salah-sekali'])->assertSessionHasErrors('password');
+    }
+
+    $this->post('/user/confirm-password', ['password' => 'password'])->assertStatus(429)->assertHeader('Retry-After');
+    expect(session('auth.password_confirmed_at'))->toBeNull();
+
+    // Another user keeps their own count, and after the minute the right password passes.
+    $this->actingAs(User::factory()->admin()->create())->post('/user/confirm-password', ['password' => 'password'])->assertSessionHasNoErrors();
+    $this->actingAs($user);
+    $this->travel(61)->seconds();
+    $this->post('/user/confirm-password', ['password' => 'password'])->assertSessionHasNoErrors();
+    expect(session('auth.password_confirmed_at'))->not->toBeNull();
 })->group('T-SEC-03');
