@@ -1351,7 +1351,7 @@ export const actions = {
         "kind": "command",
         "permission": "purchases.manage",
         "method": "POST",
-        "route": "/purchase-payments/{payment}/void",
+        "route": "/purchase-payments/{supplierPayment}/void",
         "confirmation": {
             "text": "Batalkan pembayaran supplier Rp{jumlah} tanggal {tanggal}? Alasan wajib.",
             "button": "Batalkan pembayaran",

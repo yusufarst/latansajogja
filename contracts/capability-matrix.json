@@ -10543,7 +10543,7 @@
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [
-                        "payment"
+                        "supplierPayment"
                     ],
                     "inertia": [],
                     "response": [
