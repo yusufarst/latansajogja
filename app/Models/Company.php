@@ -84,10 +84,15 @@ class Company extends Model
         return $setting ? TaxSettings::fromModel($setting) : TaxSettings::nonPkp();
     }
 
-    /** BR-34: the code is permanent once the company has a project or a final document (the trigger agrees). */
+    /** BR-34: the code is permanent once the company has a project, a final document, a posted stock record or a return (the trigger agrees). */
     public function codeLocked(): bool
     {
-        foreach (['projects' => 'company_id = ?', 'documents' => "company_id = ? and status <> 'draft'"] as $table => $where) {
+        foreach ([
+            'projects' => 'company_id = ?',
+            'documents' => "company_id = ? and status <> 'draft'",
+            'stock_records' => "company_id = ? and status <> 'draft'",
+            'delivery_returns' => 'company_id = ?',
+        ] as $table => $where) {
             $exists = DB::selectOne('select to_regclass(?) as t', ["public.{$table}"])->t !== null;
             if ($exists && DB::selectOne("select exists (select 1 from {$table} where {$where}) as used", [$this->id])->used) {
                 return true;
@@ -97,10 +102,10 @@ class Company extends Model
         return false;
     }
 
-    /** The next free code of the series C001, C002, … (BR-34); only a suggestion, the owner can type another. */
+    /** The next free code of the series C001, C002, … never held by any company (BR-34); only a suggestion, the owner can type another. */
     public static function nextFreeCode(): string
     {
-        $taken = self::query()->pluck('code')->flip();
+        $taken = self::query()->pluck('code')->merge(DB::table('company_codes_used')->pluck('code'))->flip();
         for ($i = 1; $i < 1000; $i++) {
             $code = sprintf('C%03d', $i);
             if (! $taken->has($code)) {

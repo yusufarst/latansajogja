@@ -342,6 +342,40 @@ test('purchase prices are absent without purchases.manage (VR-03)', function () 
     expect($this->getJson('/products/lookup?q=Kertas')->json('results.0.last_purchase_price'))->toBe(52_000);
 })->group('T-PUR-01');
 
+test('JOGJA-DEF-006 Riwayat keeps the purchase entries but never their amounts without purchases.manage (VR-03)', function () {
+    $project = purchaseProject($this->company);
+    $purchase = recordPurchase(['project_id' => $project->id]);
+    $first = (int) $purchase->fresh()->total;
+    $update = purchaseUpdate($purchase);
+    $update['lines'][0]['unit_price'] = 61_000;
+    $this->patch("/purchases/{$purchase->id}", $update)->assertSessionHasNoErrors();
+    $second = (int) $purchase->fresh()->total;
+    finalizePurchaseOrder(createPurchaseOrder($purchase))->assertOk();
+    $rupiah = fn (int $v): string => 'Rp '.number_format($v, 0, ',', '.');
+    $sensitive = ['A-PUR-01', 'A-PUR-02', 'A-DOC-06'];
+    $riwayat = function (User $viewer) use ($project): array {
+        $this->actingAs($viewer);
+
+        return $this->get("/projects/{$project->id}/activity")->assertOk()->viewData('page')['props']['activity']['data'];
+    };
+
+    $blind = User::factory()->admin([$this->company])->create(['can_purchases' => false]);
+    $entries = collect($riwayat($blind));
+    // Who, when and what stay visible; the amounts of the purchase and its PO do not.
+    expect($entries->pluck('action')->all())->toContain(...$sensitive);
+    foreach ($entries->whereIn('action', $sensitive) as $entry) {
+        expect($entry['user_name'])->toBe($this->owner->name)
+            ->and(array_intersect(array_column($entry['changes'], 'key'), ['total', 'subtotal', 'unit_price', 'amount', 'cash', 'write_off']))->toBe([]);
+    }
+    $json = json_encode($entries->all(), JSON_UNESCAPED_UNICODE);
+    expect($json)->not->toContain($rupiah($first))->not->toContain($rupiah($second));
+
+    foreach ([$this->owner, User::factory()->admin([$this->company])->create(['can_purchases' => true])] as $viewer) {
+        $seen = json_encode($riwayat($viewer), JSON_UNESCAPED_UNICODE);
+        expect($seen)->toContain($rupiah($first))->toContain($rupiah($second));
+    }
+})->group('T-PUR-01');
+
 test('a purchase of another company is a 404', function () {
     $other = buyingCompany('C002');
     $purchase = recordPurchase(['company_id' => $other->id]);

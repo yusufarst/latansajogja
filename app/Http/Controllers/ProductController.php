@@ -126,7 +126,7 @@ class ProductController extends Controller
             $locked = Product::query()->whereKey($product->id)->lock('for no key update')->firstOrFail();
             StaleVersion::check((int) $data['version'], $locked->version, User::query()->whereKey($locked->updated_by)->value('name'));
             if ($locked->track_stock && ! $data['track_stock']) {
-                self::assertZeroBalance($locked);
+                self::assertZeroBalance($locked, $request->user());
             }
             $fields = collect($data)->except(['barcodes', 'remove_photo', 'photo', 'version'])->all();
             $fields['code'] ??= $locked->code;
@@ -164,17 +164,24 @@ class ProductController extends Controller
         return to_route('products.show', $product);
     }
 
-    /** BR-109: Lacak stok turns off only while the balance is zero in every company. */
-    private static function assertZeroBalance(Product $product): void
+    /**
+     * BR-109: Lacak stok turns off only while the balance is zero in every company. The message names the company and the
+     * quantity only for a company in the user's scope; a balance elsewhere is only said to exist (company scope, VR-02).
+     */
+    private static function assertZeroBalance(Product $product, User $user): void
     {
-        $row = DB::table('stock_balances')->join('companies', 'companies.id', '=', 'stock_balances.company_id')
+        $rows = DB::table('stock_balances')->join('companies', 'companies.id', '=', 'stock_balances.company_id')
             ->where('stock_balances.product_id', $product->id)->where('stock_balances.quantity', '<>', 0)
-            ->orderBy('companies.code')->first(['stock_balances.quantity', 'companies.legal_name']);
-        if ($row !== null) {
-            throw ValidationException::withMessages(['track_stock' => __('masterdata.track_stock_balance', [
+            ->orderBy('companies.code')->get(['stock_balances.company_id', 'stock_balances.quantity', 'companies.legal_name']);
+        if ($rows->isEmpty()) {
+            return;
+        }
+        $row = $rows->first(fn (object $r) => in_array((int) $r->company_id, $user->companyIds(), true));
+        throw ValidationException::withMessages(['track_stock' => $row === null
+            ? __('masterdata.track_stock_balance_elsewhere', ['barang' => $product->name])
+            : __('masterdata.track_stock_balance', [
                 'barang' => $product->name, 'jumlah' => rtrim(rtrim(number_format((float) $row->quantity, 3, ',', '.'), '0'), ','), 'perusahaan' => $row->legal_name,
             ])]);
-        }
     }
 
     /** Turns a lost race on a unique code or barcode into the same field error (BR-107). */

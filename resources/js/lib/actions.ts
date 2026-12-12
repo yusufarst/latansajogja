@@ -235,7 +235,7 @@ export const actions = {
         "confirmation": null,
         "disabled_reason": null,
         "success": "Identitas perusahaan disimpan.",
-        "failure": "422 beside fields; a locked company code: Kode perusahaan tidak bisa diubah setelah proyek atau dokumen final pertama."
+        "failure": "422 beside fields; a locked company code: Kode perusahaan tidak bisa diubah setelah proyek, dokumen final, atau catatan stok pertama."
     },
     "A-CO-03": {
         "label": "Unggah logo",
@@ -1263,7 +1263,7 @@ export const actions = {
         },
         "disabled_reason": null,
         "success": "Pembayaran dibatalkan. Status: {status}.",
-        "failure": "422 reason."
+        "failure": "422 reason; 403 for a write-off payment without receivables.writeoff."
     },
     "A-PAY-03": {
         "label": "Hapuskan sisa piutang",

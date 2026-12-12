@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Stock;
 
 use App\Domain\Stock\StockLedger;
 use App\Enums\Capability;
+use App\Enums\ProjectStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
+use App\Models\Project;
 use App\Models\StockRecord;
 use App\Models\StockRecordLine;
 use App\Support\Availability;
@@ -120,11 +122,15 @@ class RecordController extends Controller
         ]);
     }
 
-    /** Visible for a posted receipt or issue; a receipt is disabled while cancelling it would go below zero (BR-103). */
+    /** Visible for a posted receipt or issue; a receipt is disabled while cancelling it would go below zero (BR-103), an issue while its project is not running. */
     public static function cancelAvailability(StockRecord $record): Availability
     {
         if ($record->status !== 'posted' || ! in_array($record->type, ['receipt', 'issue'], true)) {
             return Availability::hidden();
+        }
+        if ($record->type === 'issue' && $record->project_id !== null
+            && Project::query()->whereKey($record->project_id)->value('status') !== ProjectStatus::Active) {
+            return Availability::disabled('A-STK-02', __('stock.issue_project_closed'));
         }
         if ($record->type === 'receipt') {
             $needed = [];
