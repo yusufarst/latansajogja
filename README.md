@@ -6,7 +6,7 @@ Latansa Jogja is an internal web app for one owner and a few administrative and 
 
 **Status:** planning approved by the owner on 2026-12-05, together with the visual direction of the private interactive preview ([08 PRE-0, PRE-2](docs/08-EXECUTION.md#2-before-day-1)). The DesainPakeAI prototype is reference only ([04 §14](docs/04-UI-UX.md#14-desainpakeai-briefs)). The build follows [docs/08-EXECUTION.md](docs/08-EXECUTION.md), slice by slice.
 
-**Conforms to COMMON-STANDARD 1.8.0** — the shared baseline of the Latansa apps, kept in the [Kasir Latansa repository](https://github.com/yusufarst/kasir-latansa/blob/main/COMMON-STANDARD.md). Latansa Jogja's registered extensions are summarized in [02-ARCHITECTURE §10](docs/02-ARCHITECTURE.md#10-shared-platform-with-kasir-latansa).
+**Conforms to COMMON-STANDARD 1.9.0** — the shared baseline of the Latansa apps, kept in the [Kasir Latansa repository](https://github.com/yusufarst/kasir-latansa/blob/main/COMMON-STANDARD.md). Latansa Jogja's registered extensions are summarized in [02-ARCHITECTURE §10](docs/02-ARCHITECTURE.md#10-shared-platform-with-kasir-latansa).
 
 ## Documentation
 
