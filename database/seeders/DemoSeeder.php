@@ -155,6 +155,7 @@ class DemoSeeder extends Seeder
      * Synthetic clients, suppliers and products (S4): 48 products so S-53 has a second page. P000104…P000128 belong to
      * the earlier e2e specs; P000129…P000136 are reserved for the S-46/S-47 spec (S12), one set per viewport;
      * P000137…P000148 are reserved for the S14 specs (reachability, journeys, accessibility), a set per viewport.
+     * P000149 is the one inactive product (S16): the label and scan specs check that it is refused, never printed.
      */
     private function seedMasterData(): void
     {
@@ -187,6 +188,8 @@ class DemoSeeder extends Seeder
                 $product->barcodes()->create(['barcode' => $barcode]);
             }
         }
+        // Inactive from the start, so the default Aktif list (and its 26-row paging) is unchanged.
+        Product::query()->firstOrCreate(['code' => 'P000149'], ['name' => 'Barang Nonaktif Contoh', 'unit' => 'pcs', 'default_price' => 5_000, 'kind' => 'goods', 'track_stock' => true, 'is_active' => false]);
         Product::query()->firstOrCreate(['code' => 'J000001'], ['name' => 'Jasa Pemasangan Contoh', 'unit' => 'paket', 'default_price' => 250_000, 'kind' => 'service']);
         // Generated codes continue after the seeded ones.
         DB::statement("select setval('product_code_seq', greatest((select last_value from product_code_seq), 200))");

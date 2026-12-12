@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Printer } from 'lucide-react';
+import { Printer, Tags } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import ProductController from '@/actions/App/Http/Controllers/ProductController';
@@ -27,6 +27,7 @@ import { useScanner } from '@/hooks/use-scanner';
 import AppLayout from '@/layouts/app-layout';
 import { actions } from '@/lib/actions';
 import { formatDateCompact, formatRupiah } from '@/lib/format';
+import { labelsUrl } from '@/lib/labels';
 import { parseMultiplier } from '@/lib/item-grid';
 import { searchProducts, lookupCode } from '@/lib/product-api';
 import type { ProductResult } from '@/lib/product-api';
@@ -112,6 +113,13 @@ export default function ReceiptCreate(props: Props) {
                                 <Printer aria-hidden="true" />
                                 Cetak
                             </a>
+                        </Button>
+                        <Button asChild variant="outline" className="min-h-11 md:min-h-9">
+                            {/* A-LBL-02: S-55 opens with the quantities just received, one label per unit. */}
+                            <Link href={labelsUrl({ receipt: result.record.id })} data-test="receipt-labels">
+                                <Tags aria-hidden="true" />
+                                {actions['A-LBL-02'].label}
+                            </Link>
                         </Button>
                         <Button
                             type="button"

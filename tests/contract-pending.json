@@ -8,11 +8,8 @@
     },
     "routes": {
         "DELETE /project-costs/{}": "later slice",
-        "GET /device/test-label": "later slice",
         "GET /imports": "later slice",
         "GET /imports/templates/{}": "later slice",
-        "GET /labels": "later slice",
-        "GET /labels/print": "later slice",
         "GET /projects/{}/{}": "later slice",
         "GET /reports/project-profit": "later slice",
         "GET /reports/receivables": "later slice",

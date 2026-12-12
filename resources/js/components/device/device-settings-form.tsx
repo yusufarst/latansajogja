@@ -1,13 +1,17 @@
+import { Printer } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { CheckField, TextField } from '@/components/companies/fields';
 import { RadioField } from '@/components/forms/radio-field';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { updateDeviceSettings, useDeviceSettings } from '@/hooks/use-device-settings';
 import { actions } from '@/lib/actions';
 import { DEVICE_DEFAULTS, isLabelPaper, isValidGap, labelPapers, sameSettings } from '@/lib/device-settings';
 import type { DeviceSettings } from '@/lib/device-settings';
+import { frameRefusal, printLabels, testLabelUrl } from '@/lib/labels';
+import { PRINT_FRAME_ID, browserPrintEnv } from '@/lib/print-frame';
 import { SCAN_DEFAULTS } from '@/lib/scanner';
 
 type Draft = Omit<DeviceSettings, 'gapMs'> & { gapMs: string };
@@ -29,6 +33,7 @@ const parseGap = (text: string): number | null => {
 export function DeviceSettingsForm({ onGapChange }: { onGapChange: (gapMs: number | null) => void }) {
     const saved = useDeviceSettings();
     const [draft, setDraft] = useState<Draft>(() => toDraft(saved));
+    const [testing, setTesting] = useState(false);
     const gap = parseGap(draft.gapMs);
     const gapError =
         gap === null
@@ -52,6 +57,23 @@ export function DeviceSettingsForm({ onGapChange }: { onGapChange: (gapMs: numbe
             toast.success(actions['A-DEV-01'].success);
         } else {
             toast.error('Pengaturan tidak bisa disimpan di peramban ini. Periksa izin penyimpanan situs.');
+        }
+    };
+
+    /** A-DEV-03: three sample labels on the paper chosen in the form, saved or not; nothing is stored. */
+    const printTest = async () => {
+        setTesting(true);
+        try {
+            const result = await printLabels(testLabelUrl(draft.labelPaper), browserPrintEnv(), () => {
+                const frame = document.getElementById(PRINT_FRAME_ID) as HTMLIFrameElement | null;
+
+                return frameRefusal(frame?.contentDocument ?? null);
+            });
+            if (!result.ok) {
+                toast.error(result.reasons[0]);
+            }
+        } finally {
+            setTesting(false);
         }
     };
 
@@ -95,7 +117,19 @@ export function DeviceSettingsForm({ onGapChange }: { onGapChange: (gapMs: numbe
                 value={draft.labelPaper}
                 onValueChange={(value) => isLabelPaper(value) && change({ labelPaper: value })}
                 options={labelPapers}
+                hint="Kertas yang dipilih di sini dipakai untuk mencoba label, juga sebelum disimpan."
             />
+            <Button
+                type="button"
+                variant="outline"
+                className="min-h-11 w-fit md:min-h-9"
+                disabled={testing}
+                data-action="A-DEV-03"
+                onClick={() => void printTest()}
+            >
+                {testing ? <Spinner /> : <Printer aria-hidden="true" />}
+                {actions['A-DEV-03'].label}
+            </Button>
             <div className="pb-safe sticky bottom-0 z-10 -mx-4 grid gap-2 border-t border-border bg-background px-4 py-3 md:static md:mx-0 md:flex md:items-center md:justify-between md:gap-3 md:border-0 md:px-0">
                 <Button
                     type="button"

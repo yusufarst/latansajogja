@@ -80,7 +80,7 @@ Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis sub
 
 ## 4. Tugas sekarang dan berikutnya
 
-- **Sekarang:** remediasi batch 1 (pajak dan dokumen) oleh sesi cloud penulis tunggal.
+- **Sekarang:** remediasi batch 6b, label S16 (JOGJA-GAP-017): halaman *Cetak label* (S-55), cetak A4 dan rol 58/80 mm, *Cetak label uji* di *Perangkat ini*. Tes T-LBL-01 lebih dulu (merah di run CI 48988346448), lalu implementasi. Status: pushed, menunggu CI; merge menunggu instruksi pemilik.
 - **Berikutnya:** batch 2 (backup dan pipeline), 3 (isolasi perusahaan dan otorisasi), 4 (akun), 5 (kontrak frontend), 6 (sepuluh kebutuhan wajib), 7 (sisa P1/P2); lalu regresi, verifikasi ulang independen dan Backend Completeness Gate. Rilis tetap butuh otorisasi pemilik terpisah, Kasir Latansa lebih dulu.
 
 ## 5. Fungsi terbaru

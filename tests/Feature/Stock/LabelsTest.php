@@ -371,6 +371,17 @@ test('A-LBL-01 refuses a code too long to print at the minimum module width inst
     }
 })->group('T-LBL-01');
 
+test('A-LBL-01 answers the hidden print frame with a page that says why, not with a redirect back to Cetak label', function () {
+    $old = labelProduct('P000107', 'Barang Lama', [], active: false);
+
+    // The frame of P-PRINT would follow the redirect and print Cetak label itself, so it gets the reasons as a 422 page.
+    $this->withHeaders(['Sec-Fetch-Dest' => 'iframe'])->get(labelPrintUrl("{$old->id}:1"))
+        ->assertStatus(422)->assertSee('data-print-error', false)->assertSee('Barang Lama nonaktif.');
+    // The browser's own navigation keeps the usual redirect with its errors.
+    $this->get(labelPrintUrl("{$old->id}:1"))->assertRedirect();
+    expect(session('errors')->getBag('default')->first('items'))->toContain('Barang Lama');
+})->group('T-LBL-01');
+
 // ─── A-LBL-01 the print view: content ────────────────────────────────────────────────────────────────────────────────
 
 test('A-LBL-01 prints each product with its name, its code as text and an inline crispEdges SVG: EAN-13 or UPC-A of a valid manufacturer barcode, else Code 128 of the code', function () {
