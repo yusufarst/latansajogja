@@ -141,7 +141,7 @@ final class PropsContracts
 
         $samples = [];
         foreach (array_slice($candidates, 0, self::ATTEMPTS) as $candidate) {
-            $test->app['auth']->forgetGuards();
+            app('auth')->forgetGuards();
             $request = $user === null ? $test : $test->actingAs($user);
             $session = ['auth.password_confirmed_at' => time()];
             if ($pageId === 'S-02') {
@@ -158,7 +158,7 @@ final class PropsContracts
                 }
             }
         }
-        $test->app['auth']->forgetGuards();
+        app('auth')->forgetGuards();
 
         return $samples;
     }

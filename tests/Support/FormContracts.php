@@ -89,6 +89,7 @@ final class FormContracts
                 'required' => 'true when the rules hold `required`; `conditions` names the rules that make presence conditional (sometimes, required_if, required_with, ...)',
                 'limits' => 'rule => argument for the limit rules (min, max, between, size, digits, regex, in, enum, date_format, unique, exists, ...); a rule built by the code is kept as written',
                 'when' => 'the code conditions under which the field is validated at all (empty: always)',
+                'source' => '`rules` (validated) or `read: $request->accessor()` (read by the handler without a validation rule, checked by the code itself; type from the accessor)',
                 'rules' => 'the rules as written in the code, in order',
                 'messages' => 'the custom messages (rule key => Indonesian text); every other rule uses lang/id/validation.php',
                 'refusals' => 'business refusals after validation (422 on a field, 403, 404, 409) are the failure and disabled_reason texts of contracts/actions.json',
@@ -165,6 +166,15 @@ final class FormContracts
             }
         }
         $entry['validation'] = $kinds === [] ? 'none' : implode(', ', array_values(array_unique($kinds)));
+        // Fields the handler reads straight from the request without a rule: listed so the form knows their names.
+        foreach ($frames as $frame) {
+            preg_match_all('/(?:\$request|request\(\))->(input|string|str|integer|boolean|float|date|file|enum|array|collect)\(\s*([\'"])([\w.*-]+)\2/', $frame['src'], $reads, PREG_SET_ORDER);
+            foreach ($reads as [, $accessor, , $field]) {
+                if (! isset($entry['fields'][$field])) {
+                    $entry['fields'][$field][] = ['rules' => [], 'when' => [], 'class' => $frame['class']->getName(), 'read' => $accessor];
+                }
+            }
+        }
 
         return $entry;
     }
@@ -491,7 +501,7 @@ final class FormContracts
             }
         }
         if (count($parts) === 1) {
-            return self::describe($parts[0]['rules'], $parts[0]['when'], $parts[0]['class']);
+            return self::describe($parts[0]['rules'], $parts[0]['when'], $parts[0]['class'], $parts[0]['read'] ?? null);
         }
 
         return ['variants' => array_map(fn (array $p) => self::describe($p['rules'], $p['when'], $p['class']), $parts)];
@@ -592,8 +602,15 @@ final class FormContracts
      * @param  list<string>  $rules
      * @param  list<string>  $when
      */
-    private static function describe(array $rules, array $when, string $class): array
+    private static function describe(array $rules, array $when, string $class, ?string $read = null): array
     {
+        if ($read !== null) {
+            $type = ['string' => 'string', 'str' => 'string', 'integer' => 'integer', 'boolean' => 'boolean', 'float' => 'number',
+                'date' => 'string', 'file' => 'file', 'enum' => 'string', 'array' => 'array', 'collect' => 'array'][$read] ?? null;
+
+            return ['type' => $type, 'format' => $read === 'date' ? 'date' : null, 'required' => false, 'nullable' => true,
+                'conditions' => [], 'limits' => (object) [], 'when' => [], 'source' => 'read: $request->'.$read.'()', 'rules' => []];
+        }
         $names = [];
         $limits = [];
         $frame = ['class' => new ReflectionClass($class), 'bindings' => []];
@@ -628,6 +645,7 @@ final class FormContracts
             'conditions' => array_values(array_intersect(self::CONDITIONS, $names)),
             'limits' => (object) $limits,
             'when' => $when,
+            'source' => 'rules',
             'rules' => $rules,
         ];
     }

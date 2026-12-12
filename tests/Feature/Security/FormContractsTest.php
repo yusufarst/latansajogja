@@ -70,7 +70,7 @@ test('T-CAP-02 every write route has an entry and every rule is read', function 
         }
         foreach ($form['fields'] as $field => $f) {
             foreach ($f['variants'] ?? [$f] as $variant) {
-                expect($variant)->toHaveKeys(['type', 'format', 'required', 'nullable', 'conditions', 'limits', 'when', 'rules'], "{$route} {$field}");
+                expect($variant)->toHaveKeys(['type', 'format', 'required', 'nullable', 'conditions', 'limits', 'when', 'source', 'rules'], "{$route} {$field}");
             }
         }
     }
