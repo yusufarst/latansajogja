@@ -150,11 +150,18 @@ test('an expired session on an Inertia form opens Masuk with a message', functio
     expect(session('toast')['message'])->toBe('Sesi Anda berakhir. Masuk lagi, lalu coba lagi.');
 })->group('T-SEC-03');
 
-/** Signs in with "remember me" and returns the remember cookie (name and decrypted value), as another device would keep it. */
-function rememberedDevice(User $user): array
+/**
+ * Signs in with "remember me" (through the 2FA challenge when the user has 2FA) and returns the remember cookie, name and
+ * decrypted value, as another device would keep it.
+ */
+function rememberedDevice(User $user, ?string $secret = null): array
 {
     $name = Auth::guard('web')->getRecallerName();
-    $cookie = test()->post('/login', ['email' => $user->email, 'password' => 'password', 'remember' => 'on'])->getCookie($name);
+    $response = test()->post('/login', ['email' => $user->email, 'password' => 'password', 'remember' => 'on']);
+    if ($secret !== null) {
+        $response = test()->post('/two-factor-challenge', ['code' => app(Google2FA::class)->getCurrentOtp($secret)]);
+    }
+    $cookie = $response->getCookie($name);
     expect($cookie)->not->toBeNull();
     leaveDevice();
 
@@ -168,21 +175,31 @@ function leaveDevice(): void
     test()->flushSession();
 }
 
-test('JOGJA-DEF-007 a remembered device stops signing in after a password reset or a password change', function () {
-    $victim = User::factory()->admin()->create();
-    [$name, $value] = rememberedDevice($victim);
+test('JOGJA-DEF-007 a remembered device stops signing in after a 2FA reset, a password reset or a password change', function () {
+    // The remember cookie carries the password hash, so a new password already ends it; a 2FA reset keeps the password.
+    $secret = app(Google2FA::class)->generateSecretKey();
+    $victim = User::factory()->admin()->create(['two_factor_secret' => encrypt($secret), 'two_factor_recovery_codes' => encrypt(json_encode(['kode-pulih'])), 'two_factor_confirmed_at' => now()]);
+    [$name, $value] = rememberedDevice($victim, $secret);
     $this->withCookie($name, $value)->get('/dashboard')->assertOk();
     $this->assertAuthenticatedAs($victim);
     leaveDevice();
 
-    // The owner resets the password: the remember cookie no longer signs in.
-    $this->actingAs(User::factory()->owner()->create())->withSession(['auth.password_confirmed_at' => time()])
-        ->post("/settings/users/{$victim->id}/password-reset")->assertRedirect('/settings/users');
+    $owner = User::factory()->owner()->create();
+    $this->actingAs($owner)->withSession(['auth.password_confirmed_at' => time()])
+        ->post("/settings/users/{$victim->id}/two-factor-reset")->assertRedirect('/settings/users');
     leaveDevice();
     $this->withCookie($name, $value)->get('/dashboard')->assertRedirect('/login');
     $this->assertGuest();
 
-    // The user's own password change ends the remembered sign-in of their other devices too.
+    // A password reset by the owner and the user's own password change end it as well.
+    $other = User::factory()->admin()->create();
+    [$name, $value] = rememberedDevice($other);
+    $this->actingAs($owner)->withSession(['auth.password_confirmed_at' => time()])
+        ->post("/settings/users/{$other->id}/password-reset")->assertRedirect('/settings/users');
+    leaveDevice();
+    $this->withCookie($name, $value)->get('/dashboard')->assertRedirect('/login');
+    $this->assertGuest();
+
     $user = User::factory()->admin()->create();
     [$name, $value] = rememberedDevice($user);
     $this->actingAs($user)->put('/settings/password', [
