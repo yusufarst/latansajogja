@@ -236,6 +236,8 @@ test('T-BAK-04 while a recovery awaits its closing no other starts, pruning is s
 
     // app:prune and retention keep their hands off, even for a package far outside every window.
     $safety->forceFill(['created_at' => now()->subDays(400), 'verified_at' => now()->subDays(400)])->save();
+    // Package names carry the second: a fast run would otherwise build this one in the same second as package A.
+    $this->travel(2)->seconds();
     $newer = (new PackageBuilder)->build('manual', $this->data['owner']->id);
     expect(Artisan::call('app:prune'))->toBe(0)->and(Artisan::output())->toContain('A recovery is open: nothing was removed.')
         ->and(Retention::prune()->count())->toBe(0)
