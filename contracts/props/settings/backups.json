@@ -18,7 +18,7 @@
                             "type": "integer"
                         },
                         "freePercent": {
-                            "type": "integer"
+                            "type": "number"
                         },
                         "low": {
                             "type": "boolean"

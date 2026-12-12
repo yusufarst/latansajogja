@@ -1,5 +1,6 @@
 <?php
 
+use App\Backup\Volume;
 use App\Enums\Role;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
@@ -17,8 +18,13 @@ use Tests\Support\PropsContracts;
 | Without PHP at hand, the failure message carries every file (JSON map, gzip, base64) between PROPS-CONTRACT markers.
 */
 
+afterEach(fn () => Volume::fake(null));
+
 test('T-CAP-03 the committed page props contracts match what every page sends, per role', function () {
     Storage::fake('local');
+    // The real disk's free share is sometimes a whole number, which JSON sends as an integer; a fixed share keeps the
+    // documented float (BackupHealth::disk) a number in every run.
+    Volume::fake(123_456_789, 1_000_000_000);
     putenv('DEMO_PASSWORD=kata-sandi-demo-uji');
     $this->seed(DemoSeeder::class);
     $this->seed(ShowcaseSeeder::class);
