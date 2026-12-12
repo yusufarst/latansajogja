@@ -11,7 +11,9 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\MessageBag;
 use Illuminate\Support\Str;
+use Illuminate\Support\ViewErrorBag;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Tests\Support\MatrixRecords;
@@ -92,6 +94,20 @@ function labelRowCounts(): array
     }
 
     return $counts;
+}
+
+/**
+ * The default error bag the last redirect flashed. The session is stored as JSON (config/session.php), so once the
+ * request has saved it the bag is held as `{default: {format, messages}}` until the next request marshals it back.
+ */
+function labelErrors(): MessageBag
+{
+    $errors = session('errors');
+    if ($errors instanceof ViewErrorBag) {
+        return $errors->getBag('default');
+    }
+
+    return new MessageBag(is_array($errors) ? ($errors['default']['messages'] ?? []) : []);
 }
 
 /** The value of an attribute of one opening tag, or null. */
@@ -318,15 +334,15 @@ test('A-LBL-01 refuses items that are not a list of active products with 1–500
     foreach ($refused as $why => $items) {
         $response = $this->get(labelPrintUrl($items));
         expect($response->getStatusCode())->toBe(302, $why)
-            ->and(session('errors')?->getBag('default')->has('items'))->toBeTrue("{$why} must be an error on items");
+            ->and(labelErrors()->has('items'))->toBeTrue("{$why} must be an error on items");
     }
     // The message names the product that cannot be printed (IS-12).
     $this->get(labelPrintUrl("{$old->id}:1"));
-    expect(session('errors')->getBag('default')->first('items'))->toContain('Barang Lama')->toContain('nonaktif');
+    expect(labelErrors()->first('items'))->toContain('Barang Lama')->toContain('nonaktif');
 
     $items = fn ($products) => $products->map(fn (Product $p) => "{$p->id}:500")->implode(',');
     $this->get(labelPrintUrl($items($many)));
-    expect(session('errors')->getBag('default')->has('items'))->toBeTrue('more than 5.000 labels');
+    expect(labelErrors()->has('items'))->toBeTrue('more than 5.000 labels');
     $this->get(labelPrintUrl($items($many->take(10))))->assertOk();
     expect(labelRowCounts())->toBe($before);
 })->group('T-LBL-01');
@@ -336,18 +352,18 @@ test('A-LBL-01 takes layout a4, roll58 or roll80, and a start position 1–24 on
     foreach (['', 'a5', 'A4', 'roll60', '58'] as $layout) {
         $response = $this->get(labelPrintUrl($items, $layout));
         expect($response->getStatusCode())->toBe(302, "layout '{$layout}'")
-            ->and(session('errors')?->getBag('default')->has('layout'))->toBeTrue("layout '{$layout}'");
+            ->and(labelErrors()->has('layout'))->toBeTrue("layout '{$layout}'");
     }
     foreach ([0, 25, -1, 100] as $start) {
         $this->get(labelPrintUrl($items, 'a4', $start));
-        expect(session('errors')?->getBag('default')->has('start'))->toBeTrue("start {$start}");
+        expect(labelErrors()->has('start'))->toBeTrue("start {$start}");
     }
     $this->get('/labels/print?'.http_build_query(['layout' => 'a4', 'start' => 'x', 'items' => "{$this->pen->id}:1"]));
-    expect(session('errors')?->getBag('default')->has('start'))->toBeTrue('start x');
+    expect(labelErrors()->has('start'))->toBeTrue('start x');
     // A start position has no meaning on a roll.
     foreach (['roll58', 'roll80'] as $layout) {
         $this->get(labelPrintUrl($items, $layout, 1));
-        expect(session('errors')?->getBag('default')->has('start'))->toBeTrue("start on {$layout}");
+        expect(labelErrors()->has('start'))->toBeTrue("start on {$layout}");
     }
 
     foreach ([null, 1, 24] as $start) {
@@ -362,8 +378,8 @@ test('A-LBL-01 refuses a code too long to print at the minimum module width inst
     $long = labelProduct(str_repeat('K', 40), 'Kode Sangat Panjang');
     foreach (['a4', 'roll58', 'roll80'] as $layout) {
         $this->get(labelPrintUrl([[$long, 1]], $layout));
-        expect(session('errors')?->getBag('default')->has('items'))->toBeTrue("layout {$layout} refuses the long code")
-            ->and(session('errors')->getBag('default')->first('items'))->toContain('Kode Sangat Panjang');
+        expect(labelErrors()->has('items'))->toBeTrue("layout {$layout} refuses the long code")
+            ->and(labelErrors()->first('items'))->toContain('Kode Sangat Panjang');
     }
     // A normal code fits every layout.
     foreach (['a4', 'roll58', 'roll80'] as $layout) {
@@ -378,8 +394,9 @@ test('A-LBL-01 answers the hidden print frame with a page that says why, not wit
     $this->withHeaders(['Sec-Fetch-Dest' => 'iframe'])->get(labelPrintUrl("{$old->id}:1"))
         ->assertStatus(422)->assertSee('data-print-error', false)->assertSee('Barang Lama nonaktif.');
     // The browser's own navigation keeps the usual redirect with its errors.
+    $this->flushHeaders();
     $this->get(labelPrintUrl("{$old->id}:1"))->assertRedirect();
-    expect(session('errors')->getBag('default')->first('items'))->toContain('Barang Lama');
+    expect(labelErrors()->first('items'))->toContain('Barang Lama');
 })->group('T-LBL-01');
 
 // ─── A-LBL-01 the print view: content ────────────────────────────────────────────────────────────────────────────────
@@ -520,7 +537,7 @@ test('A-DEV-03 prints three sample labels (EAN-13 with a leading zero, UPC-A, Co
 
     foreach (['', 'a5', 'roll60'] as $layout) {
         $this->get('/device/test-label?layout='.$layout);
-        expect(session('errors')?->getBag('default')->has('layout'))->toBeTrue("layout '{$layout}'");
+        expect(labelErrors()->has('layout'))->toBeTrue("layout '{$layout}'");
     }
 })->group('T-LBL-01');
 
