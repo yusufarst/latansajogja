@@ -57,8 +57,8 @@
         "endpoints": 149,
         "actions_by_status": {
             "browser-only": 8,
-            "implemented": 121,
-            "later slice": 16,
+            "implemented": 124,
+            "later slice": 13,
             "partly later slice": 1
         },
         "implemented_actions_without_frontend_reference": [
@@ -2005,26 +2005,39 @@
             },
             "note": "Accepts ?products={ids} or ?receipt={record} (A-LBL-02); the print view is A-LBL-01",
             "menu": [],
-            "frontend": [],
+            "frontend": [
+                "resources/js/pages/labels/create.tsx"
+            ],
             "endpoints": [
                 {
                     "method": "GET",
                     "uri": "/labels",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "labels.create",
+                    "controller": "LabelController@create",
+                    "middleware": [
+                        "auth",
+                        "can:inventory.manage"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
-                    "inertia": [],
-                    "response": [],
+                    "inertia": [
+                        "labels/create"
+                    ],
+                    "response": [
+                        "inertia page"
+                    ],
                     "idempotency": [],
-                    "tables": []
+                    "tables": [
+                        "products",
+                        "stock_record_lines",
+                        "stock_records"
+                    ]
                 }
             ],
-            "status": "later slice"
+            "status": "implemented"
         },
         {
             "id": "S-60",
@@ -5134,6 +5147,7 @@
                 ],
                 "T-SCAN-02": [
                     "tests/e2e/deliveries.spec.ts",
+                    "tests/e2e/labels.spec.ts",
                     "tests/e2e/master-data.spec.ts",
                     "tests/e2e/stock-issues-counts.spec.ts",
                     "tests/js/delivery.test.ts"
@@ -5218,6 +5232,7 @@
                 ],
                 "T-SCAN-02": [
                     "tests/e2e/deliveries.spec.ts",
+                    "tests/e2e/labels.spec.ts",
                     "tests/e2e/master-data.spec.ts",
                     "tests/e2e/stock-issues-counts.spec.ts",
                     "tests/js/delivery.test.ts"
@@ -8620,6 +8635,7 @@
                 ],
                 "T-SCAN-02": [
                     "tests/e2e/deliveries.spec.ts",
+                    "tests/e2e/labels.spec.ts",
                     "tests/e2e/master-data.spec.ts",
                     "tests/e2e/stock-issues-counts.spec.ts",
                     "tests/js/delivery.test.ts"
@@ -10953,6 +10969,7 @@
                 ],
                 "T-SCAN-02": [
                     "tests/e2e/deliveries.spec.ts",
+                    "tests/e2e/labels.spec.ts",
                     "tests/e2e/master-data.spec.ts",
                     "tests/e2e/stock-issues-counts.spec.ts",
                     "tests/js/delivery.test.ts"
@@ -11142,6 +11159,7 @@
                 ],
                 "T-SCAN-02": [
                     "tests/e2e/deliveries.spec.ts",
+                    "tests/e2e/labels.spec.ts",
                     "tests/e2e/master-data.spec.ts",
                     "tests/e2e/stock-issues-counts.spec.ts",
                     "tests/js/delivery.test.ts"
@@ -11311,6 +11329,7 @@
                 ],
                 "T-SCAN-02": [
                     "tests/e2e/deliveries.spec.ts",
+                    "tests/e2e/labels.spec.ts",
                     "tests/e2e/master-data.spec.ts",
                     "tests/e2e/stock-issues-counts.spec.ts",
                     "tests/js/delivery.test.ts"
@@ -11779,34 +11798,48 @@
             "failure": "The frame cannot print: Buka opens the view in a new tab.",
             "recovery": "Print again; nothing is stored.",
             "handler": "LabelPrintController",
-            "frontend": [],
+            "frontend": [
+                "resources/js/pages/labels/create.tsx"
+            ],
             "endpoints": [
                 {
                     "method": "GET",
                     "uri": "/labels/print",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "labels.print",
+                    "controller": "LabelPrintController",
+                    "middleware": [
+                        "auth",
+                        "can:inventory.manage",
+                        "throttle:downloads"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
                     "inertia": [],
                     "response": [],
                     "idempotency": [],
-                    "tables": []
+                    "tables": [
+                        "products"
+                    ]
                 }
             ],
             "idempotency": [],
-            "tables": [],
+            "tables": [
+                "products"
+            ],
             "tests": {
                 "T-LBL-01": [
-                    "pending: S16"
+                    "tests/Feature/Stock/LabelsTest.php",
+                    "tests/e2e/labels.spec.ts",
+                    "tests/js/labels.test.ts"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-LBL-02",
@@ -11830,34 +11863,58 @@
             "failure": "None specific.",
             "recovery": "—",
             "handler": "LabelController@create",
-            "frontend": [],
+            "frontend": [
+                "resources/js/pages/products/index.tsx",
+                "resources/js/pages/stock/index.tsx",
+                "resources/js/pages/stock/receipts/create.tsx",
+                "resources/js/pages/stock/show.tsx"
+            ],
             "endpoints": [
                 {
                     "method": "GET",
                     "uri": "/labels",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "labels.create",
+                    "controller": "LabelController@create",
+                    "middleware": [
+                        "auth",
+                        "can:inventory.manage"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
-                    "inertia": [],
-                    "response": [],
+                    "inertia": [
+                        "labels/create"
+                    ],
+                    "response": [
+                        "inertia page"
+                    ],
                     "idempotency": [],
-                    "tables": []
+                    "tables": [
+                        "products",
+                        "stock_record_lines",
+                        "stock_records"
+                    ]
                 }
             ],
             "idempotency": [],
-            "tables": [],
+            "tables": [
+                "products",
+                "stock_record_lines",
+                "stock_records"
+            ],
             "tests": {
                 "T-LBL-01": [
-                    "pending: S16"
+                    "tests/Feature/Stock/LabelsTest.php",
+                    "tests/e2e/labels.spec.ts",
+                    "tests/js/labels.test.ts"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-DASH-01",
@@ -12449,6 +12506,7 @@
             "tests": {
                 "T-SCAN-02": [
                     "tests/e2e/deliveries.spec.ts",
+                    "tests/e2e/labels.spec.ts",
                     "tests/e2e/master-data.spec.ts",
                     "tests/e2e/stock-issues-counts.spec.ts",
                     "tests/js/delivery.test.ts"
@@ -12488,6 +12546,7 @@
             "tests": {
                 "T-SCAN-02": [
                     "tests/e2e/deliveries.spec.ts",
+                    "tests/e2e/labels.spec.ts",
                     "tests/e2e/master-data.spec.ts",
                     "tests/e2e/stock-issues-counts.spec.ts",
                     "tests/js/delivery.test.ts"
@@ -12518,34 +12577,47 @@
             "failure": "Buka opens the view in a new tab.",
             "recovery": "—",
             "handler": "DeviceTestLabelController",
-            "frontend": [],
+            "frontend": [
+                "resources/js/components/device/device-settings-form.tsx"
+            ],
             "endpoints": [
                 {
                     "method": "GET",
                     "uri": "/device/test-label",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "device.test-label",
+                    "controller": "DeviceTestLabelController",
+                    "middleware": [
+                        "auth",
+                        "throttle:downloads"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
                     "inertia": [],
                     "response": [],
                     "idempotency": [],
-                    "tables": []
+                    "tables": [
+                        "products"
+                    ]
                 }
             ],
             "idempotency": [],
-            "tables": [],
+            "tables": [
+                "products"
+            ],
             "tests": {
                 "T-LBL-01": [
-                    "pending: S16"
+                    "tests/Feature/Stock/LabelsTest.php",
+                    "tests/e2e/labels.spec.ts",
+                    "tests/js/labels.test.ts"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-BAK-01",
