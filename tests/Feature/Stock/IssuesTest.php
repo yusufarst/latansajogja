@@ -83,7 +83,7 @@ test('every reason is accepted with what it needs and refused without it', funct
     foreach (['own_use', 'damaged', 'lost', 'sample'] as $reason) {
         bk($line, ['reason' => $reason])->assertSessionHasNoErrors();
     }
-    expect(StockRecord::query()->where('type', 'issue')->pluck('reason')->all())->toBe(['own_use', 'damaged', 'lost', 'sample']);
+    expect(StockRecord::query()->where('type', 'issue')->orderBy('id')->pluck('reason')->all())->toBe(['own_use', 'damaged', 'lost', 'sample']);
 
     bk($line, ['reason' => null])->assertSessionHasErrors(['reason' => 'Pilih alasan pengeluaran.']);
     bk($line, ['reason' => 'gift'])->assertSessionHasErrors('reason');
