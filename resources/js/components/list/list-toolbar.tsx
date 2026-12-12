@@ -75,7 +75,8 @@ export function ListToolbar({
     activeFilters,
     trailing,
 }: {
-    search: ReactNode;
+    /** Absent on a list without free-text search (S-74). */
+    search?: ReactNode;
     filters: ReactNode;
     /** How many filters differ from their default, shown on the phone button. */
     activeFilters: number;
@@ -88,7 +89,7 @@ export function ListToolbar({
         return (
             <div className="flex flex-wrap items-start gap-3" data-test="list-toolbar">
                 {/* 22 px = the height of a select's label and its gap, so the inputs share one line. */}
-                <div className="min-w-56 flex-1 basis-64 pt-[22px]">{search}</div>
+                {search && <div className="min-w-56 flex-1 basis-64 pt-[22px]">{search}</div>}
                 {filters}
                 {trailing}
             </div>

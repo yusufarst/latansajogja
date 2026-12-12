@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\ActivityController;
 use App\Http\Controllers\Settings\BackupController;
 use App\Http\Controllers\Settings\BackupCopyController;
 use App\Http\Controllers\Settings\BackupDownloadController;
@@ -69,6 +70,9 @@ Route::middleware(['auth', 'can:companies.manage', 'password.confirm'])->prefix(
     Route::post('{company}/files', [CompanyFileController::class, 'store'])->name('files.store'); // A-CO-11
     Route::delete('{company}/files/{attachment}', [CompanyFileController::class, 'destroy'])->name('files.destroy');
 });
+
+// S-74 Riwayat aktivitas (audit.view, owner only): the whole activity log, read-only, filterable (A-AUD-01).
+Route::middleware(['auth', 'can:audit.view'])->get('settings/activity', ActivityController::class)->name('activity.index');
 
 // S-76 Backup & Pemulihan (backups.manage, owner only). The page needs no password confirmation; the key, download, upload-start,
 // check and restore actions need one from the last 5 minutes (423 PASSWORD_CONFIRMATION; the page asks in place and repeats).

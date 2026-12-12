@@ -80,7 +80,7 @@ Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis sub
 
 ## 4. Tugas sekarang dan berikutnya
 
-- **Sekarang:** remediasi batch 1 (pajak dan dokumen) oleh sesi cloud penulis tunggal.
+- **Sekarang:** remediasi batch 6c, halaman *Riwayat aktivitas* Owner (S-74, JOGJA-GAP-012): semua aktivitas lintas PT/CV dan pengguna dengan filter pengguna, PT/CV, jenis aktivitas dan rentang tanggal; khusus Owner. Tes T-AUD-01 lebih dulu, lalu implementasi. Status: pushed, menunggu CI; merge menunggu instruksi pemilik.
 - **Berikutnya:** batch 2 (backup dan pipeline), 3 (isolasi perusahaan dan otorisasi), 4 (akun), 5 (kontrak frontend), 6 (sepuluh kebutuhan wajib), 7 (sisa P1/P2); lalu regresi, verifikasi ulang independen dan Backend Completeness Gate. Rilis tetap butuh otorisasi pemilik terpisah, Kasir Latansa lebih dulu.
 
 ## 5. Fungsi terbaru

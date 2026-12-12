@@ -7,6 +7,7 @@ import {
     FileText,
     FolderKanban,
     FolderPlus,
+    History,
     House,
     PackageMinus,
     PackagePlus,
@@ -180,7 +181,7 @@ export type AccountEntry = {
     keywords?: string[];
 };
 
-/** Account menu: Profil & keamanan, Perusahaan, Pengguna and Backup & Pemulihan (Owner), Perangkat ini (S-75) and Keluar; later slices add theirs. */
+/** Account menu: Profil & keamanan, Perusahaan, Pengguna, Riwayat aktivitas and Backup & Pemulihan (Owner), Perangkat ini (S-75) and Keluar; later slices add theirs. */
 export const accountNav: AccountEntry[] = [
     {
         title: 'Profil & keamanan',
@@ -211,6 +212,14 @@ export const accountNav: AccountEntry[] = [
         activePrefix: '/settings/users',
         capability: 'users.manage',
         keywords: ['staf', 'akun', 'admin'],
+    },
+    {
+        title: 'Riwayat aktivitas',
+        href: '/settings/activity',
+        icon: History,
+        activePrefix: '/settings/activity',
+        capability: 'audit.view',
+        keywords: ['log', 'audit', 'jejak', 'aktivitas'],
     },
     {
         title: 'Backup & Pemulihan',
