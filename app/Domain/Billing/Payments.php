@@ -3,6 +3,7 @@
 namespace App\Domain\Billing;
 
 use App\Domain\Attachments\ProjectUploads;
+use App\Enums\Capability;
 use App\Exceptions\IdempotencyMismatch;
 use App\Models\Attachment;
 use App\Models\CompanyBankAccount;
@@ -102,7 +103,7 @@ final class Payments
         }
     }
 
-    /** A-PAY-02: the payment and its deductions count no more; the proof file stays. */
+    /** A-PAY-02: the payment and its deductions count no more; the proof file stays. A write-off is voided only with receivables.writeoff. */
     public static function void(Payment $payment, string $reason, User $user): Payment
     {
         return Tx::run(function () use ($payment, $reason, $user): Payment {
@@ -110,12 +111,20 @@ final class Payments
             Invoice::query()->whereKey($payment->invoice_id)->lockForUpdate()->firstOrFail();
             /** @var Payment $locked */
             $locked = Payment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            // JOGJA-NEW-02: undoing a write-off is as much the owner's decision as making it (A-PAY-03, BR-72).
+            $writtenOff = (int) $locked->deductions()->where('type', 'penghapusan')->sum('amount');
+            if ($writtenOff > 0 && ! $user->hasCapability(Capability::ReceivablesWriteoff)) {
+                abort(403);
+            }
             if ($locked->status !== 'active') {
                 throw ValidationException::withMessages(['payment' => __('billing.payment_not_active')]);
             }
             $locked->forceFill(['status' => 'void', 'void_reason' => $reason, 'voided_at' => now(), 'voided_by' => $user->id])->save();
-            Activity::log('A-PAY-02', $locked, ['status' => ['active', 'void'], 'cash' => [$locked->cash_amount, null]], reason: $reason,
-                companyId: $locked->company_id, projectId: $locked->project_id, userId: $user->id);
+            Activity::log('A-PAY-02', $locked, array_filter([
+                'status' => ['active', 'void'],
+                'cash' => [$locked->cash_amount, null],
+                'write_off' => $writtenOff > 0 ? [$writtenOff, null] : null,
+            ], fn ($v) => $v !== null), reason: $reason, companyId: $locked->company_id, projectId: $locked->project_id, userId: $user->id);
 
             return $locked;
         });

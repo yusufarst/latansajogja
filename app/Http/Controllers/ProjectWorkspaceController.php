@@ -172,7 +172,7 @@ class ProjectWorkspaceController extends Controller
     {
         $query = ActivityLog::query()->where('project_id', $project->id)->with('user:id,name')->orderByDesc('occurred_at')->orderByDesc('id');
 
-        return Listing::page($query, $request, fn (ActivityLog $entry) => ActivityPresenter::present($entry));
+        return Listing::page($query, $request, fn (ActivityLog $entry) => ActivityPresenter::present($entry, $request->user()));
     }
 
     /** @return list<array<string, mixed>> */

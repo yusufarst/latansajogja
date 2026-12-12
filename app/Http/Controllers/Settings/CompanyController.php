@@ -94,7 +94,7 @@ class CompanyController extends Controller
         $request->merge(['code' => strtoupper(trim((string) $request->input('code')))]);
         $data = $request->validate([
             'legal_name' => ['required', 'string', 'max:255'],
-            'code' => ['required', 'string', 'regex:/^[A-Z][A-Z0-9]{1,5}$/', Rule::unique(Company::class, 'code')],
+            'code' => ['required', 'string', 'regex:/^[A-Z][A-Z0-9]{1,5}$/', Rule::unique(Company::class, 'code'), Rule::unique('company_codes_used', 'code')],
             'legal_form' => ['nullable', 'string', Rule::in(self::LEGAL_FORMS)],
         ], ['code.unique' => __('companies.code_taken'), 'code.regex' => __('companies.code_format')]);
 
@@ -123,7 +123,8 @@ class CompanyController extends Controller
         ]);
         $data = $request->validate([
             'legal_name' => ['required', 'string', 'max:255'],
-            'code' => ['required', 'string', 'regex:/^[A-Z][A-Z0-9]{1,5}$/', Rule::unique(Company::class, 'code')->ignore($company->id)],
+            'code' => ['required', 'string', 'regex:/^[A-Z][A-Z0-9]{1,5}$/', Rule::unique(Company::class, 'code')->ignore($company->id),
+                Rule::unique('company_codes_used', 'code')->where(fn ($q) => $q->where('company_id', '<>', $company->id))],
             'legal_form' => ['nullable', 'string', Rule::in(self::LEGAL_FORMS)],
             'address' => ['nullable', 'string', 'max:500'],
             'city' => ['nullable', 'string', 'max:100'],

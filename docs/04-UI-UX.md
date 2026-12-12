@@ -885,7 +885,7 @@ Settings belong to this browser on this device (`latansajogja.device.v1`); a lin
 Pengaturan › Perusahaan › CV Contoh Jaya
 Identitas | Rekening bank | Penanda tangan | Pajak | Teks dan aturan dokumen | Dokumen perusahaan
 Nama resmi [CV Contoh Jaya]   Kode perusahaan [C001]   Bentuk [CV ▾]
-                              Contoh nomor: LJ/C001/INV/2026/000158 · tidak bisa diubah setelah proyek atau dokumen final pertama
+                              Contoh nomor: LJ/C001/INV/2026/000158 · tidak bisa diubah setelah proyek, dokumen final, atau catatan stok pertama
 Alamat [________]  Kota [Yogyakarta]  Telepon [____]  Email [____]  NPWP [____]  NIB [____]
 Logo [Unggah logo]  PNG/JPG, maks. 2 MB, latar transparan disarankan
 ┌ Pratinjau kop ──────────────────────────────────────────────┐
