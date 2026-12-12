@@ -13,6 +13,7 @@ use App\Ops\PreMigrationBackup;
 use App\Ops\RecoveryState;
 use App\Support\Activity;
 use App\Support\DataProtection;
+use App\Support\Sessions;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -76,6 +77,7 @@ class AppServiceProvider extends ServiceProvider
             'bundles' => 20,     // the ZIP of a project's documents (A-DOC-09), heavier than one file
             'writes' => 60,      // receipts, handovers, uploads and payments (A-DLV-04, A-DLV-07, A-DOC-14, A-PAY-01)
             'password' => 6,     // changing the password (A-AUTH-04, A-AUTH-05)
+            'password-confirm' => 6, // confirming the password (Fortify POST /user/confirm-password, re-registered in routes/web.php)
             'backups' => 60,     // Backup & Pemulihan actions and its status reads (A-BAK-01 … A-BAK-07, A-BAK-09, A-BAK-11 … A-BAK-15)
             'backup-chunks' => 1200, // the 8 MiB chunks of one upload (A-BAK-10); a large package is hundreds of them
             'backup-downloads' => 20, // the single-use download links (A-BAK-04, A-BAK-05)
@@ -120,6 +122,10 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(function (TwoFactorAuthenticationConfirmed $event): void {
             Activity::log('A-AUTH-06', $event->user, null, null, null, null, request()->ip());
+            // JOGJA-DEF-015, T-SEC-03: a 2FA change gives this session a new ID and ends the others, like a password change.
+            if ($event->user instanceof User && request()->hasSession() && request()->user()?->is($event->user)) {
+                Sessions::endOthers($event->user, request());
+            }
         });
     }
 

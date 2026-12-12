@@ -91,3 +91,23 @@ test('profile: the name is required and the e-mail is unique regardless of lette
     $entry = ActivityLog::query()->where('action', 'A-AUTH-08')->sole();
     expect($entry->changes)->toBe(['name' => ['Nama Lama', 'Nama Baru']]);
 })->group('T-AUTH-03');
+
+test('JOGJA-GAP-030 changing the sign-in e-mail needs a password confirmation within 15 minutes; the name alone does not', function () {
+    $user = User::factory()->admin()->create(['name' => 'Nama Lama', 'email' => 'lama@example.test']);
+    $this->actingAs($user);
+    $change = ['name' => 'Nama Baru', 'email' => 'baru@example.test'];
+
+    $this->from('/settings/profile')->patch('/settings/profile', $change)->assertRedirect('/user/confirm-password');
+    expect($user->fresh()->only(['name', 'email']))->toBe(['name' => 'Nama Lama', 'email' => 'lama@example.test'])
+        ->and(ActivityLog::query()->where('action', 'A-AUTH-08')->exists())->toBeFalse();
+    $this->withSession(['auth.password_confirmed_at' => time() - 901])->patch('/settings/profile', $change)->assertRedirect('/user/confirm-password');
+    expect($user->fresh()->email)->toBe('lama@example.test');
+
+    $this->patch('/settings/profile', ['name' => 'Nama Baru', 'email' => 'lama@example.test'])->assertSessionHasNoErrors()->assertRedirect('/settings/profile');
+    expect($user->fresh()->name)->toBe('Nama Baru');
+
+    $this->withSession(['auth.password_confirmed_at' => time()])->patch('/settings/profile', $change)
+        ->assertSessionHasNoErrors()->assertRedirect('/settings/profile');
+    expect($user->fresh()->email)->toBe('baru@example.test')
+        ->and(ActivityLog::query()->where('action', 'A-AUTH-08')->latest('id')->first()->changes)->toBe(['email' => ['lama@example.test', 'baru@example.test']]);
+})->group('T-AUTH-03');

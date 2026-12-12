@@ -43,7 +43,11 @@ export default function Profile() {
                                 defaultValue={auth.user.email}
                                 required
                                 autoComplete="username"
+                                aria-describedby="email-hint"
                             />
+                            <p id="email-hint" className="text-sm text-muted-foreground">
+                                Email dipakai untuk masuk. Menggantinya meminta konfirmasi kata sandi.
+                            </p>
                             <InputError message={errors.email} />
                         </div>
                         <div>
