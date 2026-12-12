@@ -315,6 +315,26 @@ test('an issue shows on its record with the value for purchases.manage only, in 
     $this->get("/stock/records/{$record->id}/print")->assertOk()->assertDontSee('Nilai');
 })->group('T-STK-04', 'T-STK-01');
 
+test('JOGJA-NEW-03 an issue of a project that is no longer running cannot be cancelled: 422, the balance and the project cost unchanged', function () {
+    StockChecks::stock($this->company, $this->paper, '10', 50_000);
+    bk([['product_id' => $this->paper->id, 'quantity' => '3']], ['reason' => 'project', 'project_id' => $this->project->id])->assertSessionHasNoErrors();
+    $record = StockRecord::query()->where('type', 'issue')->sole();
+    $this->project->forceFill(['status' => 'cancelled', 'cancel_reason' => 'Dibatalkan oleh klien', 'cancelled_at' => now()])->save();
+    $balance = DB::table('stock_balances')->where('company_id', $this->company->id)->where('product_id', $this->paper->id)->first();
+
+    $this->get("/stock/records/{$record->id}")->assertOk()->assertInertia(fn ($page) => $page
+        ->where('availability.A-STK-02.visible', true)->where('availability.A-STK-02.enabled', false)
+        ->where('availability.A-STK-02.reason', 'Proyek ini tidak sedang Berjalan.'));
+    $this->post("/stock/records/{$record->id}/cancel", ['reason' => 'Salah pilih proyek'])
+        ->assertSessionHasErrors(['reason' => 'Proyek ini tidak sedang Berjalan.']);
+
+    expect($record->refresh()->status)->toBe('posted')
+        ->and(DB::table('stock_movements')->where('kind', 'issue_cancel')->count())->toBe(0)
+        ->and(StockChecks::projectIssueCost($this->project->id))->toBe(150_000)
+        ->and(DB::table('stock_balances')->where('company_id', $this->company->id)->where('product_id', $this->paper->id)->first())->toEqual($balance)
+        ->and(ActivityLog::query()->where('action', 'A-STK-02')->count())->toBe(0);
+})->group('T-STK-04');
+
 test('the database refuses an issue for a project that is not running, a wrong movement sign and a movement of another project', function () {
     StockChecks::stock($this->company, $this->pen, '5', 1_000);
     $quotation = Project::factory()->for($this->company)->create(['status' => 'quotation']);
