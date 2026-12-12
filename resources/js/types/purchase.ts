@@ -1,6 +1,8 @@
 import type { Availability } from '@/components/companies/types';
 import type { ProjectCompany } from '@/types/project';
 
+export type SupplierPaymentStatus = 'unpaid' | 'partial' | 'paid';
+
 export type PurchaseStatus = 'draft' | 'ordered' | 'partially_received' | 'received' | 'cancelled';
 
 /** One row of S-41 (PurchaseController@index). */
@@ -17,6 +19,9 @@ export type PurchaseRow = {
     total: number;
     /** Integer rupiah still payable. */
     remaining: number;
+    /** Supplier payment status; null for a cancelled purchase. */
+    payment_status: SupplierPaymentStatus | null;
+    payment_status_label: string | null;
     po_number: string | null;
 };
 
@@ -106,7 +111,34 @@ export type PurchaseSupplierOption = { id: number; name: string; address: string
 export type PurchaseProjectOption = { id: number; number: string; title: string; company_id: number };
 export type PurchaseItemOption = { id: number; project_id: number; name: string; unit: string };
 
-export type PurchaseActionId = 'A-PUR-02' | 'A-PUR-03' | 'A-PUR-04' | 'A-PUR-07' | 'A-PUR-11';
+export type PurchaseActionId = 'A-PUR-02' | 'A-PUR-03' | 'A-PUR-04' | 'A-PUR-05' | 'A-PUR-07' | 'A-PUR-11';
+
+/** One payment made to the supplier of a purchase (A-PUR-05); a voided one stays listed with its reason. */
+export type SupplierPayment = {
+    id: number;
+    paid_date: string;
+    amount: number;
+    method: string;
+    method_label: string;
+    reference: string | null;
+    proof: { name: string; href: string } | null;
+    status: 'active' | 'void';
+    status_label: string | null;
+    void_reason: string | null;
+    availability: { 'A-PUR-06': Availability };
+};
+
+/** The debt of a purchase to its supplier; null for a cancelled purchase. */
+export type SupplierBalance = {
+    total: number;
+    paid: number;
+    /** May be zero or negative after an overpayment; show max(0, remaining). */
+    remaining: number;
+    status: SupplierPaymentStatus;
+    status_label: string;
+};
+
+export type LabeledOption = { value: string; label: string };
 
 /** The props of `purchases/show` (PurchaseController@create and @show). */
 export type PurchaseShowProps = {
@@ -115,6 +147,9 @@ export type PurchaseShowProps = {
     po: PurchaseOrderView | null;
     linesEditable?: boolean;
     availability?: Record<PurchaseActionId, Availability>;
+    payments?: SupplierPayment[];
+    balance?: SupplierBalance | null;
+    paymentMethods?: LabeledOption[];
     companies: PurchaseCompanyOption[];
     suppliers: PurchaseSupplierOption[];
     projects: PurchaseProjectOption[];
@@ -137,6 +172,30 @@ export type CostsView = {
         po_number: string | null;
         href: string;
     }[];
-    summary: { purchases_total: number; direct_lines_total: number };
+    summary: {
+        purchases_total: number;
+        stock_issued_total: number;
+        direct_lines_total: number;
+        other_costs_total: number;
+        fees_total: number;
+        cost_total: number;
+        cost_incomplete: boolean;
+        supplier_paid_total: number;
+        money_out_total: number;
+    };
+    other_costs: OtherCost[];
+    categories: LabeledOption[];
+    availability: { 'A-PUR-08': Availability; 'A-PUR-09': Availability };
     create_href: string | null;
+};
+
+/** A project cost that is not a purchase (A-PUR-08). */
+export type OtherCost = {
+    id: number;
+    cost_date: string;
+    category: string;
+    category_label: string;
+    description: string;
+    amount: number;
+    proof: { name: string; href: string } | null;
 };
