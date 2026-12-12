@@ -32,7 +32,9 @@ afterEach(fn () => $this->world->stop());
 /** A real custom-format dump of the world's database: reading lists it with `pg_restore` (docs/10 §8 step 5). */
 function worldDump(): string
 {
+    // A unique name only: Proc creates the output file itself (mode 0600) and refuses one that exists.
     $out = tempnam(sys_get_temp_dir(), 'ljdump');
+    unlink($out);
     $result = Proc::run([Pg::dumpBin(), '--format=custom', '--no-sync'], ['env' => Database::environment('backup'), 'stdout_file' => $out, 'timeout' => 120]);
     expect($result->ok())->toBeTrue();
     $dump = (string) file_get_contents($out);
