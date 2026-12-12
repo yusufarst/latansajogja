@@ -85,8 +85,8 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 40 pag
 | Action status | Count |
 | --- | --- |
 | browser-only | 8 |
-| implemented | 121 |
-| later slice | 16 |
+| implemented | 122 |
+| later slice | 15 |
 | partly later slice | 1 |
 
 ### Pages
@@ -129,7 +129,7 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 40 pag
 | S-70 | Perusahaan | GET /settings/companies<br>GET /settings/companies/{company} | companies.manage | no | Account menu › Perusahaan | settings/companies/index, settings/companies/show | implemented |
 | S-72 | Pengguna | GET /settings/users | users.manage | no | Account menu › Pengguna | settings/users | implemented |
 | S-73 | Profil & keamanan | GET /settings/profile<br>GET /settings/password<br>GET /settings/two-factor | authenticated | yes | Account menu › Profil & keamanan | settings/profile, settings/password, settings/two-factor | implemented |
-| S-74 | Riwayat aktivitas | GET /settings/activity | audit.view | no | in-page link | — | later slice |
+| S-74 | Riwayat aktivitas | GET /settings/activity | audit.view | no | in-page link | settings/activity | implemented |
 | S-75 | Perangkat ini | GET /device | authenticated | yes | Account menu › Perangkat ini | device | implemented |
 | S-76 | Backup & Pemulihan | GET /settings/backups | backups.manage | no | Account menu › Backup & Pemulihan | settings/backups | implemented |
 | OPS | Health and version | GET /up<br>GET /version | public | yes | in-page link | — | implemented |
@@ -265,7 +265,7 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 40 pag
 | A-RPT-04 | S-60 Laporan | Unduh Excel | GET /reports/{report}/export | reports.view | when toggle.reports is on | — | — | — | — | T-RPT-02 | later slice |
 | A-RPT-05 | S-60 Laporan | Laporan nilai stok | GET /reports/stock-value | reports.view | when toggle.reports is on | — | — | — | — | T-RPT-01 | later slice |
 | A-SRCH-01 | Pencarian cepat (sidebar Cari…, Ctrl+K, phone search button) | Cari | GET /search | authenticated | yes | — | SearchController | json | clients, documents, invoices, products, projects, stock_records, suppliers, users | T-SRCH-01, T-SEC-01 | implemented |
-| A-AUD-01 | S-74 Riwayat aktivitas | Riwayat aktivitas | GET /settings/activity | audit.view | no | — | — | — | — | T-AUD-01 | later slice |
+| A-AUD-01 | S-74 Riwayat aktivitas | Riwayat aktivitas | GET /settings/activity | audit.view | no | — | Settings\ActivityController | inertia page | activity_log, companies, projects, users | T-AUD-01, T-SEC-01 | implemented |
 | A-DEV-01 | S-75 Perangkat ini | Simpan pengaturan perangkat | browser only | authenticated | yes | — | client:deviceSettings.save | — | — | T-SCAN-02 | browser-only |
 | A-DEV-02 | S-75 Perangkat ini | Uji pemindai | browser only | authenticated | yes | — | client:scannerTest.run | — | — | T-SCAN-02 | browser-only |
 | A-DEV-03 | S-75 Perangkat ini | Cetak label uji | GET /device/test-label | authenticated | yes | — | — | — | — | T-LBL-01 | later slice |

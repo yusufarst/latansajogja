@@ -57,14 +57,15 @@
         "endpoints": 149,
         "actions_by_status": {
             "browser-only": 8,
-            "implemented": 121,
-            "later slice": 16,
+            "implemented": 122,
+            "later slice": 15,
             "partly later slice": 1
         },
         "implemented_actions_without_frontend_reference": [
             "A-MD-11",
             "A-PRJ-16",
             "A-DOC-04",
+            "A-AUD-01",
             "A-BAK-05"
         ]
     },
@@ -2308,26 +2309,40 @@
             },
             "note": null,
             "menu": [],
-            "frontend": [],
+            "frontend": [
+                "resources/js/pages/settings/activity.tsx"
+            ],
             "endpoints": [
                 {
                     "method": "GET",
                     "uri": "/settings/activity",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "activity.index",
+                    "controller": "Settings\\ActivityController",
+                    "middleware": [
+                        "auth",
+                        "can:audit.view"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
-                    "inertia": [],
-                    "response": [],
+                    "inertia": [
+                        "settings/activity"
+                    ],
+                    "response": [
+                        "inertia page"
+                    ],
                     "idempotency": [],
-                    "tables": []
+                    "tables": [
+                        "activity_log",
+                        "companies",
+                        "projects",
+                        "users"
+                    ]
                 }
             ],
-            "status": "later slice"
+            "status": "implemented"
         },
         {
             "id": "S-75",
@@ -7142,6 +7157,7 @@
             "tests": {
                 "T-AUD-01": [
                     "tests/Feature/Audit/ActivityLogTest.php",
+                    "tests/Feature/Audit/OwnerActivityTest.php",
                     "tests/Feature/Projects/ProjectActivityTest.php"
                 ]
             },
@@ -12393,30 +12409,50 @@
                 {
                     "method": "GET",
                     "uri": "/settings/activity",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "activity.index",
+                    "controller": "Settings\\ActivityController",
+                    "middleware": [
+                        "auth",
+                        "can:audit.view"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
-                    "inertia": [],
-                    "response": [],
+                    "inertia": [
+                        "settings/activity"
+                    ],
+                    "response": [
+                        "inertia page"
+                    ],
                     "idempotency": [],
-                    "tables": []
+                    "tables": [
+                        "activity_log",
+                        "companies",
+                        "projects",
+                        "users"
+                    ]
                 }
             ],
             "idempotency": [],
-            "tables": [],
+            "tables": [
+                "activity_log",
+                "companies",
+                "projects",
+                "users"
+            ],
             "tests": {
                 "T-AUD-01": [
                     "tests/Feature/Audit/ActivityLogTest.php",
+                    "tests/Feature/Audit/OwnerActivityTest.php",
                     "tests/Feature/Projects/ProjectActivityTest.php"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-DEV-01",
