@@ -92,25 +92,25 @@ export function CostsStage({ label, projectId, costs }: { label: string; project
                 <section aria-label="Biaya proyek" className="grid content-start gap-2 text-sm">
                     <dl className="grid gap-2">
                         <Figure label="Biaya proyek" value={summary.cost_total} test="costs-cost-total" strong />
-                        <div className="grid gap-2 border-l border-border pl-3">
-                            <Figure
-                                label="Stok keluar ke proyek"
-                                value={summary.stock_issued_total}
-                                test="costs-stock-issued-total"
-                            />
-                            <Figure
-                                label="Pembelian langsung ke proyek"
-                                note="tanpa PPN"
-                                value={summary.direct_lines_total}
-                                test="costs-direct-total"
-                            />
-                            <Figure label="Biaya lain" value={summary.other_costs_total} test="costs-other-total" />
-                            <Figure
-                                label="Potongan biaya (fee, biaya bank, pembulatan)"
-                                value={summary.fees_total}
-                                test="costs-fees-total"
-                            />
-                        </div>
+                    </dl>
+                    <dl className="grid gap-2 border-l border-border pl-3">
+                        <Figure
+                            label="Stok keluar ke proyek"
+                            value={summary.stock_issued_total}
+                            test="costs-stock-issued-total"
+                        />
+                        <Figure
+                            label="Pembelian langsung ke proyek"
+                            note="tanpa PPN"
+                            value={summary.direct_lines_total}
+                            test="costs-direct-total"
+                        />
+                        <Figure label="Biaya lain" value={summary.other_costs_total} test="costs-other-total" />
+                        <Figure
+                            label="Potongan biaya (fee, biaya bank, pembulatan)"
+                            value={summary.fees_total}
+                            test="costs-fees-total"
+                        />
                     </dl>
                     {summary.cost_incomplete && (
                         <p className="text-xs text-muted-foreground" data-test="costs-incomplete">
@@ -121,21 +121,17 @@ export function CostsStage({ label, projectId, costs }: { label: string; project
                 <section aria-label="Uang keluar" className="grid content-start gap-2 text-sm">
                     <dl className="grid gap-2">
                         <Figure label="Uang keluar" value={summary.money_out_total} test="costs-money-out" strong />
-                        <div className="grid gap-2 border-l border-border pl-3">
-                            <Figure
-                                label="Dibayar ke supplier"
-                                value={summary.supplier_paid_total}
-                                test="costs-supplier-paid-total"
-                            />
-                            <Figure label="Biaya lain" value={summary.other_costs_total} test="costs-money-out-other" />
-                        </div>
-                        <div className="border-t border-border pt-2">
-                            <Figure
-                                label="Total pembelian"
-                                value={summary.purchases_total}
-                                test="costs-purchases-total"
-                            />
-                        </div>
+                    </dl>
+                    <dl className="grid gap-2 border-l border-border pl-3">
+                        <Figure
+                            label="Dibayar ke supplier"
+                            value={summary.supplier_paid_total}
+                            test="costs-supplier-paid-total"
+                        />
+                        <Figure label="Biaya lain" value={summary.other_costs_total} test="costs-money-out-other" />
+                    </dl>
+                    <dl className="grid gap-2 border-t border-border pt-2">
+                        <Figure label="Total pembelian" value={summary.purchases_total} test="costs-purchases-total" />
                     </dl>
                 </section>
             </div>
