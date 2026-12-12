@@ -6,6 +6,7 @@ use Database\Seeders\DemoSeeder;
 use Database\Seeders\ShowcaseSeeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\DeliveryScenario;
 use Tests\Support\PropsContracts;
 
 /*
@@ -30,6 +31,11 @@ test('T-CAP-03 the committed page props contracts match what every page sends, p
         'role' => Role::Admin, 'is_active' => true, 'must_change_password' => true,
     ]);
     $mustChange->companies()->sync($admin->companies()->pluck('companies.id'));
+    // The showcase finalizes every delivery: one draft, made through the app's own route, opens S-33 *Ubah pengiriman*.
+    $scenario = DeliveryScenario::make('ZDRF');
+    $this->actingAs($scenario->owner)->post("/projects/{$scenario->project->id}/deliveries", $scenario->payload([
+        ['project_item_id' => $scenario->printerItem->id, 'quantity' => '1', 'source' => 'direct'],
+    ]))->assertSessionHasNoErrors();
 
     $contracts = PropsContracts::build($this, base_path(), ['owner' => $owner, 'admin' => $admin], $mustChange);
     $generated = array_map(PropsContracts::json(...), $contracts);
