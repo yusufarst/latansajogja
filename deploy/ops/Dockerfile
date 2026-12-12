@@ -2,7 +2,7 @@
 # resource, without the web server. It runs the schedule, backups, recovery and `app:migrate` (docs/10-DATA-PROTECTION.md
 # §2) and holds OPS_CONTAINER=true in Coolify. release.yml's release pull request rewrites the pin on the FROM line,
 # never a person; the all-zero digest means "nothing released yet".
-FROM ghcr.io/yusufarst/latansajogja@sha256:0000000000000000000000000000000000000000000000000000000000000000
+FROM ghcr.io/yusufarst/latansajogja@sha256:cc4f3c8c018f0cae6d3a0c3d06ddc2e2f3618970be1321a3781f2180e53a853c
 STOPSIGNAL SIGTERM
 # ops:work touches storage/framework/ops-heartbeat every second; the container is healthy while it is fresh.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
