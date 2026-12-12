@@ -60,8 +60,8 @@ final class FormContracts
     {
         $contract = json_decode((string) file_get_contents($root.'/contracts/actions.json'), true, flags: JSON_THROW_ON_ERROR);
         $actions = [];
-        foreach ($contract as $a) {
-            if (! is_array($a) || ! isset($a['id'], $a['method'], $a['route'])) {
+        foreach ($contract['actions'] as $a) {
+            if (! isset($a['id'], $a['method'], $a['route'])) {
                 continue;
             }
             foreach (CapabilityMatrix::expand((string) $a['method'], (string) $a['route']) as [$method, $uri]) {

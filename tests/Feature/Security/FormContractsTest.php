@@ -3,6 +3,7 @@
 use App\Domain\Purchases\PurchaseWriter;
 use App\Enums\Capability;
 use Illuminate\Support\Facades\Route;
+use Tests\Support\CapabilityMatrix;
 use Tests\Support\FormContracts;
 
 /*
@@ -73,6 +74,34 @@ test('T-CAP-02 every write route has an entry and every rule is read', function 
             }
         }
     }
+})->group('T-CAP-02');
+
+test('T-CAP-02 every registered write endpoint of a contract action is in the form contract under that action', function () {
+    $served = [];
+    foreach (formsByRoute() as $form) {
+        foreach ($form['actions'] as $id) {
+            $served[$id][] = $form['method'].' '.preg_replace('/\{[^}]+\}/', '{}', $form['uri']);
+        }
+    }
+    $registered = [];
+    foreach (Route::getRoutes()->getRoutes() as $route) {
+        foreach ($route->methods() as $method) {
+            $registered[$method.' '.preg_replace('/\{[^}]+\}/', '{}', '/'.ltrim($route->uri(), '/'))] = true;
+        }
+    }
+
+    $missing = [];
+    foreach (contract('actions')['actions'] as $action) {
+        foreach (CapabilityMatrix::expand((string) ($action['method'] ?? ''), (string) ($action['route'] ?? '')) as [$method, $uri]) {
+            $endpoint = strtoupper(trim($method)).' '.preg_replace('/\{[^}]+\}/', '{}', $uri);
+            if (in_array(strtoupper(trim($method)), ['POST', 'PUT', 'PATCH', 'DELETE'], true) && isset($registered[$endpoint])
+                && ! in_array($endpoint, $served[$action['id']] ?? [], true)) {
+                $missing[] = "{$action['id']} {$endpoint}";
+            }
+        }
+    }
+
+    expect($missing)->toBe([])->and(count($served))->toBeGreaterThan(50);
 })->group('T-CAP-02');
 
 test('T-CAP-02 the reader follows helpers, branches, loops and constants to the real rules', function () {
