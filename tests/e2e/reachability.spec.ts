@@ -38,6 +38,7 @@ const ADMIN_FORBIDDEN = [
     '/settings/users',
     '/settings/companies',
     '/settings/backups',
+    '/settings/activity',
 ];
 /** Pages of the registry that are reached by signing in or by a state, not by navigation (S-01, S-02, S-03) and the health endpoints. */
 const OUTSIDE_NAVIGATION = ['S-01', 'S-02', 'S-03', 'S-21', 'OPS'];
@@ -400,7 +401,7 @@ test.describe('T-UI-02 reachability', () => {
         await checkMenu(page, OWNER_MENU, problems);
         await checkStages(page, created, true, problems);
 
-        // The account menu: Profil & keamanan, Perangkat ini, Perusahaan and Pengguna, then Keluar.
+        // The account menu: Profil & keamanan, Perangkat ini, Perusahaan, Pengguna, Riwayat aktivitas and Backup, then Keluar.
         if (isPhone(page)) {
             await openMenu(page);
         }
@@ -411,6 +412,7 @@ test.describe('T-UI-02 reachability', () => {
                 'Perangkat ini',
                 'Perusahaan',
                 'Pengguna',
+                'Riwayat aktivitas',
                 'Backup & Pemulihan',
                 'Keluar',
             ]),
@@ -439,6 +441,7 @@ test.describe('T-UI-02 reachability', () => {
                 '/settings/companies',
                 '/settings/users',
                 '/settings/backups',
+                '/settings/activity',
                 '/settings/profile',
                 '/device',
                 '/stock/counts',
@@ -488,7 +491,7 @@ test.describe('T-UI-02 reachability', () => {
             await admin.locator('[data-test="account-menu"]:visible').click();
             const items = (await admin.getByRole('menuitem').allTextContents()).map((item) => item.trim());
             expect(items).toEqual(expect.arrayContaining(['Profil & keamanan', 'Perangkat ini', 'Keluar']));
-            expect(items.join('|')).not.toMatch(/Perusahaan|Pengguna|Backup/);
+            expect(items.join('|')).not.toMatch(/Perusahaan|Pengguna|Backup|Riwayat aktivitas/);
             await admin.keyboard.press('Escape');
             if (isPhone(admin)) {
                 await admin.keyboard.press('Escape');
@@ -524,9 +527,14 @@ test.describe('T-UI-02 reachability', () => {
             expect(visited.length).toBeGreaterThan(25);
             // What this Admin has no capability for is absent from the crawl and refused by address (403).
             expectRegistryReached(visited, (entry) =>
-                ['purchases.manage', 'companies.manage', 'users.manage', 'backups.manage', 'data.import'].includes(
-                    entry.permission,
-                ),
+                [
+                    'purchases.manage',
+                    'companies.manage',
+                    'users.manage',
+                    'backups.manage',
+                    'audit.view',
+                    'data.import',
+                ].includes(entry.permission),
             );
             for (const path of ADMIN_FORBIDDEN) {
                 const response = await admin.goto(path);

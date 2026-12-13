@@ -5,6 +5,7 @@ use App\Http\Controllers\ClientContactController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ClientUnitController;
 use App\Http\Controllers\DeviceController;
+use App\Http\Controllers\DeviceTestLabelController;
 use App\Http\Controllers\ProductActivationController;
 use App\Http\Controllers\ProductBarcodeController;
 use App\Http\Controllers\ProductController;
@@ -29,6 +30,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('products/{product}/photo/{size}', [ProductPhotoController::class, 'show'])->name('products.photo');
     // S-75 Perangkat ini
     Route::get('device', DeviceController::class)->name('device');
+    // A-DEV-03 Cetak label uji: three sample labels, any signed-in user, nothing stored.
+    Route::get('device/test-label', DeviceTestLabelController::class)->middleware('throttle:downloads')->name('device.test-label');
 
     Route::middleware('can:masterdata.manage')->group(function () {
         Route::post('clients', [ClientController::class, 'store'])->name('clients.store');

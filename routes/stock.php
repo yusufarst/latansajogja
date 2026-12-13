@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\LabelController;
+use App\Http\Controllers\LabelPrintController;
 use App\Http\Controllers\Stock\BalanceController;
 use App\Http\Controllers\Stock\CountController;
 use App\Http\Controllers\Stock\CountLineController;
@@ -34,6 +36,10 @@ Route::middleware(['auth', 'can:inventory.manage'])->group(function () {
     Route::get('stock/records/{record}', [RecordController::class, 'show'])->name('stock.records.show');
     Route::get('stock/records/{record}/print', [RecordController::class, 'print'])->name('stock.records.print');
     Route::post('stock/records/{record}/cancel', RecordCancellationController::class)->name('stock.records.cancel');
+
+    // S-55 Cetak label (A-LBL-02) and its print view (A-LBL-01): reads the product master data and stores nothing.
+    Route::get('labels', [LabelController::class, 'create'])->name('labels.create');
+    Route::get('labels/print', LabelPrintController::class)->middleware('throttle:downloads')->name('labels.print');
 
     // S-43 Stok, S-44 Kartu stok (A-STK-08)
     Route::get('stock', [BalanceController::class, 'index'])->name('stock.index');

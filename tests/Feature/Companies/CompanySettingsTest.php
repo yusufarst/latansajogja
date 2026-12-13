@@ -4,10 +4,13 @@ use App\Models\ActivityLog;
 use App\Models\Company;
 use App\Models\CompanyBankAccount;
 use App\Models\CompanySignatory;
+use App\Models\Product;
 use App\Models\Project;
+use App\Models\StockRecord;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\StockChecks;
 
 /* T-CO-01 Company settings (A-CO-01, A-CO-02, A-CO-04, A-CO-05, A-CO-08, A-CO-09, A-CO-12; BR-01, BR-05, BR-34). */
 
@@ -98,6 +101,41 @@ test('the code can be corrected until the first project and is refused afterward
 
     expect(fn () => DB::table('companies')->where('id', $company->id)->update(['code' => 'CZ']))
         ->toThrow(QueryException::class, 'permanent');
+})->group('T-CO-01');
+
+test('JOGJA-DEF-005 the first stock record locks the code, and a code once held is never offered or accepted for another company', function () {
+    companyOwner();
+    $company = newCompany();
+    $this->patch("/settings/companies/{$company->id}", identity($company, ['code' => 'CJ']))->assertSessionHasNoErrors();
+
+    // C001 is no longer any company's code, but it was this one's: never suggested, refused with 422 for anyone else.
+    expect(Company::nextFreeCode())->toBe('C002');
+    $this->post('/settings/companies', ['legal_name' => 'CV Contoh Lain', 'code' => 'C001', 'legal_form' => 'CV'])
+        ->assertSessionHasErrors(['code' => __('companies.code_taken')]);
+    $other = newCompany(['code' => 'C002', 'legal_name' => 'CV Contoh Lain']);
+    $this->patch("/settings/companies/{$other->id}", identity($other, ['code' => 'C001']))
+        ->assertSessionHasErrors(['code' => __('companies.code_taken')]);
+    expect(fn () => DB::transaction(fn () => DB::table('companies')->where('id', $other->id)->update(['code' => 'C001'])))
+        ->toThrow(QueryException::class, 'used by another company');
+    expect(fn () => DB::transaction(fn () => DB::table('company_codes_used')->where('code', 'C001')->delete()))
+        ->toThrow(QueryException::class, 'append-only');
+    expect($other->fresh()->code)->toBe('C002');
+
+    // The company itself may take its earlier code back while nothing is numbered yet.
+    $this->patch("/settings/companies/{$company->id}", identity($company->fresh(), ['code' => 'C001']))->assertSessionHasNoErrors();
+    expect($company->fresh()->code)->toBe('C001')->and($company->fresh()->codeLocked())->toBeFalse();
+
+    // A posted stock record (a TB here) carries the code in its number, so it locks the code like a project.
+    $paper = Product::factory()->create(['name' => 'Kertas A4 80 g', 'unit' => 'rim', 'kind' => 'goods', 'track_stock' => true]);
+    StockChecks::stock($company, $paper, '5', 50_000);
+    expect(StockRecord::query()->where('company_id', $company->id)->value('number'))->toStartWith('TB-C001-')
+        ->and($company->fresh()->codeLocked())->toBeTrue();
+    $this->get("/settings/companies/{$company->id}")->assertInertia(fn ($page) => $page->where('company.code_locked', true));
+    $this->patch("/settings/companies/{$company->id}", identity($company->fresh(), ['code' => 'CX']))
+        ->assertSessionHasErrors(['code' => __('companies.code_locked')]);
+    expect(fn () => DB::transaction(fn () => DB::table('companies')->where('id', $company->id)->update(['code' => 'CZ'])))
+        ->toThrow(QueryException::class, 'permanent');
+    expect($company->fresh()->code)->toBe('C001');
 })->group('T-CO-01');
 
 test('identity edits normalise the NPWP, check its length and refuse a stale version', function () {

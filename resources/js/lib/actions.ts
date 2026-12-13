@@ -235,7 +235,7 @@ export const actions = {
         "confirmation": null,
         "disabled_reason": null,
         "success": "Identitas perusahaan disimpan.",
-        "failure": "422 beside fields; a locked company code: Kode perusahaan tidak bisa diubah setelah proyek atau dokumen final pertama."
+        "failure": "422 beside fields; a locked company code: Kode perusahaan tidak bisa diubah setelah proyek, dokumen final, atau catatan stok pertama."
     },
     "A-CO-03": {
         "label": "Unggah logo",
@@ -1263,7 +1263,7 @@ export const actions = {
         },
         "disabled_reason": null,
         "success": "Pembayaran dibatalkan. Status: {status}.",
-        "failure": "422 reason."
+        "failure": "422 reason; 403 for a write-off payment without receivables.writeoff."
     },
     "A-PAY-03": {
         "label": "Hapuskan sisa piutang",
@@ -1351,7 +1351,7 @@ export const actions = {
         "kind": "command",
         "permission": "purchases.manage",
         "method": "POST",
-        "route": "/purchase-payments/{payment}/void",
+        "route": "/purchase-payments/{supplierPayment}/void",
         "confirmation": {
             "text": "Batalkan pembayaran supplier Rp{jumlah} tanggal {tanggal}? Alasan wajib.",
             "button": "Batalkan pembayaran",
@@ -2135,7 +2135,7 @@ export const errorCodes = {
     },
     "PACKAGE_UNSAFE": {
         "status": 422,
-        "message": "Isi cadangan tidak aman (jalur terlarang, tautan, atau jumlah entri berlebihan). Cadangan ditolak, tidak ada yang diubah."
+        "message": "Isi cadangan tidak aman (jalur terlarang, tautan, jumlah entri berlebihan, atau objek basis data yang tidak dibuat aplikasi ini). Cadangan ditolak, tidak ada yang diubah."
     },
     "PACKAGE_TOO_LARGE": {
         "status": 422,
@@ -2144,6 +2144,10 @@ export const errorCodes = {
     "PACKAGE_FOREIGN": {
         "status": 422,
         "message": "Cadangan ini bukan milik Latansa Jogja (aplikasi: {aplikasi}). Cadangan ditolak, tidak ada yang diubah."
+    },
+    "PACKAGE_UNVERIFIED": {
+        "status": 422,
+        "message": "Cadangan ini tidak dibuat oleh server Latansa Jogja ini, atau APP_KEY server berbeda dari saat cadangan dibuat. Cadangan ditolak, tidak ada yang diubah. Bila server dipasang ulang, pasang APP_KEY dari salinan offline lalu coba lagi."
     },
     "PACKAGE_NEWER_FORMAT": {
         "status": 422,

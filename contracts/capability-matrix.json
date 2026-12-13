@@ -57,14 +57,15 @@
         "endpoints": 149,
         "actions_by_status": {
             "browser-only": 8,
-            "implemented": 124,
-            "later slice": 13,
+            "implemented": 129,
+            "later slice": 8,
             "partly later slice": 1
         },
         "implemented_actions_without_frontend_reference": [
             "A-MD-11",
             "A-PRJ-16",
             "A-DOC-04",
+            "A-AUD-01",
             "A-BAK-05"
         ]
     },
@@ -1200,6 +1201,7 @@
                     "idempotency": [],
                     "tables": [
                         "projects",
+                        "purchase_payments",
                         "purchases",
                         "suppliers",
                         "users"
@@ -1971,63 +1973,12 @@
                 "admin": "when toggle.import is on"
             },
             "note": null,
-            "menu": [
-                {
-                    "menu": "Sidebar › Data",
-                    "title": "Impor data",
-                    "capability": "data.import",
-                    "phone_bottom_bar": false
-                }
-            ],
-            "frontend": [
-                "resources/js/pages/imports/index.tsx"
-            ],
-            "endpoints": [
-                {
-                    "method": "GET",
-                    "uri": "/imports",
-                    "registered": true,
-                    "later_slice": false,
-                    "name": "imports.index",
-                    "controller": "ImportController@index",
-                    "middleware": [
-                        "auth",
-                        "can:data.import"
-                    ],
-                    "password_confirmation": null,
-                    "form_request": null,
-                    "record_parameters": [],
-                    "inertia": [
-                        "imports/index"
-                    ],
-                    "response": [
-                        "inertia page"
-                    ],
-                    "idempotency": [],
-                    "tables": [
-                        "import_previews"
-                    ]
-                }
-            ],
-            "status": "implemented"
-        },
-        {
-            "id": "S-55",
-            "screen": "Cetak label",
-            "type": "Task",
-            "permission": "inventory.manage",
-            "access": {
-                "guest": false,
-                "owner": "yes",
-                "admin": "yes"
-            },
-            "note": "Accepts ?products={ids} or ?receipt={record} (A-LBL-02); the print view is A-LBL-01",
             "menu": [],
             "frontend": [],
             "endpoints": [
                 {
                     "method": "GET",
-                    "uri": "/labels",
+                    "uri": "/imports",
                     "registered": false,
                     "later_slice": true,
                     "name": null,
@@ -2043,6 +1994,52 @@
                 }
             ],
             "status": "later slice"
+        },
+        {
+            "id": "S-55",
+            "screen": "Cetak label",
+            "type": "Task",
+            "permission": "inventory.manage",
+            "access": {
+                "guest": false,
+                "owner": "yes",
+                "admin": "yes"
+            },
+            "note": "Accepts ?products={ids} or ?receipt={record} (A-LBL-02); the print view is A-LBL-01",
+            "menu": [],
+            "frontend": [
+                "resources/js/pages/labels/create.tsx"
+            ],
+            "endpoints": [
+                {
+                    "method": "GET",
+                    "uri": "/labels",
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "labels.create",
+                    "controller": "LabelController@create",
+                    "middleware": [
+                        "auth",
+                        "can:inventory.manage"
+                    ],
+                    "password_confirmation": null,
+                    "form_request": null,
+                    "record_parameters": [],
+                    "inertia": [
+                        "labels/create"
+                    ],
+                    "response": [
+                        "inertia page"
+                    ],
+                    "idempotency": [],
+                    "tables": [
+                        "products",
+                        "stock_record_lines",
+                        "stock_records"
+                    ]
+                }
+            ],
+            "status": "implemented"
         },
         {
             "id": "S-60",
@@ -2326,26 +2323,42 @@
             },
             "note": null,
             "menu": [],
-            "frontend": [],
+            "frontend": [
+                "resources/js/pages/settings/activity.tsx"
+            ],
             "endpoints": [
                 {
                     "method": "GET",
                     "uri": "/settings/activity",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "activity.index",
+                    "controller": "Settings\\ActivityController",
+                    "middleware": [
+                        "auth",
+                        "can:audit.view"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
-                    "inertia": [],
-                    "response": [],
+                    "inertia": [
+                        "settings/activity"
+                    ],
+                    "response": [
+                        "inertia page"
+                    ],
                     "idempotency": [],
-                    "tables": []
+                    "tables": [
+                        "activity_log",
+                        "companies",
+                        "documents",
+                        "projects",
+                        "purchases",
+                        "users"
+                    ]
                 }
             ],
-            "status": "later slice"
+            "status": "implemented"
         },
         {
             "id": "S-75",
@@ -2955,7 +2968,7 @@
             "precondition": "Signed in.",
             "enabled_when": "Form changed.",
             "disabled_reason": "—",
-            "validation": "Name required; email valid and unique.",
+            "validation": "Name required; email valid and unique; changing the email needs a password confirmation within 15 minutes (else the confirmation page first, then save again).",
             "effect": "Updates name and email; activity logged.",
             "success": "Profil disimpan.",
             "failure": "Email sudah dipakai.",
@@ -3513,7 +3526,7 @@
             "precondition": "Owner.",
             "enabled_when": "Always (password confirmation within 15 minutes).",
             "disabled_reason": "—",
-            "validation": "Legal name; company code 2-6 capital letters or digits starting with a letter, unique, prefilled with the next free code (C001, C002, ...); legal form.",
+            "validation": "Legal name; company code 2-6 capital letters or digits starting with a letter, unique and never held by another company, prefilled with the next free code (C001, C002, ...); legal form.",
             "effect": "Creates the company with default document texts, tax settings (non-PKP until set) and Stok boleh minus off; opens its settings.",
             "success": "Perusahaan dibuat. Lengkapi identitas, rekening, penanda tangan dan pajak.",
             "failure": "Kode perusahaan sudah dipakai.",
@@ -3584,10 +3597,10 @@
             "precondition": "Company exists.",
             "enabled_when": "Form changed.",
             "disabled_reason": "—",
-            "validation": "NPWP 15 or 16 digits when filled; e-mail valid; company code unique and unchanged once the company has a project or a final document.",
+            "validation": "NPWP 15 or 16 digits when filled; e-mail valid; company code unique, never held by another company, and unchanged once the company has a project, a final document, a posted stock record or a return.",
             "effect": "Updates identity; drafts re-render; final documents keep their snapshot; activity logged with before/after.",
             "success": "Identitas perusahaan disimpan.",
-            "failure": "422 beside fields; a locked company code: Kode perusahaan tidak bisa diubah setelah proyek atau dokumen final pertama.",
+            "failure": "422 beside fields; a locked company code: Kode perusahaan tidak bisa diubah setelah proyek, dokumen final, atau catatan stok pertama.",
             "recovery": "Edit again.",
             "handler": "Settings\\CompanyController@update",
             "frontend": [
@@ -5152,6 +5165,7 @@
                 ],
                 "T-SCAN-02": [
                     "tests/e2e/deliveries.spec.ts",
+                    "tests/e2e/labels.spec.ts",
                     "tests/e2e/master-data.spec.ts",
                     "tests/e2e/stock-issues-counts.spec.ts",
                     "tests/js/delivery.test.ts"
@@ -5236,6 +5250,7 @@
                 ],
                 "T-SCAN-02": [
                     "tests/e2e/deliveries.spec.ts",
+                    "tests/e2e/labels.spec.ts",
                     "tests/e2e/master-data.spec.ts",
                     "tests/e2e/stock-issues-counts.spec.ts",
                     "tests/js/delivery.test.ts"
@@ -5767,29 +5782,21 @@
             "failure": "None specific.",
             "recovery": "—",
             "handler": "ImportTemplateController",
-            "frontend": [
-                "resources/js/pages/imports/index.tsx"
-            ],
+            "frontend": [],
             "endpoints": [
                 {
                     "method": "GET",
                     "uri": "/imports/templates/{kind}",
-                    "registered": true,
-                    "later_slice": false,
-                    "name": "imports.template",
-                    "controller": "ImportTemplateController",
-                    "middleware": [
-                        "auth",
-                        "can:data.import",
-                        "throttle:downloads"
-                    ],
+                    "registered": false,
+                    "later_slice": true,
+                    "name": null,
+                    "controller": null,
+                    "middleware": [],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
                     "inertia": [],
-                    "response": [
-                        "file"
-                    ],
+                    "response": [],
                     "idempotency": [],
                     "tables": []
                 }
@@ -5798,14 +5805,11 @@
             "tables": [],
             "tests": {
                 "T-IMP-01": [
-                    "tests/Feature/MasterData/ImportTest.php",
-                    "tests/e2e/imports.spec.ts"
+                    "pending: S18"
                 ]
             },
-            "guard_tests": [
-                "T-SEC-01"
-            ],
-            "status": "implemented"
+            "guard_tests": [],
+            "status": "later slice"
         },
         {
             "id": "A-IMP-02",
@@ -5823,55 +5827,40 @@
             "precondition": "—",
             "enabled_when": "File chosen.",
             "disabled_reason": "—",
-            "validation": "xlsx only, judged by content (macro files refused), up to 5 MB, 50 MB unpacked and 5,000 rows; headers match the template by name.",
+            "validation": "xlsx only (macro files refused), up to 5 MB and 5,000 rows; headers match the template.",
             "effect": "Parses and validates every row; stores the preview for 30 minutes; nothing is written to business tables.",
             "success": "Preview: {a} baru, {b} diperbarui, {c} galat with row numbers and reasons.",
             "failure": "File tidak sesuai template: kolom {kolom} tidak ditemukan.",
             "recovery": "Fix in Excel and upload again.",
             "handler": "ImportController@preview",
-            "frontend": [
-                "resources/js/pages/imports/index.tsx"
-            ],
+            "frontend": [],
             "endpoints": [
                 {
                     "method": "POST",
                     "uri": "/imports/preview",
-                    "registered": true,
-                    "later_slice": false,
-                    "name": "imports.preview",
-                    "controller": "ImportController@preview",
-                    "middleware": [
-                        "auth",
-                        "can:data.import",
-                        "throttle:imports"
-                    ],
+                    "registered": false,
+                    "later_slice": true,
+                    "name": null,
+                    "controller": null,
+                    "middleware": [],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
                     "inertia": [],
-                    "response": [
-                        "redirect"
-                    ],
+                    "response": [],
                     "idempotency": [],
-                    "tables": [
-                        "import_previews"
-                    ]
+                    "tables": []
                 }
             ],
             "idempotency": [],
-            "tables": [
-                "import_previews"
-            ],
+            "tables": [],
             "tests": {
                 "T-IMP-01": [
-                    "tests/Feature/MasterData/ImportTest.php",
-                    "tests/e2e/imports.spec.ts"
+                    "pending: S18"
                 ]
             },
-            "guard_tests": [
-                "T-SEC-01"
-            ],
-            "status": "implemented"
+            "guard_tests": [],
+            "status": "later slice"
         },
         {
             "id": "A-IMP-03",
@@ -5890,60 +5879,39 @@
             "enabled_when": "At least one valid row.",
             "disabled_reason": "Tidak ada baris yang valid.",
             "validation": "Preview token valid and unexpired; re-validates rows.",
-            "effect": "One transaction: creates or updates by code, else by name (trimmed, spaces collapsed, case ignored); empty cells keep stored values; writes one activity summary.",
+            "effect": "One transaction: creates or updates by code, else exact name; writes one activity summary.",
             "success": "Impor selesai: {a} baru, {b} diperbarui.",
             "failure": "Pratinjau kedaluwarsa. Unggah ulang file.",
             "recovery": "Upload again; re-applying the same file is idempotent.",
             "handler": "ImportController@apply",
-            "frontend": [
-                "resources/js/components/companies/confirm-dialog.tsx",
-                "resources/js/pages/imports/index.tsx"
-            ],
+            "frontend": [],
             "endpoints": [
                 {
                     "method": "POST",
                     "uri": "/imports/{token}/apply",
-                    "registered": true,
-                    "later_slice": false,
-                    "name": "imports.apply",
-                    "controller": "ImportController@apply",
-                    "middleware": [
-                        "auth",
-                        "can:data.import"
-                    ],
+                    "registered": false,
+                    "later_slice": true,
+                    "name": null,
+                    "controller": null,
+                    "middleware": [],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
                     "inertia": [],
-                    "response": [
-                        "redirect"
-                    ],
-                    "idempotency": [
-                        "row lock"
-                    ],
-                    "tables": [
-                        "activity_log",
-                        "import_previews"
-                    ]
+                    "response": [],
+                    "idempotency": [],
+                    "tables": []
                 }
             ],
-            "idempotency": [
-                "row lock"
-            ],
-            "tables": [
-                "activity_log",
-                "import_previews"
-            ],
+            "idempotency": [],
+            "tables": [],
             "tests": {
                 "T-IMP-01": [
-                    "tests/Feature/MasterData/ImportTest.php",
-                    "tests/e2e/imports.spec.ts"
+                    "pending: S18"
                 ]
             },
-            "guard_tests": [
-                "T-SEC-01"
-            ],
-            "status": "implemented"
+            "guard_tests": [],
+            "status": "later slice"
         },
         {
             "id": "A-PRJ-01",
@@ -7207,6 +7175,7 @@
             "tests": {
                 "T-AUD-01": [
                     "tests/Feature/Audit/ActivityLogTest.php",
+                    "tests/Feature/Audit/OwnerActivityTest.php",
                     "tests/Feature/Projects/ProjectActivityTest.php"
                 ]
             },
@@ -8685,6 +8654,7 @@
                 ],
                 "T-SCAN-02": [
                     "tests/e2e/deliveries.spec.ts",
+                    "tests/e2e/labels.spec.ts",
                     "tests/e2e/master-data.spec.ts",
                     "tests/e2e/stock-issues-counts.spec.ts",
                     "tests/js/delivery.test.ts"
@@ -9981,13 +9951,13 @@
             },
             "password_confirmation": null,
             "confirmation": "Batalkan pembayaran Rp{jumlah} tanggal {tanggal}? Status tagihan dihitung ulang. Alasan wajib. Button: Batalkan pembayaran",
-            "precondition": "Payment active.",
+            "precondition": "Payment active. A payment carrying a write-off (A-PAY-03) is voided only with receivables.writeoff; for anyone else the control is hidden.",
             "enabled_when": "Always.",
             "disabled_reason": "—",
             "validation": "Reason 10-500 characters.",
             "effect": "Payment and deductions marked void; status recomputed; proof file kept; activity logged.",
             "success": "Pembayaran dibatalkan. Status: {status}.",
-            "failure": "422 reason.",
+            "failure": "422 reason; 403 for a write-off payment without receivables.writeoff.",
             "recovery": "Record the correct payment (A-PAY-01).",
             "handler": "PaymentVoidController",
             "frontend": [
@@ -10502,34 +10472,67 @@
             "failure": "422 beside fields.",
             "recovery": "A-PUR-06.",
             "handler": "PurchasePaymentController@store",
-            "frontend": [],
+            "frontend": [
+                "resources/js/components/purchases/supplier-payment-dialog.tsx",
+                "resources/js/components/purchases/supplier-payments-section.tsx",
+                "resources/js/pages/purchases/show.tsx",
+                "resources/js/types/purchase.ts"
+            ],
             "endpoints": [
                 {
                     "method": "POST",
                     "uri": "/purchases/{purchase}/payments",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "purchases.payments.store",
+                    "controller": "PurchasePaymentController@store",
+                    "middleware": [
+                        "auth",
+                        "can:purchases.manage"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
-                    "record_parameters": [],
+                    "record_parameters": [
+                        "purchase"
+                    ],
                     "inertia": [],
-                    "response": [],
-                    "idempotency": [],
-                    "tables": []
+                    "response": [
+                        "redirect"
+                    ],
+                    "idempotency": [
+                        "client_uuid (repeat returns the first result; other payload 409)"
+                    ],
+                    "tables": [
+                        "attachments",
+                        "projects",
+                        "purchase_balances",
+                        "purchase_payments",
+                        "purchases",
+                        "users"
+                    ]
                 }
             ],
-            "idempotency": [],
-            "tables": [],
+            "idempotency": [
+                "client_uuid (repeat returns the first result; other payload 409)"
+            ],
+            "tables": [
+                "attachments",
+                "projects",
+                "purchase_balances",
+                "purchase_payments",
+                "purchases",
+                "users"
+            ],
             "tests": {
                 "T-PUR-03": [
-                    "pending: S17"
+                    "tests/Feature/Purchases/SupplierPaymentsTest.php"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01",
+                "T-SEC-02"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-PUR-06",
@@ -10553,34 +10556,63 @@
             "failure": "422 reason.",
             "recovery": "Record again.",
             "handler": "PurchasePaymentVoidController",
-            "frontend": [],
+            "frontend": [
+                "resources/js/components/documents/reason-dialog.tsx",
+                "resources/js/components/purchases/supplier-payments-section.tsx",
+                "resources/js/pages/purchases/show.tsx",
+                "resources/js/types/purchase.ts"
+            ],
             "endpoints": [
                 {
                     "method": "POST",
-                    "uri": "/purchase-payments/{payment}/void",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "uri": "/purchase-payments/{supplierPayment}/void",
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "purchase-payments.void",
+                    "controller": "PurchasePaymentVoidController",
+                    "middleware": [
+                        "auth",
+                        "can:purchases.manage"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
-                    "record_parameters": [],
+                    "record_parameters": [
+                        "supplierPayment"
+                    ],
                     "inertia": [],
-                    "response": [],
+                    "response": [
+                        "redirect"
+                    ],
                     "idempotency": [],
-                    "tables": []
+                    "tables": [
+                        "attachments",
+                        "projects",
+                        "purchase_balances",
+                        "purchase_payments",
+                        "purchases",
+                        "users"
+                    ]
                 }
             ],
             "idempotency": [],
-            "tables": [],
+            "tables": [
+                "attachments",
+                "projects",
+                "purchase_balances",
+                "purchase_payments",
+                "purchases",
+                "users"
+            ],
             "tests": {
                 "T-PUR-03": [
-                    "pending: S17"
+                    "tests/Feature/Purchases/SupplierPaymentsTest.php"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01",
+                "T-SEC-02"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-PUR-07",
@@ -10694,34 +10726,62 @@
             "failure": "422 beside fields.",
             "recovery": "A-PUR-09.",
             "handler": "ProjectCostController@store",
-            "frontend": [],
+            "frontend": [
+                "resources/js/components/projects/costs-stage.tsx",
+                "resources/js/components/projects/other-cost-dialog.tsx",
+                "resources/js/types/purchase.ts"
+            ],
             "endpoints": [
                 {
                     "method": "POST",
                     "uri": "/projects/{project}/costs",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "projects.costs.store",
+                    "controller": "ProjectCostController@store",
+                    "middleware": [
+                        "auth",
+                        "can:purchases.manage"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
-                    "record_parameters": [],
+                    "record_parameters": [
+                        "project"
+                    ],
                     "inertia": [],
-                    "response": [],
-                    "idempotency": [],
-                    "tables": []
+                    "response": [
+                        "redirect"
+                    ],
+                    "idempotency": [
+                        "client_uuid (repeat returns the first result; other payload 409)"
+                    ],
+                    "tables": [
+                        "attachments",
+                        "project_costs",
+                        "projects",
+                        "users"
+                    ]
                 }
             ],
-            "idempotency": [],
-            "tables": [],
+            "idempotency": [
+                "client_uuid (repeat returns the first result; other payload 409)"
+            ],
+            "tables": [
+                "attachments",
+                "project_costs",
+                "projects",
+                "users"
+            ],
             "tests": {
                 "T-PUR-03": [
-                    "pending: S17"
+                    "tests/Feature/Purchases/SupplierPaymentsTest.php"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01",
+                "T-SEC-02"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-PUR-09",
@@ -10745,34 +10805,58 @@
             "failure": "None specific.",
             "recovery": "Record again.",
             "handler": "ProjectCostController@destroy",
-            "frontend": [],
+            "frontend": [
+                "resources/js/components/companies/confirm-dialog.tsx",
+                "resources/js/components/projects/costs-stage.tsx",
+                "resources/js/types/purchase.ts"
+            ],
             "endpoints": [
                 {
                     "method": "DELETE",
                     "uri": "/project-costs/{cost}",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "project-costs.destroy",
+                    "controller": "ProjectCostController@destroy",
+                    "middleware": [
+                        "auth",
+                        "can:purchases.manage"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
-                    "record_parameters": [],
+                    "record_parameters": [
+                        "cost"
+                    ],
                     "inertia": [],
-                    "response": [],
+                    "response": [
+                        "redirect"
+                    ],
                     "idempotency": [],
-                    "tables": []
+                    "tables": [
+                        "attachments",
+                        "project_costs",
+                        "projects",
+                        "users"
+                    ]
                 }
             ],
             "idempotency": [],
-            "tables": [],
+            "tables": [
+                "attachments",
+                "project_costs",
+                "projects",
+                "users"
+            ],
             "tests": {
                 "T-PUR-03": [
-                    "pending: S17"
+                    "tests/Feature/Purchases/SupplierPaymentsTest.php"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01",
+                "T-SEC-02"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-PUR-10",
@@ -10825,6 +10909,7 @@
                     "idempotency": [],
                     "tables": [
                         "projects",
+                        "purchase_payments",
                         "purchases",
                         "suppliers",
                         "users"
@@ -10834,6 +10919,7 @@
             "idempotency": [],
             "tables": [
                 "projects",
+                "purchase_payments",
                 "purchases",
                 "suppliers",
                 "users"
@@ -11018,6 +11104,7 @@
                 ],
                 "T-SCAN-02": [
                     "tests/e2e/deliveries.spec.ts",
+                    "tests/e2e/labels.spec.ts",
                     "tests/e2e/master-data.spec.ts",
                     "tests/e2e/stock-issues-counts.spec.ts",
                     "tests/js/delivery.test.ts"
@@ -11207,6 +11294,7 @@
                 ],
                 "T-SCAN-02": [
                     "tests/e2e/deliveries.spec.ts",
+                    "tests/e2e/labels.spec.ts",
                     "tests/e2e/master-data.spec.ts",
                     "tests/e2e/stock-issues-counts.spec.ts",
                     "tests/js/delivery.test.ts"
@@ -11376,6 +11464,7 @@
                 ],
                 "T-SCAN-02": [
                     "tests/e2e/deliveries.spec.ts",
+                    "tests/e2e/labels.spec.ts",
                     "tests/e2e/master-data.spec.ts",
                     "tests/e2e/stock-issues-counts.spec.ts",
                     "tests/js/delivery.test.ts"
@@ -11844,34 +11933,48 @@
             "failure": "The frame cannot print: Buka opens the view in a new tab.",
             "recovery": "Print again; nothing is stored.",
             "handler": "LabelPrintController",
-            "frontend": [],
+            "frontend": [
+                "resources/js/pages/labels/create.tsx"
+            ],
             "endpoints": [
                 {
                     "method": "GET",
                     "uri": "/labels/print",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "labels.print",
+                    "controller": "LabelPrintController",
+                    "middleware": [
+                        "auth",
+                        "can:inventory.manage",
+                        "throttle:downloads"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
                     "inertia": [],
                     "response": [],
                     "idempotency": [],
-                    "tables": []
+                    "tables": [
+                        "products"
+                    ]
                 }
             ],
             "idempotency": [],
-            "tables": [],
+            "tables": [
+                "products"
+            ],
             "tests": {
                 "T-LBL-01": [
-                    "pending: S16"
+                    "tests/Feature/Stock/LabelsTest.php",
+                    "tests/e2e/labels.spec.ts",
+                    "tests/js/labels.test.ts"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-LBL-02",
@@ -11895,34 +11998,58 @@
             "failure": "None specific.",
             "recovery": "—",
             "handler": "LabelController@create",
-            "frontend": [],
+            "frontend": [
+                "resources/js/pages/products/index.tsx",
+                "resources/js/pages/stock/index.tsx",
+                "resources/js/pages/stock/receipts/create.tsx",
+                "resources/js/pages/stock/show.tsx"
+            ],
             "endpoints": [
                 {
                     "method": "GET",
                     "uri": "/labels",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "labels.create",
+                    "controller": "LabelController@create",
+                    "middleware": [
+                        "auth",
+                        "can:inventory.manage"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
-                    "inertia": [],
-                    "response": [],
+                    "inertia": [
+                        "labels/create"
+                    ],
+                    "response": [
+                        "inertia page"
+                    ],
                     "idempotency": [],
-                    "tables": []
+                    "tables": [
+                        "products",
+                        "stock_record_lines",
+                        "stock_records"
+                    ]
                 }
             ],
             "idempotency": [],
-            "tables": [],
+            "tables": [
+                "products",
+                "stock_record_lines",
+                "stock_records"
+            ],
             "tests": {
                 "T-LBL-01": [
-                    "pending: S16"
+                    "tests/Feature/Stock/LabelsTest.php",
+                    "tests/e2e/labels.spec.ts",
+                    "tests/js/labels.test.ts"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-DASH-01",
@@ -12458,30 +12585,54 @@
                 {
                     "method": "GET",
                     "uri": "/settings/activity",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "activity.index",
+                    "controller": "Settings\\ActivityController",
+                    "middleware": [
+                        "auth",
+                        "can:audit.view"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
-                    "inertia": [],
-                    "response": [],
+                    "inertia": [
+                        "settings/activity"
+                    ],
+                    "response": [
+                        "inertia page"
+                    ],
                     "idempotency": [],
-                    "tables": []
+                    "tables": [
+                        "activity_log",
+                        "companies",
+                        "documents",
+                        "projects",
+                        "purchases",
+                        "users"
+                    ]
                 }
             ],
             "idempotency": [],
-            "tables": [],
+            "tables": [
+                "activity_log",
+                "companies",
+                "documents",
+                "projects",
+                "purchases",
+                "users"
+            ],
             "tests": {
                 "T-AUD-01": [
                     "tests/Feature/Audit/ActivityLogTest.php",
+                    "tests/Feature/Audit/OwnerActivityTest.php",
                     "tests/Feature/Projects/ProjectActivityTest.php"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-DEV-01",
@@ -12514,6 +12665,7 @@
             "tests": {
                 "T-SCAN-02": [
                     "tests/e2e/deliveries.spec.ts",
+                    "tests/e2e/labels.spec.ts",
                     "tests/e2e/master-data.spec.ts",
                     "tests/e2e/stock-issues-counts.spec.ts",
                     "tests/js/delivery.test.ts"
@@ -12553,6 +12705,7 @@
             "tests": {
                 "T-SCAN-02": [
                     "tests/e2e/deliveries.spec.ts",
+                    "tests/e2e/labels.spec.ts",
                     "tests/e2e/master-data.spec.ts",
                     "tests/e2e/stock-issues-counts.spec.ts",
                     "tests/js/delivery.test.ts"
@@ -12583,34 +12736,47 @@
             "failure": "Buka opens the view in a new tab.",
             "recovery": "—",
             "handler": "DeviceTestLabelController",
-            "frontend": [],
+            "frontend": [
+                "resources/js/components/device/device-settings-form.tsx"
+            ],
             "endpoints": [
                 {
                     "method": "GET",
                     "uri": "/device/test-label",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "device.test-label",
+                    "controller": "DeviceTestLabelController",
+                    "middleware": [
+                        "auth",
+                        "throttle:downloads"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
                     "inertia": [],
                     "response": [],
                     "idempotency": [],
-                    "tables": []
+                    "tables": [
+                        "products"
+                    ]
                 }
             ],
             "idempotency": [],
-            "tables": [],
+            "tables": [
+                "products"
+            ],
             "tests": {
                 "T-LBL-01": [
-                    "pending: S16"
+                    "tests/Feature/Stock/LabelsTest.php",
+                    "tests/e2e/labels.spec.ts",
+                    "tests/js/labels.test.ts"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-BAK-01",

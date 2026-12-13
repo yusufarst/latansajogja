@@ -27,6 +27,7 @@ export type ReasonActionId =
     | 'A-PAY-03'
     | 'A-PRJ-10'
     | 'A-PRJ-12'
+    | 'A-PUR-06'
     | 'A-PUR-07'
     | 'A-STK-02';
 
