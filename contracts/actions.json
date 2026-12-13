@@ -1088,7 +1088,7 @@
     {
       "id": "A-DOC-11", "page": "S-30 Editor dokumen", "label": "Batalkan dokumen", "kind": "command", "permission": "documents.correct",
       "method": "POST", "route": "/documents/{document}/void", "handler": "VoidDocumentController",
-      "precondition": "Document Final; not a Lampiran; not a Surat Jalan (use A-DLV-06).", "enabled_when": "Invoice without active payments.", "disabled_reason": "Ada {n} pembayaran tercatat. Batalkan pembayarannya terlebih dahulu.",
+      "precondition": "Document Final; not a Lampiran; not a Surat Jalan (use A-DLV-06); a down payment is not deducted by an invoice that counts (\"Uang muka ini sudah dipotongkan pada {n} tagihan per pengiriman. Batalkan tagihan itu terlebih dahulu.\", BR-60).", "enabled_when": "Invoice without active payments.", "disabled_reason": "Ada {n} pembayaran tercatat. Batalkan pembayarannya terlebih dahulu.",
       "confirmation": "Batalkan {jenis} {nomor}? Nomor tidak dipakai lagi dan dokumen ditandai Batal. Alasan wajib. Button: Batalkan dokumen",
       "validation": "Reason 10-500 characters.",
       "effect": "Status Batal; number retired with a voided entry in the issuance register; cascades: invoice voids its Kuitansi, Lampiran and SPP and the invoice record; Kuitansi voids its Lampiran; purchase PO void keeps the purchase; activity logged.",
@@ -1271,7 +1271,7 @@
       "precondition": "Project Berjalan.", "enabled_when": "Invoiced total below the project value.", "disabled_reason": "Seluruh nilai proyek sudah ditagih.",
       "confirmation": "none",
       "validation": "Kind Penuh only when nothing is invoiced; Termin percent 0.01-100 or amount; Per pengiriman: received deliveries not yet invoiced; total within the remaining project value (BR-61); layout; bank account of the company; client_uuid.",
-      "effect": "Creates the invoice (Draf) and its Invoice/Nota draft; opens the editor; warns when invoicing beyond the delivered value.",
+      "effect": "Creates the invoice (Draf) and its Invoice/Nota draft; a Per pengiriman invoice deducts the open share of each final down payment (line Dikurangi uang muka, BR-60); opens the editor; warns when invoicing beyond the delivered value.",
       "success": "Draf tagihan dibuat.",
       "failure": "Melebihi nilai proyek yang belum ditagih (sisa Rp{x}).",
       "recovery": "Adjust amount or kind.",
