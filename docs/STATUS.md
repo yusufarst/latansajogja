@@ -22,7 +22,7 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 | Batch | ID | Status | Bukti |
 | --- | --- | --- | --- |
 | 1 — pajak dan dokumen | JOGJA-DEF-002, JOGJA-DEF-001, JOGJA-DEF-003, JOGJA-DEF-004 | **merged** ke `main` (`f47c58e`, [#34](https://github.com/yusufarst/latansajogja/pull/34)), **CI-verified** (`gate` hijau pada head `6566698`) | Tes regresi T-INV-03, T-INV-01, T-PRJ-03, T-DOC-05; semua gagal pada kode `main` sebelum perbaikan dan lulus sesudahnya (lokal). Ketertelusuran di [REQUIREMENTS-MATRIX](REQUIREMENTS-MATRIX.md) |
-| 2 — backup dan pipeline rilis | JOGJA-NEW-01, JOGJA-GAP-032, JOGJA-GAP-033, JOGJA-NEW-04 | **di-push**, **CI-verified** (`gate` hijau pada head `9ff0509`, [#35](https://github.com/yusufarst/latansajogja/pull/35)); menunggu keputusan merge pemilik | T-BAK-03 (`tests/Backup/PackageReadingTest.php`: segel manifest, kunci lama lewat `APP_PREVIOUS_KEYS`, dump yang tidak bisa dibaca, objek basis data asing, allowlist TOC), T-OPS-01 (`tests/Feature/Ops/ReleasePipelineTest.php`) |
+| 2 — backup dan pipeline rilis | JOGJA-NEW-01, JOGJA-GAP-032, JOGJA-GAP-033, JOGJA-NEW-04 | **merged** ([#35](https://github.com/yusufarst/latansajogja/pull/35), squash `d77f451`, 2026-12-13; `gate` hijau pada head `9ff0509`) | T-BAK-03 (`tests/Backup/PackageReadingTest.php`: segel manifest, kunci lama lewat `APP_PREVIOUS_KEYS`, dump yang tidak bisa dibaca, objek basis data asing, allowlist TOC), T-OPS-01 (`tests/Feature/Ops/ReleasePipelineTest.php`) |
 | 3 — isolasi perusahaan dan otorisasi | JOGJA-DEF-005, JOGJA-DEF-006, JOGJA-DEF-010, JOGJA-NEW-02, JOGJA-NEW-03 | **di-push**, menunggu `gate` (pull request batch 3) | T-CO-01 (`CompanySettingsTest.php`), T-PUR-01 (`PurchasesTest.php`), T-PRD-01 (`ProductsTest.php`), T-PAY-02 (`PaymentsTest.php`), T-STK-04 (`IssuesTest.php`); migrasi aditif `2026_12_12_000001` diuji di basis data sekali-pakai. Bukti CI menyusul di pull request batch 3 |
 
 Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis subtotal untuk BR-61/BR-90 bersama Q-04. Satu tafsiran untuk dikonfirmasi koordinator: SPP hanya diminta untuk tagihan final yang masih punya sisa (S-28 memang tidak bisa membuatnya bila sisa nol).
@@ -82,7 +82,7 @@ Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis sub
 
 ## 4. Tugas sekarang dan berikutnya
 
-- **Sekarang:** remediasi batch 3 (isolasi perusahaan dan otorisasi) oleh sesi cloud penulis tunggal; batch 1 sudah merged, batch 2 hijau dan menunggu keputusan merge pemilik.
+- **Sekarang:** integrasi berurutan PR remediasi #35–#43 atas otorisasi pemilik 2026-12-13 (batch 1 dan 2 sudah merged), lalu GAP-005 dan regresi menyeluruh di main.
 - **Berikutnya:** batch 4 (akun), 5 (kontrak frontend), 6 (sepuluh kebutuhan wajib), 7 (sisa P1/P2); lalu regresi, verifikasi ulang independen dan Backend Completeness Gate. Rilis tetap butuh otorisasi pemilik terpisah, Kasir Latansa lebih dulu.
 
 ## 5. Fungsi terbaru
