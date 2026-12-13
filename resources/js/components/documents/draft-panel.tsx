@@ -216,7 +216,7 @@ export function DraftPanel({
                         )}
                     </fieldset>
                 )}
-                {document.type === 'KW' && (
+                {(document.type === 'KW' || document.type === 'KWP') && (
                     <RadioField
                         id="doc-payer"
                         legend="Pembayar"

@@ -3,6 +3,7 @@
 namespace App\Domain\Documents;
 
 use App\Domain\Billing\InvoiceBalances;
+use App\Domain\Billing\PaymentReceipts;
 use App\Domain\Money\Terbilang;
 use App\Models\Company;
 use App\Models\Document;
@@ -13,7 +14,9 @@ use App\Models\Project;
  * KW — Kuitansi (docs/09-DOCUMENTS.md §4.6), built from its final invoice: the payer (the client, or the treasurer
  * F-06), the amount in figures and words (the invoice total), the purpose (P-02 and the invoice number) and the optional
  * *Setuju dibayar* (F-05) and *Lunas dibayar* (F-06) columns. A Kuitansi is paperwork and never records money (BR-75):
- * finalized before its invoice is *Lunas* it prints *Untuk proses pembayaran* and leaves *Lunas dibayar* blank.
+ * finalized before its invoice is *Lunas* it prints *Untuk proses pembayaran* and leaves *Lunas dibayar* blank. It does
+ * the same once the invoice has a final Kuitansi Pembayaran (KWP): the receipts of the payments carry the money, so this
+ * invoice-level paperwork never reads as a second receipt of the full value (JOGJA-GAP-021).
  */
 final class ReceiptSnapshot implements SnapshotBuilder
 {
@@ -33,13 +36,11 @@ final class ReceiptSnapshot implements SnapshotBuilder
         $date = $document->document_date->toDateString();
         $fields = $document->fields ?? [];
         $facts = ProjectFacts::of($project);
-        $payerKind = ($fields['payer'] ?? 'client') === 'treasurer' ? 'treasurer' : 'client';
         $treasurer = InvoiceParts::official($facts['treasurer']);
-        $payer = $payerKind === 'treasurer'
-            ? ['kind' => 'treasurer', 'name' => $treasurer['name'] ?? null, 'nip' => $treasurer['nip'] ?? null, 'position' => $treasurer['position'] ?? null]
-            : ['kind' => 'client', 'name' => $project->client->name, 'nip' => null, 'position' => null];
+        $payer = self::payer($project, $treasurer, $fields);
         $reference = InvoiceParts::invoiceReference($invoice);
         $paid = $invoice->status === 'final' && ($row = InvoiceBalances::row($invoice->id)) !== null && in_array($row->payment_status, ['paid', 'overpaid'], true);
+        $receipts = $invoice->status === 'final' && PaymentReceipts::hasFinalReceipt($invoice->id);
 
         $source = [
             'company' => QuotationSnapshot::company($company),
@@ -64,8 +65,10 @@ final class ReceiptSnapshot implements SnapshotBuilder
             'treasurer' => $source['treasurer'],
             'options' => [
                 'notes' => QuotationSnapshot::blank($fields['notes'] ?? null),
-                // BR-75: a receipt finalized before the invoice is settled is for the client's payment process only.
-                'pre_payment' => ! $paid,
+                // BR-75: a receipt finalized before the invoice is settled is for the client's payment process only; so is
+                // one beside the receipts of the payments (KWP), which would otherwise repeat the whole value.
+                'pre_payment' => ! $paid || $receipts,
+                'receipts' => $receipts,
                 'pre_payment_text' => __('billing.pre_payment_line'),
                 'images' => false,
             ],
@@ -81,9 +84,26 @@ final class ReceiptSnapshot implements SnapshotBuilder
         $r->require('invoice', __('billing.readiness_invoice'), $invoice?->status === 'final' && $snapshot['invoice']['number'] !== null, 'invoice');
         $r->require('payer', __('billing.readiness_payer'), ($snapshot['payer']['name'] ?? null) !== null, 'payer');
         InvoiceParts::requireDateAndSignatory($r, $snapshot);
-        $r->warn('pre_payment', 'Invoice belum Lunas: Kuitansi dicetak dengan tulisan "Untuk proses pembayaran".', $snapshot['options']['pre_payment']);
+        $receipts = (bool) ($snapshot['options']['receipts'] ?? false);
+        $r->warn('pre_payment', 'Invoice belum Lunas: Kuitansi dicetak dengan tulisan "Untuk proses pembayaran".', $snapshot['options']['pre_payment'] && ! $receipts);
+        $r->warn('receipts', __('billing.kuitansi_receipts_warning'), $receipts);
 
         return $r;
+    }
+
+    /**
+     * Who pays (docs/09 §4.6): the client, or the treasurer F-06 when the draft says so. The Kuitansi and the Kuitansi
+     * Pembayaran read it the same way.
+     *
+     * @param  array<string, mixed>|null  $treasurer  {@see InvoiceParts::official()} of F-06
+     * @param  array<string, mixed>  $fields  the document's own fields
+     * @return array{kind: string, name: string|null, nip: string|null, position: string|null}
+     */
+    public static function payer(Project $project, ?array $treasurer, array $fields): array
+    {
+        return ($fields['payer'] ?? 'client') === 'treasurer'
+            ? ['kind' => 'treasurer', 'name' => $treasurer['name'] ?? null, 'nip' => $treasurer['nip'] ?? null, 'position' => $treasurer['position'] ?? null]
+            : ['kind' => 'client', 'name' => $project->client->name, 'nip' => null, 'position' => null];
     }
 
     public function sourceMissing(Document $document): ?string

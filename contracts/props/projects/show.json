@@ -1035,10 +1035,30 @@
                                                                 "reason",
                                                                 "visible"
                                                             ]
+                                                        },
+                                                        "A-PAY-04": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "enabled": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "reason": {
+                                                                    "type": "null"
+                                                                },
+                                                                "visible": {
+                                                                    "type": "boolean"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "enabled",
+                                                                "reason",
+                                                                "visible"
+                                                            ]
                                                         }
                                                     },
                                                     "required": [
-                                                        "A-PAY-02"
+                                                        "A-PAY-02",
+                                                        "A-PAY-04"
                                                     ]
                                                 },
                                                 "bank": {
@@ -1127,6 +1147,9 @@
                                                 "proof": {
                                                     "type": "null"
                                                 },
+                                                "receipt": {
+                                                    "type": "null"
+                                                },
                                                 "received_date": {
                                                     "type": "string"
                                                 },
@@ -1162,6 +1185,7 @@
                                                 "method_label",
                                                 "overpayment",
                                                 "proof",
+                                                "receipt",
                                                 "received_date",
                                                 "reference",
                                                 "settled",
@@ -3179,6 +3203,9 @@
                                 "KW": {
                                     "type": "string"
                                 },
+                                "KWP": {
+                                    "type": "string"
+                                },
                                 "LKW": {
                                     "type": "string"
                                 },
@@ -3203,6 +3230,7 @@
                                 "BAST",
                                 "INV",
                                 "KW",
+                                "KWP",
                                 "LKW",
                                 "NOTA",
                                 "PNW",
@@ -5009,10 +5037,30 @@
                                                                 "reason",
                                                                 "visible"
                                                             ]
+                                                        },
+                                                        "A-PAY-04": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "enabled": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "reason": {
+                                                                    "type": "null"
+                                                                },
+                                                                "visible": {
+                                                                    "type": "boolean"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "enabled",
+                                                                "reason",
+                                                                "visible"
+                                                            ]
                                                         }
                                                     },
                                                     "required": [
-                                                        "A-PAY-02"
+                                                        "A-PAY-02",
+                                                        "A-PAY-04"
                                                     ]
                                                 },
                                                 "bank": {
@@ -5098,6 +5146,9 @@
                                                 "proof": {
                                                     "type": "null"
                                                 },
+                                                "receipt": {
+                                                    "type": "null"
+                                                },
                                                 "received_date": {
                                                     "type": "string"
                                                 },
@@ -5130,6 +5181,7 @@
                                                 "method_label",
                                                 "overpayment",
                                                 "proof",
+                                                "receipt",
                                                 "received_date",
                                                 "reference",
                                                 "settled",
@@ -7144,6 +7196,9 @@
                                 "KW": {
                                     "type": "string"
                                 },
+                                "KWP": {
+                                    "type": "string"
+                                },
                                 "LKW": {
                                     "type": "string"
                                 },
@@ -7168,6 +7223,7 @@
                                 "BAST",
                                 "INV",
                                 "KW",
+                                "KWP",
                                 "LKW",
                                 "NOTA",
                                 "PNW",

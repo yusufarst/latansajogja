@@ -50,12 +50,14 @@ final class BillingStage
             ->orderBy('id')->get();
         $balances = InvoiceBalances::many($invoices->pluck('id')->map(fn ($id) => (int) $id)->all());
         $documents = self::documents($project, $invoices);
+        $receipts = self::receipts($project);
+        $settledKuitansi = PaymentReceipts::settledKuitansiOf($invoices->where('status', 'final')->pluck('id')->map(fn ($id) => (int) $id)->all());
 
         $projectValue = ProjectTotals::of($project)->total;
         $remaining = BillingFigures::remaining($project);
         $rows = $invoices->map(fn (Invoice $invoice) => self::invoice($invoice, $balances->get($invoice->id), $documents->get($invoice->id, []), [
             'manage' => $manage, 'write_off' => $writeOff, 'documents' => $documentsManage, 'cancelled' => $cancelled,
-        ], $today))->values()->all();
+        ], $today, $receipts, $settledKuitansi->get($invoice->id)))->values()->all();
 
         $finals = collect($rows)->where('status', 'final');
         $summary = [
@@ -113,7 +115,7 @@ final class BillingStage
     }
 
     /** @return array<string, mixed> */
-    private static function invoice(Invoice $invoice, ?object $balance, array $documents, array $can, string $today): array
+    private static function invoice(Invoice $invoice, ?object $balance, array $documents, array $can, string $today, Collection $receipts, ?Document $settledKuitansi): array
     {
         $final = $invoice->status === 'final';
         $total = (int) $invoice->total;
@@ -128,7 +130,7 @@ final class BillingStage
         $billed = $invoice->billed_date !== null;
 
         $payments = $invoice->payments->sortBy([['received_date', 'asc'], ['id', 'asc']])->values()
-            ->map(fn (Payment $p) => self::payment($p, $can['manage'], $can['write_off']))->all();
+            ->map(fn (Payment $p) => self::payment($p, $can['manage'], $can['write_off'], $final && ! $can['cancelled'], $receipts->get($p->id), $settledKuitansi))->all();
 
         $mainDocument = $documents['main'] ?? null;
         $dependents = [];
@@ -199,8 +201,15 @@ final class BillingStage
         ];
     }
 
-    /** @return array<string, mixed> */
-    private static function payment(Payment $p, bool $manage, bool $canWriteOff): array
+    /**
+     * One payment row: its figures, deductions and proof, its receipt (the Kuitansi Pembayaran: open draft, current final
+     * or the last voided one, so a reversed payment keeps its *Batal* receipt in view) and the availability of A-PAY-02
+     * and A-PAY-04.
+     *
+     * @param  array<string, mixed>|null  $receipt
+     * @return array<string, mixed>
+     */
+    private static function payment(Payment $p, bool $manage, bool $canWriteOff, bool $open, ?array $receipt, ?Document $settledKuitansi): array
     {
         $deductions = $p->deductions->map(fn (PaymentDeduction $d) => [
             'id' => $d->id,
@@ -228,7 +237,17 @@ final class BillingStage
             'proof' => $p->proof instanceof Attachment ? AttachmentController::present($p->proof) : null,
             'void_reason' => $p->void_reason,
             'voided_at' => $p->voided_at?->toIso8601String(),
-            'availability' => ['A-PAY-02' => $writeOff && ! $canWriteOff ? Availability::hidden() : Availability::for('A-PAY-02', $manage && $p->status === 'active')],
+            'receipt' => $receipt,
+            'availability' => [
+                'A-PAY-02' => $writeOff && ! $canWriteOff ? Availability::hidden() : Availability::for('A-PAY-02', $manage && $p->status === 'active'),
+                // A-PAY-04 shows only for an active payment without a live receipt; a write-off carries no cash at all.
+                'A-PAY-04' => match (true) {
+                    ! $manage || ! $open || $p->status !== 'active' || $writeOff || in_array($receipt['status'] ?? null, ['draft', 'final'], true) => Availability::hidden(),
+                    (int) $p->cash_amount <= 0 => Availability::disabled('A-PAY-04'),
+                    $settledKuitansi !== null => Availability::disabled('A-PAY-04', __('billing.receipt_settled_kuitansi', ['nomor' => $settledKuitansi->printedNumber()])),
+                    default => Availability::enabled(),
+                },
+            ],
         ];
     }
 
@@ -302,6 +321,28 @@ final class BillingStage
                 continue;
             }
             $out[$invoiceId][$key] = self::documentRow($representative, $versions->firstWhere('status', 'final'));
+        }
+
+        return collect($out);
+    }
+
+    /**
+     * The receipt (Kuitansi Pembayaran) of every payment of the project: per payment the open draft or current final of
+     * its live lineage, else its last voided one. A voided payment keeps its voided receipt in view (auditable).
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private static function receipts(Project $project): Collection
+    {
+        $all = Document::query()->where('project_id', $project->id)->where('source_type', 'payment')->where('type', PaymentReceipts::TYPE)->orderBy('id')->get();
+        $out = [];
+        foreach ($all->groupBy('source_id') as $paymentId => $documents) {
+            $lineages = $documents->groupBy('lineage_id')->map(fn (Collection $versions) => [
+                'document' => $versions->firstWhere('status', 'draft') ?? $versions->firstWhere('status', 'final') ?? $versions->sortByDesc('revision')->first(),
+                'final' => $versions->firstWhere('status', 'final'),
+            ])->values();
+            $pick = $lineages->first(fn (array $l) => $l['document']->status !== 'void') ?? $lineages->sortByDesc(fn (array $l) => $l['document']->id)->first();
+            $out[(int) $paymentId] = self::documentRow($pick['document'], $pick['final']);
         }
 
         return collect($out);

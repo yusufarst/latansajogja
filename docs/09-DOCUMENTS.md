@@ -17,11 +17,12 @@ This document owns: the document types, what each prints and needs, numbering co
 | INV | Invoice | Company → client | Invoice (layout *Invoice*) | One per invoice | INV | Tagihan & Pembayaran | R1 |
 | NOTA | Nota | Company → client | Invoice (layout *Nota*) | One per invoice | NT | Tagihan & Pembayaran | R1 |
 | KW | Kuitansi | Company (payee) → payer | Invoice | One per invoice | KWT | Tagihan & Pembayaran | R1 |
+| KWP | Kuitansi Pembayaran | Company (payee) → payer | Payment (cash received) | One per confirmed payment with cash | KWP | Tagihan & Pembayaran | R1 (owner decision 2026-12-13) |
 | LKW | Lampiran Kuitansi | Company → payer | Kuitansi | One per kuitansi | Shares the Kuitansi number | Tagihan & Pembayaran | R1 |
 | SPP | Surat Permintaan Pembayaran | Company → client | Invoice | One per invoice | SPP | Tagihan & Pembayaran | R1 |
 | PO | Purchase Order / Surat Pesanan (title setting) | Company → supplier | Purchase (with or without a project) | One per purchase | PO | *Pembelian*; also *Biaya & Pembelian* of its project | R1 should |
 
-Every final document is numbered `LJ/{company code}/{number code}/{issue year}/{sequence}` (BR-33), for example `LJ/C001/KWT/2026/000004`. Number codes are fixed: a code never changes its meaning and is never given to another type.
+Every final document is numbered `LJ/{company code}/{number code}/{issue year}/{sequence}` (BR-33), for example `LJ/C001/KWT/2026/000004`; a receipt of a payment reads `LJ/C001/KWP/2026/000007`. Number codes are fixed: a code never changes its meaning and is never given to another type.
 
 Uploads (never generated, BR-39): per project *Pesanan klien* (SPK, Surat Pesanan, Pesanan SIPLAH, PO klien, Kontrak), *HPS*, *Faktur pajak*, *Bukti transfer / rekening koran*, *Surat Jalan bertanda tangan*, *Foto serah terima*, *Dokumen lain*; per company, uploaded once in *Pengaturan › Perusahaan* and reused by every pack, *NPWP*, *NIB* and *Dokumen perusahaan lain*. Allowed files: PDF, JPG, PNG, WebP up to 10 MB.
 
@@ -35,6 +36,7 @@ Uploads (never generated, BR-39): per project *Pesanan klien* (SPK, Surat Pesana
 | DOC-04 | Nota | **NOTA** = layout of the invoice | One number per invoice; the legacy allowed both layouts with two numbers, meaning unconfirmed |
 | DOC-05 | Kuitansi (receipt and pre-payment modes) | **KW** from the invoice, single mode | Never records money (BR-75); a pre-payment Kuitansi prints *Untuk proses pembayaran* (§4.6, Q-05) |
 | DOC-06 | Invoice | **INV** | Adds client order reference, payment terms and the bank block (legacy printed none) |
+| DOC-05a | Kuitansi per partial payment (legacy: R1.1 idea) | **KWP** from the payment | One uniquely numbered receipt per confirmed payment, for the cash that arrived; never for an unpaid amount (owner decision 2026-12-13, BR-84, §4.6a) |
 | DOC-07 | Lampiran Kuitansi | **LKW** | Finalized together with its Kuitansi; shares its number (Q-18) |
 | DOC-08 | BAST | **BAST** | Project-level with a delivery scope, so one BAST can cover several deliveries |
 | DOC-09 | SPK | **Upload only** | The client issues the SPK; the app never issues it in the client's name (Q-06) |
@@ -129,7 +131,25 @@ Field IDs refer to the dictionary in §5. *Required* blocks finalization (BR-36)
 | Required | Final invoice, payer name, E-02 |
 | Money | Finalizing never records a payment (BR-75). A Kuitansi finalized while its invoice is not *Lunas* is a pre-payment receipt for the client's payment process: it prints *Untuk proses pembayaran* under the title (wording Q-05), *Lunas dibayar* stays blank for the treasurer's own signature, and the app labels it *Pra-bayar*. A Kuitansi finalized after the invoice is *Lunas* prints without that line. Only recorded payments show that money arrived (owner directive §12) |
 | Versions | Revise/void with reason; LKW follows; voided automatically when its invoice is voided |
-| Tests | T-DOC-01, T-DOC-03, T-DOC-06 |
+| Beside receipts of payments | The Kuitansi is invoice-level paperwork. Once the invoice has a final, non-void KWP (§4.6a) it prints *Untuk proses pembayaran* even when the invoice is *Lunas*, so it is never a second receipt of the full value; the editor warns *Invoice ini sudah punya Kuitansi Pembayaran…*. Creating or finalizing a KWP is refused while the invoice has a final Kuitansi printed as settled (its frozen snapshot has `options.pre_payment` false): revise it (possible when the invoice is not *Lunas*) or void it first. Voiding a KWP later does not change a Kuitansi that is already final |
+| Tests | T-DOC-01, T-DOC-03, T-DOC-06, T-KWP-03 |
+
+### 4.6a KWP — Kuitansi Pembayaran
+
+One receipt for one confirmed (active) payment of a final invoice (BR-84, owner decision 2026-12-13, JOGJA-GAP-021). It is made on demand with *Buat kuitansi pembayaran* beside the payment row of *Tagihan & Pembayaran* (A-PAY-04) and is a normal document from then on: preview, finalize, revise and void with a reason, download, print, share, listed in *Dokumen proyek* and *Dokumen*.
+
+| Aspect | Specification |
+| --- | --- |
+| Purpose | Proof that a given payment arrived, for a client's SPJ or a customer's file; the exact cash of that payment, linked to the invoice and the payment, never the invoice total |
+| Prints | Letterhead · *KUITANSI PEMBAYARAN*, Nomor · *Sudah terima dari* payer (default K-01; F-06 when the payer is the treasurer) · *Uang sejumlah* in words (the payment's cash) · *Untuk pembayaran* P-02, the invoice number and date · *Diterima pada* the payment date · *Cara pembayaran* (method, receiving bank account, reference) · the references P-07, F-04, F-10, F-11 as on a Kuitansi · boxed amount = the payment's cash · when the payment carries deductions: each one listed (type, amount, reference) as information with *Jumlah diselesaikan* = cash + deductions, stated as not money received · place and date · company signature with the meterai box above Rp 5.000.000 (the amount is the cash) |
+| Required | Final invoice with its Invoice or Nota number, an active payment with cash above 0, payer name, E-01, E-02 |
+| Money | Records nothing (BR-75): the payment already did. Cash is the amount, so a payment of deductions only (including the owner's write-off) cannot get a receipt: *Pembayaran ini hanya berisi potongan, tidak ada uang yang diterima, jadi tidak ada yang dikuitansikan.* Whether a receipt of a payment with tax withheld should show the gross settled amount instead of the cash is **open for professional validation** (tax adviser or accountant); the build shows the cash and lists the deductions |
+| Numbering | Own number code `KWP` on the app-wide sequence (BR-33): receipts of one invoice get increasing numbers; a voided number is never reused |
+| How many | At most one open first draft and one current final per payment (index `documents_one_payment_*`); a second request opens the existing one. A receipt voided on its own may be made again for an active payment, as a new lineage with the next number |
+| Versions | Revise/void with reason like any final. **Voiding the payment (A-PAY-02) voids its final receipt in the same transaction** (reason *Pembayaran dibatalkan: {reason}*, *Batal*, number kept, register entry, still listed beside the voided payment) and deletes its draft and open revision; a voided payment gets no new receipt. An invoice revision needs no cascade: the amount is the payment's |
+| Pack | Ticking KWP in *Dokumen proyek* (*Tagihan & pembayaran* group) makes the pack ask for one final KWP per active payment with cash of a final invoice (BR-90; S-28, S-27 and rule 11 read it once). A voided payment, a payment of deductions only and an invoice nobody paid yet ask for none. The presets of §7 do not include KWP, so no existing pack changes |
+| Not built | An optional consolidated settlement summary after full settlement (no financial transaction, no second receipt value) is deferred by lead decision; the owner specification allows it later |
+| Tests | T-KWP-01…T-KWP-05, T-DOC-03, T-DOC-05 |
 
 ### 4.7 LKW — Lampiran Kuitansi
 
@@ -193,13 +213,13 @@ Each fact has one owner and one place where it is entered. Documents only read i
 | P-07 | Client order (kind, number, date) | Project | *Catat pesanan klien* | SJ, BAST, BAPB, INV, SPP |
 | F-01 | Work/delivery location | Project facts | Data untuk dokumen | SJ, BAST |
 | F-02 / F-03 | Funding source / fiscal year | Project facts | Data untuk dokumen | BAST, SPP |
-| F-04 | Account code (kode rekening/MAK) | Project facts | Data untuk dokumen | KW, SPP |
+| F-04 | Account code (kode rekening/MAK) | Project facts | Data untuk dokumen | KW, KWP, SPP |
 | F-05 | PPK (name, NIP, position) | Project facts (pick from client contacts) | Data untuk dokumen | KW, SPP, BAST |
-| F-06 | Treasurer (name, NIP) | Project facts | Data untuk dokumen | KW |
+| F-06 | Treasurer (name, NIP) | Project facts | Data untuk dokumen | KW, KWP |
 | F-07 | Receiving official (name, NIP, position) | Project facts | Data untuk dokumen | BAST |
 | F-08 | Inspection team (names, NIP, positions) | Project facts | Data untuk dokumen | BAPB |
 | F-09 | Delivery period / deadline | Project facts | Data untuk dokumen | PNW |
-| F-10 / F-11 | SIPLAH order code / virtual account | Project facts | Data untuk dokumen | INV, KW |
+| F-10 / F-11 | SIPLAH order code / virtual account | Project facts | Data untuk dokumen | INV, KW, KWP |
 | F-12 | Client's request reference (number, date) | Project facts | Data untuk dokumen | PNW |
 | DL-01 | Send date | Delivery | Surat Jalan form (S-33) | SJ |
 | DL-02 | Delivery address | Delivery (default F-01 or K-03) | Surat Jalan form (S-33) | SJ |
@@ -237,6 +257,7 @@ Each fact has one owner and one place where it is entered. Documents only read i
 | BAPB | ● | ● | ● | | | | F-08, E-07 |
 | INV/NOTA | ● | ● (penuh/termin) | ● (per pengiriman) | | | | I-08 for INV |
 | KW | | | | ● | | | — |
+| KWP | | | | ● (final, with an active payment with cash) | | | — |
 | LKW | | | | ● | ● | | — |
 | SPP | | | | ● (unpaid > 0) | | | I-08 |
 | PO | | | | | | ● | — |
@@ -262,6 +283,7 @@ flowchart LR
   INV --> SPP["Surat Permintaan Pembayaran"]
   INV --> BILLED["Sudah ditagihkan"]
   BILLED --> PAY["Pembayaran + potongan"]
+  PAY --> KWP["Kuitansi Pembayaran (KWP), satu per pembayaran dengan uang"]
   ORDER -.-> PUR["Pembelian (dengan atau tanpa proyek)"]
   PUR --> PO["PO / Surat Pesanan"]
   PUR --> TB["Terima barang (TB)"]
@@ -277,7 +299,7 @@ flowchart LR
 | Instansi/SPJ lengkap | PNW, SJ, BAST, BAPB, INV, KW, LKW, SPP | Pesanan klien; Faktur pajak when the company is PKP |
 | SIPLAH | SJ, BAST, INV, KW | Pesanan SIPLAH |
 
-A project's pack can add or remove any type. Saving the pack makes it the client's default (BR-40).
+A project's pack can add or remove any type; *Kuitansi Pembayaran* is ticked by choice (it is in no preset). Saving the pack makes it the client's default (BR-40).
 
 ## 8. Snapshot
 
@@ -293,7 +315,7 @@ Finalizing stores one JSON snapshot per document version. Templates render **onl
 | `totals` | subtotal, DPP, PPN, total, terbilang |
 | `tax` | PKP, rate, factor, rounding, effective date |
 | `options` | validity, scope, inspection result, notes, image flags |
-| `source` | source type and id, hash of the source data used (drift detection, BR-46) |
+| `source` | source type and id, hash of the source data used (drift detection, BR-46); a KWP's `payment` block (date, method, bank, reference, cash, deductions) and `amount` are part of it |
 | `render` | PDF SHA-256, page count |
 
 ## 9. Template authoring rules

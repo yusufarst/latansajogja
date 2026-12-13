@@ -1355,11 +1355,11 @@
       "precondition": "Payment active. A payment carrying a write-off (A-PAY-03) is voided only with receivables.writeoff; for anyone else the control is hidden.", "enabled_when": "Always.", "disabled_reason": "—",
       "confirmation": "Batalkan pembayaran Rp{jumlah} tanggal {tanggal}? Status tagihan dihitung ulang. Alasan wajib. Button: Batalkan pembayaran",
       "validation": "Reason 10-500 characters.",
-      "effect": "Payment and deductions marked void; status recomputed; proof file kept; activity logged.",
+      "effect": "Payment and deductions marked void; status recomputed; proof file kept; the final Kuitansi Pembayaran of the payment is voided with it (reason Pembayaran dibatalkan: {alasan}, number kept and never reused) and its draft removed; activity logged.",
       "success": "Pembayaran dibatalkan. Status: {status}.",
       "failure": "422 reason; 403 for a write-off payment without receivables.writeoff.",
       "recovery": "Record the correct payment (A-PAY-01).",
-      "test": ["T-PAY-02"]
+      "test": ["T-PAY-02","T-KWP-02"]
     },
     {
       "id": "A-PAY-03", "page": "S-26 Tagihan & Pembayaran", "label": "Hapuskan sisa piutang", "kind": "command", "permission": "receivables.writeoff",
@@ -1372,6 +1372,18 @@
       "failure": "Remaining changed meanwhile: dialog refreshes.",
       "recovery": "Void it like any payment (A-PAY-02).",
       "test": ["T-PAY-01"]
+    },
+    {
+      "id": "A-PAY-04", "page": "S-26 Tagihan & Pembayaran", "label": "Buat kuitansi pembayaran", "kind": "create", "permission": "billing.manage",
+      "method": "POST", "route": "/payments/{payment}/receipt", "handler": "PaymentReceiptController",
+      "precondition": "Payment active with cash above 0 on a final invoice; the project is not Batal; the payment has no open or final receipt yet (an existing one is shown instead); the invoice has no final Kuitansi printed as settled (void that Kuitansi first; a revision helps only once the invoice is no longer Lunas, because a revision of a settled invoice prints as settled again).", "enabled_when": "The payment holds cash received and the invoice has no final Kuitansi printed as settled.", "disabled_reason": "Pembayaran ini hanya berisi potongan, tidak ada uang yang diterima, jadi tidak ada yang dikuitansikan.",
+      "confirmation": "none",
+      "validation": "client_uuid (uuid); the payment belongs to the user's companies (404 otherwise).",
+      "effect": "Creates a Kuitansi Pembayaran draft (type KWP) for the payment: amount = the payment's cash, payer the client (or the treasurer F-06), date today, the default signatory; the number is drawn on finalization (A-DOC-06). A second request returns the open draft or current final. Records no payment, delivery or stock movement (BR-75); a voided payment (A-PAY-02) voids its receipt with it; activity logged.",
+      "success": "Editor kuitansi pembayaran terbuka dengan pratinjau.",
+      "failure": "422 on payment with the reason (payment voided, invoice not final, no cash, project Batal, a Kuitansi printed as settled); 409 IDEMPOTENCY_MISMATCH when the key belongs to another payment.",
+      "recovery": "Void the Kuitansi named in the message (or revise it once the invoice is no longer Lunas), then retry; retry is safe (same key returns the first result).",
+      "test": ["T-KWP-01","T-KWP-02","T-KWP-03","T-KWP-05"]
     },
     {
       "id": "A-OAR-01", "page": "S-77 Piutang awal", "label": "Catat piutang awal", "kind": "create", "permission": "billing.manage",

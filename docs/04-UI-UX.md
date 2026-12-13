@@ -85,7 +85,7 @@ Rina has never seen the app. A university unit ordered two laptops and one print
 4. *Langkah berikutnya: Buat penawaran* → the editor opens: data on the left, the A4 preview with a *DRAF* watermark on the right. *Kelengkapan* shows *Alamat klien belum diisi* with a field right there; typed once, saved to the client, never asked again. *Finalkan* → the dialog states the consequence → number `LJ/C001/PNW/2026/000101` → *Unduh PDF*.
 5. A week later the next step reads *Catat pesanan klien*: SPK number, date and the scan attached inside the same dialog. Next: *Buat Surat Jalan* → quantities default to everything not yet sent; the laptops come *Dari stok*, the printer *Langsung dari pemasok* → *Simpan & finalkan* → print. At the client, on the phone: *Konfirmasi diterima* → photo of the signed note.
 6. **Dokumen proyek** → *Pilih dokumen*: the *Instansi/SPJ lengkap* pack is suggested (BAST, Berita Acara Pemeriksaan Barang, Invoice, Kuitansi, Lampiran Kuitansi, Surat Permintaan Pembayaran). Saving creates the drafts that already have their source; *Invoice* shows *Perlu tagihan* with *Buat tagihan*. Rows show *Kurang 3 data*. One **Data untuk dokumen** form asks only for what is missing: nama + NIP pejabat penerima, tim pemeriksa, kode rekening; each field lists the documents that use it. Rows turn *Siap*. *Pilih semua yang siap* → *Finalkan terpilih* → *Unduh ZIP*.
-7. Payment arrives net of tax. Stage **Tagihan & Pembayaran** › *Catat pembayaran*: amount received, then *Ada potongan pajak atau biaya?* → PPN dipungut + PPh 22. The summary reads *diterima + potongan = total → Lunas*. Saved; the owner's receivable figure drops.
+7. Payment arrives net of tax. Stage **Tagihan & Pembayaran** › *Catat pembayaran*: amount received, then *Ada potongan pajak atau biaya?* → PPN dipungut + PPh 22. The summary reads *diterima + potongan = total → Lunas*. Saved; the owner's receivable figure drops. Beside the new payment row, *Buat kuitansi pembayaran* makes the receipt of exactly that payment (§8.9).
 8. Stage **Selesai** shows every check green → *Selesaikan proyek*.
 
 ### 5.2 Dodi, warehouse (phone with a Bluetooth scanner)
@@ -169,7 +169,7 @@ Page types follow [COMMON-STANDARD §5.4][cs54]: Hub/list, Detail, Task, Setting
 | S-23 | Barang & Harga | Task | Review, small edits, scan to add | Grid from 768 px; list + edit sheet on phones; *Tempel dari Excel* from 768 px |
 | S-24 | Penawaran & Pesanan | Detail | Record the client order | Quotation versions; client order (SPK/SP/SIPLAH) |
 | S-25 | Pengiriman / Serah terima | Detail | Confirm receipt with the camera | Deliveries, receipt, returns, BAST/BAPB |
-| S-26 | Tagihan & Pembayaran | Detail | Record a payment | Invoices, billed mark, payments, Kuitansi/Lampiran/SPP |
+| S-26 | Tagihan & Pembayaran | Detail | Record a payment | Invoices, billed mark, payments with their *Kuitansi Pembayaran*, Kuitansi/Lampiran/SPP |
 | S-27 | Selesai | Detail | Close the project | Completion checks |
 | S-28 | Dokumen proyek | Hub/list | Check readiness, download or share | Pack, *Data untuk dokumen*, bulk finalize, ZIP, uploads |
 | S-29 | Biaya & Pembelian | Detail | Read costs | The project's purchases and other costs; profit with `reports.profit` |
@@ -665,6 +665,13 @@ Payment — a bottom sheet on phones (≤ 90 % height, internal scroll, sticky a
 
 Opening *Ada potongan pajak atau biaya?* adds rows of type, amount and *No. bukti potong* (*+ Tambah potongan*). The app never computes withholding; the user enters what the client actually deducted. Enter never submits this sheet (§9.3).
 
+**Kuitansi Pembayaran (A-PAY-04, BR-84).** Every payment row of *Tagihan & Pembayaran* carries the receipt of that payment under it, in the document line style of the invoice's documents (number or *Draf*, *Buka*, *Unduh*, *Batal* badge):
+
+- An active payment with cash and no live receipt shows the button *Buat kuitansi pembayaran*; it opens the editor of the draft (the same editor as a Kuitansi, with *Pembayar*: Klien or Bendahara). Pressing it twice opens the same draft.
+- A payment of deductions only shows the button disabled with *Pembayaran ini hanya berisi potongan, tidak ada uang yang diterima, jadi tidak ada yang dikuitansikan.*; an owner write-off shows no button. While the invoice has a final Kuitansi printed as settled, the button is disabled with the message naming that Kuitansi (*Batalkan Kuitansi itu terlebih dahulu; revisi hanya membantu bila Invoice tidak lagi Lunas.*); a refusal that arrives after the page loaded shows its reason above the figures.
+- A voided payment shows no button; its receipt, if it had a final one, stays beside it with the *Batal* badge, its number kept (it was voided with the payment, reason *Pembayaran dibatalkan: …*).
+- *Dokumen proyek*: a ticked *Kuitansi Pembayaran* shows one *Belum dibuat* row per active payment with cash and no receipt (context *Termin 1, 08-06-2026, Rp 6.000.000*) with *Buka tagihan*, or *Perlu pembayaran* while there is none; it is made in *Tagihan & Pembayaran*, never from a second place.
+
 Receipt confirmation at the client (phone first):
 
 ```text
@@ -1133,7 +1140,7 @@ Rules CS-01…CS-08 are [COMMON-STANDARD §8][cs8]. In Jogja a **commit action**
 | Area | Commit actions (button label) |
 | --- | --- |
 | Documents and numbers | A-DOC-06 *Finalkan {jenis}* · A-DOC-07 *Finalkan {n} dokumen* · A-DOC-10 *Buat revisi* · A-DOC-11 *Batalkan dokumen* · A-DLV-01 *Simpan & finalkan* · A-DLV-06 *Batalkan {pengiriman atau serah terima}* |
-| Money | A-INV-04 *Tandai sudah ditagihkan* · A-INV-05 *Batalkan tanda ditagihkan* · A-PAY-01 *Catat pembayaran* · A-PAY-02 *Batalkan pembayaran* · A-PAY-03 *Hapuskan piutang* · A-PUR-03 *Tandai dipesan* · A-PUR-05 *Catat pembayaran ke supplier* · A-PUR-06 *Batalkan pembayaran* · A-PUR-07 *Batalkan pembelian* · A-PUR-08 *Catat biaya lain* · A-PUR-09 *Hapus biaya* |
+| Money | A-INV-04 *Tandai sudah ditagihkan* · A-INV-05 *Batalkan tanda ditagihkan* · A-PAY-01 *Catat pembayaran* · A-PAY-02 *Batalkan pembayaran* · A-PAY-03 *Hapuskan piutang* · A-PAY-04 *Buat kuitansi pembayaran* · A-PUR-03 *Tandai dipesan* · A-PUR-05 *Catat pembayaran ke supplier* · A-PUR-06 *Batalkan pembayaran* · A-PUR-07 *Batalkan pembelian* · A-PUR-08 *Catat biaya lain* · A-PUR-09 *Hapus biaya* |
 | Stock | A-STK-01 *Simpan penerimaan* · A-STK-02 *Batalkan {penerimaan atau pengeluaran}* · A-STK-03 *Simpan pengeluaran* · A-STK-06 *Posting penyesuaian* · A-DLV-08 *Catat retur* · A-DLV-09 *Batalkan retur* |
 
 Forms with a scan field (S-23, S-33, S-45, S-46, S-47, S-55) never submit on Enter. Other forms without money, stock or document effects may submit on Enter only when no burst ended in the last 500 ms (CS-01).
