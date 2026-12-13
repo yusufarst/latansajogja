@@ -664,10 +664,10 @@ Payment — a bottom sheet on phones (≤ 90 % height, internal scroll, sticky a
 
 Opening *Ada potongan pajak atau biaya?* adds rows of type, amount and *No. bukti potong* (*+ Tambah potongan*). The app never computes withholding; the user enters what the client actually deducted. Enter never submits this sheet (§9.3).
 
-**Kuitansi Pembayaran (A-PAY-04, BR-76).** Every payment row of *Tagihan & Pembayaran* carries the receipt of that payment under it, in the document line style of the invoice's documents (number or *Draf*, *Buka*, *Unduh*, *Batal* badge):
+**Kuitansi Pembayaran (A-PAY-04, BR-84).** Every payment row of *Tagihan & Pembayaran* carries the receipt of that payment under it, in the document line style of the invoice's documents (number or *Draf*, *Buka*, *Unduh*, *Batal* badge):
 
 - An active payment with cash and no live receipt shows the button *Buat kuitansi pembayaran*; it opens the editor of the draft (the same editor as a Kuitansi, with *Pembayar*: Klien or Bendahara). Pressing it twice opens the same draft.
-- A payment of deductions only shows the button disabled with *Pembayaran ini hanya berisi potongan, tidak ada uang yang diterima, jadi tidak ada yang dikuitansikan.*; an owner write-off shows no button. While the invoice has a final Kuitansi printed as settled, the button is disabled with the message naming that Kuitansi (*Revisi atau batalkan Kuitansi itu terlebih dahulu.*); a refusal that arrives after the page loaded shows its reason above the figures.
+- A payment of deductions only shows the button disabled with *Pembayaran ini hanya berisi potongan, tidak ada uang yang diterima, jadi tidak ada yang dikuitansikan.*; an owner write-off shows no button. While the invoice has a final Kuitansi printed as settled, the button is disabled with the message naming that Kuitansi (*Batalkan Kuitansi itu terlebih dahulu; revisi hanya membantu bila Invoice tidak lagi Lunas.*); a refusal that arrives after the page loaded shows its reason above the figures.
 - A voided payment shows no button; its receipt, if it had a final one, stays beside it with the *Batal* badge, its number kept (it was voided with the payment, reason *Pembayaran dibatalkan: …*).
 - *Dokumen proyek*: a ticked *Kuitansi Pembayaran* shows one *Belum dibuat* row per active payment with cash and no receipt (context *Termin 1, 08-06-2026, Rp 6.000.000*) with *Buka tagihan*, or *Perlu pembayaran* while there is none; it is made in *Tagihan & Pembayaran*, never from a second place.
 

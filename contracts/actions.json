@@ -1375,13 +1375,13 @@
     {
       "id": "A-PAY-04", "page": "S-26 Tagihan & Pembayaran", "label": "Buat kuitansi pembayaran", "kind": "create", "permission": "billing.manage",
       "method": "POST", "route": "/payments/{payment}/receipt", "handler": "PaymentReceiptController",
-      "precondition": "Payment active with cash above 0 on a final invoice; the project is not Batal; the payment has no open or final receipt yet (an existing one is shown instead); the invoice has no final Kuitansi printed as settled (revise or void that Kuitansi first).", "enabled_when": "The payment holds cash received and the invoice has no final Kuitansi printed as settled.", "disabled_reason": "Pembayaran ini hanya berisi potongan, tidak ada uang yang diterima, jadi tidak ada yang dikuitansikan.",
+      "precondition": "Payment active with cash above 0 on a final invoice; the project is not Batal; the payment has no open or final receipt yet (an existing one is shown instead); the invoice has no final Kuitansi printed as settled (void that Kuitansi first; a revision helps only once the invoice is no longer Lunas, because a revision of a settled invoice prints as settled again).", "enabled_when": "The payment holds cash received and the invoice has no final Kuitansi printed as settled.", "disabled_reason": "Pembayaran ini hanya berisi potongan, tidak ada uang yang diterima, jadi tidak ada yang dikuitansikan.",
       "confirmation": "none",
       "validation": "client_uuid (uuid); the payment belongs to the user's companies (404 otherwise).",
       "effect": "Creates a Kuitansi Pembayaran draft (type KWP) for the payment: amount = the payment's cash, payer the client (or the treasurer F-06), date today, the default signatory; the number is drawn on finalization (A-DOC-06). A second request returns the open draft or current final. Records no payment, delivery or stock movement (BR-75); a voided payment (A-PAY-02) voids its receipt with it; activity logged.",
       "success": "Editor kuitansi pembayaran terbuka dengan pratinjau.",
       "failure": "422 on payment with the reason (payment voided, invoice not final, no cash, project Batal, a Kuitansi printed as settled); 409 IDEMPOTENCY_MISMATCH when the key belongs to another payment.",
-      "recovery": "Revise or void the Kuitansi named in the message, then retry; retry is safe (same key returns the first result).",
+      "recovery": "Void the Kuitansi named in the message (or revise it once the invoice is no longer Lunas), then retry; retry is safe (same key returns the first result).",
       "test": ["T-KWP-01","T-KWP-02","T-KWP-03","T-KWP-05"]
     },
     {

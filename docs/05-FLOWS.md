@@ -440,7 +440,7 @@ flowchart TD
   P -->|Ya| P1{"Ada uang yang diterima?"}
   P1 -->|Tidak| P2["Ditolak: hanya potongan, tidak ada yang dikuitansikan"]
   P1 -->|Ya| P3{"Ada Kuitansi final bertanda lunas?"}
-  P3 -->|Ya| P4["Ditolak: revisi atau batalkan Kuitansi itu dulu"]
+  P3 -->|Ya| P4["Ditolak: batalkan Kuitansi itu dulu (revisi hanya bila Invoice tidak lagi Lunas)"]
   P3 -->|Tidak| P5["Buat kuitansi pembayaran, lalu finalkan: nomor KWP sendiri, jumlah = uang diterima"]
   K --> L{"Ternyata salah catat?"}
   L -->|Ya| M["Batalkan pembayaran dengan alasan"]

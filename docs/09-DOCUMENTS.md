@@ -36,7 +36,7 @@ Uploads (never generated, BR-39): per project *Pesanan klien* (SPK, Surat Pesana
 | DOC-04 | Nota | **NOTA** = layout of the invoice | One number per invoice; the legacy allowed both layouts with two numbers, meaning unconfirmed |
 | DOC-05 | Kuitansi (receipt and pre-payment modes) | **KW** from the invoice, single mode | Never records money (BR-75); a pre-payment Kuitansi prints *Untuk proses pembayaran* (§4.6, Q-05) |
 | DOC-06 | Invoice | **INV** | Adds client order reference, payment terms and the bank block (legacy printed none) |
-| DOC-05a | Kuitansi per partial payment (legacy: R1.1 idea) | **KWP** from the payment | One uniquely numbered receipt per confirmed payment, for the cash that arrived; never for an unpaid amount (owner decision 2026-12-13, BR-76, §4.6a) |
+| DOC-05a | Kuitansi per partial payment (legacy: R1.1 idea) | **KWP** from the payment | One uniquely numbered receipt per confirmed payment, for the cash that arrived; never for an unpaid amount (owner decision 2026-12-13, BR-84, §4.6a) |
 | DOC-07 | Lampiran Kuitansi | **LKW** | Finalized together with its Kuitansi; shares its number (Q-18) |
 | DOC-08 | BAST | **BAST** | Project-level with a delivery scope, so one BAST can cover several deliveries |
 | DOC-09 | SPK | **Upload only** | The client issues the SPK; the app never issues it in the client's name (Q-06) |
@@ -136,7 +136,7 @@ Field IDs refer to the dictionary in §5. *Required* blocks finalization (BR-36)
 
 ### 4.6a KWP — Kuitansi Pembayaran
 
-One receipt for one confirmed (active) payment of a final invoice (BR-76, owner decision 2026-12-13, JOGJA-GAP-021). It is made on demand with *Buat kuitansi pembayaran* beside the payment row of *Tagihan & Pembayaran* (A-PAY-04) and is a normal document from then on: preview, finalize, revise and void with a reason, download, print, share, listed in *Dokumen proyek* and *Dokumen*.
+One receipt for one confirmed (active) payment of a final invoice (BR-84, owner decision 2026-12-13, JOGJA-GAP-021). It is made on demand with *Buat kuitansi pembayaran* beside the payment row of *Tagihan & Pembayaran* (A-PAY-04) and is a normal document from then on: preview, finalize, revise and void with a reason, download, print, share, listed in *Dokumen proyek* and *Dokumen*.
 
 | Aspect | Specification |
 | --- | --- |
