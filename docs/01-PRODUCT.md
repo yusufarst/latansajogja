@@ -135,7 +135,7 @@ Rules are numbered for tests and contracts. Document-specific rules (fields, num
 - **BR-21** Project tax mode: *Belum termasuk PPN* (exclusive), *Sudah termasuk PPN* (inclusive) or *Tanpa PPN*. The default follows the company's PKP status.
 - **BR-22** Per document, never per line, with subtotal S = Σ line amounts, rate r and factor f = numerator/denominator:
   - exclusive: DPP = round(S × f); PPN = round(DPP × r); total = S + PPN;
-  - inclusive: total = S; base = round(S ÷ (1 + r × f)); PPN = S − base; DPP = round(base × f);
+  - inclusive: total = S; DPP = round(round(S ÷ (1 + r × f)) × f); PPN = round(DPP × r), as for an exclusive price; the price without PPN is S − PPN, so a rupiah of rounding difference stays in the price, never in the PPN (JOGJA-GAP-025, decision J-09: a conservative default, **menunggu konsultan**, Q-04);
   - none: total = S; no DPP/PPN lines.
 - **BR-23** A document uses the company tax settings effective on its document date; finalizing freezes them in the snapshot.
 - **BR-24** The app never calculates withholding taxes. Users record the deductions the client actually made (BR-72). Faktur Pajak is uploaded, never generated; there is no e-Faktur integration.
@@ -193,7 +193,7 @@ Rules are numbered for tests and contracts. Document-specific rules (fields, num
 - **BR-80** A purchase belongs to one company and one supplier and optionally to one project of that company. Lines: product or free text, quantity, unit price, optional link to a project item, and *Masuk stok* (default on for products with *Lacak stok*). Status *Draf* → *Dipesan* (PO finalized or *Tandai dipesan*) → *Diterima sebagian* → *Diterima*, derived from received quantities per line (BR-104); *Batal* with a reason voids its PO and is allowed only while nothing is received.
 - **BR-81** Supplier payments: date, amount, method, reference, optional proof; status *Belum dibayar*, *Dibayar sebagian*, *Lunas*; void with reason.
 - **BR-82** Other project costs: date, description, category, amount, optional proof.
-- **BR-83** Project cost = value of stock issued to the project (deliveries *Dari stok* and manual issues *Untuk proyek*, net of cancellations and returns; BR-102) + the project's purchase lines that are not *Masuk stok* (excluding PPN when the purchasing company is PKP, to confirm with the adviser, Q-04) + other costs + fee-type deductions. Goods bought into stock become cost only when issued, so nothing is counted twice. Project profit (owner view) = invoiced DPP − project cost − write-offs. In the project profit report the period selects projects by the date their client order was recorded (`order_recorded_at`, else the creation date) and each project shows its whole-life figures (decision of remediation batch 8).
+- **BR-83** Project cost = value of stock issued to the project (deliveries *Dari stok* and manual issues *Untuk proyek*, net of cancellations and returns; BR-102) + the project's purchase lines that are not *Masuk stok* (excluding PPN when the purchasing company is PKP, to confirm with the adviser, Q-04) + other costs + fee-type deductions. Goods bought into stock become cost only when issued, so nothing is counted twice. Project profit (owner view) = the price invoiced by final invoices without PPN (total − PPN: the subtotal of an exclusive price, the base of an inclusive one; never the DPP nilai lain, which is only the tax base; JOGJA-GAP-015, decision J-06) − project cost − write-offs. In the project profit report the period selects projects by the date their client order was recorded (`order_recorded_at`, else the creation date) and each project shows its whole-life figures (decision of remediation batch 8).
 
 ### 5.9 Completion, dates and audit
 
@@ -236,7 +236,7 @@ These figures are never mixed. Every report and dashboard figure names which one
 | Potongan | Σ deductions by type | Payment date |
 | Biaya | Stock issued to the project + purchase lines not into stock + other costs + fee-type deductions (BR-83) | Issue, purchase or cost date |
 | Uang keluar | Σ active supplier payments + other costs | Payment/cost date |
-| Laba proyek | Invoiced DPP − Biaya − write-offs (needs `reports.profit`: the Owner, or Admin Operasional with the toggle) | — |
+| Laba proyek | Invoiced price without PPN − Biaya − write-offs (BR-83) (needs `reports.profit`: the Owner, or Admin Operasional with the toggle) | — |
 | Nilai stok | Σ stock balance values per company (moving average, BR-102); not a tax valuation | Stock ledger (live) |
 
 ## 7. Decisions

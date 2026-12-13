@@ -11,7 +11,9 @@ use InvalidArgumentException;
  * BR-22 per document, never per line, with exact rationals and the company's rounding mode (docs/02 §7).
  *
  * - exclusive: DPP = round(S × f); PPN = round(DPP × r); total = S + PPN
- * - inclusive: total = S; base = round(S ÷ (1 + r × f)); PPN = S − base; DPP = round(base × f)
+ * - inclusive: total = S; DPP = round(round(S ÷ (1 + r × f)) × f); PPN = round(DPP × r), as for an exclusive price; the
+ *   price without PPN is S − PPN, so a rupiah of rounding difference stays in the price, never in the PPN (JOGJA-GAP-025,
+ *   decision J-09, a conservative default awaiting the tax adviser, Q-04)
  * - none, or a non-PKP company: total = S, no DPP or PPN
  */
 final class TaxCalculator
@@ -40,7 +42,8 @@ final class TaxCalculator
 
         $base = $round(BigRational::of($subtotal)->dividedBy($rate->multipliedBy($factor)->plus(1)));
         $dpp = $round(BigRational::of($base)->multipliedBy($factor));
+        $ppn = $round(BigRational::of($dpp)->multipliedBy($rate));
 
-        return new TaxResult($subtotal, $dpp, $subtotal - $base, $subtotal, $showsDpp);
+        return new TaxResult($subtotal, $dpp, $ppn, $subtotal, $showsDpp);
     }
 }
