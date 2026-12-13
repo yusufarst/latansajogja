@@ -593,12 +593,11 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 
 ## 15. Artefak rilis
 
-- **Pull request rilis [#22](https://github.com/yusufarst/latansajogja/pull/22)** (`release/next`, kini *Release 0d2442eb3506*, diperbarui `release.yml` run 48662160652 setelah S20 tergabung):
-  - image `ghcr.io/yusufarst/latansajogja@sha256:54913a83980cedf0751c00586af6cfbaa5d6109c225b956b0ac2337c9946c9e2` dari `0d2442e`, lulus build dan image smoke; versi `/version` = `0d2442eb3506f3fcf738929b4233423b8b079039`;
-  - hanya baris `FROM` di `deploy/Dockerfile` dan `deploy/ops/Dockerfile` yang berubah; `gate` hijau;
-  - klasifikasi: butuh otorisasi pemilik terpisah; 17 migrasi pertama (termasuk `create_backup_tables`), dengan catatan migrasi di PR;
-  - pull request perbaikan tinjauan visual akhir, setelah tergabung, memperbarui pull request rilis yang sama ke image baru.
-- Image sebelumnya: `sha256:58d0224c…` dari `a578483` (sebelum S20), dan `sha256:1d3b2b4a…` dari `51da5aa` yang tidak pernah dipin (LJ-010).
+- **Pull request rilis [#22](https://github.com/yusufarst/latansajogja/pull/22)** (`release/next`, kini *Release 0d6b19f01e20*, diperbarui otomatis oleh `release.yml` run 49157246340 setelah batch 13 tergabung; **tidak** di-merge):
+  - image `ghcr.io/yusufarst/latansajogja@sha256:296c15e00a1424049bac2e50f3893021fdbc60ab934b009f3d4623771c36a872` dari `0d6b19f`, lulus build dan image smoke; versi `/version` = `0d6b19f01e20d118a1d3d3ef6583e4d6a5dc21a2`;
+  - klasifikasi: butuh otorisasi pemilik terpisah; 24 migrasi tertunda, dengan catatan migrasi di PR;
+  - status `gate` PR rilis **pending**: *waiting for the owner's label migration-approved-0d6b19f01e20*. Ini bukti jalur batch 12: merge (= deploy) tertahan sampai pemilik memasang label itu; agen tidak pernah memasangnya (Q-24).
+- Image sebelumnya: `sha256:54913a83…` dari `0d2442e` (17 migrasi), `sha256:58d0224c…` dari `a578483` (sebelum S20), dan `sha256:1d3b2b4a…` dari `51da5aa` yang tidak pernah dipin (LJ-010).
 - Pull request rilis hanya di-merge atas otorisasi pemilik, dan Kasir Latansa rilis lebih dulu.
 
 ## Riwayat terselesaikan

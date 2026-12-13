@@ -2,7 +2,7 @@
 
 This document owns the **handoff of the audit remediation to an independent second review**: what each private audit finding became, where to verify it, and what is still open. The findings are referred to by their opaque ID only; the private audit holds their details. Requirement traceability stays in [REQUIREMENTS-MATRIX](REQUIREMENTS-MATRIX.md), the technical log in [08-EXECUTION §10](08-EXECUTION.md#10-progress-log), the owner-facing status in [STATUS](STATUS.md).
 
-State at handoff: every remediation pull request below is merged into `main`. The integrated regression ran on `main` `0d6b19f` (section 1a). Release pull request #22 is untouched and unmerged; nothing was deployed or migrated, and no server was changed.
+State at handoff: every remediation pull request below is merged into `main`. The integrated regression ran on `main` `0d6b19f` (section 1a). Release pull request #22 is unmerged: `release.yml` refreshed it to the image of `0d6b19f`, and its `gate` status stays pending until the owner adds the label `migration-approved-0d6b19f01e20` (24 pending migrations). Nothing was deployed or migrated, and no server was changed.
 
 ## 1. How to verify
 
