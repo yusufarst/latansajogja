@@ -85,8 +85,8 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 40 pag
 | Action status | Count |
 | --- | --- |
 | browser-only | 8 |
-| implemented | 121 |
-| later slice | 16 |
+| implemented | 124 |
+| later slice | 13 |
 | partly later slice | 1 |
 
 ### Pages
@@ -123,7 +123,7 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 40 pag
 | S-50 | Klien | GET /clients<br>GET /clients/{client} | authenticated | yes | Sidebar › Data › Klien | clients/index, clients/show | implemented |
 | S-52 | Supplier | GET /suppliers<br>GET /suppliers/{supplier} | authenticated | yes | Sidebar › Data › Supplier | suppliers/index, suppliers/show | implemented |
 | S-53 | Barang & Jasa | GET /products<br>GET /products/{product} | authenticated | yes | Sidebar › Data › Barang & Jasa | products/index, products/show | implemented |
-| S-54 | Impor data | GET /imports | data.import | when toggle.import is on | in-page link | — | later slice |
+| S-54 | Impor data | GET /imports | data.import | when toggle.import is on | Sidebar › Data › Impor data | imports/index | implemented |
 | S-55 | Cetak label | GET /labels | inventory.manage | yes | in-page link | — | later slice |
 | S-60 | Laporan | GET /reports/{report} | reports.view | when toggle.reports is on | in-page link | — | later slice |
 | S-70 | Perusahaan | GET /settings/companies<br>GET /settings/companies/{company} | companies.manage | no | Account menu › Perusahaan | settings/companies/index, settings/companies/show | implemented |
@@ -182,9 +182,9 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 40 pag
 | A-MD-16 | S-50 Klien | Aktifkan klien | POST /clients/{client}/activate | masterdata.manage | yes | — | ClientActivationController@store | redirect | activity_log, clients | T-MD-01, T-SEC-01, T-SEC-02 | implemented |
 | A-MD-17 | S-52 Supplier | Aktifkan supplier | POST /suppliers/{supplier}/activate | masterdata.manage | yes | — | SupplierActivationController@store | redirect | activity_log, suppliers | T-MD-01, T-SEC-01, T-SEC-02 | implemented |
 | A-MD-18 | S-53 Barang & Jasa | Aktifkan barang | POST /products/{product}/activate | masterdata.manage | yes | — | ProductActivationController@store | redirect | activity_log, products | T-MD-01, T-SEC-01, T-SEC-02 | implemented |
-| A-IMP-01 | S-54 Impor data | Unduh template | GET /imports/templates/{kind} | data.import | when toggle.import is on | — | — | — | — | T-IMP-01 | later slice |
-| A-IMP-02 | S-54 Impor data | Unggah dan periksa | POST /imports/preview | data.import | when toggle.import is on | — | — | — | — | T-IMP-01 | later slice |
-| A-IMP-03 | S-54 Impor data | Terapkan impor | POST /imports/{token}/apply | data.import | when toggle.import is on | dialog | — | — | — | T-IMP-01 | later slice |
+| A-IMP-01 | S-54 Impor data | Unduh template | GET /imports/templates/{kind} | data.import | when toggle.import is on | — | ImportTemplateController | file | — | T-IMP-01, T-SEC-01 | implemented |
+| A-IMP-02 | S-54 Impor data | Unggah dan periksa | POST /imports/preview | data.import | when toggle.import is on | — | ImportController@preview | redirect | import_previews | T-IMP-01, T-SEC-01 | implemented |
+| A-IMP-03 | S-54 Impor data | Terapkan impor | POST /imports/{token}/apply | data.import | when toggle.import is on | dialog | ImportController@apply | redirect | activity_log, import_previews | T-IMP-01, T-SEC-01 | implemented |
 | A-PRJ-01 | S-21 Proyek baru (Proyek › Proyek baru, S-20, Beranda, Pencarian cepat) | Buat proyek | POST /projects | projects.manage | yes | — | ProjectController@store | redirect | activity_log, companies, projects | T-PRJ-01, T-SEC-01 | implemented |
 | A-PRJ-02 | S-22 Proyek (Lainnya) | Duplikat proyek | POST /projects/{project}/duplicate | projects.manage | yes | — | ProjectDuplicateController | redirect | activity_log, companies, projects | T-PRJ-01, T-SEC-01, T-SEC-02 | implemented |
 | A-PRJ-03 | S-22 Proyek (Lainnya) | Ubah data proyek | PATCH /projects/{project} | projects.manage | yes | — | ProjectController@update | redirect | activity_log, companies, company_bank_accounts, company_signatories, deliveries, documents, invoices, projects, purchases, users | T-PRJ-02, T-SEC-01, T-SEC-02 | implemented |

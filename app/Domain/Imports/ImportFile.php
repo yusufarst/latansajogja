@@ -20,8 +20,8 @@ use ZipArchive;
  * 1. at most 5 MB, and a zip by its first bytes (a legacy .xls or a password-protected workbook is a different container);
  * 2. the zip directory only: at most 5,000 entries and at most 50 MB once unpacked (a zip bomb is refused before any entry is
  *    read), no macro part, and a `[Content_Types].xml` that names an Excel workbook;
- * 3. the first sheet is read as text, row by row: a formula cell contributes its stored result and is never calculated, text
- *    that looks like a formula stays text, and at most 5,000 non-empty data rows are accepted.
+ * 3. the first sheet is read as text, row by row: a formula cell contributes its stored result (or, saved without one, its own
+ *    text) and is never calculated, text that looks like a formula stays text, and at most 5,000 non-empty data rows are accepted.
  *
  * The file name and the extension are never trusted.
  */
@@ -46,9 +46,9 @@ final class ImportFile
      *
      * @throws ImportRefused
      */
-    public static function rows(string $path, ImportKind $kind): array
+    public static function rows(string $path, ImportKind $kind, ?int $reportedSize = null): array
     {
-        self::inspect($path);
+        self::inspect($path, $reportedSize);
 
         $headers = $kind->headers();
         $columns = null;
@@ -103,12 +103,14 @@ final class ImportFile
     }
 
     /** Everything that can be said about the file from its size and its zip directory, without unpacking an entry. */
-    private static function inspect(string $path): void
+    private static function inspect(string $path, ?int $reportedSize): void
     {
         $size = @filesize($path);
         if ($size === false) {
             throw ImportRefused::because('file_format');
         }
+        // The larger of the bytes on disk and the size the upload reported, so neither can talk the limit down.
+        $size = max($size, $reportedSize ?? 0);
         if ($size > self::MAX_BYTES) {
             throw ImportRefused::because('file_size');
         }
@@ -200,7 +202,10 @@ final class ImportFile
     private static function text(Cell $cell): ?string
     {
         $value = match (true) {
-            $cell instanceof FormulaCell => $cell->getComputedValue(), // the stored result; nothing is evaluated
+            // The stored result of a formula, never an evaluation. The reader also turns any text starting with `=` into a
+            // formula cell without a result, so such a cell is its text: `=Dinas` stays `=Dinas`, and a formula saved without
+            // a result is kept as the text of the formula.
+            $cell instanceof FormulaCell => $cell->getComputedValue() ?? $cell->getValue(),
             $cell instanceof TextRunCell => $cell->getStringValue(),
             default => $cell->getValue(),
         };

@@ -57,8 +57,8 @@
         "endpoints": 149,
         "actions_by_status": {
             "browser-only": 8,
-            "implemented": 121,
-            "later slice": 16,
+            "implemented": 124,
+            "later slice": 13,
             "partly later slice": 1
         },
         "implemented_actions_without_frontend_reference": [
@@ -1971,27 +1971,45 @@
                 "admin": "when toggle.import is on"
             },
             "note": null,
-            "menu": [],
-            "frontend": [],
+            "menu": [
+                {
+                    "menu": "Sidebar › Data",
+                    "title": "Impor data",
+                    "capability": "data.import",
+                    "phone_bottom_bar": false
+                }
+            ],
+            "frontend": [
+                "resources/js/pages/imports/index.tsx"
+            ],
             "endpoints": [
                 {
                     "method": "GET",
                     "uri": "/imports",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "imports.index",
+                    "controller": "ImportController@index",
+                    "middleware": [
+                        "auth",
+                        "can:data.import"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
-                    "inertia": [],
-                    "response": [],
+                    "inertia": [
+                        "imports/index"
+                    ],
+                    "response": [
+                        "inertia page"
+                    ],
                     "idempotency": [],
-                    "tables": []
+                    "tables": [
+                        "import_previews"
+                    ]
                 }
             ],
-            "status": "later slice"
+            "status": "implemented"
         },
         {
             "id": "S-55",
@@ -5749,21 +5767,29 @@
             "failure": "None specific.",
             "recovery": "—",
             "handler": "ImportTemplateController",
-            "frontend": [],
+            "frontend": [
+                "resources/js/pages/imports/index.tsx"
+            ],
             "endpoints": [
                 {
                     "method": "GET",
                     "uri": "/imports/templates/{kind}",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "imports.template",
+                    "controller": "ImportTemplateController",
+                    "middleware": [
+                        "auth",
+                        "can:data.import",
+                        "throttle:downloads"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
                     "inertia": [],
-                    "response": [],
+                    "response": [
+                        "file"
+                    ],
                     "idempotency": [],
                     "tables": []
                 }
@@ -5772,11 +5798,14 @@
             "tables": [],
             "tests": {
                 "T-IMP-01": [
-                    "pending: S18"
+                    "tests/Feature/MasterData/ImportTest.php",
+                    "tests/e2e/imports.spec.ts"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-IMP-02",
@@ -5794,40 +5823,55 @@
             "precondition": "—",
             "enabled_when": "File chosen.",
             "disabled_reason": "—",
-            "validation": "xlsx only (macro files refused), up to 5 MB and 5,000 rows; headers match the template.",
+            "validation": "xlsx only, judged by content (macro files refused), up to 5 MB, 50 MB unpacked and 5,000 rows; headers match the template by name.",
             "effect": "Parses and validates every row; stores the preview for 30 minutes; nothing is written to business tables.",
             "success": "Preview: {a} baru, {b} diperbarui, {c} galat with row numbers and reasons.",
             "failure": "File tidak sesuai template: kolom {kolom} tidak ditemukan.",
             "recovery": "Fix in Excel and upload again.",
             "handler": "ImportController@preview",
-            "frontend": [],
+            "frontend": [
+                "resources/js/pages/imports/index.tsx"
+            ],
             "endpoints": [
                 {
                     "method": "POST",
                     "uri": "/imports/preview",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "imports.preview",
+                    "controller": "ImportController@preview",
+                    "middleware": [
+                        "auth",
+                        "can:data.import",
+                        "throttle:imports"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
                     "inertia": [],
-                    "response": [],
+                    "response": [
+                        "redirect"
+                    ],
                     "idempotency": [],
-                    "tables": []
+                    "tables": [
+                        "import_previews"
+                    ]
                 }
             ],
             "idempotency": [],
-            "tables": [],
+            "tables": [
+                "import_previews"
+            ],
             "tests": {
                 "T-IMP-01": [
-                    "pending: S18"
+                    "tests/Feature/MasterData/ImportTest.php",
+                    "tests/e2e/imports.spec.ts"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-IMP-03",
@@ -5846,39 +5890,60 @@
             "enabled_when": "At least one valid row.",
             "disabled_reason": "Tidak ada baris yang valid.",
             "validation": "Preview token valid and unexpired; re-validates rows.",
-            "effect": "One transaction: creates or updates by code, else exact name; writes one activity summary.",
+            "effect": "One transaction: creates or updates by code, else by name (trimmed, spaces collapsed, case ignored); empty cells keep stored values; writes one activity summary.",
             "success": "Impor selesai: {a} baru, {b} diperbarui.",
             "failure": "Pratinjau kedaluwarsa. Unggah ulang file.",
             "recovery": "Upload again; re-applying the same file is idempotent.",
             "handler": "ImportController@apply",
-            "frontend": [],
+            "frontend": [
+                "resources/js/components/companies/confirm-dialog.tsx",
+                "resources/js/pages/imports/index.tsx"
+            ],
             "endpoints": [
                 {
                     "method": "POST",
                     "uri": "/imports/{token}/apply",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "imports.apply",
+                    "controller": "ImportController@apply",
+                    "middleware": [
+                        "auth",
+                        "can:data.import"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
                     "inertia": [],
-                    "response": [],
-                    "idempotency": [],
-                    "tables": []
+                    "response": [
+                        "redirect"
+                    ],
+                    "idempotency": [
+                        "row lock"
+                    ],
+                    "tables": [
+                        "activity_log",
+                        "import_previews"
+                    ]
                 }
             ],
-            "idempotency": [],
-            "tables": [],
+            "idempotency": [
+                "row lock"
+            ],
+            "tables": [
+                "activity_log",
+                "import_previews"
+            ],
             "tests": {
                 "T-IMP-01": [
-                    "pending: S18"
+                    "tests/Feature/MasterData/ImportTest.php",
+                    "tests/e2e/imports.spec.ts"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-PRJ-01",

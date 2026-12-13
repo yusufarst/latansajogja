@@ -69,7 +69,7 @@ class ImportController extends Controller
         $path = (string) $request->file('file')->getRealPath();
 
         try {
-            $rows = ImportFile::rows($path, $kind);
+            $rows = ImportFile::rows($path, $kind, (int) $request->file('file')->getSize());
         } catch (ImportRefused $e) {
             throw ValidationException::withMessages(['file' => $e->getMessage()]);
         }
