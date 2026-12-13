@@ -123,6 +123,28 @@
                 "canSeeCosts": {
                     "type": "boolean"
                 },
+                "companies": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "code": {
+                                "type": "string"
+                            },
+                            "id": {
+                                "type": "integer"
+                            },
+                            "legal_name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "code",
+                            "id",
+                            "legal_name"
+                        ]
+                    }
+                },
                 "filters": {
                     "type": "object",
                     "properties": {
@@ -153,6 +175,7 @@
             "required": [
                 "balances",
                 "canSeeCosts",
+                "companies",
                 "filters",
                 "totalValue"
             ]
@@ -272,6 +295,28 @@
                 "canSeeCosts": {
                     "type": "boolean"
                 },
+                "companies": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "code": {
+                                "type": "string"
+                            },
+                            "id": {
+                                "type": "integer"
+                            },
+                            "legal_name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "code",
+                            "id",
+                            "legal_name"
+                        ]
+                    }
+                },
                 "filters": {
                     "type": "object",
                     "properties": {
@@ -302,6 +347,7 @@
             "required": [
                 "balances",
                 "canSeeCosts",
+                "companies",
                 "filters",
                 "totalValue"
             ]

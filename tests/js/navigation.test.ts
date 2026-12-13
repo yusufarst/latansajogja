@@ -3,7 +3,7 @@ import { accountNav, mainNav, visibleEntries } from '@/lib/navigation';
 import type { Auth, ScopedCompany } from '@/types/auth';
 
 const auth = (role: 'owner' | 'admin', capabilities: string[]) => ({ user: { role }, capabilities }) as unknown as Auth;
-const company: ScopedCompany = { id: 1, code: 'C001', legal_name: 'CV Contoh C001' } as ScopedCompany;
+const company: ScopedCompany = { id: 1, code: 'C001', legal_name: 'CV Contoh C001', is_active: true };
 
 describe('T-USR-02 an admin without any company (JOGJA-DEF-014)', () => {
     test('T-USR-02 the account menu holds only Profil & keamanan; every other entry would be redirected', () => {

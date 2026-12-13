@@ -98,12 +98,15 @@ class User extends Authenticatable
         return in_array($capability, $this->capabilities(), true);
     }
 
-    /** @return list<int> The owner: every company; an admin: active grants only. */
+    /**
+     * @return list<int> The owner: every company; an admin: every granted company. A deactivated company stays in scope so its
+     *                   existing projects continue normally (BR-05, JOGJA-DEF-011); starting a new project there is refused where it is created.
+     */
     public function companyIds(): array
     {
         return $this->scopeCache ??= $this->isOwner()
             ? Company::query()->orderBy('id')->pluck('id')->all()
-            : $this->companies()->where('companies.is_active', true)->orderBy('companies.id')->pluck('companies.id')->all();
+            : $this->companies()->orderBy('companies.id')->pluck('companies.id')->all();
     }
 
     public function forgetScope(): void

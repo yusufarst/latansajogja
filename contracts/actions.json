@@ -454,11 +454,11 @@
       "method": "POST", "route": "/settings/companies/{company}/tax-settings", "handler": "Settings\\CompanyTaxSettingController@store",
       "precondition": "Company exists.", "enabled_when": "Form valid.", "disabled_reason": "—",
       "confirmation": "Simpan pengaturan pajak yang berlaku mulai {tanggal}? Draf bertanggal sejak itu dihitung ulang; dokumen final tidak berubah. Button: Simpan pajak",
-      "validation": "Effective date; PKP flag; rate 0-100 with up to 2 decimals; factor numerator and denominator positive integers; rounding mode half-up or down.",
+      "validation": "Effective date, after the document date of the company's last issued document (final, revised or void; otherwise \"Tanggal berlaku harus setelah {tanggal}, tanggal dokumen terakhir yang sudah diterbitkan perusahaan ini.\", BR-23); PKP flag; rate 0-100 with up to 2 decimals; factor numerator and denominator positive integers; rounding mode half-up or down.",
       "effect": "Adds a new tax-settings version (history kept); documents use the version effective on their date (BR-23).",
       "success": "Pengaturan pajak disimpan.",
       "failure": "Tanggal berlaku sudah dipakai versi lain.",
-      "recovery": "Add a newer version.",
+      "recovery": "Add a newer version, dated after the last issued document.",
       "test": ["T-CO-02"]
     },
     {
@@ -1018,7 +1018,7 @@
       "method": "PATCH", "route": "/documents/{document}", "handler": "DocumentController@update",
       "precondition": "Document is a draft.", "enabled_when": "Form changed.", "disabled_reason": "—",
       "confirmation": "none",
-      "validation": "Document date not in the future; signatory active in the issuing company; delivery scope received and in the project; validity on or after the document date; inspection result explicit for BAPB; version.",
+      "validation": "Document date not in the future, and for a revision of an Invoice or a Nota the date of its original (BR-37); signatory active in the issuing company; delivery scope received and in the project; validity on or after the document date; inspection result explicit for BAPB; version.",
       "effect": "Saves document fields; preview refreshes; completeness recalculates; a date in an earlier year shows the number-year note.",
       "success": "Tersimpan; preview refreshed.",
       "failure": "409 conflict; 422 beside fields.",
