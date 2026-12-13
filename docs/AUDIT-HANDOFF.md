@@ -30,7 +30,7 @@ A single finding: `php artisan test --group=<scenario ID>` (for example `--group
 | Vitest | same | 278 passed |
 | contracts:check, ESLint, TypeScript, Prettier, Pint | same | clean |
 | CI `ci` on `main` | GitHub Actions, `0d6b19f` | success (run 49157246336: checks, secrets, e2e phone and desktop; `gate` green) |
-| CI `ci` on `main` | GitHub Actions, `5704e69` | failed once in Concurrency (T-OAR-01): LJ-018, a replay race fixed in this handoff's pull request with a deterministic test |
+| CI `ci` on `main` | GitHub Actions, `5704e69` | failed once in Concurrency (T-OAR-01): LJ-018, a replay race fixed in [#53](https://github.com/yusufarst/latansajogja/pull/53) with a deterministic test |
 
 The full PHP suite took 540 s locally. Concurrency tests commit their data and rebuild the schema, so they never run in parallel with another test process.
 
@@ -59,7 +59,7 @@ Each pull request was squash-merged only after `gate` passed on its exact head. 
 | JOGJA-GAP-003, GAP-007 | Down-payment deduction on delivery invoices; tax-invoice number (NSFP) on a final invoice with PPN | [#50](https://github.com/yusufarst/latansajogja/pull/50) (`ded8150`) | T-INV-01, T-INV-04 |
 | Deployment deviation (COMMON-STANDARD §12.4) | No deploy workflow or Coolify token in GitHub; migration releases held by the owner's label | [#51](https://github.com/yusufarst/latansajogja/pull/51) (`5704e69`) | T-DP-04, T-OPS-01, T-OPS-04 |
 | JOGJA-DEF-008, GAP-036 (and the GAP-035 test) | Main menu per role (seven groups); forged forwarded addresses ignored; passkeys proven off | [#52](https://github.com/yusufarst/latansajogja/pull/52) (`0d6b19f`) | T-UI-02, T-SEC-05, T-AUTH-02 |
-| LJ-018 (found by the regression) | A parallel replay of an opening receivable returns the recorded one instead of a duplicate error | this handoff's pull request | T-OAR-01 (`tests/Concurrency/ParallelOpeningReceivablesTest.php`) |
+| LJ-018 (found by the regression) | A parallel replay of an opening receivable returns the recorded one instead of a duplicate error | [#53](https://github.com/yusufarst/latansajogja/pull/53) | T-OAR-01 (`tests/Concurrency/ParallelOpeningReceivablesTest.php`) |
 
 ## 3. Built as a documented default, awaiting a professional decision
 
