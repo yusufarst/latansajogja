@@ -4,7 +4,7 @@
 return [
     'code_taken' => 'Kode perusahaan sudah dipakai.',
     'code_format' => 'Kode perusahaan 2–6 huruf kapital atau angka, diawali huruf.',
-    'code_locked' => 'Kode perusahaan tidak bisa diubah setelah proyek atau dokumen final pertama.',
+    'code_locked' => 'Kode perusahaan tidak bisa diubah setelah proyek, dokumen final, atau catatan stok pertama.',
     'npwp_format' => 'NPWP harus 15 atau 16 angka.',
     'account_number_format' => 'Nomor rekening hanya angka (4–34 digit).',
     'tax_date_taken' => 'Tanggal berlaku sudah dipakai versi lain.',

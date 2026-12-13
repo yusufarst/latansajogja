@@ -4,6 +4,7 @@ namespace App\Actions\Fortify;
 
 use App\Models\User;
 use App\Support\Activity;
+use App\Support\Sessions;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Actions\DisableTwoFactorAuthentication as FortifyDisableTwoFactorAuthentication;
 
@@ -26,6 +27,10 @@ class DisableTwoFactorAuthentication extends FortifyDisableTwoFactorAuthenticati
 
         if ($confirmed) {
             Activity::log('A-AUTH-07', $user, null, null, null, null, request()->ip());
+            // JOGJA-DEF-015, T-SEC-03: a 2FA change gives this session a new ID and ends the others, like a password change.
+            if (request()->hasSession() && request()->user()?->is($user)) {
+                Sessions::endOthers($user, request());
+            }
         }
     }
 }
