@@ -128,7 +128,7 @@ final class BillingStage
         $billed = $invoice->billed_date !== null;
 
         $payments = $invoice->payments->sortBy([['received_date', 'asc'], ['id', 'asc']])->values()
-            ->map(fn (Payment $p) => self::payment($p, $can['manage']))->all();
+            ->map(fn (Payment $p) => self::payment($p, $can['manage'], $can['write_off']))->all();
 
         $mainDocument = $documents['main'] ?? null;
         $dependents = [];
@@ -200,7 +200,7 @@ final class BillingStage
     }
 
     /** @return array<string, mixed> */
-    private static function payment(Payment $p, bool $manage): array
+    private static function payment(Payment $p, bool $manage, bool $canWriteOff): array
     {
         $deductions = $p->deductions->map(fn (PaymentDeduction $d) => [
             'id' => $d->id,
@@ -228,7 +228,7 @@ final class BillingStage
             'proof' => $p->proof instanceof Attachment ? AttachmentController::present($p->proof) : null,
             'void_reason' => $p->void_reason,
             'voided_at' => $p->voided_at?->toIso8601String(),
-            'availability' => ['A-PAY-02' => Availability::for('A-PAY-02', $manage && $p->status === 'active')],
+            'availability' => ['A-PAY-02' => $writeOff && ! $canWriteOff ? Availability::hidden() : Availability::for('A-PAY-02', $manage && $p->status === 'active')],
         ];
     }
 

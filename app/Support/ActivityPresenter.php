@@ -3,12 +3,19 @@
 namespace App\Support;
 
 use App\Domain\Documents\DocumentType;
+use App\Enums\Capability;
 use App\Models\ActivityLog;
+use App\Models\Document;
+use App\Models\Purchase;
+use App\Models\User;
 use Illuminate\Support\Str;
 
 /**
  * An activity entry as a person reads it (A-PRJ-16, T-AUD-01): who did what and when, the reason, and the key changes
  * as before and after in words. Labels come from the generated action catalogue; the log itself is never altered.
+ *
+ * Purchase prices are shown only with `purchases.manage` (VR-03): for any other viewer the entries of a purchase or its PO
+ * keep who, when and what, without their amounts.
  */
 final class ActivityPresenter
 {
@@ -40,10 +47,14 @@ final class ActivityPresenter
     ];
 
     /** @return array{id: int, at: string, user_name: string|null, action: string, label: string, reason: string|null, changes: list<array{key: string, label: string, before: string, after: string}>} */
-    public static function present(ActivityLog $entry): array
+    public static function present(ActivityLog $entry, ?User $viewer = null): array
     {
+        $hideMoney = $viewer !== null && ! $viewer->hasCapability(Capability::PurchasesManage) && self::purchaseFacing($entry);
         $changes = [];
         foreach ((array) ($entry->changes ?? []) as $key => $value) {
+            if ($hideMoney && in_array((string) $key, self::MONEY, true)) {
+                continue;
+            }
             [$before, $after] = is_array($value) && array_is_list($value) && count($value) === 2 ? $value : [null, $value];
             $changes[] = [
                 'key' => (string) $key,
@@ -62,6 +73,17 @@ final class ActivityPresenter
             'reason' => $entry->reason,
             'changes' => $changes,
         ];
+    }
+
+    /** An entry about a purchase or its PO: its amounts are purchase prices (VR-03). */
+    private static function purchaseFacing(ActivityLog $entry): bool
+    {
+        if (str_starts_with($entry->action, 'A-PUR-') || $entry->subject_type === (new Purchase)->getMorphClass()) {
+            return true;
+        }
+
+        return $entry->subject_type === (new Document)->getMorphClass() && $entry->subject_id !== null
+            && Document::query()->whereKey($entry->subject_id)->where('source_type', 'purchase')->exists();
     }
 
     /** @param  array<string, mixed>  $changes */

@@ -228,6 +228,72 @@ test('T-OPS-01 the release is classified by its changed paths and counts the mig
     }
 })->group('T-OPS-01');
 
+test('T-OPS-01 the classification reads every path as itself: a moved migration and a quoted name need the owner, a quoted migration name stops it', function () {
+    $dir = sys_get_temp_dir().'/latansajogja-classify-paths-'.getmypid().'-'.bin2hex(random_bytes(4));
+    mkdir($dir);
+    $git = function (string ...$args) use ($dir): string {
+        $process = new Process(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'commit.gpgsign=false', ...$args], $dir);
+        $process->mustRun();
+
+        return trim($process->getOutput());
+    };
+    $write = function (string $path) use ($dir): void {
+        @mkdir(dirname("{$dir}/{$path}"), 0775, true);
+        file_put_contents("{$dir}/{$path}", '<?php // '.$path.microtime());
+    };
+    $commit = function (string $message) use ($git): string {
+        $git('add', '-A');
+        $git('commit', '-q', '-m', $message);
+
+        return $git('rev-parse', 'HEAD');
+    };
+    $classify = function (string $from, string $to) use ($dir): Process {
+        $process = new Process(['bash', base_path('docker/release/classify.sh'), $from, $to], $dir);
+        $process->run();
+
+        return $process;
+    };
+    $fields = fn (Process $p): array => collect(explode("\n", trim($p->getOutput())))->mapWithKeys(fn (string $line) => [strtok($line, '=') => substr($line, strpos($line, '=') + 1)])->all();
+
+    try {
+        $git('init', '-q', '-b', 'main');
+        $write('database/migrations/2030_01_01_000000_base.php');
+        $write('resources/js/app.tsx');
+        $base = $commit('base');
+
+        // A migration moved out of database/ is still a database change: its old path counts.
+        $git('mv', 'database/migrations/2030_01_01_000000_base.php', 'resources/2030_01_01_000000_base.php');
+        $moved = $commit('move');
+        expect($fields($classify($base, $moved)))->toMatchArray(['class' => 'owner-authorization', 'reasons' => 'database']);
+
+        // A sensitive path with a quote or a space in its name is read as itself, never skipped as a quoted string.
+        $write('database/seeders/Demo "Seeder".php');
+        $quoted = $commit('quoted');
+        expect($fields($classify($moved, $quoted)))->toMatchArray(['class' => 'owner-authorization', 'reasons' => 'database']);
+
+        // A migration whose name is not a-z, 0-9 and _ stops the classification, so release.yml never reads it.
+        $write("database/migrations/2031_01_01_000000_x'\$(touch pwned).php");
+        $bad = $commit('bad name');
+        $result = $classify($quoted, $bad);
+        expect($result->getExitCode())->not->toBe(0)->and($result->getErrorOutput())->toContain('a migration file name')
+            ->and(file_exists("{$dir}/pwned"))->toBeFalse();
+    } finally {
+        (new Process(['rm', '-rf', $dir]))->run();
+    }
+})->group('T-OPS-01');
+
+test('T-OPS-01 release.yml reads the classification as data and the Coolify token never reaches an argument', function () {
+    $release = opsPipelineCode('.github/workflows/release.yml');
+    expect(preg_match('/(^|[\s;&|(])eval\s/m', $release))->toBe(0)
+        ->and($release)->toContain("while IFS='=' read -r key value")->toContain('classify.sh printed an unknown key');
+
+    $helper = opsPipelineCode('docker/release/coolify.sh');
+    // The header file carries the token; curl reads it with -H @file. No argument list names the token.
+    expect($helper)->toContain('-H "@${header_file}"')->toContain('umask 077')->toContain("trap 'rm -f")
+        ->and(preg_match('/(-H|--header)\s+"[^"]*COOLIFY_TOKEN/', $helper))->toBe(0)
+        ->and(preg_match('/curl[^\n]*COOLIFY_TOKEN/', $helper))->toBe(0);
+})->group('T-OPS-01');
+
 test('T-DP-04 deploy.yml needs the owner, a pinned digest with a green gate, an approved migration and the operations lock', function () {
     $deploy = opsPipelineFile('.github/workflows/deploy.yml');
     $helper = opsPipelineFile('docker/release/coolify.sh');
