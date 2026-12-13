@@ -1,8 +1,12 @@
 import { Link, usePage } from '@inertiajs/react';
 import { FileSpreadsheet } from 'lucide-react';
+import { useState } from 'react';
+import type { MouseEvent } from 'react';
+import { toast } from 'sonner';
 import { ReportFilters } from '@/components/reports/report-filters';
 import { ReportSectionView } from '@/components/reports/report-section';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import AppLayout from '@/layouts/app-layout';
 import { actions } from '@/lib/actions';
 import { listCompanySelectVisible } from '@/lib/company-filter';
@@ -28,10 +32,44 @@ export default function ReportsShow({
     reports,
 }: ReportsProps) {
     const { companyFilter, companies: scoped } = usePage().props;
+    const [exporting, setExporting] = useState(false);
+    // A-RPT-04: fetched first, so a file that cannot be made says so (the contract's failure) instead of a broken download.
+    const exportFile = async (event: MouseEvent<HTMLAnchorElement>) => {
+        event.preventDefault();
+        if (exporting) {
+            return;
+        }
+        setExporting(true);
+        try {
+            const response = await fetch(exportUrl, { credentials: 'same-origin' });
+            if (!response.ok) {
+                throw new Error(String(response.status));
+            }
+            const name =
+                /filename="?([^";]+)"?/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? 'laporan.xlsx';
+            const url = URL.createObjectURL(await response.blob());
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = name;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch {
+            toast.error(actions['A-RPT-04'].failure ?? 'Gagal membuat file. Coba lagi.');
+        } finally {
+            setExporting(false);
+        }
+    };
     const download = (
         <Button asChild className="min-h-11 md:min-h-9">
-            <a href={exportUrl} download data-action="A-RPT-04" data-test="report-export">
-                <FileSpreadsheet aria-hidden="true" />
+            <a
+                href={exportUrl}
+                download
+                aria-busy={exporting || undefined}
+                onClick={exportFile}
+                data-action="A-RPT-04"
+                data-test="report-export"
+            >
+                {exporting ? <Spinner /> : <FileSpreadsheet aria-hidden="true" />}
                 {actions['A-RPT-04'].label}
             </a>
         </Button>

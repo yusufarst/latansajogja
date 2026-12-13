@@ -1071,7 +1071,7 @@ Baris  Status    Nama                    Keterangan
 
 ### 8.20 Laporan (S-60)
 
-Four reports, one screen layout (`reports/show`), reached from the *Laporan* group of the menu (between *Stok* and *Data*); a tab row lists the reports the user may open. Every figure is named after its financial figure of [01-PRODUCT §6](01-PRODUCT.md#6-financial-figures), the three money flows are separate tables and are never added, and every number equals the one on Beranda for the same data (AC-09). A report only reads. *Unduh Excel* (A-RPT-04) sits in the page actions and downloads the same rows and totals for the filters on screen.
+Four reports, one screen layout (`reports/show`), reached from the *Laporan* group of the menu (between *Stok* and *Data*); a tab row lists the reports the user may open. Every figure is named after its financial figure of [01-PRODUCT §6](01-PRODUCT.md#6-financial-figures), the three money flows are separate tables and are never added, and every number equals the one on Beranda for the same data (AC-09). A report only reads. *Unduh Excel* (A-RPT-04) sits in the page actions and downloads the same rows and totals for the filters on screen; it fetches the file first (spinner on the button), so a file that cannot be made shows the toast *Gagal membuat file. Coba lagi.* instead of a broken download.
 
 | Report (route) | Filters (in the URL) | Tables | Rule |
 | --- | --- | --- | --- |
