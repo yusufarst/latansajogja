@@ -212,4 +212,3 @@ test('NEW-05: the display name drops Unicode format characters and takes its ext
         expect(preg_match('/\p{Cf}/u', $name))->toBe(0);
     }
 })->group('T-ATT-01');
-

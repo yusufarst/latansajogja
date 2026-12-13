@@ -140,4 +140,3 @@ test('NEW-05: a company document keeps no format characters and is named after i
 
     expect(Attachment::query()->where('company_id', $this->company->id)->sole()->original_name)->toBe('npwpfdp.pdf');
 })->group('T-CO-03');
-
