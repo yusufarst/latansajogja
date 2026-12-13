@@ -5,13 +5,20 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\CompanyTaxSetting;
+use App\Models\Document;
 use App\Support\Activity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
-/** A-CO-06 Simpan pengaturan pajak: a new version from its effective date; history is append-only (BR-20, BR-23). */
+/**
+ * A-CO-06 Simpan pengaturan pajak: a new version from its effective date; history is append-only (BR-20, BR-23). A version
+ * may only start after the date of the company's last issued document (final, revised or void), so it never changes the tax
+ * of an issued document or of a revision that keeps its original date (BR-23, JOGJA-GAP-023).
+ */
 class CompanyTaxSettingController extends Controller
 {
     public function store(Request $request, Company $company): RedirectResponse
@@ -27,6 +34,13 @@ class CompanyTaxSettingController extends Controller
             'dpp_denominator' => ['required', 'integer', 'min:1', 'max:1000000'],
             'rounding' => ['required', Rule::in(['half_up', 'down'])],
         ], ['effective_from.unique' => __('companies.tax_date_taken')]);
+
+        $lastIssued = Document::query()->where('company_id', $company->id)->where('status', '<>', 'draft')->max('document_date');
+        if ($lastIssued !== null && $data['effective_from'] <= Carbon::parse($lastIssued)->toDateString()) {
+            throw ValidationException::withMessages(['effective_from' => __('companies.tax_date_locked', [
+                'date' => Carbon::parse($lastIssued)->locale('id')->translatedFormat('j F Y'),
+            ])]);
+        }
 
         $setting = CompanyTaxSetting::query()->create([
             ...$data,

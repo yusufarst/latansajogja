@@ -20,6 +20,11 @@ export type ScopedCompany = {
     id: number;
     code: string;
     legal_name: string;
+    /**
+     * A deactivated company stays in scope for its existing projects but starts no new one (BR-05). Absent where a page
+     * replaces the shared list with its own list of active companies (the stock pages).
+     */
+    is_active?: boolean;
 };
 
 /** One-time flash that carries a generated temporary password (A-USR-01, A-USR-03); never persisted by the UI. */

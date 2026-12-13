@@ -265,6 +265,8 @@ class DocumentController extends Controller
             'revisionDraftId' => $openRevision && $openRevision->id !== $document->id ? $openRevision->id : null,
             'yearNote' => $draft && $issueYear < (int) substr(BusinessDate::today(), 0, 4)
                 ? __('documents.earlier_year', ['tahun' => $issueYear]) : null,
+            // BR-37: a revision of an Invoice or a Nota keeps the original document date, and with it its tax version.
+            'dateLocked' => $draft && self::keepsOriginalDate($document) ? __('documents.revision_date_locked', ['type' => $type->label]) : null,
             'availability' => [
                 // A Lampiran Kuitansi has nothing of its own to edit: it follows its Kuitansi.
                 'A-DOC-05' => Availability::for('A-DOC-05', $manage && $draft && $projectOpen && $type->code !== 'LKW'),
@@ -312,6 +314,14 @@ class DocumentController extends Controller
             // A Surat Jalan is dated its delivery's send date (docs/09 §4.2); it is never typed here.
             $data['document_date'] = (string) Delivery::query()->whereKey($document->source_id)->value('send_date');
             $data['document_date'] = substr($data['document_date'], 0, 10);
+        }
+        if (self::keepsOriginalDate($document)) {
+            // BR-37: the revision of an Invoice or a Nota keeps the date of its original, so its tax version and the
+            // receivable it states do not move (JOGJA-GAP-024).
+            $original = Document::query()->where('lineage_id', $document->lineage_id)->where('revision', 0)->value('document_date');
+            if ($data['document_date'] !== substr((string) $original, 0, 10)) {
+                $errors['document_date'] = __('documents.revision_date_locked', ['type' => $document->type()->label]);
+            }
         }
         if (BusinessDate::isFuture($data['document_date'])) {
             $errors['document_date'] = __('documents.future_date');
@@ -440,5 +450,11 @@ class DocumentController extends Controller
         }
 
         return $project ? redirect()->route('projects.order', $project, 303) : redirect()->route('dashboard', [], 303);
+    }
+
+    /** BR-37: a revision of an Invoice or a Nota keeps the original document date. */
+    private static function keepsOriginalDate(Document $document): bool
+    {
+        return in_array($document->type, ['INV', 'NOTA'], true) && $document->revision > 0;
     }
 }
