@@ -99,10 +99,10 @@ test('images are re-encoded without location metadata; an appended payload is dr
     $png = Attachment::query()->latest('id')->first();
     expect(Storage::disk('local')->get($png->path))->not->toContain('<?php')->and($png->path)->toEndWith('.png');
 
-    // A real JPEG named with a double extension is typed by content: stored as .jpg, the name is only a label.
+    // A real JPEG named with a double extension is typed by content: stored as .jpg, and the label ends in .jpg too (NEW-05).
     uploadTo($this->project, UploadedFile::fake()->createWithContent('bukti.jpg.php', jpegWithLocation()), 'bukti_transfer')->assertSessionHasNoErrors();
     $double = Attachment::query()->latest('id')->first();
-    expect($double->path)->toEndWith('.jpg')->and($double->mime)->toBe('image/jpeg')->and($double->original_name)->toBe('bukti.jpg.php');
+    expect($double->path)->toEndWith('.jpg')->and($double->mime)->toBe('image/jpeg')->and($double->original_name)->toBe('bukti.jpg.jpg');
 })->group('T-ATT-01');
 
 test('wrong content, SVG, HTML, PHP, oversize and more than 24 megapixels are refused and nothing is stored', function () {

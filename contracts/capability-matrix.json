@@ -6045,8 +6045,8 @@
             "password_confirmation": null,
             "confirmation": "none",
             "precondition": "Project not Batal or Selesai.",
-            "enabled_when": "Form changed; company field enabled only while no document of the project is final.",
-            "disabled_reason": "Perusahaan tidak bisa diubah karena sudah ada dokumen final. Duplikat proyek ke perusahaan lain.",
+            "enabled_when": "Form changed; company, client and unit fields enabled only while no document of the project is final (BR-10); the PIC stays editable.",
+            "disabled_reason": "Perusahaan, klien, dan unit tidak bisa diubah karena sudah ada dokumen final. PIC tetap bisa diganti. Duplikat proyek untuk perusahaan atau klien lain.",
             "validation": "Version; title; client, unit, PIC consistency; channel; SIPLAH facts when channel is SIPLAH.",
             "effect": "Updates the project; drafts re-render; drift badge on affected finals; activity logged.",
             "success": "Data proyek disimpan.",
@@ -6114,6 +6114,7 @@
             ],
             "tests": {
                 "T-PRJ-02": [
+                    "tests/Feature/Documents/DocumentsTest.php",
                     "tests/Feature/Projects/ProjectsTest.php",
                     "tests/e2e/documents.spec.ts",
                     "tests/e2e/projects.spec.ts"
@@ -6404,6 +6405,7 @@
             ],
             "tests": {
                 "T-PRJ-02": [
+                    "tests/Feature/Documents/DocumentsTest.php",
                     "tests/Feature/Projects/ProjectsTest.php",
                     "tests/e2e/documents.spec.ts",
                     "tests/e2e/projects.spec.ts"
@@ -6477,6 +6479,7 @@
             ],
             "tests": {
                 "T-PRJ-02": [
+                    "tests/Feature/Documents/DocumentsTest.php",
                     "tests/Feature/Projects/ProjectsTest.php",
                     "tests/e2e/documents.spec.ts",
                     "tests/e2e/projects.spec.ts"
