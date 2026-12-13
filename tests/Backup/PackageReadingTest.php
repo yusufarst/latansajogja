@@ -1,8 +1,12 @@
 <?php
 
 use App\Backup\Age;
+use App\Backup\Database;
 use App\Backup\Manifest;
+use App\Backup\ManifestSeal;
 use App\Backup\PackageChecker;
+use App\Backup\Pg;
+use App\Backup\Proc;
 use App\Backup\Refusal;
 use App\Backup\Volume;
 use Illuminate\Support\Facades\DB;
@@ -25,14 +29,29 @@ beforeEach(function () {
 
 afterEach(fn () => $this->world->stop());
 
+/** A real custom-format dump of the world's database: reading lists it with `pg_restore` (docs/10 §8 step 5). */
+function worldDump(): string
+{
+    // A unique name only: Proc creates the output file itself (mode 0600) and refuses one that exists.
+    $out = tempnam(sys_get_temp_dir(), 'ljdump');
+    unlink($out);
+    $result = Proc::run([Pg::dumpBin(), '--format=custom', '--no-sync'], ['env' => Database::environment('backup'), 'stdout_file' => $out, 'timeout' => 120]);
+    expect($result->ok())->toBeTrue();
+    $dump = (string) file_get_contents($out);
+    unlink($out);
+
+    return $dump;
+}
+
 /**
- * A small package made by hand: the real manifest rules, a fake dump (nothing here restores it) and the files given.
+ * A small package made by hand: the real manifest rules, sealed with this server's key unless `seal` is false, a real dump of
+ * the world's database unless one is given, and the files given.
  *
- * @param  array<string, mixed>  $options  manifest (overrides), entries (replaces the tar entries), dump, files, recipient
+ * @param  array<string, mixed>  $options  manifest (overrides), seal, entries (replaces the tar entries), dump, files, recipient
  */
 function craft(array $options = []): string
 {
-    $dump = $options['dump'] ?? 'not a real dump, reading never restores it';
+    $dump = $options['dump'] ?? worldDump();
     $files = $options['files'] ?? ['numbering/last-issued' => '5'];
     $manifest = [
         'format' => 1, 'application' => 'latansajogja', 'kind' => 'manual',
@@ -45,6 +64,9 @@ function craft(array $options = []): string
         'files' => array_map(fn ($path, $content) => ['path' => 'files/'.$path, 'size' => strlen($content), 'sha256' => hash('sha256', $content)], array_keys($files), $files),
         ...($options['manifest'] ?? []),
     ];
+    if ($options['seal'] ?? true) {
+        $manifest = ManifestSeal::sign($manifest);
+    }
     $entries = $options['entries'] ?? [
         ['name' => 'manifest.json', 'content' => json_encode($manifest)],
         ['name' => 'db.dump', 'content' => $dump],
@@ -227,10 +249,11 @@ test('T-BAK-03 an archive bomb is refused: too many entries, a size beyond 4 tim
 
 test('T-BAK-03 a file that does not match its hash, a missing file and an unlisted file are refused', function () {
     $dump = 'dump';
-    $manifest = fn (array $files) => [
+    // Hand-built manifests are sealed like the ones a backup makes, so the hash checks behind the seal are reached.
+    $manifest = fn (array $files) => ManifestSeal::sign([
         'format' => 1, 'application' => 'latansajogja', 'kind' => 'manual', 'created_at' => ['utc' => '2026-12-01T00:00:00Z'], 'migrations' => Manifest::knownMigrations(),
         'postgres' => ['server' => '18'], 'row_counts' => [], 'numbering' => [], 'db' => ['path' => 'db.dump', 'size' => 4, 'sha256' => hash('sha256', $dump)], 'files' => $files,
-    ];
+    ]);
     $listed = [['path' => 'files/a', 'size' => 3, 'sha256' => hash('sha256', 'abc')]];
 
     $wrongContent = readPackage(craft(['entries' => [['name' => 'manifest.json', 'content' => json_encode($manifest($listed))], ['name' => 'db.dump', 'content' => $dump], ['name' => 'files/a', 'content' => 'abd']]]));
@@ -267,4 +290,123 @@ test('T-BAK-03 a package that has no end marker or trailing data is refused', fu
     Age::encrypt($this->world->key['recipient'], $file.'.tar', $file, 60);
     expect(readPackage($file)->code())->toBe('PACKAGE_UNSAFE');
     nothingRestored();
+})->group('T-BAK-03');
+
+test('T-BAK-03 a manifest this server did not seal is refused: no seal, another server\'s key, a change after sealing', function () {
+    $message = 'Cadangan ini tidak dibuat oleh server Latansa Jogja ini, atau APP_KEY server berbeda dari saat cadangan dibuat. Cadangan ditolak, tidak ada yang diubah. Bila server dipasang ulang, pasang APP_KEY dari salinan offline lalu coba lagi.';
+
+    // Anyone holding the public recipient can encrypt a package: without the seal it is not read.
+    $unsealed = readPackage(craft(['seal' => false]));
+    expect($unsealed)->toBeInstanceOf(Refusal::class)->and($unsealed->code())->toBe('PACKAGE_UNVERIFIED')
+        ->and($unsealed->userMessage())->toBe($message);
+    nothingRestored();
+
+    $forged = readPackage(craft(['seal' => false, 'manifest' => ['mac' => str_repeat('a', 64)]]));
+    expect($forged->code())->toBe('PACKAGE_UNVERIFIED');
+    nothingRestored();
+
+    // Sealed under another APP_KEY: another server, or a reinstalled one without the offline APP_KEY.
+    $ours = config('app.key');
+    config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
+    $other = craft();
+    config(['app.key' => $ours]);
+    expect(readPackage($other)->code())->toBe('PACKAGE_UNVERIFIED');
+    nothingRestored();
+
+    // A sealed manifest changed afterwards (here the recorded hash of the dump, with a dump to match) no longer verifies.
+    $dump = worldDump();
+    $sealed = ManifestSeal::sign(['format' => 1, 'application' => 'latansajogja', 'kind' => 'manual', 'created_at' => ['utc' => '2026-12-01T00:00:00Z'],
+        'migrations' => Manifest::knownMigrations(), 'row_counts' => [], 'numbering' => [], 'files' => [],
+        'db' => ['path' => 'db.dump', 'size' => strlen($dump), 'sha256' => hash('sha256', $dump)]]);
+    $swapped = $dump.'-';
+    $changed = [...$sealed, 'db' => ['path' => 'db.dump', 'size' => strlen($swapped), 'sha256' => hash('sha256', $swapped)]];
+    $tampered = readPackage(craft(['entries' => [['name' => 'manifest.json', 'content' => json_encode($changed)], ['name' => 'db.dump', 'content' => $swapped]]]));
+    expect($tampered->code())->toBe('PACKAGE_UNVERIFIED');
+    nothingRestored();
+})->group('T-BAK-03');
+
+test('T-BAK-03 a package sealed before the APP_KEY was rotated is read with APP_PREVIOUS_KEYS', function () {
+    $old = 'base64:'.base64_encode(random_bytes(32));
+    config(['app.key' => $old]);
+    $file = craft();
+
+    config(['app.key' => 'base64:'.base64_encode(random_bytes(32)), 'app.previous_keys' => [$old]]);
+    expect(readPackage($file))->toBeArray();
+    Volume::removeTree($this->staging);
+
+    config(['app.previous_keys' => []]);
+    expect(readPackage($file)->code())->toBe('PACKAGE_UNVERIFIED');
+    nothingRestored();
+})->group('T-BAK-03');
+
+test('T-BAK-03 a dump that pg_restore cannot list is refused as damaged, after the seal and the hashes passed', function () {
+    $result = readPackage(craft(['dump' => 'not a dump at all']));
+    expect($result)->toBeInstanceOf(Refusal::class)->and($result->code())->toBe('PACKAGE_CORRUPT');
+    nothingRestored();
+})->group('T-BAK-03');
+
+test('T-BAK-03 a dump holding an object this application never creates is refused whole', function () {
+    // A rule rewrites writes behind the application's back; the migrations never create one.
+    DB::unprepared('create rule companies_shadow as on update to companies do also notify companies_changed');
+    $result = readPackage(craft());
+    DB::unprepared('drop rule companies_shadow on companies');
+
+    expect($result)->toBeInstanceOf(Refusal::class)->and($result->code())->toBe('PACKAGE_UNSAFE')
+        ->and($result->userMessage())->toContain('tidak aman')
+        ->and($result->getMessage())->toContain('RULE public companies companies_shadow');
+    nothingRestored();
+})->group('T-BAK-03');
+
+test('T-BAK-03 the restore list keeps only the allowed entries of the public schema and drops the grants', function () {
+    $allowed = <<<'TOC'
+;
+; Archive created at 2026-12-01 00:00:00 UTC
+;
+6; 2615 2200 SCHEMA - public latansajogja_owner
+3470; 0 0 ACL - SCHEMA public latansajogja_owner
+2; 3079 16387 EXTENSION - pg_trgm 
+3471; 0 0 COMMENT - EXTENSION pg_trgm 
+252; 1255 16497 FUNCTION public guard() latansajogja_owner
+217; 1259 16469 TABLE public companies latansajogja_owner
+3472; 0 0 COMMENT public COLUMN companies.name latansajogja_owner
+3474; 0 0 ACL public TABLE companies latansajogja_owner
+216; 1259 16468 SEQUENCE public companies_id_seq latansajogja_owner
+3475; 0 0 SEQUENCE OWNED BY public companies_id_seq latansajogja_owner
+220; 1259 16493 VIEW public invoice_balances latansajogja_owner
+3306; 2604 16472 DEFAULT public companies id latansajogja_owner
+2097; 826 16615 DEFAULT ACL public DEFAULT PRIVILEGES FOR TABLES latansajogja_owner
+3461; 0 16469 TABLE DATA public companies latansajogja_owner
+3479; 0 0 SEQUENCE SET public companies_id_seq latansajogja_owner
+3310; 2606 16476 CONSTRAINT public companies companies_pkey latansajogja_owner
+3313; 1259 16492 INDEX public companies_name_trgm latansajogja_owner
+3315; 2620 16498 TRIGGER public companies companies_guard latansajogja_owner
+3314; 2606 16487 FK CONSTRAINT public projects projects_company_id_fkey latansajogja_owner
+TOC;
+    $kept = Pg::restoreList($allowed);
+    expect($kept)->toHaveCount(16)
+        ->and(array_filter($kept, fn (string $line) => str_contains($line, ' ACL ')))->toBe([])
+        ->and($kept[0])->toStartWith('6; 2615 2200 SCHEMA - public');
+
+    foreach ([
+        '9; 2618 1 RULE public companies companies_shadow latansajogja_owner',
+        '9; 3256 1 POLICY public companies p latansajogja_owner',
+        '9; 3466 1 EVENT TRIGGER - et latansajogja_owner',
+        '9; 6104 1 PUBLICATION - pub latansajogja_owner',
+        '9; 6100 1 SUBSCRIPTION - sub latansajogja_owner',
+        '9; 1417 1 SERVER - remote latansajogja_owner',
+        '9; 1418 1 USER MAPPING - USER MAPPING latansajogja_owner SERVER remote latansajogja_owner',
+        '9; 2613 1 BLOB - 16400 latansajogja_owner',
+        '9; 1255 1 PROCEDURE public p() latansajogja_owner',
+        '9; 1247 1 TYPE public t latansajogja_owner',
+        '9; 2615 1 SCHEMA - evil latansajogja_owner',
+        '9; 3079 1 EXTENSION - dblink ',
+        '9; 0 0 COMMENT - EXTENSION dblink ',
+        '9; 1259 1 TABLE evil companies latansajogja_owner',
+        '9; 1255 1 FUNCTION pg_catalog now() latansajogja_owner',
+        '9; 1259 1 MATERIALIZED VIEW public m latansajogja_owner',
+        '9; 1259 1 INDEX ATTACH public i latansajogja_owner',
+        'not a table of contents line',
+    ] as $line) {
+        expect(fn () => Pg::restoreList($allowed."\n".$line))->toThrow(Refusal::class);
+    }
 })->group('T-BAK-03');
