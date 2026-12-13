@@ -318,7 +318,12 @@ export default function ProjectShow({
                             removeUpload={availability['A-DOC-16']}
                         />
                     ) : stage === 'costs' && costs !== null ? (
-                        <CostsStage label={viewed?.label ?? 'Biaya & Pembelian'} costs={costs} />
+                        <CostsStage
+                            key={project.id}
+                            label={viewed?.label ?? 'Biaya & Pembelian'}
+                            projectId={project.id}
+                            costs={costs}
+                        />
                     ) : stage === 'deliveries' && deliveries !== null ? (
                         <DeliveriesStage
                             key={project.id}

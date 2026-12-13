@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { ChevronRight, ClipboardCheck, ClipboardList, PackageMinus, PackagePlus } from 'lucide-react';
+import { ChevronRight, ClipboardCheck, ClipboardList, PackageMinus, PackagePlus, Printer } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { SelectField } from '@/components/companies/fields';
@@ -26,6 +26,7 @@ import AppLayout from '@/layouts/app-layout';
 import { listCompanySelectVisible } from '@/lib/company-filter';
 import { actions } from '@/lib/actions';
 import { formatRupiah } from '@/lib/format';
+import { labelsUrl } from '@/lib/labels';
 import { rowNumber } from '@/lib/list-query';
 import { lookupCode } from '@/lib/product-api';
 import { playTone } from '@/lib/scan-audio';
@@ -154,6 +155,12 @@ export default function StockIndex({ balances, filters, companies, canSeeCosts, 
                 <Link href={recordsIndex.url()} data-test="stock-records">
                     <ClipboardList aria-hidden="true" />
                     Riwayat stok
+                </Link>
+            </Button>
+            <Button asChild variant="outline" className="min-h-11 md:min-h-9">
+                <Link href={labelsUrl()} data-test="stock-labels">
+                    <Printer aria-hidden="true" />
+                    {actions['A-LBL-02'].label}
                 </Link>
             </Button>
         </>

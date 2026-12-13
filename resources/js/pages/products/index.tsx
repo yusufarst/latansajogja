@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { ChevronRight, Plus } from 'lucide-react';
+import { ChevronRight, Plus, Printer } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import ProductController from '@/actions/App/Http/Controllers/ProductController';
@@ -17,6 +17,7 @@ import { ScanField } from '@/components/scan/scan-field';
 import { UnknownCodePanel } from '@/components/scan/unknown-code-panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { sheetClass } from '@/components/users/sheet-class';
@@ -29,7 +30,9 @@ import { useScanner } from '@/hooks/use-scanner';
 import { useFocusKey } from '@/hooks/use-slash-focus';
 import AppLayout from '@/layouts/app-layout';
 import { actions } from '@/lib/actions';
+import { selectionCaption } from '@/lib/document-pack';
 import { formatRupiah } from '@/lib/format';
+import { labelsUrl } from '@/lib/labels';
 import { buildListQuery, rowNumber } from '@/lib/list-query';
 import { lookupCode } from '@/lib/product-api';
 import { playTone } from '@/lib/scan-audio';
@@ -59,12 +62,15 @@ export default function ProductsIndex({
     filters,
     kinds,
     canManage,
+    canLabel,
     newProduct,
 }: {
     products: Paged<ProductRow>;
     filters: Filters;
     kinds: Record<string, string>;
     canManage: boolean;
+    /** inventory.manage: the rows can be selected for *Cetak label* (A-LBL-02). */
+    canLabel: boolean;
     newProduct: { barcode: string } | null;
 }) {
     const layout = useListLayout();
@@ -76,11 +82,17 @@ export default function ProductsIndex({
     const ignored = useIgnoredScan();
     const { sound } = useDeviceSettings();
     const [unknown, setUnknown] = useState<string | null>(null);
+    const [picked, setPicked] = useState<number[]>([]);
     const [creating, setCreating] = useState(newProduct !== null);
     const [formBarcode, setFormBarcode] = useState<string | null>(newProduct?.barcode || null);
     const activeFilters =
         Number(filters.kind !== '') + Number(filters.status !== 'aktif') + Number(filters.sort !== 'nama');
     const nothingYet = products.meta.total === 0 && filters.q === '' && !query.hasFilters;
+
+    // The selection is of the rows on this page, in the order shown: a row that left the page is no longer selected.
+    const selection = canLabel ? products.data.filter((product) => picked.includes(product.id)).map((p) => p.id) : [];
+    const toggle = (id: number, on: boolean) =>
+        setPicked((prev) => (on ? [...prev.filter((item) => item !== id), id] : prev.filter((item) => item !== id)));
 
     // `?baru=1&kode=…` opens the empty form with that barcode; closing it removes the parameters again.
     const newKey = newProduct ? `1:${newProduct.barcode}` : '';
@@ -263,18 +275,27 @@ export default function ProductsIndex({
                 ) : layout === 'rows' ? (
                     <ul className="divide-y divide-border border-y border-border">
                         {products.data.map((product, index) => (
-                            <li key={product.id}>
+                            <li key={product.id} className="flex items-center gap-3">
+                                <span
+                                    className="w-8 shrink-0 text-right text-sm text-muted-foreground tabular-nums"
+                                    data-test="list-row-number"
+                                >
+                                    {rowNumber(products.meta, index)}.
+                                </span>
+                                {canLabel && (
+                                    <Checkbox
+                                        checked={selection.includes(product.id)}
+                                        onCheckedChange={(next) => toggle(product.id, next === true)}
+                                        aria-label={`Pilih ${product.name}`}
+                                        className="relative size-6 before:absolute before:-inset-3 before:content-['']"
+                                        data-test={`product-select-${product.id}`}
+                                    />
+                                )}
                                 <Link
                                     href={ProductController.show.url(product.id)}
                                     data-test={`product-row-${product.id}`}
-                                    className="flex min-h-16 items-center gap-3 rounded-md py-2 outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                    className="flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-md py-2 outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                 >
-                                    <span
-                                        className="w-8 shrink-0 text-right text-sm text-muted-foreground tabular-nums"
-                                        data-test="list-row-number"
-                                    >
-                                        {rowNumber(products.meta, index)}.
-                                    </span>
                                     <ProductPhoto src={product.thumb_url} size={40} />
                                     <span className="grid min-w-0 flex-1 gap-0.5">
                                         <span className="flex items-start justify-between gap-2">
@@ -308,6 +329,11 @@ export default function ProductsIndex({
                         <TableHeader>
                             <TableRow className="hover:bg-transparent">
                                 <TableHead className="w-12 text-right">No.</TableHead>
+                                {canLabel && (
+                                    <TableHead className="w-10">
+                                        <span className="sr-only">Pilih</span>
+                                    </TableHead>
+                                )}
                                 <TableHead className="w-12">Foto</TableHead>
                                 <TableHead>Nama</TableHead>
                                 {layout === 'wide' && <TableHead>Kode</TableHead>}
@@ -335,6 +361,17 @@ export default function ProductsIndex({
                                     >
                                         {rowNumber(products.meta, index)}
                                     </TableCell>
+                                    {canLabel && (
+                                        <TableCell>
+                                            <Checkbox
+                                                checked={selection.includes(product.id)}
+                                                onCheckedChange={(next) => toggle(product.id, next === true)}
+                                                aria-label={`Pilih ${product.name}`}
+                                                className="relative size-5 before:absolute before:-inset-2 before:content-['']"
+                                                data-test={`product-select-${product.id}`}
+                                            />
+                                        </TableCell>
+                                    )}
                                     <TableCell>
                                         <ProductPhoto src={product.thumb_url} size={32} />
                                     </TableCell>
@@ -373,6 +410,33 @@ export default function ProductsIndex({
                     </Table>
                 )}
                 {!failed && !slow && <ListPagination meta={products.meta} onPage={query.goToPage} />}
+                {canLabel && selection.length > 0 && (
+                    // A-LBL-02: the chosen products open Cetak label with 1 label each; nothing is printed from here.
+                    <div
+                        role="region"
+                        aria-label="Pilihan barang"
+                        data-test="product-selection"
+                        className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 -mx-4 flex flex-wrap items-center gap-3 border-t border-border bg-background px-4 py-3 shadow-bar md:bottom-0 md:-mx-6 md:px-6"
+                    >
+                        <p className="mr-auto text-sm font-medium" role="status" data-test="selection-caption">
+                            {selectionCaption(selection.length)}
+                        </p>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="min-h-11 md:min-h-9"
+                            onClick={() => setPicked([])}
+                        >
+                            Kosongkan pilihan
+                        </Button>
+                        <Button asChild className="min-h-11 md:min-h-9">
+                            <Link href={labelsUrl({ products: selection })} data-action="A-LBL-02">
+                                <Printer aria-hidden="true" />
+                                {actions['A-LBL-02'].label}
+                            </Link>
+                        </Button>
+                    </div>
+                )}
             </div>
 
             <Dialog open={creating && canManage} onOpenChange={(open) => !open && closeForm()}>

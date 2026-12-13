@@ -98,7 +98,7 @@ test.describe('T-STK-02 Terima barang and Stok', () => {
         const result = page.locator('[data-test="receipt-result"]');
         await expect(result).toBeVisible();
         await expect(result).toContainText(/Penerimaan TB-C001-\d{4}-\d+ tersimpan\./);
-        await expect(result.getByRole('link', { name: 'Cetak' })).toHaveAttribute(
+        await expect(result.getByRole('link', { name: 'Cetak', exact: true })).toHaveAttribute(
             'href',
             /\/stock\/records\/\d+\/print$/,
         );

@@ -22,6 +22,7 @@ export type ConfirmActionId =
     | 'A-DOC-16'
     | 'A-PRJ-09'
     | 'A-INV-03'
+    | 'A-PUR-09'
     | 'A-STK-06'
     | 'A-STK-07';
 
