@@ -3182,7 +3182,8 @@
             "tests": {
                 "T-USR-02": [
                     "tests/Feature/Users/UserAccessTest.php",
-                    "tests/e2e/users.spec.ts"
+                    "tests/e2e/users.spec.ts",
+                    "tests/js/navigation.test.ts"
                 ]
             },
             "guard_tests": [
