@@ -683,6 +683,13 @@ return [
         'disabled_reason' => 'Tidak ada sisa piutang.',
         'success' => 'Sisa piutang dihapuskan.',
     ],
+    'A-PAY-04' => [
+        'label' => 'Buat kuitansi pembayaran',
+        'confirm' => null,
+        'confirm_button' => null,
+        'disabled_reason' => 'Pembayaran ini hanya berisi potongan, tidak ada uang yang diterima, jadi tidak ada yang dikuitansikan.',
+        'success' => 'Editor kuitansi pembayaran terbuka dengan pratinjau.',
+    ],
     'A-OAR-01' => [
         'label' => 'Catat piutang awal',
         'confirm' => null,
