@@ -373,7 +373,7 @@ The cross-project list of documents (A-DOC-13, `GET /documents`), under *Proyek 
 
 #### 8.3.2 Riwayat proyek (S-32)
 
-*Riwayat* is the last page link beside the stage rail, after *Dokumen proyek* and *Biaya & Pembelian* (A-PRJ-16, `GET /projects/{project}/activity`) lists only the activity entries of that project, newest first, in plain Indonesian (actor, action label, the reason where one was required, and the cascaded records), 25 per page. It is a timeline of log entries, not a list of business records, so it has no *No.* column. The owner's cross-project *Riwayat aktivitas* (S-74) stays in S18.
+*Riwayat* is the last page link beside the stage rail, after *Dokumen proyek* and *Biaya & Pembelian* (A-PRJ-16, `GET /projects/{project}/activity`) lists only the activity entries of that project, newest first, in plain Indonesian (actor, action label, the reason where one was required, and the cascaded records), 25 per page. It is a timeline of log entries, not a list of business records, so it has no *No.* column. The owner's *Riwayat aktivitas* (S-74, A-AUD-01, `GET /settings/activity`, `audit.view`) is the same timeline across every company and user: each entry also shows its company and, for a project's entry, the project number linking to that project's *Riwayat*; newest first, 25 per page; filters *Pengguna*, *PT/CV*, *Jenis aktivitas* (the actions present in the log) and *Dari tanggal*/*Sampai tanggal* (WIB days), inline from 768 px and in the filter sheet below. A filter value that is not an option or not a date is ignored. It is reached from the account menu (Owner only). Defaults of the remediation build (JOGJA-GAP-012): the company filter also follows the stored company choice (A-DASH-02) like the other lists; there is no free-text search and no export.
 
 ### 8.4 Project workspace (guided stages)
 
@@ -1082,7 +1082,7 @@ Breakpoints, reflow at 320 px and 200 % zoom, and the no-horizontal-scroll rule 
 
 | Screen family | Phone < 768 px | Tablet 768–1023 px | Desktop 1024–1279 px | Wide ≥ 1280 px |
 | --- | --- | --- | --- | --- |
-| Lists (S-20, S-31, S-40, S-41, S-43, S-48, S-50–S-53, S-74) | Two-line rows; filters in a sheet | Two-line rows; filters inline | Table; secondary columns fold into a second line in their row | Table; all columns where the panel fits them. S-20 and S-40 show every column from 1440 px and fold as on desktop below that |
+| Lists (S-20, S-31, S-40, S-41, S-43, S-48, S-50–S-53; S-74 and the project *Riwayat* stay timelines) | Two-line rows; filters in a sheet | Two-line rows; filters inline | Table; secondary columns fold into a second line in their row | Table; all columns where the panel fits them. S-20 and S-40 show every column from 1440 px and fold as on desktop below that |
 | Project workspace (S-22–S-29) | Stage selector; sections stacked | Stage selector | Stage rail + content | Stage rail + content |
 | Item grid (S-23) | List + edit sheet; scan field on top | Grid; *Tempel dari Excel* | Grid | Grid |
 | Document editor (S-30) | *Data · Pratinjau* tabs; sticky bar | Tabs | Tabs | Form left, preview right |
