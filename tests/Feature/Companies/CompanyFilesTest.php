@@ -133,3 +133,11 @@ test('company documents need password confirmation and deleting removes the file
     $this->withSession(['auth.password_confirmed_at' => 0])
         ->post("/settings/companies/{$this->company->id}/files", ['kind' => 'npwp', 'file' => pngFile()])->assertRedirect('/user/confirm-password');
 })->group('T-CO-03');
+
+test('NEW-05: a company document keeps no format characters and is named after its detected type', function () {
+    $this->post("/settings/companies/{$this->company->id}/files", ['kind' => 'npwp', 'file' => UploadedFile::fake()->createWithContent("npwp\u{202E}fdp.exe", "%PDF-1.4\n%sintetis\n%%EOF")])
+        ->assertSessionHasNoErrors();
+
+    expect(Attachment::query()->where('company_id', $this->company->id)->sole()->original_name)->toBe('npwpfdp.pdf');
+})->group('T-CO-03');
+

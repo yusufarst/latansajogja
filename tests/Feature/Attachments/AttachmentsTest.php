@@ -199,3 +199,17 @@ test('a cancelled project takes no uploads; a future reference date is refused',
     uploadTo($this->project, UploadedFile::fake()->createWithContent('a.pdf', "%PDF-1.4\n"))->assertSessionHasErrors('file');
     expect(Attachment::query()->count())->toBe(0);
 })->group('T-ATT-01');
+
+test('NEW-05: the display name drops Unicode format characters and takes its extension from the detected type', function () {
+    $pdf = "%PDF-1.4\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n";
+    uploadTo($this->project, UploadedFile::fake()->createWithContent("a\u{202E}fdp.exe", $pdf))->assertSessionHasNoErrors();
+    uploadTo($this->project, UploadedFile::fake()->createWithContent("kon\u{200B}trak", $pdf))->assertSessionHasNoErrors();
+    uploadTo($this->project, UploadedFile::fake()->createWithContent('foto.PDF.png', pngBytes()))->assertSessionHasNoErrors();
+
+    $names = Attachment::query()->orderBy('id')->pluck('original_name')->all();
+    expect($names)->toBe(['afdp.pdf', 'kontrak.pdf', 'foto.PDF.png']);
+    foreach ($names as $name) {
+        expect(preg_match('/\p{Cf}/u', $name))->toBe(0);
+    }
+})->group('T-ATT-01');
+

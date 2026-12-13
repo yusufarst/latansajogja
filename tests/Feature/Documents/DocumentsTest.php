@@ -7,6 +7,8 @@ use App\Domain\Documents\RenderFailed;
 use App\Domain\Numbering\NumberingGuard;
 use App\Models\ActivityLog;
 use App\Models\Client;
+use App\Models\ClientContact;
+use App\Models\ClientUnit;
 use App\Models\Company;
 use App\Models\CompanySignatory;
 use App\Models\Document;
@@ -460,3 +462,38 @@ test('a document of a cancelled project is neither saved, finalized nor revised,
     $this->post("/documents/{$final->id}/void", ['reason' => 'Penawaran ditarik oleh perusahaan.'])->assertSessionHasNoErrors();
     expect($final->fresh()->status)->toBe('void');
 })->group('T-DOC-05');
+
+test('GAP-014: after a final document the client and unit are fixed; the PIC can still change', function () {
+    $project = readyProject();
+    $unit = new ClientUnit(['name' => 'SD Contoh']);
+    $unit->client_id = $project->client_id;
+    $unit->save();
+    $contact = new ClientContact(['name' => 'PIC Contoh', 'roles' => ['pic']]);
+    $contact->client_id = $project->client_id;
+    $contact->save();
+    $otherClient = Client::factory()->create(['name' => 'Sekolah Contoh Lain']);
+    $payload = fn (array $overrides = []) => ['company_id' => $project->company_id, 'client_id' => $project->client_id, 'title' => $project->title,
+        'channel' => 'reguler', 'version' => $project->fresh()->version, ...$overrides];
+
+    // While every document is a draft the client may still change.
+    createPenawaran($project);
+    $this->patch("/projects/{$project->id}", $payload(['client_id' => $otherClient->id]))->assertSessionHasNoErrors();
+    expect($project->fresh()->client_id)->toBe($otherClient->id);
+    $this->patch("/projects/{$project->id}", $payload(['client_id' => $unit->client_id]))->assertSessionHasNoErrors();
+
+    finalizeDocument(Document::query()->where('project_id', $project->id)->sole())->assertOk();
+    $version = $project->fresh()->version;
+
+    $this->patch("/projects/{$project->id}", $payload(['client_id' => $otherClient->id]))
+        ->assertSessionHasErrors(['client_id' => __('projects.client_locked')]);
+    $this->patch("/projects/{$project->id}", $payload(['client_unit_id' => $unit->id]))
+        ->assertSessionHasErrors(['client_unit_id' => __('projects.client_locked')]);
+    expect($project->fresh())->client_id->toBe($unit->client_id)->client_unit_id->toBeNull()->version->toBe($version);
+
+    // Contact and PIC are not part of the lock (J-03, BR-10).
+    $this->patch("/projects/{$project->id}", $payload(['client_contact_id' => $contact->id, 'title' => 'Judul baru']))->assertSessionHasNoErrors();
+    expect($project->fresh())->client_contact_id->toBe($contact->id)->title->toBe('Judul baru');
+
+    // The same flag that fixes the company tells the dialog to keep client and unit disabled.
+    $this->get("/projects/{$project->id}")->assertInertia(fn ($page) => $page->where('project.company_locked', true));
+})->group('T-PRJ-02');
