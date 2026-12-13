@@ -1111,8 +1111,8 @@
             "note": null,
             "menu": [
                 {
-                    "menu": "Sidebar",
-                    "title": "Tagihan",
+                    "menu": "Sidebar › Tagihan",
+                    "title": "Semua tagihan",
                     "capability": null,
                     "phone_bottom_bar": true
                 }
@@ -2501,7 +2501,7 @@
             "note": "Balances clients owed before this app (BR-76–BR-79); never invoices, sales or documents; the owner and Admin Operasional with billing",
             "menu": [
                 {
-                    "menu": "Sidebar",
+                    "menu": "Sidebar › Tagihan",
                     "title": "Piutang awal",
                     "capability": "billing.manage",
                     "phone_bottom_bar": false
@@ -7155,7 +7155,8 @@
             ],
             "tests": {
                 "T-UI-02": [
-                    "tests/e2e/reachability.spec.ts"
+                    "tests/e2e/reachability.spec.ts",
+                    "tests/js/navigation.test.ts"
                 ],
                 "T-SEC-02": [
                     "tests/Feature/Billing/InvoicesTest.php",

@@ -20,7 +20,7 @@ const OWNER_MENU = [
     'Proyek baru',
     'Semua proyek',
     'Dokumen',
-    'Tagihan',
+    'Semua tagihan',
     'Piutang awal',
     'Pembelian',
     'Stok',
@@ -457,7 +457,7 @@ test.describe('T-UI-02 reachability', () => {
         const ids = [created, ...(await projectIds(page))];
         const menuPaths: Record<string, string> = {
             Dokumen: '/documents',
-            Tagihan: '/invoices',
+            'Semua tagihan': '/invoices',
             'Piutang awal': '/opening-receivables',
             Pembelian: '/purchases',
             Stok: '/stock',

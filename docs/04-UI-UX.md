@@ -198,7 +198,7 @@ Page types follow [COMMON-STANDARD §5.4][cs54]: Hub/list, Detail, Task, Setting
 | S-74 | Riwayat aktivitas | Hub/list | Read | All activity, filterable |
 | S-75 | Perangkat ini | Settings | Scanner test and settings of this browser | Stored in `latansajogja.device.v1`, never on the server |
 | S-76 | Backup & Pemulihan | Settings | Check that the backup is healthy, save a copy on external storage, check a saved file | Owner only, in the account menu; absent for Admin Operasional (8.17, [10 §6](10-DATA-PROTECTION.md#6-pengaturan--backup--pemulihan-s-76)) |
-| S-77 | Piutang awal | Hub/list and detail | Record a balance owed from before this app and collect on it | Menu entry right after *Tagihan* (`billing.manage`, [05 §1](05-FLOWS.md#1-sitemap-and-navigation-by-role)); layout in [8.19](#819-piutang-awal-s-77) |
+| S-77 | Piutang awal | Hub/list and detail | Record a balance owed from before this app and collect on it | Menu entry in the *Tagihan* group after *Semua tagihan* (`billing.manage`, [05 §1](05-FLOWS.md#1-sitemap-and-navigation-by-role)); layout in [8.19](#819-piutang-awal-s-77) |
 
 ## 8. Key layouts (phone first)
 

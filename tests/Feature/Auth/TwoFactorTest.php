@@ -2,6 +2,7 @@
 
 use App\Models\ActivityLog;
 use App\Models\User;
+use Laravel\Fortify\Features;
 use PragmaRX\Google2FA\Google2FA;
 
 /* T-AUTH-02 Two-step verification (A-AUTH-02, A-AUTH-06, A-AUTH-07, A-AUTH-09; Q-15 owner 2FA mandatory). */
@@ -112,4 +113,13 @@ test('disabling 2FA needs a password confirmation', function () {
 
     $this->actingAs($admin)->delete('/user/two-factor-authentication')->assertRedirect('/user/confirm-password');
     expect($admin->fresh()->hasConfirmedTwoFactor())->toBeTrue();
+})->group('T-AUTH-02');
+
+test('R1 signs in with a password and TOTP only: the passkey feature and its routes stay off (JOGJA-GAP-035)', function () {
+    expect(Features::enabled(Features::passkeys()))->toBeFalse();
+
+    $passkeyRoutes = collect(app('router')->getRoutes()->getRoutes())
+        ->filter(fn ($route) => str_contains(strtolower($route->uri().' '.($route->getName() ?? '')), 'passkey'));
+
+    expect($passkeyRoutes)->toBeEmpty();
 })->group('T-AUTH-02');
