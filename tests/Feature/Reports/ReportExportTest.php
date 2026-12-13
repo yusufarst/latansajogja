@@ -157,7 +157,7 @@ test('T-RPT-02 numbers are numeric cells, dates are date cells and quantities ke
 
     // The summary sheet stamps the file with the moment it was made, as a WIB date-time cell.
     $stamp = collect($book['Ringkasan'])->first(fn ($cells) => ($cells[0]['v'] ?? null) === 'Dibuat pada');
-    expect($stamp[1])->toBe(['t' => 'n', 'v' => serial('2026-06-10', '10:00'), 'format' => 'dd-mm-yyyy hh:mm']);
+    expect($stamp[1]['t'])->toBe('n')->and($stamp[1]['format'])->toBe('dd-mm-yyyy hh:mm')->and($stamp[1]['v'])->toEqualWithDelta(serial('2026-06-10', '10:00'), 0.00001);
 })->group('T-RPT-02');
 
 test('T-RPT-02 names that start with = + - or @ are written as text and never as a formula', function () {

@@ -219,13 +219,31 @@ test('T-RPT-01 project profit is invoiced DPP less cost (BR-83) and write-offs, 
 test('T-RPT-01 project profit flags a cost that is only a lower bound (HPP belum lengkap)', function () {
     $s = $this->d->s;
     $pen = Product::factory()->create(['name' => 'Pulpen Hitam', 'unit' => 'pcs', 'kind' => 'goods', 'track_stock' => true]);
-    $this->post('/stock/receipts', ['company_id' => $s->company->id, 'source' => 'opening', 'record_date' => '2026-06-09', 'client_uuid' => (string) Str::uuid(),
-        'lines' => [['product_id' => $pen->id, 'quantity' => '5']]])->assertSessionHasNoErrors();
+    // Goods issued to the project from an empty balance with no known cost (Stok boleh minus): valued at 0, flagged.
+    $s->company->forceFill(['stock_negative_allowed' => true])->save();
     StockChecks::issue($s->company, [['product_id' => $pen->id, 'quantity' => '2']], ['reason' => 'project', 'project_id' => $s->project->id])->assertSessionHasNoErrors();
     expect(ProjectCost::of($s->project)['incomplete'])->toBeTrue();
 
-    $row = ReportData::section(ReportData::report('/reports/project-profit'), 'projects')['rows'][0];
-    expect($row['cost'])->toBe(ProjectCost::of($s->project)['total'])->and($row['cost_note'])->toBe('HPP belum lengkap');
+    $report = ReportData::report('/reports/project-profit');
+    $row = ReportData::section($report, 'projects')['rows'][0];
+    expect($row['cost'])->toBe(ProjectCost::of($s->project)['total'])->and($row['cost_note'])->toBe('HPP belum lengkap')
+        ->and(implode(' ', $report['notes']))->toContain('1 proyek bertanda HPP belum lengkap');
+})->group('T-RPT-01');
+
+test('T-RPT-01 a stock balance below zero is listed apart and not added to Nilai stok', function () {
+    $s = $this->d->s;
+    $pen = Product::factory()->create(['name' => 'Pulpen Hitam', 'unit' => 'pcs', 'kind' => 'goods', 'track_stock' => true]);
+    StockChecks::stock($s->company, $s->laptop, '4', 6_000_000);
+    $s->company->forceFill(['stock_negative_allowed' => true])->save();
+    StockChecks::issue($s->company, [['product_id' => $pen->id, 'quantity' => '2']])->assertSessionHasNoErrors();
+
+    $report = ReportData::report('/reports/stock-value');
+    expect(array_column($report['sections'], 'key'))->toBe(['stock', 'negative'])
+        ->and(cells($report, 'stock', ['name', 'value']))->toBe([['Laptop 14 inci', 24_000_000]])
+        ->and(ReportData::section($report, 'stock')['totals']['value'])->toBe(24_000_000)
+        ->and(cells($report, 'negative', ['name', 'quantity', 'average', 'cost_note']))->toBe([['Pulpen Hitam', '-2.000', null, 'Stok minus']])
+        ->and(ReportData::section($report, 'negative')['totals'])->toBeNull()
+        ->and($this->get('/dashboard')->viewData('page')['props']['inventory']['value'])->toBe(24_000_000);
 })->group('T-RPT-01');
 
 test('T-RPT-01 the stock value report equals the balance values, with average cost and HPP belum lengkap', function () {

@@ -14,7 +14,7 @@ import { actionIds, deadControls, isPhone, menuEntries, openMenu, registry, watc
 | Jalan, a purchase, a stock count) is made through the UI at the start, so the test owns what it visits.
 */
 
-/** The titles the menu lists for each role (docs/05 §1; Pembelian needs purchases.manage, which the demo admin does not have). */
+/** The titles the menu lists for each role (docs/05 §1; Pembelian needs purchases.manage and Laporan reports.view, which the demo admin does not have). */
 const OWNER_MENU = [
     'Beranda',
     'Proyek baru',
@@ -23,16 +23,27 @@ const OWNER_MENU = [
     'Tagihan',
     'Pembelian',
     'Stok',
+    'Piutang',
+    'Penjualan & uang masuk',
+    'Laba proyek',
+    'Nilai stok',
     'Klien',
     'Supplier',
     'Barang & Jasa',
     'Impor data',
 ];
 /** Impor data needs data.import: the Owner has it, an admin only with the import toggle, which the demo admin lacks (Q-16). */
-const ADMIN_MENU = OWNER_MENU.filter((title) => title !== 'Pembelian' && title !== 'Impor data');
+const REPORT_MENU = ['Piutang', 'Penjualan & uang masuk', 'Laba proyek', 'Nilai stok'];
+const ADMIN_MENU = OWNER_MENU.filter(
+    (title) => title !== 'Pembelian' && title !== 'Impor data' && !REPORT_MENU.includes(title),
+);
 /** What an Admin Operasional without the Pembelian toggle cannot open: the page answers 403, never a redirect or an empty page. */
 const ADMIN_FORBIDDEN = [
     '/imports',
+    '/reports/receivables',
+    '/reports/sales',
+    '/reports/project-profit',
+    '/reports/stock-value',
     '/purchases',
     '/purchases/create',
     '/settings/users',
@@ -428,6 +439,10 @@ test.describe('T-UI-02 reachability', () => {
             Tagihan: '/invoices',
             Pembelian: '/purchases',
             Stok: '/stock',
+            Piutang: '/reports/receivables',
+            'Penjualan & uang masuk': '/reports/sales',
+            'Laba proyek': '/reports/project-profit',
+            'Nilai stok': '/reports/stock-value',
             Klien: '/clients',
             Supplier: '/suppliers',
             'Barang & Jasa': '/products',
@@ -534,6 +549,7 @@ test.describe('T-UI-02 reachability', () => {
                     'backups.manage',
                     'audit.view',
                     'data.import',
+                    'reports.view',
                 ].includes(entry.permission),
             );
             for (const path of ADMIN_FORBIDDEN) {
