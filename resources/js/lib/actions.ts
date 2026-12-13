@@ -649,7 +649,7 @@ export const actions = {
         "method": "PATCH",
         "route": "/projects/{project}",
         "confirmation": null,
-        "disabled_reason": "Perusahaan tidak bisa diubah karena sudah ada dokumen final. Duplikat proyek ke perusahaan lain.",
+        "disabled_reason": "Perusahaan, klien, dan unit tidak bisa diubah karena sudah ada dokumen final. PIC tetap bisa diganti. Duplikat proyek untuk perusahaan atau klien lain.",
         "success": "Data proyek disimpan.",
         "failure": "409 conflict."
     },

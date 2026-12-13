@@ -798,7 +798,7 @@
     {
       "id": "A-PRJ-03", "page": "S-22 Proyek (Lainnya)", "label": "Ubah data proyek", "kind": "update", "permission": "projects.manage",
       "method": "PATCH", "route": "/projects/{project}", "handler": "ProjectController@update",
-      "precondition": "Project not Batal or Selesai.", "enabled_when": "Form changed; company field enabled only while no document of the project is final.", "disabled_reason": "Perusahaan tidak bisa diubah karena sudah ada dokumen final. Duplikat proyek ke perusahaan lain.",
+      "precondition": "Project not Batal or Selesai.", "enabled_when": "Form changed; company, client and unit fields enabled only while no document of the project is final (BR-10); the PIC stays editable.", "disabled_reason": "Perusahaan, klien, dan unit tidak bisa diubah karena sudah ada dokumen final. PIC tetap bisa diganti. Duplikat proyek untuk perusahaan atau klien lain.",
       "confirmation": "none",
       "validation": "Version; title; client, unit, PIC consistency; channel; SIPLAH facts when channel is SIPLAH.",
       "effect": "Updates the project; drafts re-render; drift badge on affected finals; activity logged.",

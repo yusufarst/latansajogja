@@ -87,6 +87,7 @@ function ProjectForm({
     });
     const errors: Partial<Record<string, string>> = form.errors;
     const full = mode !== 'duplicate';
+    // BR-10 and JOGJA-GAP-014: a final document fixes the company, client and unit; the company hint says so for all three.
     const companyLocked = mode === 'edit' && project?.company_locked === true;
 
     // The units and contacts of the chosen client for *Unit* and *PIC*.
@@ -199,6 +200,7 @@ function ProjectForm({
                     }}
                     error={errors.client_id}
                     canCreate={canCreateClient}
+                    disabled={companyLocked}
                 />
             )}
 
@@ -211,6 +213,7 @@ function ProjectForm({
                     options={units.map((u) => ({ value: String(u.id), label: u.name }))}
                     emptyLabel="Tanpa unit"
                     error={errors.client_unit_id}
+                    disabled={companyLocked}
                 />
             )}
 

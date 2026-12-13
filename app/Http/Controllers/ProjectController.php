@@ -139,6 +139,16 @@ class ProjectController extends Controller
             if ($companyId !== $locked->company_id && self::companyLocked($locked)) {
                 throw ValidationException::withMessages(['company_id' => Copy::action('A-PRJ-03', 'disabled_reason')]);
             }
+            // JOGJA-GAP-014 (BR-10, J-03): a final document names the client and unit, so both are fixed with the
+            // company; the contact (PIC) may still change.
+            $unitId = isset($data['client_unit_id']) ? (int) $data['client_unit_id'] : null;
+            $moved = array_filter([
+                'client_id' => (int) $data['client_id'] !== $locked->client_id,
+                'client_unit_id' => $unitId !== $locked->client_unit_id,
+            ]);
+            if ($moved !== [] && self::companyLocked($locked)) {
+                throw ValidationException::withMessages(array_map(fn () => __('projects.client_locked'), $moved));
+            }
 
             $locked->fill([
                 'client_id' => $data['client_id'],
@@ -177,7 +187,7 @@ class ProjectController extends Controller
         return back(303);
     }
 
-    /** BR-10: the company is fixed once any document of the project is final (or revised or void). */
+    /** BR-10: the company, client and unit are fixed once any document of the project is final (or revised or void). */
     public static function companyLocked(Project $project): bool
     {
         return DB::table('documents')->where('project_id', $project->id)->where('status', '<>', 'draft')->exists();

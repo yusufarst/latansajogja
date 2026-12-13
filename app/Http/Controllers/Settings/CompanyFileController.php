@@ -30,7 +30,7 @@ class CompanyFileController extends Controller
         $attachment = Attachment::query()->create([
             'company_id' => $company->id,
             'kind' => $data['kind'],
-            'original_name' => Str::limit(basename((string) $request->file('file')->getClientOriginalName()), 200, ''),
+            'original_name' => FileUpload::displayName($request->file('file'), $file['extension']),
             'path' => $path,
             'mime' => $file['mime'],
             'size_bytes' => $file['size'],
