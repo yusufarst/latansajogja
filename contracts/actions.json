@@ -1338,6 +1338,18 @@
       "test": ["T-LIST-01","T-RPT-01"]
     },
     {
+      "id": "A-INV-07", "page": "S-26; S-40", "label": "Simpan nomor faktur pajak", "kind": "update", "permission": "billing.manage",
+      "method": "POST", "route": "/invoices/{invoice}/tax-invoice", "handler": "InvoiceTaxNumberController",
+      "precondition": "Invoice final with PPN (JOGJA-GAP-007).", "enabled_when": "Always.", "disabled_reason": "Hanya tagihan final yang memuat PPN punya faktur pajak.",
+      "confirmation": "none",
+      "validation": "Empty clears it; otherwise 16 or 17 digits, dots, dashes and spaces ignored (\"Nomor faktur pajak terdiri dari 16 atau 17 angka (titik dan tanda hubung boleh).\"); unique per company among invoices that are not void (\"Nomor faktur pajak ini sudah dipakai tagihan lain perusahaan ini.\").",
+      "effect": "Records, changes or clears the NSFP of the Faktur Pajak made outside the app (BR-24); shown on S-26 and S-40 (else Belum ada faktur pajak); a pack with the Faktur pajak upload needs one for every final invoice with PPN; activity logged. A void invoice keeps its number.",
+      "success": "Nomor faktur pajak disimpan.",
+      "failure": "422 beside the field.",
+      "recovery": "Correct the number and save again.",
+      "test": ["T-INV-04"]
+    },
+    {
       "id": "A-PAY-01", "page": "S-26; S-40; S-10 queue", "label": "Catat pembayaran", "kind": "create", "permission": "billing.manage",
       "method": "POST", "route": "/invoices/{invoice}/payments", "handler": "PaymentController@store",
       "precondition": "Invoice final and not voided.", "enabled_when": "Settled amount (cash + deductions) above 0.", "disabled_reason": "Isi jumlah uang diterima atau potongan.",

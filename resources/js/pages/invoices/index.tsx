@@ -59,6 +59,11 @@ function StateBadges({ row }: { row: InvoiceListRow }) {
                         </Badge>
                     )}
                     <OverdueBadge days={row.overdue_days} />
+                    {row.needs_tax_invoice && !row.tax_invoice_number && (
+                        <Badge variant="outline" className="font-normal text-warning" data-test="tax-invoice-missing">
+                            Belum ada faktur pajak
+                        </Badge>
+                    )}
                 </>
             )}
         </span>

@@ -172,6 +172,9 @@ final class BillingStage
             'dpp' => $invoice->dpp === null ? null : (int) $invoice->dpp,
             'ppn' => (int) $invoice->ppn,
             'total' => $total,
+            // JOGJA-GAP-007: the NSFP of the Faktur Pajak, asked of a final invoice with PPN.
+            'tax_invoice_number' => $invoice->tax_invoice_number,
+            'needs_tax_invoice' => $final && (int) $invoice->ppn > 0,
             'version' => $invoice->version,
             'bank' => $invoice->bankAccount ? self::bank($invoice->bankAccount) : null,
             'bank_account_id' => $invoice->bank_account_id,
@@ -193,6 +196,7 @@ final class BillingStage
                 'A-INV-03' => Availability::for('A-INV-03', $can['manage'] && $invoice->status === 'draft'),
                 'A-INV-04' => Availability::for('A-INV-04', $can['manage'] && $final && ! $billed),
                 'A-INV-05' => Availability::for('A-INV-05', $can['manage'] && $final && $billed, $activePayments === 0),
+                'A-INV-07' => $final && (int) $invoice->ppn > 0 ? Availability::for('A-INV-07', $can['manage']) : Availability::hidden(),
                 'A-PAY-01' => Availability::for('A-PAY-01', $can['manage'] && $final),
                 'A-PAY-03' => ! $can['write_off'] || ! $final ? Availability::hidden()
                     : (! $billed ? Availability::disabled('A-PAY-03', __('billing.writeoff_not_billed'))

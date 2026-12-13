@@ -1233,6 +1233,18 @@ export const actions = {
         "success": "List shown; five distinct list states.",
         "failure": "Gagal memuat data. Coba lagi."
     },
+    "A-INV-07": {
+        "label": "Simpan nomor faktur pajak",
+        "page": "S-26; S-40",
+        "kind": "update",
+        "permission": "billing.manage",
+        "method": "POST",
+        "route": "/invoices/{invoice}/tax-invoice",
+        "confirmation": null,
+        "disabled_reason": "Hanya tagihan final yang memuat PPN punya faktur pajak.",
+        "success": "Nomor faktur pajak disimpan.",
+        "failure": "422 beside the field."
+    },
     "A-PAY-01": {
         "label": "Catat pembayaran",
         "page": "S-26; S-40; S-10 queue",

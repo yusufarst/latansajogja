@@ -1,14 +1,16 @@
 import { Link } from '@inertiajs/react';
 import { Download, FileText } from 'lucide-react';
+import { useState } from 'react';
 import { InvoiceStatusBadge, OverdueBadge, PaymentStatusBadge } from '@/components/billing/badges';
 import { RowMenu } from '@/components/billing/row-menu';
+import { TaxInvoiceDialog } from '@/components/billing/tax-invoice-dialog';
 import type { MenuEntry } from '@/components/billing/row-menu';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { actions } from '@/lib/actions';
 import { fillCopy } from '@/lib/copy';
-import { formatDateCompact, formatRupiah } from '@/lib/format';
+import { formatDateCompact, formatRupiah, formatTaxInvoiceNumber } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { BillingDependent, BillingDocument, BillingInvoice, BillingPayment } from '@/types/billing';
 
@@ -270,7 +272,15 @@ export function InvoiceRow({
 }) {
     const a = invoice.availability;
     const final = invoice.status === 'final';
+    const [taxOpen, setTaxOpen] = useState(false);
     const entries: MenuEntry[] = [
+        {
+            key: 'tax-invoice',
+            label: actions['A-INV-07'].label,
+            action: 'A-INV-07',
+            availability: a['A-INV-07'],
+            onSelect: () => setTaxOpen(true),
+        },
         {
             key: 'edit',
             label: 'Ubah draf tagihan',
@@ -318,6 +328,14 @@ export function InvoiceRow({
             data-status={invoice.status}
             data-payment-status={invoice.payment_status ?? ''}
         >
+            {taxOpen && (
+                <TaxInvoiceDialog
+                    invoiceId={invoice.id}
+                    title={title}
+                    current={invoice.tax_invoice_number}
+                    onClose={() => setTaxOpen(false)}
+                />
+            )}
             <div className="flex items-start gap-3">
                 <span
                     className="w-8 shrink-0 pt-0.5 text-right text-sm text-muted-foreground tabular-nums"
@@ -351,6 +369,19 @@ export function InvoiceRow({
                         <p className="text-sm text-muted-foreground" data-test="invoice-dates">
                             Ditagihkan {formatDateCompact(invoice.billed_date as string)} · jatuh tempo{' '}
                             {formatDateCompact(invoice.due_date)}
+                        </p>
+                    )}
+                    {invoice.needs_tax_invoice && (
+                        <p
+                            className={cn(
+                                'text-sm',
+                                invoice.tax_invoice_number ? 'text-muted-foreground' : 'text-warning',
+                            )}
+                            data-test="tax-invoice"
+                        >
+                            {invoice.tax_invoice_number
+                                ? `Faktur pajak ${formatTaxInvoiceNumber(invoice.tax_invoice_number)}`
+                                : 'Belum ada faktur pajak'}
                         </p>
                     )}
                     {invoice.deliveries.length > 0 && (

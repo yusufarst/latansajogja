@@ -138,7 +138,7 @@ Rules are numbered for tests and contracts. Document-specific rules (fields, num
   - inclusive: total = S; DPP = round(round(S ÷ (1 + r × f)) × f); PPN = round(DPP × r), as for an exclusive price; the price without PPN is S − PPN, so a rupiah of rounding difference stays in the price, never in the PPN (JOGJA-GAP-025, decision J-09: a conservative default, **menunggu konsultan**, Q-04);
   - none: total = S; no DPP/PPN lines.
 - **BR-23** A document uses the company tax settings effective on its document date; finalizing freezes them in the snapshot.
-- **BR-24** The app never calculates withholding taxes. Users record the deductions the client actually made (BR-72). Faktur Pajak is uploaded, never generated; there is no e-Faktur integration.
+- **BR-24** The app never calculates withholding taxes. Users record the deductions the client actually made (BR-72). Faktur Pajak is uploaded, never generated; there is no e-Faktur integration. Its NSFP (16 or 17 digits, unique per company among invoices that are not void) is recorded on the final invoice with PPN it belongs to (A-INV-07, JOGJA-GAP-007); a pack that asks for the *Faktur pajak* upload is incomplete while a final invoice with PPN has none.
 
 ### 5.4 Documents and numbering
 
