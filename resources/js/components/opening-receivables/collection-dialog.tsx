@@ -47,7 +47,10 @@ export function CollectionDialog({
     onClose: () => void;
 }) {
     const uuid = useRef(newUuid());
-    const ownBanks = useMemo(() => banks.filter((bank) => bank.company_id === undefined || bank.company_id === target.companyId), [banks, target.companyId]);
+    const ownBanks = useMemo(
+        () => banks.filter((bank) => bank.company_id === undefined || bank.company_id === target.companyId),
+        [banks, target.companyId],
+    );
     const form = useForm({
         received_date: today,
         method: 'transfer',
@@ -121,7 +124,9 @@ export function CollectionDialog({
                         <DialogHeader>
                             <DialogTitle>{actions['A-OAR-03'].label}</DialogTitle>
                             <DialogDescription>
-                                {fillCopy(actions['A-OAR-03'].confirmation?.text ?? '', { x: plainRupiah(outcome.over) })}
+                                {fillCopy(actions['A-OAR-03'].confirmation?.text ?? '', {
+                                    x: plainRupiah(outcome.over),
+                                })}
                             </DialogDescription>
                         </DialogHeader>
                         <DialogFooter>
@@ -153,7 +158,9 @@ export function CollectionDialog({
                             <DialogTitle>{actions['A-OAR-03'].label}</DialogTitle>
                             <DialogDescription>
                                 {target.number} · sisa piutang awal{' '}
-                                <span className="font-medium whitespace-nowrap tabular-nums">{formatRupiah(target.remaining)}</span>
+                                <span className="font-medium whitespace-nowrap tabular-nums">
+                                    {formatRupiah(target.remaining)}
+                                </span>
                             </DialogDescription>
                         </DialogHeader>
                         {errors.opening_receivable && (
@@ -187,7 +194,11 @@ export function CollectionDialog({
                             options={ownBanks.map((bank) => ({ value: String(bank.id), label: bank.label }))}
                             emptyLabel={bankNeeded ? undefined : 'Tanpa rekening'}
                             placeholder={ownBanks.length === 0 ? 'Belum ada rekening perusahaan' : 'Pilih rekening'}
-                            hint={bankNeeded && ownBanks.length === 0 ? 'Tambahkan rekening di pengaturan perusahaan.' : undefined}
+                            hint={
+                                bankNeeded && ownBanks.length === 0
+                                    ? 'Tambahkan rekening di pengaturan perusahaan.'
+                                    : undefined
+                            }
                             error={errors.bank_account_id}
                             onValueChange={(value) => form.setData('bank_account_id', value)}
                         />
@@ -198,7 +209,9 @@ export function CollectionDialog({
                             autoComplete="off"
                             value={form.data.cash}
                             placeholder="0"
-                            error={errors.cash_amount ?? (cash === null ? 'Isi angka rupiah tanpa desimal.' : undefined)}
+                            error={
+                                errors.cash_amount ?? (cash === null ? 'Isi angka rupiah tanpa desimal.' : undefined)
+                            }
                             onValueChange={(value) => form.setData('cash', value)}
                         />
                         <div className="grid gap-4 sm:grid-cols-2">
@@ -218,7 +231,10 @@ export function CollectionDialog({
                                 autoComplete="off"
                                 value={form.data.deduction_amount}
                                 placeholder="0"
-                                error={errors.deduction_amount ?? (deduction === null ? 'Isi angka rupiah tanpa desimal.' : undefined)}
+                                error={
+                                    errors.deduction_amount ??
+                                    (deduction === null ? 'Isi angka rupiah tanpa desimal.' : undefined)
+                                }
                                 onValueChange={(value) => form.setData('deduction_amount', value)}
                             />
                         </div>
@@ -284,7 +300,13 @@ export function CollectionDialog({
                         )}
 
                         <DialogFooter className="sticky bottom-0 -mx-6 -mb-6 border-t border-border bg-background px-6 py-4">
-                            <Button type="button" variant="outline" className="min-h-11 md:min-h-9" disabled={form.processing} onClick={onClose}>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="min-h-11 md:min-h-9"
+                                disabled={form.processing}
+                                onClick={onClose}
+                            >
                                 Batal
                             </Button>
                             <Button

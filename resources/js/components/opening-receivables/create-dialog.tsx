@@ -100,10 +100,15 @@ export function OpeningReceivableDialog({
                             id="opening-company"
                             label="PT/CV"
                             value={form.data.company_id}
-                            options={companies.map((c) => ({ value: String(c.id), label: `${c.code} · ${c.legal_name}` }))}
+                            options={companies.map((c) => ({
+                                value: String(c.id),
+                                label: `${c.code} · ${c.legal_name}`,
+                            }))}
                             placeholder="Pilih PT/CV"
                             error={errors.company_id}
-                            onValueChange={(value) => form.setData((data) => ({ ...data, company_id: value, project_id: '' }))}
+                            onValueChange={(value) =>
+                                form.setData((data) => ({ ...data, company_id: value, project_id: '' }))
+                            }
                         />
                     )}
                     <ClientPicker

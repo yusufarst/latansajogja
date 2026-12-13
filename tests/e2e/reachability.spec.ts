@@ -21,6 +21,7 @@ const OWNER_MENU = [
     'Semua proyek',
     'Dokumen',
     'Tagihan',
+    'Piutang awal',
     'Pembelian',
     'Stok',
     'Klien',

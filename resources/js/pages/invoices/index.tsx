@@ -2,6 +2,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { ChevronRight, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import InvoiceController from '@/actions/App/Http/Controllers/InvoiceController';
+import OpeningReceivableController from '@/actions/App/Http/Controllers/OpeningReceivableController';
 import { OverdueBadge, PaymentStatusBadge } from '@/components/billing/badges';
 import { PaymentDialog } from '@/components/billing/payment-dialog';
 import { SelectField } from '@/components/companies/fields';
@@ -131,6 +132,18 @@ export default function InvoicesIndex({
                         >
                             {formatRupiah(ageing.piutang)}
                         </span>
+                        {(ageing.opening ?? 0) > 0 && (
+                            <>
+                                {' · '}
+                                <Link
+                                    href={OpeningReceivableController.index.url()}
+                                    className="underline-offset-4 hover:underline focus-visible:underline"
+                                    data-test="ageing-opening"
+                                >
+                                    termasuk piutang awal {formatRupiah(ageing.opening ?? 0)}
+                                </Link>
+                            </>
+                        )}
                     </p>
                     <p className="text-sm text-muted-foreground">
                         Terlambat{' '}
