@@ -18,3 +18,43 @@ describe('T-USR-02 an admin without any company (JOGJA-DEF-014)', () => {
         );
     });
 });
+
+describe('T-RPT-01 the Laporan entries of the navigation (S-60)', () => {
+    const titles = (capabilities: string[]) =>
+        visibleEntries(mainNav, auth('admin', capabilities), [company])
+            .filter((entry) => entry.section === 'Laporan')
+            .map((entry) => entry.title);
+
+    test('T-RPT-01 no entry without reports.view, whatever else the user holds', () => {
+        expect(titles(['reports.profit', 'purchases.manage'])).toEqual([]);
+    });
+
+    test('T-RPT-01 reports.view shows Piutang and Penjualan & uang masuk; profit and stock value need their own capability', () => {
+        expect(titles(['reports.view'])).toEqual(['Piutang', 'Penjualan & uang masuk']);
+        expect(titles(['reports.view', 'reports.profit'])).toEqual([
+            'Piutang',
+            'Penjualan & uang masuk',
+            'Laba proyek',
+        ]);
+        expect(titles(['reports.view', 'purchases.manage'])).toEqual([
+            'Piutang',
+            'Penjualan & uang masuk',
+            'Nilai stok',
+        ]);
+        expect(titles(['reports.view', 'reports.profit', 'purchases.manage'])).toEqual([
+            'Piutang',
+            'Penjualan & uang masuk',
+            'Laba proyek',
+            'Nilai stok',
+        ]);
+    });
+
+    test('T-RPT-01 the entries sit between Stok and Data, and an admin without a company sees none', () => {
+        const sections = mainNav.map((entry) => entry.section ?? entry.title);
+        expect(sections.indexOf('Laporan')).toBeGreaterThan(sections.indexOf('Stok'));
+        expect(sections.indexOf('Laporan')).toBeLessThan(sections.indexOf('Data'));
+        expect(
+            visibleEntries(mainNav, auth('admin', ['reports.view']), []).filter((e) => e.section === 'Laporan'),
+        ).toEqual([]);
+    });
+});
