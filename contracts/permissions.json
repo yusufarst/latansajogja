@@ -149,7 +149,7 @@
     {
       "id": "receivables.writeoff",
       "label": "Hapuskan sisa piutang",
-      "description": "Settle the remaining receivable of an invoice as a write-off (no cash), with a reason.",
+      "description": "Settle the remaining receivable of an invoice as a write-off (no cash), with a reason; also record and void a write-off collection of an opening receivable (Penghapusan piutang).",
       "owner_only": true,
       "password_confirmation": false
     },

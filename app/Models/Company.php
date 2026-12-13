@@ -84,7 +84,7 @@ class Company extends Model
         return $setting ? TaxSettings::fromModel($setting) : TaxSettings::nonPkp();
     }
 
-    /** BR-34: the code is permanent once the company has a project, a final document, a posted stock record or a return (the trigger agrees). */
+    /** BR-34: the code is permanent once the company has a project, a final document, a posted stock record, a return or an opening receivable (the trigger agrees). */
     public function codeLocked(): bool
     {
         foreach ([
@@ -92,6 +92,7 @@ class Company extends Model
             'documents' => "company_id = ? and status <> 'draft'",
             'stock_records' => "company_id = ? and status <> 'draft'",
             'delivery_returns' => 'company_id = ?',
+            'opening_receivables' => 'company_id = ?',
         ] as $table => $where) {
             $exists = DB::selectOne('select to_regclass(?) as t', ["public.{$table}"])->t !== null;
             if ($exists && DB::selectOne("select exists (select 1 from {$table} where {$where}) as used", [$this->id])->used) {

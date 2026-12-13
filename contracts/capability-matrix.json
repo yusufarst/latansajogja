@@ -52,12 +52,12 @@
         }
     ],
     "summary": {
-        "pages": 40,
-        "actions": 146,
-        "endpoints": 149,
+        "pages": 41,
+        "actions": 151,
+        "endpoints": 154,
         "actions_by_status": {
             "browser-only": 8,
-            "implemented": 132,
+            "implemented": 137,
             "later slice": 5,
             "partly later slice": 1
         },
@@ -252,7 +252,7 @@
                         "company_tax_settings",
                         "documents",
                         "invoices",
-                        "payments",
+                        "opening_receivable_balances",
                         "project_items",
                         "projects",
                         "purchases",
@@ -2481,6 +2481,96 @@
             "status": "implemented"
         },
         {
+            "id": "S-77",
+            "screen": "Piutang awal",
+            "type": "Hub/list",
+            "permission": "billing.manage",
+            "access": {
+                "guest": false,
+                "owner": "yes",
+                "admin": "yes"
+            },
+            "note": "Balances clients owed before this app (BR-76–BR-79); never invoices, sales or documents; the owner and Admin Operasional with billing",
+            "menu": [
+                {
+                    "menu": "Sidebar",
+                    "title": "Piutang awal",
+                    "capability": "billing.manage",
+                    "phone_bottom_bar": false
+                }
+            ],
+            "frontend": [
+                "resources/js/pages/opening-receivables/index.tsx",
+                "resources/js/pages/opening-receivables/show.tsx"
+            ],
+            "endpoints": [
+                {
+                    "method": "GET",
+                    "uri": "/opening-receivables",
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "opening-receivables.index",
+                    "controller": "OpeningReceivableController@index",
+                    "middleware": [
+                        "auth",
+                        "can:billing.manage"
+                    ],
+                    "password_confirmation": null,
+                    "form_request": null,
+                    "record_parameters": [],
+                    "inertia": [
+                        "opening-receivables/index"
+                    ],
+                    "response": [
+                        "inertia page"
+                    ],
+                    "idempotency": [],
+                    "tables": [
+                        "clients",
+                        "opening_receivables",
+                        "projects",
+                        "users"
+                    ]
+                },
+                {
+                    "method": "GET",
+                    "uri": "/opening-receivables/{openingReceivable}",
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "opening-receivables.show",
+                    "controller": "OpeningReceivableController@show",
+                    "middleware": [
+                        "auth",
+                        "can:billing.manage"
+                    ],
+                    "password_confirmation": null,
+                    "form_request": null,
+                    "record_parameters": [
+                        "openingReceivable"
+                    ],
+                    "inertia": [
+                        "opening-receivables/show"
+                    ],
+                    "response": [
+                        "inertia page"
+                    ],
+                    "idempotency": [],
+                    "tables": [
+                        "clients",
+                        "companies",
+                        "company_bank_accounts",
+                        "opening_receivable_balances",
+                        "opening_receivable_collections",
+                        "opening_receivables",
+                        "payments",
+                        "projects",
+                        "users"
+                    ]
+                }
+            ],
+            "status": "implemented"
+        },
+        {
             "id": "OPS",
             "screen": "Health and version",
             "type": "Endpoint",
@@ -3619,7 +3709,7 @@
             "validation": "NPWP 15 or 16 digits when filled; e-mail valid; company code unique, never held by another company, and unchanged once the company has a project, a final document, a posted stock record or a return.",
             "effect": "Updates identity; drafts re-render; final documents keep their snapshot; activity logged with before/after.",
             "success": "Identitas perusahaan disimpan.",
-            "failure": "422 beside fields; a locked company code: Kode perusahaan tidak bisa diubah setelah proyek, dokumen final, atau catatan stok pertama.",
+            "failure": "422 beside fields; a locked company code: Kode perusahaan tidak bisa diubah setelah proyek, dokumen final, catatan stok, atau piutang awal pertama.",
             "recovery": "Edit again.",
             "handler": "Settings\\CompanyController@update",
             "frontend": [
@@ -10186,6 +10276,435 @@
             "status": "implemented"
         },
         {
+            "id": "A-OAR-01",
+            "screen": "S-77 Piutang awal",
+            "label": "Catat piutang awal",
+            "kind": "create",
+            "permission": "billing.manage",
+            "access": {
+                "guest": false,
+                "owner": "yes",
+                "admin": "yes"
+            },
+            "password_confirmation": null,
+            "confirmation": "none",
+            "precondition": "A company in scope is active; the client is active; a linked project is of the same company and client.",
+            "enabled_when": "Always.",
+            "disabled_reason": "—",
+            "validation": "Company in scope and active; client active (required); project optional, of the same company and client; legacy reference up to 100 characters, unique per company and client among active records; effective date not in the future; amount integer rupiah above 0; due date not before the effective date; notes up to 500 characters; client_uuid unique.",
+            "effect": "Creates the opening receivable with its own number PA-{kode}-{tahun}-{urut} (BR-76); it is no invoice, document or sale and carries no LJ number or tax figures; counts in Piutang, its ageing and Terlambat only; activity logged.",
+            "success": "Piutang awal dicatat.",
+            "failure": "422 beside fields (duplicate legacy reference, future effective date, due date before the effective date, client or project mismatch); inputs kept.",
+            "recovery": "Retry is safe (same key returns the first result); a mistake: A-OAR-02 and record it again.",
+            "handler": "OpeningReceivableController@store",
+            "frontend": [
+                "resources/js/components/opening-receivables/create-dialog.tsx",
+                "resources/js/pages/invoices/index.tsx",
+                "resources/js/pages/opening-receivables/index.tsx",
+                "resources/js/pages/opening-receivables/show.tsx"
+            ],
+            "endpoints": [
+                {
+                    "method": "POST",
+                    "uri": "/opening-receivables",
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "opening-receivables.store",
+                    "controller": "OpeningReceivableController@store",
+                    "middleware": [
+                        "auth",
+                        "can:billing.manage",
+                        "throttle:writes"
+                    ],
+                    "password_confirmation": null,
+                    "form_request": null,
+                    "record_parameters": [],
+                    "inertia": [],
+                    "response": [
+                        "redirect"
+                    ],
+                    "idempotency": [
+                        "client_uuid (repeat returns the first result; other payload 409)"
+                    ],
+                    "tables": [
+                        "clients",
+                        "companies",
+                        "opening_receivable_balances",
+                        "opening_receivable_collections",
+                        "opening_receivables",
+                        "projects",
+                        "users"
+                    ]
+                }
+            ],
+            "idempotency": [
+                "client_uuid (repeat returns the first result; other payload 409)"
+            ],
+            "tables": [
+                "clients",
+                "companies",
+                "opening_receivable_balances",
+                "opening_receivable_collections",
+                "opening_receivables",
+                "projects",
+                "users"
+            ],
+            "tests": {
+                "T-OAR-01": [
+                    "tests/Concurrency/ParallelOpeningReceivablesTest.php",
+                    "tests/Feature/Billing/OpeningReceivablesTest.php",
+                    "tests/js/navigation.test.ts"
+                ]
+            },
+            "guard_tests": [
+                "T-SEC-01"
+            ],
+            "status": "implemented"
+        },
+        {
+            "id": "A-OAR-02",
+            "screen": "S-77 Piutang awal",
+            "label": "Batalkan piutang awal",
+            "kind": "command",
+            "permission": "billing.manage",
+            "access": {
+                "guest": false,
+                "owner": "yes",
+                "admin": "yes"
+            },
+            "password_confirmation": null,
+            "confirmation": "Batalkan piutang awal {nomor}? Saldo ini tidak dihitung lagi di Piutang. Alasan wajib. Button: Batalkan piutang awal",
+            "precondition": "Opening receivable active and without an active collection.",
+            "enabled_when": "No active collection.",
+            "disabled_reason": "Batalkan pelunasannya terlebih dahulu.",
+            "validation": "Reason 10-500 characters.",
+            "effect": "Opening receivable marked void with reason, time and user; its number is never reused; activity logged.",
+            "success": "Piutang awal dibatalkan.",
+            "failure": "422 reason; 422 while a collection stands.",
+            "recovery": "Record the correct balance (A-OAR-01).",
+            "handler": "OpeningReceivableVoidController",
+            "frontend": [
+                "resources/js/components/documents/reason-dialog.tsx",
+                "resources/js/pages/opening-receivables/show.tsx",
+                "resources/js/types/opening-receivable.ts"
+            ],
+            "endpoints": [
+                {
+                    "method": "POST",
+                    "uri": "/opening-receivables/{openingReceivable}/void",
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "opening-receivables.void",
+                    "controller": "OpeningReceivableVoidController",
+                    "middleware": [
+                        "auth",
+                        "can:billing.manage"
+                    ],
+                    "password_confirmation": null,
+                    "form_request": null,
+                    "record_parameters": [
+                        "openingReceivable"
+                    ],
+                    "inertia": [],
+                    "response": [
+                        "redirect"
+                    ],
+                    "idempotency": [],
+                    "tables": [
+                        "clients",
+                        "companies",
+                        "opening_receivable_balances",
+                        "opening_receivable_collections",
+                        "opening_receivables",
+                        "projects",
+                        "users"
+                    ]
+                }
+            ],
+            "idempotency": [],
+            "tables": [
+                "clients",
+                "companies",
+                "opening_receivable_balances",
+                "opening_receivable_collections",
+                "opening_receivables",
+                "projects",
+                "users"
+            ],
+            "tests": {
+                "T-OAR-01": [
+                    "tests/Concurrency/ParallelOpeningReceivablesTest.php",
+                    "tests/Feature/Billing/OpeningReceivablesTest.php",
+                    "tests/js/navigation.test.ts"
+                ]
+            },
+            "guard_tests": [
+                "T-SEC-01",
+                "T-SEC-02"
+            ],
+            "status": "implemented"
+        },
+        {
+            "id": "A-OAR-03",
+            "screen": "S-77 Piutang awal",
+            "label": "Catat pelunasan piutang awal",
+            "kind": "create",
+            "permission": "billing.manage",
+            "access": {
+                "guest": false,
+                "owner": "yes",
+                "admin": "yes"
+            },
+            "password_confirmation": null,
+            "confirmation": "Only when settling more than the remaining amount: Catat sebagai lebih bayar? Pelunasan melebihi sisa piutang awal sebesar Rp{x}. Button: Catat lebih bayar",
+            "precondition": "Opening receivable active.",
+            "enabled_when": "Settled amount (cash + deduction) above 0.",
+            "disabled_reason": "Isi jumlah uang diterima atau potongan.",
+            "validation": "Received date not in the future and not before the effective date; cash >= 0; at most one deduction with an allowed type and an amount > 0 (BR-72 types); the write-off type (Penghapusan piutang) needs receivables.writeoff (403 otherwise), takes no cash and cannot exceed the remaining amount; transfer needs a bank account of the receivable's company; overpayment flag when above remaining; client_uuid unique.",
+            "effect": "Creates the collection (BR-78): cash counts as Uang masuk on the received date, deductions count under Potongan, never as cash; recomputes the status; activity logged.",
+            "success": "Pelunasan dicatat. Status: {status}.",
+            "failure": "422 beside fields; inputs kept.",
+            "recovery": "Retry is safe (same key returns the first result); mistakes: A-OAR-04.",
+            "handler": "OpeningReceivableCollectionController@store",
+            "frontend": [
+                "resources/js/components/opening-receivables/collection-dialog.tsx",
+                "resources/js/pages/opening-receivables/show.tsx",
+                "resources/js/types/opening-receivable.ts"
+            ],
+            "endpoints": [
+                {
+                    "method": "POST",
+                    "uri": "/opening-receivables/{openingReceivable}/collections",
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "opening-receivables.collections.store",
+                    "controller": "OpeningReceivableCollectionController@store",
+                    "middleware": [
+                        "auth",
+                        "can:billing.manage",
+                        "throttle:writes"
+                    ],
+                    "password_confirmation": null,
+                    "form_request": null,
+                    "record_parameters": [
+                        "openingReceivable"
+                    ],
+                    "inertia": [],
+                    "response": [
+                        "redirect"
+                    ],
+                    "idempotency": [
+                        "client_uuid (repeat returns the first result; other payload 409)"
+                    ],
+                    "tables": [
+                        "clients",
+                        "companies",
+                        "company_bank_accounts",
+                        "opening_receivable_balances",
+                        "opening_receivable_collections",
+                        "opening_receivables",
+                        "payments",
+                        "projects",
+                        "users"
+                    ]
+                }
+            ],
+            "idempotency": [
+                "client_uuid (repeat returns the first result; other payload 409)"
+            ],
+            "tables": [
+                "clients",
+                "companies",
+                "company_bank_accounts",
+                "opening_receivable_balances",
+                "opening_receivable_collections",
+                "opening_receivables",
+                "payments",
+                "projects",
+                "users"
+            ],
+            "tests": {
+                "T-OAR-02": [
+                    "tests/Concurrency/ParallelOpeningReceivablesTest.php",
+                    "tests/Feature/Billing/OpeningReceivableCollectionsTest.php"
+                ]
+            },
+            "guard_tests": [
+                "T-SEC-01",
+                "T-SEC-02"
+            ],
+            "status": "implemented"
+        },
+        {
+            "id": "A-OAR-04",
+            "screen": "S-77 Piutang awal",
+            "label": "Batalkan pelunasan piutang awal",
+            "kind": "command",
+            "permission": "billing.manage",
+            "access": {
+                "guest": false,
+                "owner": "yes",
+                "admin": "yes"
+            },
+            "password_confirmation": null,
+            "confirmation": "Batalkan pelunasan Rp{jumlah} tanggal {tanggal}? Status piutang awal dihitung ulang. Alasan wajib. Button: Batalkan pelunasan",
+            "precondition": "Collection active. A collection carrying a write-off is voided only with receivables.writeoff; for anyone else the control is hidden.",
+            "enabled_when": "Always.",
+            "disabled_reason": "—",
+            "validation": "Reason 10-500 characters.",
+            "effect": "Collection marked void; status recomputed; activity logged.",
+            "success": "Pelunasan dibatalkan. Status: {status}.",
+            "failure": "422 reason; 403 for a write-off collection without receivables.writeoff.",
+            "recovery": "Record the correct collection (A-OAR-03).",
+            "handler": "OpeningReceivableCollectionVoidController",
+            "frontend": [
+                "resources/js/components/documents/reason-dialog.tsx",
+                "resources/js/pages/opening-receivables/show.tsx"
+            ],
+            "endpoints": [
+                {
+                    "method": "POST",
+                    "uri": "/opening-receivable-collections/{openingCollection}/void",
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "opening-receivable-collections.void",
+                    "controller": "OpeningReceivableCollectionVoidController",
+                    "middleware": [
+                        "auth",
+                        "can:billing.manage"
+                    ],
+                    "password_confirmation": null,
+                    "form_request": null,
+                    "record_parameters": [
+                        "openingCollection"
+                    ],
+                    "inertia": [],
+                    "response": [
+                        "redirect"
+                    ],
+                    "idempotency": [],
+                    "tables": [
+                        "clients",
+                        "companies",
+                        "company_bank_accounts",
+                        "opening_receivable_balances",
+                        "opening_receivable_collections",
+                        "opening_receivables",
+                        "payments",
+                        "projects",
+                        "users"
+                    ]
+                }
+            ],
+            "idempotency": [],
+            "tables": [
+                "clients",
+                "companies",
+                "company_bank_accounts",
+                "opening_receivable_balances",
+                "opening_receivable_collections",
+                "opening_receivables",
+                "payments",
+                "projects",
+                "users"
+            ],
+            "tests": {
+                "T-OAR-02": [
+                    "tests/Concurrency/ParallelOpeningReceivablesTest.php",
+                    "tests/Feature/Billing/OpeningReceivableCollectionsTest.php"
+                ]
+            },
+            "guard_tests": [
+                "T-SEC-01",
+                "T-SEC-02"
+            ],
+            "status": "implemented"
+        },
+        {
+            "id": "A-OAR-05",
+            "screen": "S-77 Piutang awal",
+            "label": "Piutang awal",
+            "kind": "navigate",
+            "permission": "billing.manage",
+            "access": {
+                "guest": false,
+                "owner": "yes",
+                "admin": "yes"
+            },
+            "password_confirmation": null,
+            "confirmation": "none",
+            "precondition": "—",
+            "enabled_when": "Always.",
+            "disabled_reason": "—",
+            "validation": "Filters: status (default Berlaku), overdue, company (in scope), client, search by client, legacy reference or number.",
+            "effect": "Lists opening receivables with remaining amount, due date and days overdue; the detail (GET /opening-receivables/{openingReceivable}) shows its collections.",
+            "success": "List shown; five distinct list states.",
+            "failure": "Gagal memuat data. Coba lagi.",
+            "recovery": "Retry.",
+            "handler": "OpeningReceivableController@index",
+            "frontend": [
+                "resources/js/components/opening-receivables/create-dialog.tsx",
+                "resources/js/lib/navigation.ts",
+                "resources/js/pages/invoices/index.tsx",
+                "resources/js/pages/opening-receivables/index.tsx",
+                "resources/js/pages/opening-receivables/show.tsx"
+            ],
+            "endpoints": [
+                {
+                    "method": "GET",
+                    "uri": "/opening-receivables",
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "opening-receivables.index",
+                    "controller": "OpeningReceivableController@index",
+                    "middleware": [
+                        "auth",
+                        "can:billing.manage"
+                    ],
+                    "password_confirmation": null,
+                    "form_request": null,
+                    "record_parameters": [],
+                    "inertia": [
+                        "opening-receivables/index"
+                    ],
+                    "response": [
+                        "inertia page"
+                    ],
+                    "idempotency": [],
+                    "tables": [
+                        "clients",
+                        "opening_receivables",
+                        "projects",
+                        "users"
+                    ]
+                }
+            ],
+            "idempotency": [],
+            "tables": [
+                "clients",
+                "opening_receivables",
+                "projects",
+                "users"
+            ],
+            "tests": {
+                "T-OAR-01": [
+                    "tests/Concurrency/ParallelOpeningReceivablesTest.php",
+                    "tests/Feature/Billing/OpeningReceivablesTest.php",
+                    "tests/js/navigation.test.ts"
+                ],
+                "T-LIST-01": [
+                    "tests/Feature/Billing/InvoiceListTest.php",
+                    "tests/Feature/Documents/DocumentListTest.php",
+                    "tests/Feature/Stock/StockTest.php",
+                    "tests/e2e/home-lists.spec.ts"
+                ]
+            },
+            "guard_tests": [
+                "T-SEC-01"
+            ],
+            "status": "implemented"
+        },
+        {
             "id": "A-PUR-01",
             "screen": "S-41 Daftar pembelian; S-29 Biaya & Pembelian",
             "label": "Catat pembelian",
@@ -12183,7 +12702,7 @@
                         "company_tax_settings",
                         "documents",
                         "invoices",
-                        "payments",
+                        "opening_receivable_balances",
                         "project_items",
                         "projects",
                         "purchases",
@@ -12201,7 +12720,7 @@
                 "company_tax_settings",
                 "documents",
                 "invoices",
-                "payments",
+                "opening_receivable_balances",
                 "project_items",
                 "projects",
                 "purchases",

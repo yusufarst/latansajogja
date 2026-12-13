@@ -7,6 +7,7 @@ return [
     'unit_mismatch' => 'Unit ini bukan milik klien yang dipilih atau sudah nonaktif.',
     'contact_mismatch' => 'Kontak ini bukan milik klien yang dipilih atau sudah nonaktif.',
     'client_locked' => 'Klien dan unit tidak bisa diubah karena proyek sudah punya tagihan final. PIC tetap bisa diganti.',
+    'client_locked_opening' => 'Klien tidak bisa diubah karena proyek sudah terhubung dengan piutang awal.',
     'closed' => 'Proyek sudah selesai atau batal, jadi tidak bisa diubah.',
     'future_date' => 'Tanggal tidak boleh setelah hari ini.',
     'order_exists' => 'Pesanan klien sudah dicatat.',

@@ -235,7 +235,7 @@ export const actions = {
         "confirmation": null,
         "disabled_reason": null,
         "success": "Identitas perusahaan disimpan.",
-        "failure": "422 beside fields; a locked company code: Kode perusahaan tidak bisa diubah setelah proyek, dokumen final, atau catatan stok pertama."
+        "failure": "422 beside fields; a locked company code: Kode perusahaan tidak bisa diubah setelah proyek, dokumen final, catatan stok, atau piutang awal pertama."
     },
     "A-CO-03": {
         "label": "Unggah logo",
@@ -1280,6 +1280,78 @@ export const actions = {
         "disabled_reason": "Tidak ada sisa piutang.",
         "success": "Sisa piutang dihapuskan.",
         "failure": "Remaining changed meanwhile: dialog refreshes."
+    },
+    "A-OAR-01": {
+        "label": "Catat piutang awal",
+        "page": "S-77 Piutang awal",
+        "kind": "create",
+        "permission": "billing.manage",
+        "method": "POST",
+        "route": "/opening-receivables",
+        "confirmation": null,
+        "disabled_reason": null,
+        "success": "Piutang awal dicatat.",
+        "failure": "422 beside fields (duplicate legacy reference, future effective date, due date before the effective date, client or project mismatch); inputs kept."
+    },
+    "A-OAR-02": {
+        "label": "Batalkan piutang awal",
+        "page": "S-77 Piutang awal",
+        "kind": "command",
+        "permission": "billing.manage",
+        "method": "POST",
+        "route": "/opening-receivables/{openingReceivable}/void",
+        "confirmation": {
+            "text": "Batalkan piutang awal {nomor}? Saldo ini tidak dihitung lagi di Piutang. Alasan wajib.",
+            "button": "Batalkan piutang awal",
+            "when": null
+        },
+        "disabled_reason": "Batalkan pelunasannya terlebih dahulu.",
+        "success": "Piutang awal dibatalkan.",
+        "failure": "422 reason; 422 while a collection stands."
+    },
+    "A-OAR-03": {
+        "label": "Catat pelunasan piutang awal",
+        "page": "S-77 Piutang awal",
+        "kind": "create",
+        "permission": "billing.manage",
+        "method": "POST",
+        "route": "/opening-receivables/{openingReceivable}/collections",
+        "confirmation": {
+            "text": "Catat sebagai lebih bayar? Pelunasan melebihi sisa piutang awal sebesar Rp{x}.",
+            "button": "Catat lebih bayar",
+            "when": "Only when settling more than the remaining amount"
+        },
+        "disabled_reason": "Isi jumlah uang diterima atau potongan.",
+        "success": "Pelunasan dicatat. Status: {status}.",
+        "failure": "422 beside fields; inputs kept."
+    },
+    "A-OAR-04": {
+        "label": "Batalkan pelunasan piutang awal",
+        "page": "S-77 Piutang awal",
+        "kind": "command",
+        "permission": "billing.manage",
+        "method": "POST",
+        "route": "/opening-receivable-collections/{openingCollection}/void",
+        "confirmation": {
+            "text": "Batalkan pelunasan Rp{jumlah} tanggal {tanggal}? Status piutang awal dihitung ulang. Alasan wajib.",
+            "button": "Batalkan pelunasan",
+            "when": null
+        },
+        "disabled_reason": null,
+        "success": "Pelunasan dibatalkan. Status: {status}.",
+        "failure": "422 reason; 403 for a write-off collection without receivables.writeoff."
+    },
+    "A-OAR-05": {
+        "label": "Piutang awal",
+        "page": "S-77 Piutang awal",
+        "kind": "navigate",
+        "permission": "billing.manage",
+        "method": "GET",
+        "route": "/opening-receivables",
+        "confirmation": null,
+        "disabled_reason": null,
+        "success": "List shown; five distinct list states.",
+        "failure": "Gagal memuat data. Coba lagi."
     },
     "A-PUR-01": {
         "label": "Catat pembelian",

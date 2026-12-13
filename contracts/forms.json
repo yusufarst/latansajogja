@@ -2434,6 +2434,411 @@
         },
         {
             "method": "POST",
+            "uri": "/opening-receivable-collections/{openingCollection}/void",
+            "name": "opening-receivable-collections.void",
+            "actions": [
+                "A-OAR-04"
+            ],
+            "handler": "OpeningReceivableCollectionVoidController@__invoke",
+            "validation": "inline",
+            "fields": {
+                "reason": {
+                    "type": "string",
+                    "format": null,
+                    "required": true,
+                    "nullable": false,
+                    "conditions": [],
+                    "limits": {
+                        "max": 500,
+                        "min": 10
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required",
+                        "string",
+                        "min:10",
+                        "max:500"
+                    ]
+                }
+            },
+            "messages": {
+                "reason.*": "Isi alasan 10 sampai 500 karakter."
+            },
+            "unresolved": []
+        },
+        {
+            "method": "POST",
+            "uri": "/opening-receivables",
+            "name": "opening-receivables.store",
+            "actions": [
+                "A-OAR-01"
+            ],
+            "handler": "OpeningReceivableController@store",
+            "validation": "inline",
+            "fields": {
+                "amount": {
+                    "type": "integer",
+                    "format": null,
+                    "required": true,
+                    "nullable": false,
+                    "conditions": [],
+                    "limits": {
+                        "max": 999999999999999,
+                        "min": 1
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required",
+                        "integer",
+                        "min:1",
+                        "max:999999999999999"
+                    ]
+                },
+                "client_id": {
+                    "type": "integer",
+                    "format": null,
+                    "required": true,
+                    "nullable": false,
+                    "conditions": [],
+                    "limits": {},
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required",
+                        "integer"
+                    ]
+                },
+                "client_uuid": {
+                    "type": "string",
+                    "format": "uuid",
+                    "required": true,
+                    "nullable": false,
+                    "conditions": [],
+                    "limits": {},
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required",
+                        "uuid"
+                    ]
+                },
+                "company_id": {
+                    "type": "integer",
+                    "format": null,
+                    "required": true,
+                    "nullable": false,
+                    "conditions": [],
+                    "limits": {
+                        "in": "implode(',', $user->companyIds() ?: [0])"
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required",
+                        "integer",
+                        "'in:'.implode(',', $user->companyIds() ?: [0])"
+                    ]
+                },
+                "due_date": {
+                    "type": "string",
+                    "format": "date_format:Y-m-d",
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "date_format": "Y-m-d"
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "date_format:Y-m-d"
+                    ]
+                },
+                "effective_date": {
+                    "type": "string",
+                    "format": "date_format:Y-m-d",
+                    "required": true,
+                    "nullable": false,
+                    "conditions": [],
+                    "limits": {
+                        "after_or_equal": 1998,
+                        "date_format": "Y-m-d"
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required",
+                        "date_format:Y-m-d",
+                        "after_or_equal:2000-01-01"
+                    ]
+                },
+                "legacy_reference": {
+                    "type": "string",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "max": 100
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "string",
+                        "max:100"
+                    ]
+                },
+                "notes": {
+                    "type": "string",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "max": 500
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "string",
+                        "max:500"
+                    ]
+                },
+                "project_id": {
+                    "type": "integer",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {},
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "integer"
+                    ]
+                }
+            },
+            "messages": {
+                "amount.*": "Isi sisa piutang awal lebih dari 0, tanpa desimal.",
+                "client_id.*": "Pilih klien yang aktif.",
+                "company_id.*": "PT/CV ini tidak aktif, jadi tidak bisa menerima piutang awal baru."
+            },
+            "unresolved": []
+        },
+        {
+            "method": "POST",
+            "uri": "/opening-receivables/{openingReceivable}/collections",
+            "name": "opening-receivables.collections.store",
+            "actions": [
+                "A-OAR-03"
+            ],
+            "handler": "OpeningReceivableCollectionController@store",
+            "validation": "inline",
+            "fields": {
+                "bank_account_id": {
+                    "type": "integer",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {},
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "integer"
+                    ]
+                },
+                "cash_amount": {
+                    "type": "integer",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "max": 999999999999999,
+                        "min": 0
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "integer",
+                        "min:0",
+                        "max:999999999999999"
+                    ]
+                },
+                "client_uuid": {
+                    "type": "string",
+                    "format": "uuid",
+                    "required": true,
+                    "nullable": false,
+                    "conditions": [],
+                    "limits": {},
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required",
+                        "uuid"
+                    ]
+                },
+                "deduction_amount": {
+                    "type": "integer",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "max": 999999999999999,
+                        "min": 0
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "integer",
+                        "min:0",
+                        "max:999999999999999"
+                    ]
+                },
+                "deduction_type": {
+                    "type": "string",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "max": 20
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "string",
+                        "max:20"
+                    ]
+                },
+                "method": {
+                    "type": null,
+                    "format": null,
+                    "required": true,
+                    "nullable": false,
+                    "conditions": [],
+                    "limits": {
+                        "in": [
+                            "transfer",
+                            "tunai",
+                            "cek_giro",
+                            "virtual_account",
+                            "lainnya"
+                        ]
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required",
+                        "Rule::in(array_keys(Payment::METHOD_LABELS))"
+                    ]
+                },
+                "overpayment_confirmed": {
+                    "type": "boolean",
+                    "format": null,
+                    "required": false,
+                    "nullable": false,
+                    "conditions": [
+                        "sometimes"
+                    ],
+                    "limits": {},
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "sometimes",
+                        "boolean"
+                    ]
+                },
+                "received_date": {
+                    "type": "string",
+                    "format": "date_format:Y-m-d",
+                    "required": true,
+                    "nullable": false,
+                    "conditions": [],
+                    "limits": {
+                        "date_format": "Y-m-d"
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required",
+                        "date_format:Y-m-d"
+                    ]
+                },
+                "reference": {
+                    "type": "string",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "max": 200
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "string",
+                        "max:200"
+                    ]
+                }
+            },
+            "messages": {
+                "deduction_amount.*": "Isi jumlah potongan lebih dari 0.",
+                "method.*": "Pilih metode penerimaan."
+            },
+            "unresolved": []
+        },
+        {
+            "method": "POST",
+            "uri": "/opening-receivables/{openingReceivable}/void",
+            "name": "opening-receivables.void",
+            "actions": [
+                "A-OAR-02"
+            ],
+            "handler": "OpeningReceivableVoidController@__invoke",
+            "validation": "inline",
+            "fields": {
+                "reason": {
+                    "type": "string",
+                    "format": null,
+                    "required": true,
+                    "nullable": false,
+                    "conditions": [],
+                    "limits": {
+                        "max": 500,
+                        "min": 10
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required",
+                        "string",
+                        "min:10",
+                        "max:500"
+                    ]
+                }
+            },
+            "messages": {
+                "reason.*": "Isi alasan 10 sampai 500 karakter."
+            },
+            "unresolved": []
+        },
+        {
+            "method": "POST",
             "uri": "/payments/{payment}/void",
             "name": "payments.void",
             "actions": [
