@@ -85,6 +85,8 @@ class AppServiceProvider extends ServiceProvider
         foreach ($limits as $name => $perMinute) {
             RateLimiter::for($name, fn (Request $request) => Limit::perMinute($perMinute)->by($by($request)));
         }
+        // The Excel import preview (A-IMP-02) parses a whole file: 10 an hour per user, not a per-minute rate.
+        RateLimiter::for('imports', fn (Request $request) => Limit::perHour(10)->by($by($request)));
     }
 
     /** Record IDs are bigints: anything else is a 404 before it reaches PostgreSQL. */

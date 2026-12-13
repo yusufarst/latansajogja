@@ -11,6 +11,7 @@ use App\Models\Delivery;
 use App\Models\DeliveryLine;
 use App\Models\DeliveryReturn;
 use App\Models\Document;
+use App\Models\ImportPreview;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Product;
@@ -22,6 +23,7 @@ use App\Models\PurchaseLine;
 use App\Models\PurchasePayment;
 use App\Models\StockRecord;
 use App\Models\Supplier;
+use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -36,7 +38,7 @@ final class MatrixRecords
      * One record per route parameter of the implemented routes: master data for every call, and, for a company, its
      * project, document, upload, purchase, stock records, deliveries, return, invoice and payment.
      *
-     * @return array<string, int>
+     * @return array<string, int|string>
      */
     public static function for(?Company $company = null): array
     {
@@ -50,7 +52,9 @@ final class MatrixRecords
             $contact->save();
 
             $records = ['{client}' => $client->id, '{unit}' => $unit->id, '{contact}' => $contact->id,
-                '{supplier}' => Supplier::factory()->create()->id, '{product}' => Product::factory()->create()->id];
+                '{supplier}' => Supplier::factory()->create()->id, '{product}' => Product::factory()->create()->id,
+                // S18: the template kinds of S-54 are fixed words, not records.
+                '{kind}' => 'clients'];
             if ($company) {
                 $project = Project::factory()->for($company)->withItems([['Barang Contoh', '1', 1000]])->create();
                 $records['{project}'] = $project->id;
@@ -137,6 +141,24 @@ final class MatrixRecords
 
             return $records;
         })();
+    }
+
+    /**
+     * S18: the import preview of one user for the S-54 apply route. It has no rows, so the apply answers with its refusal
+     * (a redirect), and a token of anybody else is a 404 (the preview belongs to the user who made it).
+     *
+     * @return array<string, string>
+     */
+    public static function importPreview(User $user): array
+    {
+        $created = now();
+        $preview = ImportPreview::query()->create([
+            'token' => (string) Str::uuid(), 'user_id' => $user->id, 'kind' => 'clients', 'file_sha256' => str_repeat('a', 64),
+            'rows' => [], 'summary' => ['created' => 0, 'updated' => 0, 'errors' => 0],
+            'created_at' => $created, 'expires_at' => $created->copy()->addMinutes(ImportPreview::MINUTES),
+        ]);
+
+        return ['{token}' => $preview->token];
     }
 
     public static function count(Company $company, ?int $id = null): StockRecord

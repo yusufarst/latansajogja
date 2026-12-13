@@ -4,6 +4,7 @@ import {
     Boxes,
     Building2,
     DatabaseBackup,
+    FileSpreadsheet,
     FileText,
     FolderKanban,
     FolderPlus,
@@ -27,6 +28,7 @@ import { index as backupsIndex } from '@/routes/backups';
 import { index as clientsIndex } from '@/routes/clients';
 import { index as companiesIndex } from '@/routes/companies';
 import { index as documentsIndex } from '@/routes/documents';
+import { index as importsIndex } from '@/routes/imports';
 import { index as invoicesIndex } from '@/routes/invoices';
 import { index as productsIndex } from '@/routes/products';
 import { index as projectsIndex } from '@/routes/projects';
@@ -169,6 +171,17 @@ export const mainNav: NavEntry[] = [
         activePrefix: '/products',
         requiresCompany: true,
         keywords: ['produk', 'barcode', 'harga'],
+    },
+    // Impor data (S-54, data.import): the owner, or an admin with the import toggle; Excel in, previewed, then applied.
+    {
+        title: 'Impor data',
+        href: importsIndex(),
+        icon: FileSpreadsheet,
+        section: 'Data',
+        activePrefix: '/imports',
+        capability: 'data.import',
+        requiresCompany: true,
+        keywords: ['excel', 'xlsx', 'unggah', 'template', 'impor'],
     },
 ];
 

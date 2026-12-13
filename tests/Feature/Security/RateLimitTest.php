@@ -4,7 +4,7 @@ use App\Models\User;
 
 /*
 | T-SEC-03 (rate limits of docs/06-TEST-SECURITY.md §7): search 60 a minute, scan lookup 120, finalize 30, downloads and
-| previews 120 per user. Sign-in and the 2FA challenge (5 a minute) are in SessionCsrfThrottleTest. Each limit has its
+| previews 120 per user, and the Excel import preview 10 an hour per user (A-IMP-02). Sign-in and the 2FA challenge (5 a minute) are in SessionCsrfThrottleTest. Each limit has its
 | own counter, so a busy search never blocks a download; the 429 answer says how long to wait.
 */
 
@@ -19,6 +19,8 @@ dataset('limits', [
     'ZIP of the project documents' => ['GET', '/projects/999999/documents/zip', 20],
     'confirm a receipt' => ['POST', '/deliveries/999999/receipt', 60],
     'record a payment' => ['POST', '/invoices/999999/payments', 60],
+    // S18: the preview parses a whole file, so its allowance is per hour, not per minute (docs/06-TEST-SECURITY.md §7).
+    'import preview' => ['POST', '/imports/preview', 10],
 ]);
 
 test('each limit answers 429 THROTTLED with the waiting time right after its allowance', function (string $method, string $url, int $limit) {

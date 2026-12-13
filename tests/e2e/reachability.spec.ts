@@ -26,10 +26,13 @@ const OWNER_MENU = [
     'Klien',
     'Supplier',
     'Barang & Jasa',
+    'Impor data',
 ];
-const ADMIN_MENU = OWNER_MENU.filter((title) => title !== 'Pembelian');
+/** Impor data needs data.import: the Owner has it, an admin only with the import toggle, which the demo admin lacks (Q-16). */
+const ADMIN_MENU = OWNER_MENU.filter((title) => title !== 'Pembelian' && title !== 'Impor data');
 /** What an Admin Operasional without the Pembelian toggle cannot open: the page answers 403, never a redirect or an empty page. */
 const ADMIN_FORBIDDEN = [
+    '/imports',
     '/purchases',
     '/purchases/create',
     '/settings/users',
@@ -44,7 +47,7 @@ const STAGES = ['items', 'order', 'deliveries', 'billing', 'completion'];
 
 /** Links the crawler does not follow: files, downloads, previews and the actions that end the session. */
 const NOT_FOLLOWED =
-    /\/(download|preview|zip|logout|attachments|photo|file|export|template)(\/|$|\?)|\.(pdf|zip|xlsx|png|jpe?g)(\?|$)|^\/(api|storage)\//;
+    /\/(download|preview|zip|logout|attachments|photo|file|export|templates?)(\/|$|\?)|\.(pdf|zip|xlsx|png|jpe?g)(\?|$)|^\/(api|storage)\//;
 
 /** One visit: the page opens with 200, shows its heading (an Inertia page), logs nothing wrong; returns the links to follow. */
 async function visit(page: Page, path: string, problems: string[]): Promise<{ links: string[]; bad: string[] }> {
@@ -428,6 +431,7 @@ test.describe('T-UI-02 reachability', () => {
             Klien: '/clients',
             Supplier: '/suppliers',
             'Barang & Jasa': '/products',
+            'Impor data': '/imports',
             'Semua proyek': '/projects',
         };
         const seeds = [
@@ -523,9 +527,14 @@ test.describe('T-UI-02 reachability', () => {
             expect(visited.length).toBeGreaterThan(25);
             // What this Admin has no capability for is absent from the crawl and refused by address (403).
             expectRegistryReached(visited, (entry) =>
-                ['purchases.manage', 'companies.manage', 'users.manage', 'backups.manage', 'audit.view'].includes(
-                    entry.permission,
-                ),
+                [
+                    'purchases.manage',
+                    'companies.manage',
+                    'users.manage',
+                    'backups.manage',
+                    'audit.view',
+                    'data.import',
+                ].includes(entry.permission),
             );
             for (const path of ADMIN_FORBIDDEN) {
                 const response = await admin.goto(path);

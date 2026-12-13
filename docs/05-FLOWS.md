@@ -491,6 +491,11 @@ flowchart TD
   I --> J["Ringkasan dan catatan aktivitas"]
 ```
 
+- **Who and what:** `data.import` (the Owner, or an admin with the import toggle). The three kinds are clients, suppliers and products; the template columns, matching, empty-cell and row rules are the defaults of [04 §8.18](04-UI-UX.md#818-impor-data-s-54).
+- **Preview (A-IMP-02):** the file is judged by content before it is read ([02 §11](02-ARCHITECTURE.md#11-files-zip-excel-and-search)); every row is validated against the forms' rules and the data as it is now; the result is stored for 30 minutes under a token that belongs to the uploading user; nothing is written to business tables and no product code is drawn.
+- **Apply (A-IMP-03):** one transaction (5 s lock timeout, retried on a deadlock). The preview row is locked and claimed first: an expired token is refused; a token already applied returns its first result and writes nothing more; otherwise every valid row is validated **again** against the data of that moment (a row that turned invalid is skipped), the matched records are locked, and the rows are written in file order (new product codes drawn then). A database failure leaves nothing written and the preview usable; a code or barcode taken in between is refused as a whole with *Data berubah saat impor berjalan, jadi tidak ada yang disimpan. Unggah ulang file.* Exactly one `A-IMP-03` activity entry is written.
+- **Recovery:** fix the file in Excel and upload again; uploading the same file again is a new preview in which every row is found by code or name, so applying it creates nothing and changes nothing that does not differ.
+
 ### 5.7 Save the item grid
 
 ```mermaid

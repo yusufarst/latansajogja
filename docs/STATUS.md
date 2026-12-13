@@ -28,7 +28,8 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 | 5 — kontrak frontend | COMMON-GAP-002 | **merged** ([#38](https://github.com/yusufarst/latansajogja/pull/38), squash `428ec4e`, 2026-12-13; `gate` hijau pada head `78709b5`) | T-CAP-02 (`FormContractsTest.php`: `contracts/forms.json`, skema field setiap route POST/PUT/PATCH/DELETE dibangkitkan dari validasi di kode), T-CAP-03 (`PropsContractsTest.php`: `contracts/props/`, bentuk props setiap halaman per peran dari respons nyata pada data showcase sintetis). Keduanya gagal lebih dulu tanpa file kontraknya; CI gagal bila aturan validasi atau props berubah tanpa kontrak |
 | 6a — pembelian (S17) | JOGJA-GAP-002, JOGJA-GAP-004, JOGJA-GAP-001, JOGJA-GAP-034 | **merged** ([#39](https://github.com/yusufarst/latansajogja/pull/39), squash `41e031f`, 2026-12-13; `gate` hijau pada head `27c52e3`) | T-PUR-03 (`SupplierPaymentsTest.php`): pembayaran supplier dengan status turunan, konfirmasi lebih bayar dan pembatalan; biaya lain; Biaya proyek BR-83 dan *Uang keluar*. Tes ditulis lebih dulu dan gagal pada kode `main`. |
 | 6b — label (S16) | JOGJA-GAP-017 | **merged** ([#40](https://github.com/yusufarst/latansajogja/pull/40), squash `e9b6885`, 2026-12-13; `gate` hijau pada head `b81a528`) | T-LBL-01 (`tests/Feature/Stock/LabelsTest.php`; merah lebih dulu di run CI 48988346448): halaman *Cetak label* (S-55), cetak A4 dan rol 58/80 mm, *Cetak label uji* di *Perangkat ini* |
-| 6c — riwayat aktivitas Owner | JOGJA-GAP-012 | **di-push**, menunggu `gate` pada head integrasi (pull request batch 6c) | T-AUD-01: halaman *Riwayat aktivitas* (S-74) khusus Owner, semua aktivitas lintas PT/CV dan pengguna dengan filter pengguna, PT/CV, jenis aktivitas dan rentang tanggal |
+| 6c — riwayat aktivitas Owner | JOGJA-GAP-012 | **merged** ([#41](https://github.com/yusufarst/latansajogja/pull/41), squash `700b05b`, 2026-12-13; `gate` hijau pada head `c885b4e`) | T-AUD-01: halaman *Riwayat aktivitas* (S-74) khusus Owner, semua aktivitas lintas PT/CV dan pengguna dengan filter pengguna, PT/CV, jenis aktivitas dan rentang tanggal |
+| 6d — impor data master | JOGJA-GAP-011 | **di-push**, menunggu `gate` pada head integrasi (pull request batch 6d; tes fase 1 `a1b595a` merah lebih dulu sesuai rencana) | Tes T-IMP-01 (`ImportTest.php`, `imports.spec.ts`), T-SEC-01/02 (matriks rute) dan T-SEC-03 (10 per jam). Pemeriksaan lokal lulus: `php -l`, Pint, ESLint, Prettier, `contracts --check`, Vitest. Pest dan Playwright belum dijalankan (PHP lokal 8.3 tidak bisa menjalankan aplikasi); pembuktian lewat CI. Ketertelusuran di [REQUIREMENTS-MATRIX](REQUIREMENTS-MATRIX.md); keputusan default di [04 §8.18](04-UI-UX.md#818-impor-data-s-54) |
 
 Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis subtotal untuk BR-61/BR-90 bersama Q-04. Satu tafsiran untuk dikonfirmasi koordinator: SPP hanya diminta untuk tagihan final yang masih punya sisa (S-28 memang tidak bisa membuatnya bila sisa nol).
 
@@ -87,7 +88,7 @@ Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis sub
 
 ## 4. Tugas sekarang dan berikutnya
 
-- **Sekarang:** integrasi berurutan PR remediasi #35–#43 atas otorisasi pemilik 2026-12-13 (batch 1–6b sudah merged; batch 6c sedang diintegrasikan), lalu GAP-005 dan regresi menyeluruh di main.
+- **Sekarang:** integrasi berurutan PR remediasi #35–#43 atas otorisasi pemilik 2026-12-13 (batch 1–6c sudah merged; batch 6d sedang diintegrasikan), lalu GAP-005 dan regresi menyeluruh di main.
 - **Berikutnya:** batch 6 (sepuluh kebutuhan wajib), 7 (sisa P1/P2); lalu regresi, verifikasi ulang independen dan Backend Completeness Gate. Rilis tetap butuh otorisasi pemilik terpisah, Kasir Latansa lebih dulu.
 
 ## 5. Fungsi terbaru
