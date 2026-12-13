@@ -125,7 +125,7 @@ Rules are numbered for tests and contracts. Document-specific rules (fields, num
 - **BR-12** Project status: *Penawaran* → *Berjalan* (client order recorded) → *Selesai* or *Selesai dengan catatan*; *Batal* from *Penawaran* or *Berjalan*. *Selesai* can be reopened by the owner.
 - **BR-13** Client order (moves the project to *Berjalan*): either a final Penawaran plus the approval date, or the client's order number and date (kind: SPK, Surat Pesanan, Pesanan SIPLAH, PO klien, Kontrak). A scan upload is recommended, never fabricated.
 - **BR-14** Money is stored as integer rupiah. Unit prices are whole rupiah; quantities have up to 3 decimals; line amount = round half up (quantity × unit price).
-- **BR-15** Items can be edited at any time; edits never change final documents (drift badge, BR-46). A quantity cannot go below what was already delivered; an item that is delivered or invoiced cannot be deleted.
+- **BR-15** Items can be edited at any time; edits never change final documents (drift badge, BR-46). A quantity cannot go below what was already delivered or invoiced; an item that is on a delivery or an invoice cannot be deleted and keeps its product and goods-or-service kind (its wording may still change).
 - **BR-16** Quantities are aggregated only per project item. No total ever adds quantities of different products or units.
 - **BR-17** SIPLAH projects record the SIPLAH order code and virtual-account number as project facts; the marketplace fee is recorded as a payment deduction (BR-72).
 

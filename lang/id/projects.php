@@ -13,6 +13,8 @@ return [
     'order_missing' => 'Belum ada pesanan klien yang bisa dihapus.',
     'quantity_format' => 'Isi jumlah lebih dari 0, paling banyak 3 angka di belakang koma.',
     'quantity_below_delivered' => 'Jumlah tidak boleh di bawah yang sudah dikirim (:n :satuan).',
+    'quantity_below_invoiced' => 'Jumlah tidak boleh di bawah yang sudah ditagih (:n :satuan).',
+    'identity_locked' => 'Barang dan jenis baris ini tidak bisa diganti karena sudah dikirim atau ditagih.',
     'row_locked' => 'Baris ini sudah dikirim atau ditagih, jadi tidak bisa dihapus.',
     'amount_too_large' => 'Jumlah baris terlalu besar.',
     'row_unknown' => 'Baris ini tidak ada di proyek ini. Muat ulang halaman.',
