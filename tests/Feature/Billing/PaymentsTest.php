@@ -193,6 +193,33 @@ test('the write-off is owner-only: hidden and refused with 403 for an admin, and
     $this->get("/projects/{$this->s->project->id}/billing")->assertInertia(fn ($page) => $page->where('billing.invoices.0.availability.A-PAY-03.enabled', true));
 })->group('T-PAY-01');
 
+test('JOGJA-NEW-02 only the owner voids a write-off: an admin with billing.manage gets 403 and does not see the action', function () {
+    BillingActions::mark($this->invoice)->assertSessionHasNoErrors();
+    BillingActions::pay($this->invoice, ['cash_amount' => 20_000_000])->assertSessionHasNoErrors();
+    $cash = BillingActions::lastPayment();
+    $this->post("/invoices/{$this->invoice->id}/write-off", ['client_uuid' => (string) Str::uuid(), 'expected' => 2_400_000, 'reason' => 'Klien tidak dapat dihubungi lagi.'])->assertSessionHasNoErrors();
+    $writeOff = Payment::query()->where('cash_amount', 0)->sole();
+
+    $admin = User::factory()->admin($this->s->company)->create();
+    $this->actingAs($admin);
+    $this->get("/projects/{$this->s->project->id}/billing")->assertOk()
+        ->assertInertia(fn ($page) => $page->where('billing.invoices.0.payments.0.availability.A-PAY-02.enabled', true)
+            ->where('billing.invoices.0.payments.1.availability.A-PAY-02.visible', false));
+    $this->post("/payments/{$writeOff->id}/void", ['reason' => 'Klien ternyata akan membayar.'])->assertForbidden();
+    expect($writeOff->fresh()->status)->toBe('active')->and((int) invoiceBalance($this->invoice)->write_off)->toBe(2_400_000)
+        ->and(ActivityLog::query()->where('action', 'A-PAY-02')->count())->toBe(0);
+    // A cash payment stays the admin's to void.
+    $this->post("/payments/{$cash->id}/void", ['reason' => 'Salah mencatat nominal.'])->assertSessionHasNoErrors();
+
+    $this->actingAs($this->s->owner);
+    $this->get("/projects/{$this->s->project->id}/billing")
+        ->assertInertia(fn ($page) => $page->where('billing.invoices.0.payments.1.availability.A-PAY-02.enabled', true));
+    $this->post("/payments/{$writeOff->id}/void", ['reason' => 'Klien ternyata akan membayar.'])->assertSessionHasNoErrors();
+    $log = ActivityLog::query()->where('action', 'A-PAY-02')->where('subject_id', $writeOff->id)->sole();
+    expect($writeOff->fresh()->status)->toBe('void')->and((int) invoiceBalance($this->invoice)->write_off)->toBe(0)
+        ->and($log->changes['write_off'])->toBe([2_400_000, null]);
+})->group('T-PAY-02');
+
 test('the write-off needs a billed invoice, a reason of 10 to 500 characters and the remainder the owner saw', function () {
     $write = fn (array $data) => $this->post("/invoices/{$this->invoice->id}/write-off", ['client_uuid' => (string) Str::uuid(), 'reason' => 'Klien tidak dapat dihubungi lagi.', ...$data]);
     $write([])->assertSessionHasErrors(['invoice' => 'Tandai invoice sudah ditagihkan terlebih dahulu.']);
