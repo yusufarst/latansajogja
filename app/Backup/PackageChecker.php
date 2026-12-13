@@ -39,6 +39,10 @@ final class PackageChecker
             Age::decrypt($packageFile, $identity, function (ByteSource $plain) use ($size, $staging, &$manifest): void {
                 $manifest = PackageContents::read($plain, $size, $staging, Volume::freeBytes());
             }, $timeout);
+            // Step 5: the dump holds only what this application creates, checked before anything is shown or confirmed.
+            if ($manifest !== null) {
+                Pg::checkDump($staging.'/db.dump', $timeout);
+            }
         } catch (Throwable $e) {
             Volume::removeTree($staging);
             throw $e;
