@@ -6144,7 +6144,7 @@
             "password_confirmation": null,
             "confirmation": "none",
             "precondition": "Project not Batal or Selesai.",
-            "enabled_when": "Form changed; company field enabled only while no document of the project is final and no delivery, return, ordered purchase, stock record or payment points at it; client and unit fields enabled only while no document is final (BR-10); the PIC stays editable.",
+            "enabled_when": "Form changed; company field enabled only while no document of the project is final and no delivery, return, ordered purchase, stock record or payment points at it; client and unit fields enabled only until the first invoice or Nota is final (BR-10, J-03); the PIC stays editable.",
             "disabled_reason": "Perusahaan tidak bisa diubah karena proyek sudah punya dokumen final, pengiriman, pembelian yang dipesan, atau catatan stok. Duplikat proyek ke perusahaan lain.",
             "validation": "Version; title; client, unit, PIC consistency; channel; SIPLAH facts when channel is SIPLAH.",
             "effect": "Updates the project; drafts re-render; drift badge on affected finals; activity logged.",
