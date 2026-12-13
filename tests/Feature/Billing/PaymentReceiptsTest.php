@@ -354,7 +354,7 @@ test('a receipt is refused while the invoice has a final Kuitansi printed as set
     expect($kw->fresh()->snapshot['options']['pre_payment'])->toBeFalse();
 
     kwpCreate($payment)->assertSessionHasErrors('payment');
-    expect(session('errors')->first('payment'))->toContain($kw->fresh()->number)->toContain('tanda lunas')->toContain('Revisi')
+    expect(session('errors')->first('payment'))->toContain($kw->fresh()->number)->toContain('tanda lunas')->toContain('Batalkan Kuitansi itu')
         ->and(Document::query()->where('type', 'KWP')->count())->toBe(0);
 
     $this->post("/documents/{$kw->id}/void", ['reason' => 'Diganti kuitansi per pembayaran.'])->assertSessionHasNoErrors();

@@ -53,11 +53,11 @@
     ],
     "summary": {
         "pages": 40,
-        "actions": 146,
-        "endpoints": 149,
+        "actions": 147,
+        "endpoints": 150,
         "actions_by_status": {
             "browser-only": 8,
-            "implemented": 132,
+            "implemented": 133,
             "later slice": 5,
             "partly later slice": 1
         },
@@ -6190,6 +6190,7 @@
                         "deliveries",
                         "documents",
                         "invoices",
+                        "payments",
                         "projects",
                         "purchases",
                         "users"
@@ -6207,6 +6208,7 @@
                 "deliveries",
                 "documents",
                 "invoices",
+                "payments",
                 "projects",
                 "purchases",
                 "users"
@@ -7404,6 +7406,7 @@
                         "deliveries",
                         "documents",
                         "invoices",
+                        "payments",
                         "projects",
                         "purchases",
                         "users"
@@ -7419,6 +7422,7 @@
                 "deliveries",
                 "documents",
                 "invoices",
+                "payments",
                 "projects",
                 "purchases",
                 "users"
@@ -7665,6 +7669,7 @@
                         "document_deliveries",
                         "documents",
                         "invoices",
+                        "payments",
                         "project_items",
                         "projects",
                         "purchases",
@@ -7684,6 +7689,7 @@
                 "document_deliveries",
                 "documents",
                 "invoices",
+                "payments",
                 "project_items",
                 "projects",
                 "purchases",
@@ -7864,6 +7870,7 @@
                         "client_contacts",
                         "documents",
                         "invoices",
+                        "payments",
                         "projects",
                         "users"
                     ]
@@ -7878,6 +7885,7 @@
                 "client_contacts",
                 "documents",
                 "invoices",
+                "payments",
                 "projects",
                 "users"
             ],
@@ -8032,6 +8040,7 @@
                         "client_contacts",
                         "documents",
                         "invoices",
+                        "payments",
                         "projects",
                         "users"
                     ]
@@ -8044,6 +8053,7 @@
                 "client_contacts",
                 "documents",
                 "invoices",
+                "payments",
                 "projects",
                 "users"
             ],
@@ -8120,6 +8130,7 @@
                         "deliveries",
                         "documents",
                         "invoices",
+                        "payments",
                         "projects",
                         "purchases",
                         "users"
@@ -8135,6 +8146,7 @@
                 "deliveries",
                 "documents",
                 "invoices",
+                "payments",
                 "projects",
                 "purchases",
                 "users"
@@ -8208,6 +8220,7 @@
                         "deliveries",
                         "documents",
                         "invoices",
+                        "payments",
                         "projects",
                         "purchases",
                         "users"
@@ -8221,6 +8234,7 @@
                 "deliveries",
                 "documents",
                 "invoices",
+                "payments",
                 "projects",
                 "purchases",
                 "users"
@@ -8301,6 +8315,7 @@
                         "deliveries",
                         "documents",
                         "invoices",
+                        "payments",
                         "projects",
                         "purchases",
                         "users"
@@ -8314,6 +8329,7 @@
                 "deliveries",
                 "documents",
                 "invoices",
+                "payments",
                 "projects",
                 "purchases",
                 "users"
@@ -10030,7 +10046,7 @@
             "enabled_when": "Always.",
             "disabled_reason": "—",
             "validation": "Reason 10-500 characters.",
-            "effect": "Payment and deductions marked void; status recomputed; proof file kept; activity logged.",
+            "effect": "Payment and deductions marked void; status recomputed; proof file kept; the final Kuitansi Pembayaran of the payment is voided with it (reason Pembayaran dibatalkan: {alasan}, number kept and never reused) and its draft removed; activity logged.",
             "success": "Pembayaran dibatalkan. Status: {status}.",
             "failure": "422 reason; 403 for a write-off payment without receivables.writeoff.",
             "recovery": "Record the correct payment (A-PAY-01).",
@@ -10088,6 +10104,9 @@
                 "T-PAY-02": [
                     "tests/Concurrency/ParallelBillingTest.php",
                     "tests/Feature/Billing/PaymentsTest.php"
+                ],
+                "T-KWP-02": [
+                    "tests/Feature/Billing/PaymentReceiptsTest.php"
                 ]
             },
             "guard_tests": [
@@ -10177,6 +10196,96 @@
                     "tests/Feature/Billing/PaymentsTest.php",
                     "tests/e2e/journeys.spec.ts",
                     "tests/js/billing.test.ts"
+                ]
+            },
+            "guard_tests": [
+                "T-SEC-01",
+                "T-SEC-02"
+            ],
+            "status": "implemented"
+        },
+        {
+            "id": "A-PAY-04",
+            "screen": "S-26 Tagihan & Pembayaran",
+            "label": "Buat kuitansi pembayaran",
+            "kind": "create",
+            "permission": "billing.manage",
+            "access": {
+                "guest": false,
+                "owner": "yes",
+                "admin": "yes"
+            },
+            "password_confirmation": null,
+            "confirmation": "none",
+            "precondition": "Payment active with cash above 0 on a final invoice; the project is not Batal; the payment has no open or final receipt yet (an existing one is shown instead); the invoice has no final Kuitansi printed as settled (void that Kuitansi first; a revision helps only once the invoice is no longer Lunas, because a revision of a settled invoice prints as settled again).",
+            "enabled_when": "The payment holds cash received and the invoice has no final Kuitansi printed as settled.",
+            "disabled_reason": "Pembayaran ini hanya berisi potongan, tidak ada uang yang diterima, jadi tidak ada yang dikuitansikan.",
+            "validation": "client_uuid (uuid); the payment belongs to the user's companies (404 otherwise).",
+            "effect": "Creates a Kuitansi Pembayaran draft (type KWP) for the payment: amount = the payment's cash, payer the client (or the treasurer F-06), date today, the default signatory; the number is drawn on finalization (A-DOC-06). A second request returns the open draft or current final. Records no payment, delivery or stock movement (BR-75); a voided payment (A-PAY-02) voids its receipt with it; activity logged.",
+            "success": "Editor kuitansi pembayaran terbuka dengan pratinjau.",
+            "failure": "422 on payment with the reason (payment voided, invoice not final, no cash, project Batal, a Kuitansi printed as settled); 409 IDEMPOTENCY_MISMATCH when the key belongs to another payment.",
+            "recovery": "Void the Kuitansi named in the message (or revise it once the invoice is no longer Lunas), then retry; retry is safe (same key returns the first result).",
+            "handler": "PaymentReceiptController",
+            "frontend": [
+                "resources/js/components/billing/billing-stage.tsx",
+                "resources/js/components/billing/invoice-row.tsx",
+                "resources/js/types/billing.ts"
+            ],
+            "endpoints": [
+                {
+                    "method": "POST",
+                    "uri": "/payments/{payment}/receipt",
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "payments.receipt.store",
+                    "controller": "PaymentReceiptController",
+                    "middleware": [
+                        "auth",
+                        "can:billing.manage"
+                    ],
+                    "password_confirmation": null,
+                    "form_request": null,
+                    "record_parameters": [
+                        "payment"
+                    ],
+                    "inertia": [],
+                    "response": [
+                        "redirect"
+                    ],
+                    "idempotency": [
+                        "client_uuid (repeat returns the first result; other payload 409)"
+                    ],
+                    "tables": [
+                        "documents",
+                        "invoices",
+                        "payments",
+                        "projects",
+                        "users"
+                    ]
+                }
+            ],
+            "idempotency": [
+                "client_uuid (repeat returns the first result; other payload 409)"
+            ],
+            "tables": [
+                "documents",
+                "invoices",
+                "payments",
+                "projects",
+                "users"
+            ],
+            "tests": {
+                "T-KWP-01": [
+                    "tests/Feature/Billing/PaymentReceiptsTest.php"
+                ],
+                "T-KWP-02": [
+                    "tests/Feature/Billing/PaymentReceiptsTest.php"
+                ],
+                "T-KWP-03": [
+                    "tests/Feature/Billing/PaymentReceiptsTest.php"
+                ],
+                "T-KWP-05": [
+                    "tests/Feature/Billing/PaymentReceiptsTest.php"
                 ]
             },
             "guard_tests": [
@@ -10747,6 +10856,7 @@
                         "deliveries",
                         "documents",
                         "invoices",
+                        "payments",
                         "projects",
                         "purchases",
                         "users"
@@ -10763,6 +10873,7 @@
                 "deliveries",
                 "documents",
                 "invoices",
+                "payments",
                 "projects",
                 "purchases",
                 "users"
@@ -11068,6 +11179,7 @@
                         "deliveries",
                         "documents",
                         "invoices",
+                        "payments",
                         "projects",
                         "purchases",
                         "users"
@@ -11083,6 +11195,7 @@
                 "deliveries",
                 "documents",
                 "invoices",
+                "payments",
                 "projects",
                 "purchases",
                 "users"
