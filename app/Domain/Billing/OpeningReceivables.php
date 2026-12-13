@@ -78,6 +78,13 @@ final class OpeningReceivables
 
                 return [$receivable, true];
             });
+        } catch (ValidationException $e) {
+            // A parallel request with the same `client_uuid` may commit between the check above and validate(), whose
+            // duplicate-reference rule then sees that very record: the request is a replay, not a duplicate.
+            if (($first = self::existing($data)) !== null) {
+                return [$first, false];
+            }
+            throw $e;
         } catch (UniqueConstraintViolationException $e) {
             if (($first = self::existing($data)) !== null) {
                 return [$first, false];
