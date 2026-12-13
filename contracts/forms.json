@@ -1727,6 +1727,72 @@
             "unresolved": []
         },
         {
+            "method": "POST",
+            "uri": "/imports/preview",
+            "name": "imports.preview",
+            "actions": [
+                "A-IMP-02"
+            ],
+            "handler": "ImportController@preview",
+            "validation": "inline",
+            "fields": {
+                "file": {
+                    "type": "file",
+                    "format": null,
+                    "required": true,
+                    "nullable": false,
+                    "conditions": [],
+                    "limits": {},
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required",
+                        "file"
+                    ]
+                },
+                "kind": {
+                    "type": null,
+                    "format": null,
+                    "required": true,
+                    "nullable": false,
+                    "conditions": [],
+                    "limits": {
+                        "in": [
+                            "clients",
+                            "suppliers",
+                            "products"
+                        ]
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required",
+                        "Rule::in(ImportKind::values())"
+                    ]
+                }
+            },
+            "messages": {
+                "file.file": "Ukuran file maksimal 5 MB. Pecah menjadi beberapa file.",
+                "file.required": "Pilih file .xlsx terlebih dahulu.",
+                "kind.in": "Pilih jenis data yang akan diimpor.",
+                "kind.required": "Pilih jenis data yang akan diimpor."
+            },
+            "unresolved": []
+        },
+        {
+            "method": "POST",
+            "uri": "/imports/{token}/apply",
+            "name": "imports.apply",
+            "actions": [
+                "A-IMP-03"
+            ],
+            "handler": "ImportController@apply",
+            "validation": "none",
+            "fields": {},
+            "messages": {},
+            "unresolved": []
+        },
+        {
             "method": "DELETE",
             "uri": "/invoices/{invoice}",
             "name": "invoices.destroy",
