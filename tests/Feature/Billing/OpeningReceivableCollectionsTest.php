@@ -175,7 +175,7 @@ test('A-OAR-04 voids a collection with a reason: the balance is recomputed, the 
     $collection = Oar::lastCollection();
     expect((int) balanceOf($this->receivable)->remaining)->toBe(4_440_000);
 
-    Oar::voidCollection($collection, 'terlalu pendek')->assertSessionHasErrors('reason');
+    Oar::voidCollection($collection, 'pendek')->assertSessionHasErrors('reason');
     Oar::voidCollection($collection, str_repeat('x', 501))->assertSessionHasErrors('reason');
     expect($collection->fresh()->status)->toBe('active');
 

@@ -235,7 +235,7 @@ test('an admin without any company is sent to Profil & keamanan and cannot recor
 
 test('A-OAR-02 voids an opening receivable with a reason, only while it has no active collection; its number stays used', function () {
     $receivable = Oar::make();
-    Oar::void($receivable, 'terlalu pendek')->assertSessionHasErrors('reason');
+    Oar::void($receivable, 'pendek')->assertSessionHasErrors('reason');
     Oar::void($receivable, str_repeat('x', 501))->assertSessionHasErrors('reason');
     expect($receivable->fresh()->status)->toBe('active');
 

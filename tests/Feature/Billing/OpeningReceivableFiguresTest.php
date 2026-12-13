@@ -40,6 +40,8 @@ beforeEach(function () {
 
     $this->travelTo(CarbonImmutable::parse('2026-06-10 03:00:00', 'UTC'));
     $this->before = $this->get('/dashboard')->viewData('page')['props'];
+    // A sequence is never rolled back with the test transaction, so the position is read here, before any opening receivable.
+    $this->sequence = DB::selectOne('select last_value, is_called from document_number_seq');
     $this->a = Oar::make(['legacy_reference' => 'A', 'amount' => 7_500_000, 'effective_date' => '2026-01-31', 'due_date' => '2026-04-26']);
     $this->b = Oar::make(['legacy_reference' => 'B', 'amount' => 2_000_000, 'effective_date' => '2026-02-01', 'due_date' => null]);
     $this->c = Oar::make(['legacy_reference' => 'C', 'amount' => 900_000, 'effective_date' => '2026-03-01', 'due_date' => '2026-03-31']);
@@ -145,7 +147,7 @@ test('Admin Operasional with reports.view sees the same Piutang and Terlambat on
 
 test('recording and collecting draw no invoice or document number: the sequence stays where the only invoice left it', function () {
     $sequence = DB::selectOne('select last_value, is_called from document_number_seq');
-    expect((int) $sequence->last_value)->toBe(1)->and((bool) $sequence->is_called)->toBeTrue()
+    expect((int) $sequence->last_value)->toBe((int) $this->sequence->last_value)->and((bool) $sequence->is_called)->toBe((bool) $this->sequence->is_called)
         ->and(DB::table('document_issues')->where('event', 'issued')->count())->toBe(1)->and(DB::table('invoices')->count())->toBe(1)
         ->and(OpeningReceivable::query()->orderBy('id')->pluck('number')->all())->toBe(['PA-C001-2026-0001', 'PA-C001-2026-0002', 'PA-C001-2026-0003'])
         ->and(DB::table('payments')->count())->toBe(1);
