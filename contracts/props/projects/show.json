@@ -3644,6 +3644,12 @@
                                 "name"
                             ]
                         },
+                        "client_lock_reason": {
+                            "type": [
+                                "null",
+                                "string"
+                            ]
+                        },
                         "client_order": {
                             "type": [
                                 "null",
@@ -3771,6 +3777,7 @@
                         "channel",
                         "channel_label",
                         "client",
+                        "client_lock_reason",
                         "client_order",
                         "company",
                         "company_locked",
@@ -7602,6 +7609,12 @@
                                 "name"
                             ]
                         },
+                        "client_lock_reason": {
+                            "type": [
+                                "null",
+                                "string"
+                            ]
+                        },
                         "client_order": {
                             "type": [
                                 "null",
@@ -7729,6 +7742,7 @@
                         "channel",
                         "channel_label",
                         "client",
+                        "client_lock_reason",
                         "client_order",
                         "company",
                         "company_locked",
