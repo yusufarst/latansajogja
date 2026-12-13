@@ -21,11 +21,15 @@ use Throwable;
  * Every other sequence of the schema (the row ids) is raised to the live value as well (LJ-017): an id the live system
  * already handed out is never handed out again, so a link, a log line or a draft kept in a browser for a record that was
  * lost with the older package can never land on a different record that reuses its id.
+ *
+ * The internal record counters (`number_sequences`: PRJ, TB, BK, SO, RT) are raised to the live values the same way
+ * (JOGJA-GAP-027): a project, stock or return number printed after the package was made is never drawn again. A counter of a
+ * company the package does not know is skipped: that company is not restored, and the raised ids keep its id unused.
  */
 final class RecoveryNumbering
 {
     /**
-     * @return array{target: int, guard_target: int, locked: bool, reason: string, marks: array<string, int|null>, product_code: array{live: int, restored: int, next: int}, ids: array<string, int>}
+     * @return array{target: int, guard_target: int, locked: bool, reason: string, marks: array<string, int|null>, product_code: array{live: int, restored: int, next: int}, ids: array<string, int>, counters: list<array{company_id: int, number_code: string, period_key: string, last_value: int}>}
      */
     public static function plan(Connection $restored, Connection $live, string $liveRoot, string $restoredRoot): array
     {
@@ -66,6 +70,12 @@ final class RecoveryNumbering
         } catch (Throwable) {
             $unreadable[] = 'id_sequences';
         }
+        $counters = [];
+        try {
+            $counters = self::recordCounters($live);
+        } catch (Throwable) {
+            $unreadable[] = 'number_sequences';
+        }
         $locked = $unreadable !== [];
 
         return [
@@ -81,6 +91,7 @@ final class RecoveryNumbering
                 'next' => max($productLive, $productRestored) + NumberingReconcile::PRODUCT_CODE_JUMP,
             ],
             'ids' => $ids,
+            'counters' => $counters,
         ];
     }
 
@@ -108,6 +119,19 @@ final class RecoveryNumbering
                     $restored->select("select setval(format('%I.%I', 'public', ?::text)::regclass, ?, true)", [$name, $liveValue]);
                 }
             }
+            $companies = array_flip($restored->table('companies')->pluck('id')->map(fn ($id) => (int) $id)->all());
+            foreach ($plan['counters'] ?? [] as $counter) {
+                if (! isset($companies[$counter['company_id']])) {
+                    continue;
+                }
+                $restored->statement(
+                    'insert into number_sequences (company_id, number_code, period_key, last_value, updated_at)
+                     values (?, ?, ?, ?, now())
+                     on conflict (company_id, number_code, period_key)
+                     do update set last_value = greatest(number_sequences.last_value, excluded.last_value), updated_at = now()',
+                    [$counter['company_id'], $counter['number_code'], $counter['period_key'], $counter['last_value']],
+                );
+            }
         });
     }
 
@@ -125,6 +149,21 @@ final class RecoveryNumbering
         }
 
         return $out;
+    }
+
+    /**
+     * The internal record counters (PRJ, TB, BK, SO, RT per company and year).
+     *
+     * @return list<array{company_id: int, number_code: string, period_key: string, last_value: int}>
+     */
+    public static function recordCounters(Connection $db): array
+    {
+        return $db->table('number_sequences')->orderBy('company_id')->orderBy('number_code')->orderBy('period_key')
+            ->get(['company_id', 'number_code', 'period_key', 'last_value'])
+            ->map(fn ($row) => [
+                'company_id' => (int) $row->company_id, 'number_code' => (string) $row->number_code,
+                'period_key' => (string) $row->period_key, 'last_value' => (int) $row->last_value,
+            ])->values()->all();
     }
 
     public static function register(Connection $db): int
