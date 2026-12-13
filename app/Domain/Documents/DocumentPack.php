@@ -33,7 +33,7 @@ final class DocumentPack
     public const GROUPS = [
         'order' => ['label' => 'Penawaran & pesanan', 'types' => ['PNW']],
         'delivery' => ['label' => 'Pengiriman & serah terima', 'types' => ['SJ', 'BAST', 'BAPB']],
-        'billing' => ['label' => 'Tagihan & pembayaran', 'types' => ['INV', 'NOTA', 'KW', 'LKW', 'SPP']],
+        'billing' => ['label' => 'Tagihan & pembayaran', 'types' => ['INV', 'NOTA', 'KW', 'KWP', 'LKW', 'SPP']],
         'purchase' => ['label' => 'Pembelian', 'types' => ['PO']],
     ];
 

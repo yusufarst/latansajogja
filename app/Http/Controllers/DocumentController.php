@@ -198,8 +198,8 @@ class DocumentController extends Controller
                     'result' => $document->fields['result'] ?? null,
                     'result_note' => $document->fields['result_note'] ?? null,
                     'validity_date' => $document->fields['validity_date'] ?? null,
-                    // KW (docs/09 §4.6): who pays, the client or the treasurer (F-06).
-                    'payer' => $document->type === 'KW' ? ($document->fields['payer'] ?? 'client') : null,
+                    // KW and KWP (docs/09 §4.6, §4.6a): who pays, the client or the treasurer (F-06).
+                    'payer' => in_array($document->type, ['KW', 'KWP'], true) ? ($document->fields['payer'] ?? 'client') : null,
                     'amount' => $document->type === 'SPP' ? (int) ($document->fields['amount'] ?? 0) : null,
                     // A Surat Jalan shows what it prints: the revision's own entry, else the delivery's.
                     'notes' => $delivery && $document->revision > 0 && ! array_key_exists('notes', $document->fields ?? [])
@@ -241,7 +241,7 @@ class DocumentController extends Controller
                 ? ['label' => 'Pembelian', 'href' => route('purchases.show', $document->source_id, false)]
                 : ($document->project ? ['label' => $document->project->number, 'href' => route(match (true) {
                     $document->source_type === 'delivery' => 'projects.deliveries',
-                    in_array($document->source_type, ['invoice', 'kuitansi'], true) => 'projects.billing',
+                    in_array($document->source_type, ['invoice', 'kuitansi', 'payment'], true) => 'projects.billing',
                     DocumentScope::has($document->type) => 'projects.documents',
                     default => 'projects.order',
                 }, $document->project, false)] : null),
@@ -359,7 +359,7 @@ class DocumentController extends Controller
             if ($locked->type === 'BAST') {
                 $fields['show_values'] = (bool) ($data['show_values'] ?? false);
             }
-            if ($locked->type === 'KW') {
+            if (in_array($locked->type, ['KW', 'KWP'], true)) {
                 $fields['payer'] = $data['payer'] ?? 'client';
             }
             if ($locked->type === 'BAPB') {

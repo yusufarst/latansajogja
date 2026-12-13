@@ -5,8 +5,8 @@ import { expectNoAxeViolations, snap } from './support';
 
 /*
 | S11 Tagihan & Pembayaran (S-26) and Daftar tagihan (S-40): a Termin invoice from the stage, its draft in the editor,
-| *Finalkan*, *Tandai sudah ditagihkan*, payments with a deduction and an overpayment, a Kuitansi made from the invoice,
-| a voided payment, and the list with its ageing (T-INV-01, T-INV-02, T-PAY-01, T-PAY-02, T-DOC-06, T-LIST-01).
+| *Finalkan*, *Tandai sudah ditagihkan*, payments with a deduction and an overpayment, a Kuitansi made from the invoice, a receipt per payment,
+| a voided payment, and the list with its ageing (T-INV-01, T-INV-02, T-PAY-01, T-PAY-02, T-DOC-06, T-KWP-01, T-LIST-01).
 | One project of C002 per viewport. P000110 is the one seeded product no other spec uses; it is never delivered, so the
 | project needs no stock. 3 pcs of it are Rp 30.000 and C002 is PKP from 2026 (DPP 11/12, PPN 12 %), so a Termin of 30 %
 | is Rp 9.990 and the rest of the project Rp 23.310.
@@ -186,6 +186,14 @@ test.describe('S11 Tagihan & Pembayaran', () => {
         const first = row.locator('[data-test="invoice-payments"] [data-test^="payment-"][data-status="active"]');
         await expect(first).toHaveCount(1);
         await expect(first).toContainText('PPh 22');
+        // A-PAY-04 (T-KWP-01): the payment offers *Buat kuitansi pembayaran*, which opens the draft of its receipt; back on
+        // the stage the draft is listed beside its payment and the button is gone.
+        const stage = page.url();
+        await first.locator('[data-test="create-receipt"]').click();
+        await expect(page).toHaveURL(/\/documents\/\d+$/);
+        await page.goto(stage);
+        await expect(row.locator('[data-test="payment-receipt"]')).toHaveCount(1);
+        await expect(first.locator('[data-test="create-receipt"]')).toHaveCount(0);
         // Unmarking is refused while a payment exists (BR-64): the entry is disabled with its reason.
         await row.locator('[data-test="row-menu"]').click();
         const unmark = page.getByRole('menuitem', { name: /Batalkan tanda ditagihkan/ });

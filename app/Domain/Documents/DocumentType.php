@@ -20,13 +20,14 @@ final readonly class DocumentType
         'INV' => ['label' => 'Invoice', 'title' => 'Invoice', 'source' => 'invoice', 'template' => 1, 'letter' => true],
         'NOTA' => ['label' => 'Nota', 'title' => 'Nota', 'source' => 'invoice', 'template' => 1, 'letter' => false],
         'KW' => ['label' => 'Kuitansi', 'title' => 'Kuitansi', 'source' => 'invoice', 'template' => 1, 'letter' => false],
+        'KWP' => ['label' => 'Kuitansi Pembayaran', 'title' => 'Kuitansi Pembayaran', 'source' => 'payment', 'template' => 1, 'letter' => false],
         'LKW' => ['label' => 'Lampiran Kuitansi', 'title' => 'Lampiran Kuitansi', 'source' => 'kuitansi', 'template' => 1, 'letter' => false],
         'SPP' => ['label' => 'Surat Permintaan Pembayaran', 'title' => 'Surat Permintaan Pembayaran', 'source' => 'invoice', 'template' => 1, 'letter' => true],
         'PO' => ['label' => 'PO', 'title' => 'Purchase Order', 'source' => 'purchase', 'template' => 1, 'letter' => true],
     ];
 
-    /** Types whose snapshot builder exists (S6: the Penawaran; S7: the PO; S9: the Surat Jalan; S10: BAST and BAPB; S11: the invoice documents). */
-    public const BUILT = ['PNW', 'SJ', 'BAST', 'BAPB', 'INV', 'NOTA', 'KW', 'LKW', 'SPP', 'PO'];
+    /** Types whose snapshot builder exists (S6: the Penawaran; S7: the PO; S9: the Surat Jalan; S10: BAST and BAPB; S11: the invoice documents; JOGJA-GAP-021: the Kuitansi Pembayaran). */
+    public const BUILT = ['PNW', 'SJ', 'BAST', 'BAPB', 'INV', 'NOTA', 'KW', 'KWP', 'LKW', 'SPP', 'PO'];
 
     private function __construct(
         public string $code,
@@ -65,6 +66,7 @@ final readonly class DocumentType
             'PO' => new PurchaseOrderSnapshot,
             'INV', 'NOTA' => new InvoiceSnapshot,
             'KW' => new ReceiptSnapshot,
+            'KWP' => new PaymentReceiptSnapshot,
             'LKW' => new ReceiptAnnexSnapshot,
             'SPP' => new PaymentRequestSnapshot,
             default => throw new InvalidArgumentException("No snapshot builder for {$this->code} yet."),

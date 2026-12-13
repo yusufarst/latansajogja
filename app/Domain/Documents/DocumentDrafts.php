@@ -12,6 +12,7 @@ use App\Models\CompanySignatory;
 use App\Models\Delivery;
 use App\Models\Document;
 use App\Models\Invoice;
+use App\Models\Payment;
 use App\Models\Project;
 use App\Models\Purchase;
 use App\Models\User;
@@ -453,7 +454,7 @@ final class DocumentDrafts
         }
     }
 
-    /** Lock order of every document action: project, then the purchase of a PO, the delivery of a Surat Jalan or the invoice of an invoice document, then the document. */
+    /** Lock order of every document action: project, then the purchase of a PO, the delivery of a Surat Jalan or the invoice of an invoice document or of a payment's receipt, then the document. */
     public static function lockProject(Document $document): void
     {
         if ($document->project_id !== null) {
@@ -472,6 +473,13 @@ final class DocumentDrafts
         }
         if ($document->source_type === 'kuitansi') {
             $invoiceId = Document::query()->whereKey($document->source_id)->value('source_id');
+            if ($invoiceId !== null) {
+                Invoice::query()->whereKey($invoiceId)->lockForUpdate()->firstOrFail();
+            }
+        }
+        // The invoice of the payment of a Kuitansi Pembayaran (voiding a payment locks project, invoice and payment in this order).
+        if ($document->source_type === 'payment') {
+            $invoiceId = Payment::query()->whereKey($document->source_id)->value('invoice_id');
             if ($invoiceId !== null) {
                 Invoice::query()->whereKey($invoiceId)->lockForUpdate()->firstOrFail();
             }

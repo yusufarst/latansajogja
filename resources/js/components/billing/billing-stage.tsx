@@ -5,6 +5,7 @@ import DocumentController from '@/actions/App/Http/Controllers/DocumentControlle
 import InvoiceBillingController from '@/actions/App/Http/Controllers/InvoiceBillingController';
 import InvoiceController from '@/actions/App/Http/Controllers/InvoiceController';
 import InvoiceWriteOffController from '@/actions/App/Http/Controllers/InvoiceWriteOffController';
+import PaymentReceiptController from '@/actions/App/Http/Controllers/PaymentReceiptController';
 import PaymentVoidController from '@/actions/App/Http/Controllers/PaymentVoidController';
 import { BillingMarkDialog } from '@/components/billing/billing-mark-dialog';
 import { InvoiceDialog } from '@/components/billing/invoice-dialog';
@@ -75,6 +76,8 @@ export function BillingStage({ label, project, view }: { label: string; project:
     const [busy, setBusy] = useState(false);
     const [failure, setFailure] = useState<string | undefined>(undefined);
     const [creating, setCreating] = useState<string | null>(null);
+    // The reason a refused A-PAY-04 gives (the button explains most refusals beforehand; this covers a change in between).
+    const [receiptError, setReceiptError] = useState<string | null>(null);
     // One client_uuid per confirmation, made when its dialog opens and kept for a retry (§9.3).
     const uuid = useRef('');
     const createUuids = useRef<Record<string, string>>({});
@@ -116,6 +119,24 @@ export function BillingStage({ label, project, view }: { label: string; project:
         onPay: (invoice) => open({ type: 'pay', invoice }),
         onWriteOff: (invoice) => open({ type: 'write-off', invoice }),
         onVoidPayment: (invoice, payment) => open({ type: 'void-payment', invoice, payment }),
+        onCreateReceipt: (_invoice, payment) => {
+            const key = `receipt:${payment.id}`;
+            // One client_uuid per payment for the page visit: a double tap opens the same draft (A-PAY-04).
+            createUuids.current[key] ??= newUuid();
+            router.post(
+                PaymentReceiptController.url(payment.id),
+                { client_uuid: createUuids.current[key] },
+                {
+                    onStart: () => {
+                        setCreating(key);
+                        setReceiptError(null);
+                    },
+                    onFinish: () => setCreating(null),
+                    onError: (errors: Record<string, string>) =>
+                        setReceiptError(errors.payment ?? errors.client_uuid ?? Object.values(errors)[0] ?? null),
+                },
+            );
+        },
         onCreateDocument: (invoice, dependent) => {
             const key = `${dependent.type}:${invoice.id}`;
             // One client_uuid per document and invoice for the page visit: a double tap opens the same draft (A-DOC-02).
@@ -153,6 +174,12 @@ export function BillingStage({ label, project, view }: { label: string; project:
             {create.visible && !create.enabled && create.reason && (
                 <p id="invoice-reason" className="text-sm text-muted-foreground" data-test="invoice-reason">
                     {create.reason}
+                </p>
+            )}
+
+            {receiptError && (
+                <p className="text-sm text-destructive" role="alert" data-test="receipt-error">
+                    {receiptError}
                 </p>
             )}
 

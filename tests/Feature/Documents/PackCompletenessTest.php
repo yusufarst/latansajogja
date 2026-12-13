@@ -1,9 +1,11 @@
 <?php
 
+use App\Domain\Documents\DocumentPack;
 use App\Domain\Projects\NextStep;
 use App\Domain\Projects\ProjectStateBuilder;
 use App\Models\Document;
 use App\Models\Invoice;
+use App\Models\Payment;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -96,3 +98,97 @@ test('an SPP is not asked for an invoice with nothing left to pay, and is asked 
     $rows = collect($this->get("/projects/{$this->s->project->id}/documents")->viewData('page')['props']['documents']['rows'])->where('type', 'SPP');
     expect($rows)->toBeEmpty();
 })->group('T-PRJ-03');
+
+/** A payment on the invoice (A-PAY-01), returned. @param  array<string, mixed>  $overrides */
+function packPayment(Invoice $invoice, array $overrides = []): Payment
+{
+    BillingActions::pay($invoice, $overrides)->assertSessionHasNoErrors();
+
+    return BillingActions::lastPayment();
+}
+
+/** A receipt of the payment made and finalized (A-PAY-04, A-DOC-06). */
+function packReceipt(Payment $payment): Document
+{
+    test()->post("/payments/{$payment->id}/receipt", ['client_uuid' => (string) Str::uuid()])->assertSessionHasNoErrors();
+    $receipt = Document::query()->where('type', 'KWP')->where('source_id', $payment->id)->orderByDesc('id')->firstOrFail();
+    BillingActions::finalizeDocument($receipt)->assertOk();
+
+    return $receipt->fresh();
+}
+
+test('T-KWP-04 a ticked Kuitansi Pembayaran is asked once per active payment with cash, and named the same everywhere', function () {
+    savePack(['KWP']);
+    $invoice = BillingActions::final(['kind' => 'full']);
+    // A final invoice nobody paid yet has nothing to receipt: nothing is missing.
+    $r = packReadings();
+    expect($r['s28'])->toBe([])->and($r['check']['ok'])->toBeTrue()->and($r['home'])->toBe(0);
+
+    $first = packPayment($invoice, ['cash_amount' => 6_000_000, 'received_date' => '2026-06-08']);
+    $second = packPayment($invoice, ['cash_amount' => 4_000_000, 'received_date' => '2026-06-09']);
+    $r = packReadings();
+    expect($r['s28'])->toBe(['Kuitansi Pembayaran (Penuh, 08-06-2026, Rp 6.000.000)', 'Kuitansi Pembayaran (Penuh, 09-06-2026, Rp 4.000.000)'])
+        ->and($r['check']['ok'])->toBeFalse()
+        ->and($r['check']['detail'])->toBe('Belum final: Kuitansi Pembayaran (Penuh, 08-06-2026, Rp 6.000.000), Kuitansi Pembayaran (Penuh, 09-06-2026, Rp 4.000.000).')
+        ->and($r['home'])->toBe(2);
+
+    // A draft receipt is not final: the payment is still named.
+    $this->post("/payments/{$first->id}/receipt", ['client_uuid' => (string) Str::uuid()])->assertSessionHasNoErrors();
+    expect(packReadings()['home'])->toBe(2);
+
+    packReceipt($second);
+    $r = packReadings();
+    expect($r['s28'])->toBe(['Kuitansi Pembayaran (Penuh, 08-06-2026, Rp 6.000.000)'])->and($r['home'])->toBe(1);
+
+    BillingActions::finalizeDocument(Document::query()->where('type', 'KWP')->where('source_id', $first->id)->sole())->assertOk();
+    $r = packReadings();
+    expect($r['s28'])->toBe([])->and($r['check']['ok'])->toBeTrue()->and($r['home'])->toBe(0)->and($r['step'])->not->toBe(11);
+})->group('T-KWP-04', 'T-PRJ-03');
+
+test('T-KWP-04 a voided payment, a payment without cash and a voided receipt of a live payment are handled: only live cash payments need a final receipt', function () {
+    savePack(['KWP']);
+    $invoice = BillingActions::final(['kind' => 'full']);
+    $wrong = packPayment($invoice, ['cash_amount' => 6_000_000]);
+    $deductionOnly = packPayment($invoice, ['cash_amount' => 0, 'deductions' => [['type' => 'pph_23', 'amount' => 120_000]]]);
+    expect(packReadings()['s28'])->toHaveCount(1);
+
+    // The payment is voided: it requires nothing, and its voided receipt answers nothing either.
+    $this->post("/payments/{$wrong->id}/void", ['reason' => 'Salah mencatat nominal.'])->assertSessionHasNoErrors();
+    expect(packReadings()['s28'])->toBe([])->and(packReadings()['check']['ok'])->toBeTrue();
+
+    $live = packPayment($invoice, ['cash_amount' => 4_000_000]);
+    $receipt = packReceipt($live);
+    expect(packReadings()['s28'])->toBe([]);
+    // The receipt of a live payment is voided on its own: the payment needs a final one again.
+    $this->post("/documents/{$receipt->id}/void", ['reason' => 'Dibuat atas pembayaran yang keliru dipilih.'])->assertSessionHasNoErrors();
+    expect(packReadings()['s28'])->toBe(['Kuitansi Pembayaran (Penuh, 10-06-2026, Rp 4.000.000)'])->and($deductionOnly->fresh()->status)->toBe('active');
+})->group('T-KWP-04', 'T-PRJ-03');
+
+test('T-KWP-04 a project whose pack does not tick the receipt asks for none, whatever its payments', function () {
+    $invoice = BillingActions::final(['kind' => 'full']);
+    packPayment($invoice, ['cash_amount' => 6_000_000]);
+    foreach ([['KW'], ['INV', 'KW', 'LKW', 'SPP'], ['PNW', 'SJ', 'INV', 'KW']] as $types) {
+        savePack($types);
+        expect(array_filter(packReadings()['s28'], fn (string $label) => str_starts_with($label, 'Kuitansi Pembayaran')))->toBe([]);
+    }
+    // The presets of docs/09 §7 stay as they were: none of them asks for the receipt.
+    foreach (DocumentPack::PRESETS as $preset) {
+        expect($preset['types'])->not->toContain('KWP');
+    }
+    expect(DocumentPack::GROUPS['billing']['types'])->toContain('KWP');
+})->group('T-KWP-04', 'T-PRJ-03');
+
+test('T-KWP-04 Selesaikan proyek follows the chosen pack: with the receipt ticked, a paid project completes only with its final receipts', function () {
+    savePack(['INV', 'KWP']);
+    $invoice = BillingActions::final(['kind' => 'full']);
+    BillingActions::mark($invoice, ['billed_date' => '2026-06-10', 'due_date' => '2026-07-10'])->assertSessionHasNoErrors();
+    $first = packPayment($invoice, ['cash_amount' => 12_000_000]);
+    $second = packPayment($invoice, ['cash_amount' => 8_000_000]);
+    $checks = fn () => collect($this->get("/projects/{$this->s->project->id}/completion")->viewData('page')['props']['completion']['checks'])->keyBy('key');
+    expect($checks()['settled']['ok'])->toBeTrue()->and($checks()['documents']['ok'])->toBeFalse()
+        ->and($checks()['documents']['detail'])->toContain('Kuitansi Pembayaran');
+
+    packReceipt($first);
+    packReceipt($second);
+    expect($checks()['documents']['ok'])->toBeTrue();
+})->group('T-KWP-04');

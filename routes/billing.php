@@ -8,6 +8,7 @@ use App\Http\Controllers\OpeningReceivableCollectionVoidController;
 use App\Http\Controllers\OpeningReceivableController;
 use App\Http\Controllers\OpeningReceivableVoidController;
 use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\PaymentReceiptController;
 use App\Http\Controllers\PaymentVoidController;
 use App\Http\Controllers\ProjectWorkspaceController;
 use Illuminate\Support\Facades\Route;
@@ -27,6 +28,7 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('invoices/{invoice}/billing', [InvoiceBillingController::class, 'destroy'])->name('invoices.billing.destroy'); // A-INV-05
         Route::post('invoices/{invoice}/payments', [PaymentController::class, 'store'])->middleware('throttle:writes')->name('invoices.payments.store'); // A-PAY-01
         Route::post('payments/{payment}/void', PaymentVoidController::class)->name('payments.void'); // A-PAY-02
+        Route::post('payments/{payment}/receipt', PaymentReceiptController::class)->name('payments.receipt.store'); // A-PAY-04
 
         // S-77 Piutang awal (JOGJA-GAP-010, BR-76–BR-79): balances from before this app, never invoices or sales.
         Route::get('opening-receivables', [OpeningReceivableController::class, 'index'])->name('opening-receivables.index'); // A-OAR-05

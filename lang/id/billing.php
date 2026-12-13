@@ -78,4 +78,9 @@ return [
     'readiness_signatory' => 'Penanda tangan',
     'readiness_date' => 'Tanggal dokumen',
     'pre_payment_line' => 'Untuk proses pembayaran',
+    // Kuitansi Pembayaran, the receipt of one payment (docs/09 §4.6a, JOGJA-GAP-021).
+    'receipt_settled_kuitansi' => 'Kuitansi :nomor sudah dicetak sebagai tanda lunas, sehingga kuitansi pembayaran akan menggandakan nilainya. Batalkan Kuitansi itu terlebih dahulu; revisi hanya membantu bila Invoice tidak lagi Lunas.',
+    'receipt_void_reason' => 'Pembayaran dibatalkan: :alasan',
+    'readiness_receipt_payment' => 'Pembayaran aktif dengan uang diterima',
+    'kuitansi_receipts_warning' => 'Invoice ini sudah punya Kuitansi Pembayaran: Kuitansi dicetak dengan tulisan "Untuk proses pembayaran" agar nilai pembayaran tidak dihitung dua kali.',
 ];

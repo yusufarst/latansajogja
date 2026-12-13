@@ -25,7 +25,8 @@ use Illuminate\Validation\ValidationException;
  * (idempotent on its `client_uuid`), never edited, and mistakes are voided with a reason and recorded again. Every
  * write runs under the project lock and then the invoice row lock (docs/02 §9), so two parallel payments never both
  * see the same remainder. Settled = cash + deductions and is above 0; the status is derived from the sums (BR-71).
- * Finalizing a Kuitansi never reaches this class (BR-75).
+ * Finalizing a Kuitansi or a Kuitansi Pembayaran never reaches this class (BR-75); voiding a payment does reach the
+ * receipt of that payment ({@see PaymentReceipts}).
  */
 final class Payments
 {
@@ -120,6 +121,8 @@ final class Payments
                 throw ValidationException::withMessages(['payment' => __('billing.payment_not_active')]);
             }
             $locked->forceFill(['status' => 'void', 'void_reason' => $reason, 'voided_at' => now(), 'voided_by' => $user->id])->save();
+            // JOGJA-GAP-021: the receipt of the payment goes with it (a final one becomes *Batal*, a draft is removed).
+            PaymentReceipts::voidWithPayment($locked, $reason, $user);
             Activity::log('A-PAY-02', $locked, array_filter([
                 'status' => ['active', 'void'],
                 'cash' => [$locked->cash_amount, null],

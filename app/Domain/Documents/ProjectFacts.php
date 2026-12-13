@@ -30,14 +30,14 @@ final class ProjectFacts
         'location' => ['id' => 'F-01', 'label' => 'Lokasi pekerjaan atau pengiriman', 'used_by' => ['SJ', 'BAST'], 'role' => null],
         'funding_source' => ['id' => 'F-02', 'label' => 'Sumber dana', 'used_by' => ['BAST', 'SPP'], 'role' => null],
         'fiscal_year' => ['id' => 'F-03', 'label' => 'Tahun anggaran', 'used_by' => ['BAST', 'SPP'], 'role' => null],
-        'account_code' => ['id' => 'F-04', 'label' => 'Kode rekening (MAK)', 'used_by' => ['KW', 'SPP'], 'role' => null],
+        'account_code' => ['id' => 'F-04', 'label' => 'Kode rekening (MAK)', 'used_by' => ['KW', 'KWP', 'SPP'], 'role' => null],
         'ppk' => ['id' => 'F-05', 'label' => 'Pejabat Pembuat Komitmen (PPK)', 'used_by' => ['KW', 'SPP', 'BAST'], 'role' => 'ppk'],
-        'treasurer' => ['id' => 'F-06', 'label' => 'Bendahara', 'used_by' => ['KW'], 'role' => 'bendahara'],
+        'treasurer' => ['id' => 'F-06', 'label' => 'Bendahara', 'used_by' => ['KW', 'KWP'], 'role' => 'bendahara'],
         'receiver' => ['id' => 'F-07', 'label' => 'Pejabat penerima', 'used_by' => ['BAST'], 'role' => 'penerima'],
         'inspection_team' => ['id' => 'F-08', 'label' => 'Tim pemeriksa', 'used_by' => ['BAPB'], 'role' => 'pemeriksa'],
         'delivery_period' => ['id' => 'F-09', 'label' => 'Jangka waktu penyerahan', 'used_by' => ['PNW'], 'role' => null],
-        'siplah_code' => ['id' => 'F-10', 'label' => 'Kode pesanan SIPLAH', 'used_by' => ['INV', 'KW'], 'role' => null],
-        'siplah_va' => ['id' => 'F-11', 'label' => 'Nomor virtual account', 'used_by' => ['INV', 'KW'], 'role' => null],
+        'siplah_code' => ['id' => 'F-10', 'label' => 'Kode pesanan SIPLAH', 'used_by' => ['INV', 'KW', 'KWP'], 'role' => null],
+        'siplah_va' => ['id' => 'F-11', 'label' => 'Nomor virtual account', 'used_by' => ['INV', 'KW', 'KWP'], 'role' => null],
         'request_ref' => ['id' => 'F-12', 'label' => 'Permintaan dari klien (nomor dan tanggal)', 'used_by' => ['PNW'], 'role' => null],
     ];
 
