@@ -15,13 +15,14 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 
 ## 1. Status eksekusi
 
-**REMEDIASI BACKEND (directive pemilik 2026-12-12 "backend completeness first").** Urutan baru (COMMON-STANDARD 1.9.0 §0.2 butir 2): rekonsiliasi audit → backend kedua aplikasi lengkap → regresi → verifikasi ulang independen → Backend Completeness Gate → deploy Kasir lalu Jogja (otorisasi terpisah) → overhaul Antigravity → penerimaan dan go-live. Audit independen fase 2 (baseline `e38d74f`) menyatakan backend Jogja **belum lengkap** dan gerbangnya **TIDAK LULUS**: 61 temuan terbuka untuk Jogja termasuk temuan bersama (12 P0, 13 P1), ditambah sepuluh kebutuhan wajib yang sebelumnya dijadwalkan untuk rilis berikutnya dan kini ditarik ke cakupan sebelum gate. Status per ID opak ada di dasbor gabungan [AUDIT-REMEDIATION](https://github.com/yusufarst/kasir-latansa/blob/main/docs/AUDIT-REMEDIATION.md); detail temuan rahasia dan disimpan di luar Git. Penulis implementasi tunggal repo ini: sesi cloud "Latansa Jogja build S1–S15". Sesi lokal "LATANSA JOGJA Autonomous" hanya mereview read-only. Production **NO-GO**; PR rilis [#22](https://github.com/yusufarst/latansajogja/pull/22) tidak di-merge.
+**REMEDIASI BACKEND (directive pemilik 2026-12-12 "backend completeness first").** Urutan baru (COMMON-STANDARD 1.9.0 §0.2 butir 2): rekonsiliasi audit → backend kedua aplikasi lengkap → regresi → verifikasi ulang independen → Backend Completeness Gate → deploy Kasir lalu Jogja (otorisasi terpisah) → overhaul Antigravity → penerimaan dan go-live. Audit independen fase 2 (baseline `e38d74f`) menyatakan backend Jogja **belum lengkap** dan gerbangnya **TIDAK LULUS**: 61 temuan terbuka untuk Jogja termasuk temuan bersama (12 P0, 13 P1), ditambah sepuluh kebutuhan wajib yang sebelumnya dijadwalkan untuk rilis berikutnya dan kini ditarik ke cakupan sebelum gate. Status per ID opak ada di dasbor gabungan [AUDIT-REMEDIATION](https://github.com/yusufarst/kasir-latansa/blob/main/docs/AUDIT-REMEDIATION.md); detail temuan rahasia dan disimpan di luar Git. Penulis implementasi tunggal repo ini: sesi cloud "Sesi 2 — Latansa Jogja" (takeover diotorisasi pemilik 2026-12-12; penulis sebelumnya berhenti, push terakhirnya 04:04Z). Sesi lokal "LATANSA JOGJA Autonomous" hanya mereview read-only. Production **NO-GO**; PR rilis [#22](https://github.com/yusufarst/latansajogja/pull/22) tidak di-merge.
 
 **Kemajuan remediasi (ID opak saja):**
 
 | Batch | ID | Status | Bukti |
 | --- | --- | --- | --- |
-| 1 — pajak dan dokumen | JOGJA-DEF-002, JOGJA-DEF-001, JOGJA-DEF-003, JOGJA-DEF-004 | **di-push**, menunggu `gate` (pull request batch 1) | Tes regresi T-INV-03, T-INV-01, T-PRJ-03, T-DOC-05; semua gagal pada kode `main` sebelum perbaikan dan lulus sesudahnya (lokal). Ketertelusuran di [REQUIREMENTS-MATRIX](REQUIREMENTS-MATRIX.md) |
+| 1 — pajak dan dokumen | JOGJA-DEF-002, JOGJA-DEF-001, JOGJA-DEF-003, JOGJA-DEF-004 | **merged** ke `main` (`f47c58e`, [#34](https://github.com/yusufarst/latansajogja/pull/34)), **CI-verified** (`gate` hijau pada head `6566698`) | Tes regresi T-INV-03, T-INV-01, T-PRJ-03, T-DOC-05; semua gagal pada kode `main` sebelum perbaikan dan lulus sesudahnya (lokal). Ketertelusuran di [REQUIREMENTS-MATRIX](REQUIREMENTS-MATRIX.md) |
+| 2 — backup dan pipeline rilis | JOGJA-NEW-01, JOGJA-GAP-032, JOGJA-GAP-033, JOGJA-NEW-04 | **di-push**, menunggu `gate` (pull request batch 2) | T-BAK-03 (`tests/Backup/PackageReadingTest.php`: segel manifest, kunci lama lewat `APP_PREVIOUS_KEYS`, dump yang tidak bisa dibaca, objek basis data asing, allowlist TOC), T-OPS-01 (`tests/Feature/Ops/ReleasePipelineTest.php`). Bukti CI menyusul di pull request batch 2 |
 
 Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis subtotal untuk BR-61/BR-90 bersama Q-04. Satu tafsiran untuk dikonfirmasi koordinator: SPP hanya diminta untuk tagihan final yang masih punya sisa (S-28 memang tidak bisa membuatnya bila sisa nol).
 
@@ -80,7 +81,7 @@ Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis sub
 
 ## 4. Tugas sekarang dan berikutnya
 
-- **Sekarang:** remediasi batch 1 (pajak dan dokumen) oleh sesi cloud penulis tunggal.
+- **Sekarang:** remediasi batch 2 (backup dan pipeline rilis) oleh sesi cloud penulis tunggal; batch 1 sudah merged.
 - **Berikutnya:** batch 2 (backup dan pipeline), 3 (isolasi perusahaan dan otorisasi), 4 (akun), 5 (kontrak frontend), 6 (sepuluh kebutuhan wajib), 7 (sisa P1/P2); lalu regresi, verifikasi ulang independen dan Backend Completeness Gate. Rilis tetap butuh otorisasi pemilik terpisah, Kasir Latansa lebih dulu.
 
 ## 5. Fungsi terbaru
