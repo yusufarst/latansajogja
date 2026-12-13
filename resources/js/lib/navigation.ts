@@ -4,9 +4,11 @@ import {
     Boxes,
     Building2,
     DatabaseBackup,
+    FileSpreadsheet,
     FileText,
     FolderKanban,
     FolderPlus,
+    History,
     House,
     PackageMinus,
     PackagePlus,
@@ -26,6 +28,7 @@ import { index as backupsIndex } from '@/routes/backups';
 import { index as clientsIndex } from '@/routes/clients';
 import { index as companiesIndex } from '@/routes/companies';
 import { index as documentsIndex } from '@/routes/documents';
+import { index as importsIndex } from '@/routes/imports';
 import { index as invoicesIndex } from '@/routes/invoices';
 import { index as productsIndex } from '@/routes/products';
 import { index as projectsIndex } from '@/routes/projects';
@@ -169,6 +172,17 @@ export const mainNav: NavEntry[] = [
         requiresCompany: true,
         keywords: ['produk', 'barcode', 'harga'],
     },
+    // Impor data (S-54, data.import): the owner, or an admin with the import toggle; Excel in, previewed, then applied.
+    {
+        title: 'Impor data',
+        href: importsIndex(),
+        icon: FileSpreadsheet,
+        section: 'Data',
+        activePrefix: '/imports',
+        capability: 'data.import',
+        requiresCompany: true,
+        keywords: ['excel', 'xlsx', 'unggah', 'template', 'impor'],
+    },
 ];
 
 export type AccountEntry = {
@@ -182,7 +196,7 @@ export type AccountEntry = {
     keywords?: string[];
 };
 
-/** Account menu: Profil & keamanan, Perusahaan, Pengguna and Backup & Pemulihan (Owner), Perangkat ini (S-75) and Keluar; later slices add theirs. */
+/** Account menu: Profil & keamanan, Perusahaan, Pengguna, Riwayat aktivitas and Backup & Pemulihan (Owner), Perangkat ini (S-75) and Keluar; later slices add theirs. */
 export const accountNav: AccountEntry[] = [
     {
         title: 'Profil & keamanan',
@@ -214,6 +228,14 @@ export const accountNav: AccountEntry[] = [
         activePrefix: '/settings/users',
         capability: 'users.manage',
         keywords: ['staf', 'akun', 'admin'],
+    },
+    {
+        title: 'Riwayat aktivitas',
+        href: '/settings/activity',
+        icon: History,
+        activePrefix: '/settings/activity',
+        capability: 'audit.view',
+        keywords: ['log', 'audit', 'jejak', 'aktivitas'],
     },
     {
         title: 'Backup & Pemulihan',

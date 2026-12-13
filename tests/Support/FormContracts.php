@@ -1,0 +1,1379 @@
+<?php
+
+namespace Tests\Support;
+
+use Closure;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Route as RoutingRoute;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\Rules\Password;
+use ReflectionClass;
+use ReflectionMethod;
+use ReflectionNamedType;
+use Stringable;
+use Throwable;
+
+/**
+ * The form contract (contracts/forms.json, COMMON-GAP-002): one entry per registered POST, PUT, PATCH and DELETE route
+ * with the fields its handler validates, each with type, format, required, nullable, limits, the conditions it depends
+ * on and the rules as written, plus the custom messages. T-CAP-02 generates it from the code and compares it with the
+ * committed file, so a changed rule fails CI until the contract is regenerated.
+ *
+ * The validation is read from the source (PHP tokens): the arrays passed to `->validate()`, `->validateWithBag()` and
+ * `Validator::make()` in the handler and in the methods it calls (same class, imported App classes, injected services,
+ * two calls deep), the handler's FormRequest `rules()` and `messages()`, and the rule arrays those name through
+ * variables (`=`, `+=`, `[key] =`, inside `if` and `foreach`), ternaries, spreads, `array_merge()` and method calls. A
+ * condition that follows from the call (a literal argument, an omitted default, a route model that is never null) is
+ * decided; any other lands in the field's `when`. A public static App method without parameters that returns the rules
+ * is called, so its loops give real field names. Whatever the reader cannot follow is listed in `unresolved`, which
+ * T-CAP-02 refuses: the contract never silently drops a rule.
+ */
+final class FormContracts
+{
+    public const JSON = 'contracts/forms.json';
+
+    private const WRITE = ['POST', 'PUT', 'PATCH', 'DELETE'];
+
+    private const DEPTH = 2;
+
+    /** The rule names that give a field its data type, in order of precedence. */
+    private const TYPES = ['boolean' => 'boolean', 'accepted' => 'boolean', 'integer' => 'integer', 'numeric' => 'number',
+        'decimal' => 'number', 'array' => 'array', 'list' => 'array', 'file' => 'file', 'image' => 'file', 'mimes' => 'file',
+        'string' => 'string', 'email' => 'string', 'uuid' => 'string', 'date_format' => 'string', 'date' => 'string',
+        'password' => 'string', 'current_password' => 'string', 'regex' => 'string', 'not_regex' => 'string'];
+
+    private const FORMATS = ['email' => 'email', 'uuid' => 'uuid', 'date_format' => 'date_format', 'date' => 'date', 'image' => 'image'];
+
+    private const CONDITIONS = ['sometimes', 'present', 'filled', 'required_if', 'required_unless', 'required_with', 'required_with_all',
+        'required_without', 'required_without_all', 'required_if_accepted', 'exclude_if', 'exclude_unless', 'exclude_with',
+        'exclude_without', 'prohibited', 'prohibited_if', 'prohibited_unless', 'prohibits', 'missing', 'missing_with'];
+
+    private const LIMITS = ['min', 'max', 'between', 'size', 'digits', 'digits_between', 'max_digits', 'min_digits', 'decimal',
+        'regex', 'not_regex', 'in', 'not_in', 'enum', 'date_format', 'after', 'after_or_equal', 'before', 'before_or_equal',
+        'mimes', 'mimetypes', 'extensions', 'dimensions', 'distinct', 'different', 'same', 'confirmed', 'gt', 'gte', 'lt',
+        'lte', 'multiple_of', 'unique', 'exists', 'current_password', 'password'];
+
+    /** @param  callable(string): string  $translate resolves `__('key')` messages */
+    public static function build(string $root, callable $translate): array
+    {
+        $contract = json_decode((string) file_get_contents($root.'/contracts/actions.json'), true, flags: JSON_THROW_ON_ERROR);
+        $actions = [];
+        foreach ($contract['actions'] as $a) {
+            if (! isset($a['id'], $a['method'], $a['route'])) {
+                continue;
+            }
+            foreach (CapabilityMatrix::expand((string) $a['method'], (string) $a['route']) as [$method, $uri]) {
+                $actions[strtoupper(trim($method)).' '.self::normal($uri)][] = $a['id'];
+            }
+        }
+
+        $forms = [];
+        foreach (Route::getRoutes()->getRoutes() as $route) {
+            foreach (array_values(array_intersect(self::WRITE, $route->methods())) as $method) {
+                $uri = '/'.ltrim($route->uri(), '/');
+                $ids = array_values(array_unique($actions[$method.' '.self::normal($uri)] ?? []));
+                sort($ids);
+                $forms[] = self::form($route, $method, $uri, $ids, $translate, fn (string $type) => self::concrete($type));
+            }
+        }
+        usort($forms, fn (array $a, array $b) => [$a['uri'], $a['method']] <=> [$b['uri'], $b['method']]);
+
+        return [
+            'about' => 'Form contract (COMMON-GAP-002): one entry per registered POST, PUT, PATCH and DELETE route with the fields its handler validates. Generated by T-CAP-02 (tests/Feature/Security/FormContractsTest.php, tests/Support/FormContracts.php) from the validation in the code; never edit by hand.',
+            'format' => [
+                'forms[]' => 'method, uri, route name, the contract actions it serves (contracts/actions.json), handler, validation source (inline, form request, none), fields, messages',
+                'fields' => 'name in dot notation (`*` is each item of a list; a name in quotes is built by the code) => {type, format, required, nullable, conditions, limits, when, rules}',
+                'type' => 'string | integer | number | boolean | array | file | null when no rule fixes it',
+                'required' => 'true when the rules hold `required`; `conditions` names the rules that make presence conditional (sometimes, required_if, required_with, ...)',
+                'limits' => 'rule => argument for the limit rules (min, max, between, size, digits, regex, in, enum, date_format, unique, exists, ...); a rule built by the code is kept as written',
+                'when' => 'the code conditions under which the field is validated at all (empty: always)',
+                'source' => '`rules` (validated) or `read: $request->accessor()` (read by the handler without a validation rule, checked by the code itself; type from the accessor)',
+                'rules' => 'the rules as written in the code, in order',
+                'messages' => 'the custom messages (rule key => Indonesian text); every other rule uses lang/id/validation.php',
+                'refusals' => 'business refusals after validation (422 on a field, 403, 404, 409) are the failure and disabled_reason texts of contracts/actions.json',
+            ],
+            'forms' => $forms,
+        ];
+    }
+
+    /**
+     * @param  list<string>  $actionIds
+     * @param  callable(string): ?string  $concrete  the class the container gives for an injected interface
+     */
+    public static function form(RoutingRoute $route, string $method, string $uri, array $actionIds, callable $translate, callable $concrete): array
+    {
+        $entry = ['method' => $method, 'uri' => $uri, 'name' => $route->getName(), 'actions' => $actionIds, 'handler' => 'Closure',
+            'validation' => 'none', 'fields' => [], 'messages' => [], 'unresolved' => []];
+        $action = $route->getActionName();
+        if ($action === 'Closure') {
+            return self::finish($entry);
+        }
+        [$class, $name] = str_contains($action, '@') ? explode('@', $action, 2) : [$action, '__invoke'];
+        $entry['handler'] = self::short($class).'@'.$name;
+        if (! class_exists($class) || ! method_exists($class, $name)) {
+            $entry['unresolved'][] = 'handler not found';
+
+            return self::finish($entry);
+        }
+
+        return self::finish(self::read($entry, new ReflectionClass($class), $name, $translate, $concrete));
+    }
+
+    /** Fills the entry from the handler method. */
+    public static function read(array $entry, ReflectionClass $class, string $name, callable $translate, callable $concrete): array
+    {
+        $handler = $class->getMethod($name);
+        $kinds = [];
+        $bindings = [];
+        $services = [];
+        foreach ($handler->getParameters() as $param) {
+            $type = $param->getType();
+            if (! $type instanceof ReflectionNamedType || $type->isBuiltin()) {
+                continue;
+            }
+            $bindings['$'.$param->getName()] = $type->allowsNull() ? null : 'object';
+            $typeName = $type->getName();
+            if (is_subclass_of($typeName, FormRequest::class)) {
+                $request = new ReflectionClass($typeName);
+                $kinds[] = 'form request '.self::short($typeName);
+                $frame = self::frame($request, 'rules', []);
+                if ($frame !== null) {
+                    self::collect($entry, self::returnOf($frame), $frame, [], $translate, 0);
+                }
+                $messages = self::frame($request, 'messages', []);
+                if ($messages !== null) {
+                    self::messages($entry, self::returnOf($messages), $messages, $translate);
+                }
+            } elseif (! is_a($typeName, Request::class, true) && ! is_subclass_of($typeName, Model::class)) {
+                $service = interface_exists($typeName) ? $concrete($typeName) : $typeName;
+                if ($service !== null && class_exists($service)) {
+                    $services['$'.$param->getName()] = $service;
+                }
+            }
+        }
+
+        $root = self::frame($class, $name, $bindings);
+        $frames = $root === null ? [] : self::frames($root, $services, self::DEPTH);
+        foreach ($frames as $frame) {
+            foreach (self::validationCalls($frame['src']) as [$rules, $messages]) {
+                $kinds[] = 'inline';
+                self::collect($entry, $rules, $frame, [], $translate, 0);
+                if ($messages !== null) {
+                    self::messages($entry, $messages, $frame, $translate);
+                }
+            }
+        }
+        $entry['validation'] = $kinds === [] ? 'none' : implode(', ', array_values(array_unique($kinds)));
+        // Fields the handler reads straight from the request without a rule: listed so the form knows their names.
+        foreach ($frames as $frame) {
+            preg_match_all('/(?:\$request|request\(\))->(input|string|str|integer|boolean|float|date|file|enum|array|collect)\(\s*([\'"])([\w.*-]+)\2/', $frame['src'], $reads, PREG_SET_ORDER);
+            foreach ($reads as [, $accessor, , $field]) {
+                if (! isset($entry['fields'][$field])) {
+                    $entry['fields'][$field][] = ['rules' => [], 'when' => [], 'class' => $frame['class']->getName(), 'read' => $accessor];
+                }
+            }
+        }
+
+        return $entry;
+    }
+
+    private static function finish(array $entry): array
+    {
+        ksort($entry['fields']);
+        ksort($entry['messages']);
+        foreach ($entry['fields'] as $field => $parts) {
+            $entry['fields'][$field] = self::merge($parts);
+        }
+        $entry['fields'] = (object) $entry['fields'];
+        $entry['messages'] = (object) $entry['messages'];
+        $entry['unresolved'] = array_values(array_unique($entry['unresolved']));
+
+        return $entry;
+    }
+
+    // ---------- frames: a method's body with what is known about its variables ----------
+
+    /** @param  array<string, ?string>  $bindings  variable => 'true' | 'false' | 'null' | 'object' (null: unknown) */
+    private static function frame(ReflectionClass $class, string $method, array $bindings): ?array
+    {
+        if (! $class->hasMethod($method)) {
+            return null;
+        }
+        $reflection = $class->getMethod($method);
+        $src = self::methodSource($reflection);
+        $frame = ['class' => $class, 'method' => $reflection, 'src' => $src, 'bindings' => $bindings, 'defs' => []];
+        // Flags such as `$creating = $purchase === null;`: decided from what is known, else kept as their definition.
+        foreach (self::statements($src) as $s) {
+            if ($s['op'] === '=' && $s['key'] === null && $s['conds'] === [] && ! str_starts_with(ltrim($s['value']), '[')
+                && ! array_key_exists($s['var'], $frame['bindings']) && preg_match('/(===|!==|==|!=|\binstanceof\b|^!)/', $s['value'])) {
+                $value = self::decide($s['value'], $frame['bindings']);
+                if ($value !== null) {
+                    $frame['bindings'][$s['var']] = $value ? 'true' : 'false';
+                } else {
+                    $frame['defs'][$s['var']] = self::normalise($s['value']);
+                }
+            }
+        }
+
+        return $frame;
+    }
+
+    /**
+     * The frame and the frames of the methods it calls, $depth calls deep.
+     *
+     * @param  array<string, class-string>  $services  injected variable => class
+     * @return list<array<string, mixed>>
+     */
+    private static function frames(array $root, array $services, int $depth, array &$seen = []): array
+    {
+        $key = $root['class']->getName().'::'.$root['method']->getName();
+        if (isset($seen[$key])) {
+            return [];
+        }
+        $seen[$key] = true;
+        $out = [$root];
+        if ($depth === 0) {
+            return $out;
+        }
+        foreach (self::calls($root['src']) as [$target, $method, $args]) {
+            $class = match (true) {
+                in_array($target, ['$this', 'self', 'static'], true) => $root['class'],
+                isset($services[$target]) => new ReflectionClass($services[$target]),
+                default => self::imported($target, $root['class']),
+            };
+            if ($class === null || ($class->getName() !== $root['class']->getName() && ! str_starts_with($class->getName(), 'App\\'))) {
+                continue;
+            }
+            $frame = self::callee($class, $method, $args, $root);
+            if ($frame !== null) {
+                $out = [...$out, ...self::frames($frame, [], $depth - 1, $seen)];
+            }
+        }
+
+        return $out;
+    }
+
+    /** The frame of a called method, its parameters bound from the call's literal arguments, defaults and known variables. */
+    private static function callee(ReflectionClass $class, string $method, array $args, array $caller): ?array
+    {
+        if (! $class->hasMethod($method)) {
+            return null;
+        }
+        $positional = [];
+        $named = [];
+        foreach ($args as $a) {
+            if (preg_match('/^(\w+)\s*:(?!:)\s*(.+)$/s', $a, $m)) {
+                $named[$m[1]] = $m[2];
+            } else {
+                $positional[] = $a;
+            }
+        }
+        $bindings = [];
+        foreach ($class->getMethod($method)->getParameters() as $i => $param) {
+            $arg = $named[$param->getName()] ?? $positional[$i] ?? null;
+            $value = null;
+            if ($arg !== null) {
+                $value = self::known(trim($arg), $caller['bindings']);
+            } elseif ($param->isDefaultValueAvailable()) {
+                $default = $param->getDefaultValue();
+                $value = $default === null ? 'null' : (is_bool($default) ? ($default ? 'true' : 'false') : null);
+            }
+            $bindings['$'.$param->getName()] = $value;
+        }
+
+        return self::frame($class, $method, $bindings);
+    }
+
+    private static function known(string $arg, array $bindings): ?string
+    {
+        return match (strtolower($arg)) {
+            'true' => 'true',
+            'false' => 'false',
+            'null' => 'null',
+            default => $bindings[$arg] ?? null,
+        };
+    }
+
+    /** Whether a condition holds, from the known variables; null when it cannot be told. */
+    private static function decide(string $cond, array $bindings): ?bool
+    {
+        $cond = self::unwrap(trim($cond));
+        if (preg_match('/^!\s*(.+)$/s', $cond, $m) && ! str_starts_with($m[1], '=')) {
+            $inner = self::decide($m[1], $bindings);
+
+            return $inner === null ? null : ! $inner;
+        }
+        if (preg_match('/^\$\w+$/', $cond) && isset($bindings[$cond])) {
+            return in_array($bindings[$cond], ['true', 'object'], true);
+        }
+        $var = $op = null;
+        if (preg_match('/^(\$\w+)\s*(===|!==|==|!=)\s*null$/i', $cond, $m)) {
+            [$var, $op] = [$m[1], $m[2]];
+        } elseif (preg_match('/^null\s*(===|!==|==|!=)\s*(\$\w+)$/i', $cond, $m)) {
+            [$var, $op] = [$m[2], $m[1]];
+        }
+        if ($var === null || ! isset($bindings[$var])) {
+            return null;
+        }
+        $isNull = $bindings[$var] === 'null';
+
+        return in_array($op, ['===', '=='], true) ? $isNull : ! $isNull;
+    }
+
+    /** A condition as it reads in the contract: a flag is replaced by its definition when it has one. */
+    private static function condition(string $cond, array $frame): string
+    {
+        $cond = self::normalise(self::unwrap(trim($cond)));
+        $negated = false;
+        if (preg_match('/^!\s*\(?\s*(\$\w+)\s*\)?$/', $cond, $m)) {
+            [$cond, $negated] = [$m[1], true];
+        }
+        if (isset($frame['defs'][$cond])) {
+            $cond = $negated ? '('.$frame['defs'][$cond].')' : $frame['defs'][$cond];
+        }
+
+        return $negated ? '! '.(str_starts_with($cond, '(') ? $cond : '('.$cond.')') : $cond;
+    }
+
+    // ---------- collecting the rules ----------
+
+    private static function collect(array &$entry, string $expr, array $frame, array $when, callable $translate, int $depth): void
+    {
+        $expr = self::unwrap(trim($expr));
+        if ($depth > 6) {
+            $entry['unresolved'][] = self::normalise($expr);
+
+            return;
+        }
+        $ternary = self::ternary($expr);
+        if ($ternary !== null) {
+            [$cond, $then, $else] = $ternary;
+            $holds = self::decide($cond, $frame['bindings']);
+            if ($holds !== false) {
+                self::collect($entry, $then, $frame, $holds === true ? $when : [...$when, self::condition($cond, $frame)], $translate, $depth + 1);
+            }
+            if ($holds !== true) {
+                self::collect($entry, $else, $frame, $holds === false ? $when : [...$when, self::condition('! ('.self::unwrap($cond).')', $frame)], $translate, $depth + 1);
+            }
+
+            return;
+        }
+        if (str_starts_with($expr, '[') && str_ends_with($expr, ']')) {
+            foreach (self::elements(substr($expr, 1, -1)) as [$key, $value]) {
+                if ($key === null) {
+                    self::collect($entry, (string) preg_replace('/^\.\.\./', '', $value), $frame, $when, $translate, $depth + 1);
+                } else {
+                    self::field($entry, $key, $value, $frame, $when);
+                }
+            }
+
+            return;
+        }
+        if (preg_match('/^array_merge\s*\(/', $expr)) {
+            $tokens = self::tokens($expr);
+            $open = array_search('(', $tokens, true);
+            foreach (self::arguments($tokens, (int) $open) as $arg) {
+                self::collect($entry, $arg, $frame, $when, $translate, $depth + 1);
+            }
+
+            return;
+        }
+        $call = self::call($expr);
+        if ($call !== null) {
+            [$target, $method, $args] = $call;
+            $class = in_array($target, ['$this', 'self', 'static'], true) ? $frame['class'] : self::imported($target, $frame['class']);
+            if ($class !== null && $class->hasMethod($method)) {
+                $reflection = $class->getMethod($method);
+                if ($reflection->isStatic() && $reflection->isPublic() && $reflection->getNumberOfRequiredParameters() === 0 && $args === []
+                    && str_starts_with($class->getName(), 'App\\')) {
+                    try {
+                        $rules = $reflection->invoke(null);
+                    } catch (Throwable) {
+                        $rules = null;
+                    }
+                    if (is_array($rules)) {
+                        foreach ($rules as $field => $value) {
+                            self::add($entry, (string) $field, array_map(self::stringify(...), is_array($value) ? array_values($value) : [$value]), $when, $class->getName());
+                        }
+
+                        return;
+                    }
+                }
+                $callee = self::callee($class, $method, $args, $frame);
+                if ($callee !== null) {
+                    self::collect($entry, self::returnOf($callee), $callee, $when, $translate, $depth + 1);
+
+                    return;
+                }
+            }
+        }
+        if (preg_match('/^\$\w+$/', $expr)) {
+            $found = false;
+            foreach (self::statements($frame['src']) as $s) {
+                if ($s['var'] !== $expr || ($s['key'] === null && ! in_array($s['op'], ['=', '+='], true))) {
+                    continue;
+                }
+                $found = true;
+                $conds = $when;
+                foreach ($s['conds'] as $c) {
+                    $holds = str_starts_with($c, 'foreach') ? null : self::decide($c, $frame['bindings']);
+                    if ($holds === false) {
+                        continue 2;
+                    }
+                    if ($holds === null) {
+                        $conds[] = str_starts_with($c, 'foreach') ? $c : self::condition($c, $frame);
+                    }
+                }
+                if ($s['key'] !== null) {
+                    self::field($entry, $s['key'], $s['value'], $frame, $conds);
+                } else {
+                    self::collect($entry, $s['value'], $frame, $conds, $translate, $depth + 1);
+                }
+            }
+            if ($found) {
+                return;
+            }
+        }
+        $entry['unresolved'][] = self::normalise($expr);
+    }
+
+    private static function field(array &$entry, string $key, string $value, array $frame, array $when): void
+    {
+        $ternary = self::ternary(self::unwrap(trim($value)));
+        if ($ternary !== null && self::decide($ternary[0], $frame['bindings']) === null) {
+            // Rules that depend on the request: each branch is a variant of the field.
+            self::field($entry, $key, $ternary[1], $frame, [...$when, self::condition($ternary[0], $frame)]);
+            self::field($entry, $key, $ternary[2], $frame, [...$when, self::condition('! ('.self::unwrap($ternary[0]).')', $frame)]);
+
+            return;
+        }
+        // A key named by a loop over known values, such as `foreach (array_keys(X::TOGGLES) as $column)`, becomes each value.
+        if (preg_match('/^\$\w+$/', trim($key))) {
+            foreach ($when as $i => $cond) {
+                if (preg_match('/^foreach \((.+) as (?:\$\w+ => )?(\$\w+)\)$/s', $cond, $m) && $m[2] === trim($key)
+                    && ([$ok, $values] = self::value($m[1], $frame)) && $ok && is_array($values)) {
+                    $rest = array_values(array_diff_key($when, [$i => true]));
+                    foreach (str_contains($cond, ' => ') ? array_keys($values) : $values as $name) {
+                        self::add($entry, (string) $name, self::rules($value, $frame), $rest, $frame['class']->getName());
+                    }
+
+                    return;
+                }
+            }
+        }
+        $name = self::literal($key) ?? self::evaluateKey($key, $frame['class']) ?? self::normalise($key);
+        self::add($entry, $name, self::rules($value, $frame), $when, $frame['class']->getName());
+    }
+
+    /** @param  list<string>  $rules */
+    private static function add(array &$entry, string $field, array $rules, array $when, string $class): void
+    {
+        $when = array_values(array_unique($when));
+        foreach ($entry['fields'][$field] ?? [] as $i => $part) {
+            if ($part['when'] === $when) {
+                // The same field under the same conditions: one rule list, as PHP keeps one value per key.
+                $entry['fields'][$field][$i]['rules'] = array_values(array_unique([...$part['rules'], ...$rules]));
+
+                return;
+            }
+        }
+        $entry['fields'][$field][] = ['rules' => $rules, 'when' => $when, 'class' => $class];
+    }
+
+    /**
+     * One field's parts: a single description, the same rules under complementary conditions as always validated,
+     * else the variants.
+     *
+     * @param  list<array{rules: list<string>, when: list<string>, class: string}>  $parts
+     */
+    private static function merge(array $parts): array
+    {
+        if (count($parts) === 2 && $parts[0]['rules'] === $parts[1]['rules'] && count($parts[0]['when']) === count($parts[1]['when'])) {
+            $a = $parts[0]['when'];
+            $b = $parts[1]['when'];
+            $common = array_values(array_intersect($a, $b));
+            $restA = array_values(array_diff($a, $common));
+            $restB = array_values(array_diff($b, $common));
+            if (count($restA) === 1 && count($restB) === 1 && self::complementary($restA[0], $restB[0])) {
+                $parts = [['rules' => $parts[0]['rules'], 'when' => $common, 'class' => $parts[0]['class']]];
+            }
+        }
+        if (count($parts) === 1) {
+            return self::describe($parts[0]['rules'], $parts[0]['when'], $parts[0]['class'], $parts[0]['read'] ?? null);
+        }
+
+        return ['variants' => array_map(fn (array $p) => self::describe($p['rules'], $p['when'], $p['class']), $parts)];
+    }
+
+    private static function complementary(string $a, string $b): bool
+    {
+        $inner = fn (string $c) => preg_match('/^!\s*\((.*)\)$/s', $c, $m) ? $m[1] : null;
+
+        return $inner($a) === $b || $inner($b) === $a || $inner($a) === '('.$b.')' || $inner($b) === '('.$a.')';
+    }
+
+    private static function messages(array &$entry, string $expr, array $frame, callable $translate): void
+    {
+        $expr = self::unwrap(trim($expr));
+        $call = self::call($expr);
+        if ($call !== null && in_array($call[0], ['$this', 'self', 'static'], true)) {
+            $callee = self::callee($frame['class'], $call[1], $call[2], $frame);
+            $expr = $callee === null ? $expr : self::unwrap(self::returnOf($callee));
+        }
+        if (! str_starts_with($expr, '[')) {
+            $entry['unresolved'][] = 'messages '.self::normalise($expr);
+
+            return;
+        }
+        foreach (self::elements(substr($expr, 1, -1)) as [$key, $value]) {
+            if ($key === null) {
+                $entry['unresolved'][] = 'messages '.self::normalise($value);
+
+                continue;
+            }
+            $name = self::literal($key) ?? self::normalise($key);
+            $text = self::literal($value);
+            if ($text === null && preg_match('/^__\(\s*(\'[^\']*\'|"[^"$]*")\s*\)$/', trim($value), $m)) {
+                $text = $translate((string) self::literal($m[1]));
+            }
+            $entry['messages'][$name] = $text ?? self::normalise($value);
+        }
+    }
+
+    /** @return list<string> */
+    private static function rules(string $value, array $frame): array
+    {
+        $value = self::unwrap(trim($value));
+        $ternary = self::ternary($value);
+        if ($ternary !== null && ($holds = self::decide($ternary[0], $frame['bindings'])) !== null) {
+            return self::rules($holds ? $ternary[1] : $ternary[2], $frame);
+        }
+        $literal = self::literal($value);
+        if ($literal !== null) {
+            return array_values(array_filter(explode('|', $literal), fn ($r) => $r !== ''));
+        }
+        $list = self::ruleList($value, $frame);
+        if ($list !== null) {
+            return $list;
+        }
+        if (str_starts_with($value, '[') && str_ends_with($value, ']')) {
+            $out = [];
+            foreach (self::elements(substr($value, 1, -1)) as [, $item]) {
+                $item = self::unwrap(trim($item));
+                $choice = self::ternary($item);
+                if ($choice !== null && ($holds = self::decide($choice[0], $frame['bindings'])) !== null) {
+                    $item = self::unwrap(trim($holds ? $choice[1] : $choice[2]));
+                }
+                $spliced = self::ruleList((string) preg_replace('/^\.\.\./', '', $item), $frame);
+                if ($spliced !== null) {
+                    array_push($out, ...$spliced);
+
+                    continue;
+                }
+                $out[] = self::literal($item) ?? (preg_match('/^(static\s+)?(function|fn)\b/', $item) ? 'closure' : self::normalise($item));
+            }
+
+            return $out;
+        }
+
+        return [self::normalise($value)];
+    }
+
+    /** @return list<string>|null the rules of a method call that returns a rule list, such as `$this->passwordRules()` */
+    private static function ruleList(string $expr, array $frame): ?array
+    {
+        $call = self::call(trim($expr));
+        if ($call === null) {
+            return null;
+        }
+        $class = in_array($call[0], ['$this', 'self', 'static'], true) ? $frame['class'] : self::imported($call[0], $frame['class']);
+        $callee = $class === null ? null : self::callee($class, $call[1], $call[2], $frame);
+        if ($callee === null) {
+            return null;
+        }
+        $returned = self::unwrap(self::returnOf($callee));
+
+        return str_starts_with($returned, '[') || self::literal($returned) !== null ? self::rules($returned, $callee) : null;
+    }
+
+    /**
+     * @param  list<string>  $rules
+     * @param  list<string>  $when
+     */
+    private static function describe(array $rules, array $when, string $class, ?string $read = null): array
+    {
+        if ($read !== null) {
+            $type = ['string' => 'string', 'str' => 'string', 'integer' => 'integer', 'boolean' => 'boolean', 'float' => 'number',
+                'date' => 'string', 'file' => 'file', 'enum' => 'string', 'array' => 'array', 'collect' => 'array'][$read] ?? null;
+
+            return ['type' => $type, 'format' => $read === 'date' ? 'date' : null, 'required' => false, 'nullable' => true,
+                'conditions' => [], 'limits' => (object) [], 'when' => [], 'source' => 'read: $request->'.$read.'()', 'rules' => []];
+        }
+        $names = [];
+        $limits = [];
+        $frame = ['class' => new ReflectionClass($class), 'bindings' => []];
+        foreach ($rules as $rule) {
+            [$name, $arg] = self::ruleName($rule);
+            $names[] = $name;
+            if (in_array($name, self::LIMITS, true)) {
+                $limits[$name] = $arg === null ? true : self::resolve($name, $arg, $frame);
+            }
+        }
+        $type = null;
+        foreach (self::TYPES as $rule => $t) {
+            if (in_array($rule, $names, true)) {
+                $type = $t;
+                break;
+            }
+        }
+        $format = null;
+        foreach (self::FORMATS as $rule => $f) {
+            if (in_array($rule, $names, true)) {
+                $format = $f === 'date_format' && is_string($limits['date_format'] ?? null) ? 'date_format:'.$limits['date_format'] : $f;
+                break;
+            }
+        }
+        ksort($limits);
+
+        return [
+            'type' => $type,
+            'format' => $format,
+            'required' => in_array('required', $names, true),
+            'nullable' => in_array('nullable', $names, true),
+            'conditions' => array_values(array_intersect(self::CONDITIONS, $names)),
+            'limits' => (object) $limits,
+            'when' => $when,
+            'source' => 'rules',
+            'rules' => $rules,
+        ];
+    }
+
+    /** @return array{0: string, 1: string|null} the rule's name and argument */
+    public static function ruleName(string $rule): array
+    {
+        if (preg_match('/^([\'"])([a-z_]+):(.*)$/s', $rule, $m)) {
+            // A rule built by the code, such as 'max:'.self::MAX or "required_with:{$base}.nip".
+            $arg = $m[1] === "'" ? (string) preg_replace("/^'\s*\.\s*/", '', $m[3]) : rtrim($m[3], '"');
+
+            return [$m[2], $arg];
+        }
+        if (preg_match('/^(?:new\s+)?\\\\?(?:Illuminate\\\\Validation\\\\)?Rule::(\w+)\(/', $rule, $m)) {
+            return [strtolower((string) preg_replace('/([a-z])([A-Z])/', '$1_$2', $m[1])), $rule];
+        }
+        if (preg_match('/^\\\\?(?:Illuminate\\\\Validation\\\\Rules\\\\)?(Password|File)::/', $rule, $m)) {
+            return [$m[1] === 'Password' ? 'password' : 'file', $rule];
+        }
+        $parts = explode(':', $rule, 2);
+
+        return [$parts[0], $parts[1] ?? null];
+    }
+
+    private static function stringify(mixed $rule): string
+    {
+        return match (true) {
+            is_string($rule) => $rule,
+            $rule instanceof Closure => 'closure',
+            $rule instanceof Stringable, is_object($rule) && method_exists($rule, '__toString') => (string) $rule,
+            is_object($rule) => 'new '.(new ReflectionClass($rule))->getShortName(),
+            default => var_export($rule, true),
+        };
+    }
+
+    /** A limit's argument with constants, lists and enums resolved, so the contract carries values, not names. */
+    private static function resolve(string $rule, string $arg, array $frame): mixed
+    {
+        if (preg_match('/^Rule::(in|notIn)\((.*)\)$/s', $arg, $m)) {
+            $values = [];
+            foreach (self::arguments(self::tokens('('.$m[2].')'), 0) as $item) {
+                [$ok, $value] = self::value($item, $frame);
+                if (! $ok) {
+                    return $arg;
+                }
+                array_push($values, ...(is_array($value) ? array_values($value) : [$value]));
+            }
+
+            return $values;
+        }
+        if (preg_match('/^Rule::enum\((.+)::class\)$/', $arg, $m) && ($enum = self::imported($m[1], $frame['class'], false)) !== null && $enum->isEnum()) {
+            return array_map(fn ($case) => $case->value ?? $case->name, $enum->getName()::cases());
+        }
+        if (preg_match('/^(?:\\\\?Illuminate\\\\Validation\\\\Rules\\\\)?Password::defaults?\(\)$/', $arg) && $rule === 'password') {
+            try {
+                $password = Password::default();
+                $out = [];
+                foreach (['min', 'max', 'mixedCase', 'letters', 'numbers', 'symbols', 'uncompromised'] as $property) {
+                    if (property_exists($password, $property)) {
+                        $out[$property] = (new \ReflectionProperty($password, $property))->getValue($password);
+                    }
+                }
+
+                return $out;
+            } catch (Throwable) {
+                return $arg;
+            }
+        }
+        if (in_array($rule, ['in', 'not_in', 'mimes', 'extensions'], true) && ! str_contains($arg, '(')) {
+            return array_map(fn ($v) => trim($v, '"'), explode(',', $arg));
+        }
+        [$ok, $value] = self::value($arg, $frame);
+        if ($ok && (is_scalar($value) || is_array($value))) {
+            return is_string($value) && is_numeric($value) && in_array($rule, ['min', 'max', 'size', 'digits', 'between', 'gt', 'gte', 'lt', 'lte', 'max_digits', 'min_digits'], true) ? $value + 0 : $value;
+        }
+
+        return $arg;
+    }
+
+    /**
+     * The value of a constant expression: literals, numbers and their arithmetic, class constants, `X::class`, static App
+     * methods without parameters, `count()`, `array_keys()`, `array_values()` and literal arrays.
+     *
+     * @return array{0: bool, 1: mixed}
+     */
+    private static function value(string $expr, array $frame): array
+    {
+        $expr = self::unwrap(trim($expr));
+        if ($expr === '') {
+            return [false, null];
+        }
+        $literal = self::literal($expr);
+        if ($literal !== null) {
+            return [true, $literal];
+        }
+        if (preg_match('/^-?\d+(\.\d+)?$/', $expr)) {
+            return [true, $expr + 0];
+        }
+        if (preg_match('/^[\d\s()+\-*\/]+$/', $expr) && preg_match('/\d/', $expr)) {
+            $result = self::arithmetic(self::tokens($expr));
+
+            return [$result !== null, $result];
+        }
+        if (preg_match('/^(true|false|null)$/i', $expr)) {
+            return [true, json_decode(strtolower($expr))];
+        }
+        if (preg_match('/^(self|static|\\\\?[A-Z][\w\\\\]*)::(class|[A-Z][A-Z0-9_]*)$/', $expr, $m)) {
+            $class = in_array($m[1], ['self', 'static'], true) ? $frame['class'] : self::imported($m[1], $frame['class'], false);
+            if ($class === null) {
+                return [false, null];
+            }
+            if ($m[2] === 'class') {
+                return [true, $class->getName()];
+            }
+
+            return $class->hasConstant($m[2]) ? [true, $class->getConstant($m[2])] : [false, null];
+        }
+        if (preg_match('/^(count|array_keys|array_values)\((.+)\)$/s', $expr, $m)) {
+            [$ok, $inner] = self::value($m[2], $frame);
+            if (! $ok || ! is_array($inner)) {
+                return [false, null];
+            }
+
+            return [true, match ($m[1]) {
+                'count' => count($inner), 'array_keys' => array_keys($inner), default => array_values($inner)
+            }];
+        }
+        if (str_starts_with($expr, '[') && str_ends_with($expr, ']')) {
+            $out = [];
+            foreach (self::elements(substr($expr, 1, -1)) as [$key, $item]) {
+                [$ok, $value] = self::value($item, $frame);
+                if (! $ok) {
+                    return [false, null];
+                }
+                if ($key === null) {
+                    $out[] = $value;
+                } else {
+                    [$okKey, $k] = self::value($key, $frame);
+                    if (! $okKey || ! is_scalar($k)) {
+                        return [false, null];
+                    }
+                    $out[$k] = $value;
+                }
+            }
+
+            return [true, $out];
+        }
+        $call = self::call($expr);
+        if ($call !== null && $call[2] === []) {
+            $class = in_array($call[0], ['self', 'static'], true) ? $frame['class'] : self::imported($call[0], $frame['class']);
+            if ($class !== null && $class->hasMethod($call[1])) {
+                $method = $class->getMethod($call[1]);
+                if ($method->isStatic() && $method->isPublic() && $method->getNumberOfRequiredParameters() === 0) {
+                    try {
+                        return [true, $method->invoke(null)];
+                    } catch (Throwable) {
+                        return [false, null];
+                    }
+                }
+            }
+        }
+
+        return [false, null];
+    }
+
+    /** Integer arithmetic over + - * / ** and brackets, without eval. */
+    private static function arithmetic(array $tokens): int|float|null
+    {
+        $tokens = array_values(array_filter($tokens, fn ($t) => ! (is_array($t) && $t[0] === T_WHITESPACE)));
+        $i = 0;
+        $parse = function (int $level) use (&$parse, &$i, $tokens): int|float|null {
+            if ($level === 3) {
+                $t = $tokens[$i] ?? null;
+                if ($t === '(') {
+                    $i++;
+                    $v = $parse(0);
+                    $i++;
+
+                    return $v;
+                }
+                if ($t === '-') {
+                    $i++;
+                    $v = $parse(3);
+
+                    return $v === null ? null : -$v;
+                }
+                $i++;
+
+                return is_array($t) && in_array($t[0], [T_LNUMBER, T_DNUMBER], true) ? $t[1] + 0 : null;
+            }
+            $left = $parse($level + 1);
+            $ops = [0 => ['+', '-'], 1 => ['*', '/'], 2 => [T_POW]][$level];
+            while (($t = $tokens[$i] ?? null) !== null && (in_array($t, $ops, true) || (is_array($t) && in_array($t[0], $ops, true)))) {
+                $i++;
+                $right = $level === 2 ? $parse(2) : $parse($level + 1);
+                if ($left === null || $right === null || ($t === '/' && $right == 0)) {
+                    return null;
+                }
+                $left = match (true) {
+                    $t === '+' => $left + $right, $t === '-' => $left - $right, $t === '*' => $left * $right, $t === '/' => $left / $right, default => $left ** $right
+                };
+            }
+
+            return $left;
+        };
+        $value = $parse(0);
+
+        return $i === count($tokens) ? $value : null;
+    }
+
+    /** A key such as Fortify::username(): a static call without arguments, evaluated. */
+    private static function evaluateKey(string $key, ReflectionClass $owner): ?string
+    {
+        if (! preg_match('/^(\\\\?[A-Z][\w\\\\]*)::(\w+)\(\)$/', trim($key), $m)) {
+            return null;
+        }
+        $class = self::imported($m[1], $owner, false);
+        if ($class === null || ! $class->hasMethod($m[2]) || ! $class->getMethod($m[2])->isStatic()) {
+            return null;
+        }
+        $value = $class->getMethod($m[2])->invoke(null);
+
+        return is_string($value) ? $value : null;
+    }
+
+    /** The class a name means in the file of $owner (its imports, else its namespace); App classes only unless told. */
+    private static function imported(string $name, ReflectionClass $owner, bool $appOnly = true): ?ReflectionClass
+    {
+        if (! preg_match('/^\\\\?[A-Z][\w\\\\]*$/', $name)) {
+            return null;
+        }
+        if (str_starts_with($name, '\\')) {
+            $fqcn = ltrim($name, '\\');
+        } else {
+            $fqcn = null;
+            $first = explode('\\', $name, 2);
+            preg_match_all('/^use\s+([A-Za-z0-9_\\\\]+?)(?:\s+as\s+(\w+))?;/m', (string) file_get_contents((string) $owner->getFileName()), $uses, PREG_SET_ORDER);
+            foreach ($uses as $u) {
+                $alias = ($u[2] ?? '') !== '' ? $u[2] : substr((string) strrchr('\\'.$u[1], '\\'), 1);
+                if ($alias === $first[0]) {
+                    $fqcn = $u[1].(isset($first[1]) ? '\\'.$first[1] : '');
+                }
+            }
+            $fqcn ??= $owner->getNamespaceName().'\\'.$name;
+        }
+        if (! class_exists($fqcn) || ($appOnly && ! str_starts_with($fqcn, 'App\\'))) {
+            return null;
+        }
+
+        return new ReflectionClass($fqcn);
+    }
+
+    private static function concrete(string $interface): ?string
+    {
+        try {
+            $instance = app($interface);
+        } catch (Throwable) {
+            return null;
+        }
+
+        return is_object($instance) ? $instance::class : null;
+    }
+
+    // ---------- reading the source ----------
+
+    /** The body of the method: a default value or an attribute in the signature is not a statement. */
+    private static function methodSource(ReflectionMethod $method): string
+    {
+        $file = $method->getFileName();
+        if ($file === false) {
+            return '';
+        }
+        $lines = file($file) ?: [];
+        $src = implode('', array_slice($lines, $method->getStartLine() - 1, $method->getEndLine() - $method->getStartLine() + 1));
+        $tokens = self::tokens($src);
+        $depth = 0;
+        foreach ($tokens as $i => $t) {
+            // The body opens at the first "{" outside the parameter list.
+            if ($t === '(') {
+                $depth++;
+            } elseif ($t === ')') {
+                $depth--;
+            } elseif ($t === '{' && $depth === 0) {
+                return self::slice($tokens, $i, count($tokens));
+            }
+        }
+
+        return '';
+    }
+
+    /** The expression the method returns (its first `return` outside closures). */
+    private static function returnOf(array $frame): string
+    {
+        $tokens = self::tokens($frame['src']);
+        $closures = [];
+        $depth = 0;
+        $pendingClosure = false;
+        foreach ($tokens as $i => $t) {
+            if (is_array($t) && $t[0] === T_FUNCTION) {
+                $pendingClosure = true;
+            }
+            if ($t === '{' || (is_array($t) && in_array($t[0], [T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES], true))) {
+                $depth++;
+                if ($pendingClosure && $depth > 1) {
+                    $closures[] = $depth;
+                }
+                $pendingClosure = false;
+            } elseif ($t === '}') {
+                if ($closures !== [] && end($closures) === $depth) {
+                    array_pop($closures);
+                }
+                $depth--;
+            } elseif (is_array($t) && $t[0] === T_RETURN && $closures === []) {
+                return trim(self::until($tokens, $i + 1, [';']));
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * The calls in a source: `$this->m(`, `self::m(`, `static::m(`, `Class::m(` and `$var->m(`.
+     *
+     * @return list<array{0: string, 1: string, 2: list<string>}>
+     */
+    private static function calls(string $src): array
+    {
+        $tokens = self::tokens($src);
+        $out = [];
+        foreach ($tokens as $i => $t) {
+            if (! is_array($t) || $t[0] !== T_STRING) {
+                continue;
+            }
+            $open = self::nextIndex($tokens, $i);
+            $opIndex = self::previousIndex($tokens, $i);
+            if ($open === null || $tokens[$open] !== '(' || $opIndex === null || ! is_array($tokens[$opIndex])
+                || ! in_array($tokens[$opIndex][0], [T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR, T_DOUBLE_COLON], true)) {
+                continue;
+            }
+            $target = self::previous($tokens, $opIndex);
+            if (is_array($target) && in_array($target[0], [T_VARIABLE, T_STRING, T_STATIC, T_NAME_FULLY_QUALIFIED, T_NAME_QUALIFIED], true)) {
+                // `$a->b->c(` names a property's method, not a call on $a.
+                $before = self::previous($tokens, self::previousIndex($tokens, $opIndex));
+                if (is_array($before) && in_array($before[0], [T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR], true)) {
+                    continue;
+                }
+                $out[] = [$target[1], $t[1], self::arguments($tokens, $open)];
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return array{0: string, 1: string, 2: list<string>}|null the expression's target, method and arguments when it is one call */
+    private static function call(string $expr): ?array
+    {
+        if (! preg_match('/^(\$this->|self::|static::|\\\\?[A-Z][\w\\\\]*::)(\w+)\s*\(/', $expr, $m)) {
+            return null;
+        }
+        $tokens = self::tokens($expr);
+        $open = array_search('(', $tokens, true);
+        if ($open === false || self::close($tokens, (int) $open) !== count($tokens) - 1) {
+            return null;
+        }
+        $target = str_ends_with($m[1], '->') ? substr($m[1], 0, -2) : substr($m[1], 0, -2);
+
+        return [$target, $m[2], self::arguments($tokens, (int) $open)];
+    }
+
+    /**
+     * Every validation call in the source: `->validate(rules, messages)`, `->validateWithBag(bag, rules, messages)` and
+     * `Validator::make(data, rules, messages)`.
+     *
+     * @return list<array{0: string, 1: ?string}>
+     */
+    private static function validationCalls(string $src): array
+    {
+        $tokens = self::tokens($src);
+        $calls = [];
+        foreach ($tokens as $i => $t) {
+            if (! is_array($t) || $t[0] !== T_STRING) {
+                continue;
+            }
+            $opIndex = self::previousIndex($tokens, $i);
+            $op = $opIndex === null ? null : $tokens[$opIndex];
+            $offset = null;
+            if (in_array($t[1], ['validate', 'validateWithBag'], true) && is_array($op) && in_array($op[0], [T_OBJECT_OPERATOR, T_NULLSAFE_OBJECT_OPERATOR], true)) {
+                $offset = $t[1] === 'validate' ? 0 : 1;
+            } elseif ($t[1] === 'make' && is_array($op) && $op[0] === T_DOUBLE_COLON && ltrim(self::text(self::previous($tokens, $opIndex)), '\\') === 'Validator') {
+                $offset = 1;
+            }
+            $open = self::nextIndex($tokens, $i);
+            if ($offset === null || $open === null || $tokens[$open] !== '(') {
+                continue;
+            }
+            $args = self::arguments($tokens, $open);
+            // `->validate()` without arguments runs a validator built before; its rules were found at Validator::make.
+            if (isset($args[$offset])) {
+                $calls[] = [$args[$offset], $args[$offset + 1] ?? null];
+            }
+        }
+
+        return $calls;
+    }
+
+    /**
+     * The assignments in a source with the `if`/`else`/`foreach` conditions around them: `$var = value`,
+     * `$var += value` and `$var[key] = value`.
+     *
+     * @return list<array{var: string, key: ?string, op: string, value: string, conds: list<string>}>
+     */
+    private static function statements(string $src): array
+    {
+        $tokens = self::tokens($src);
+        $n = count($tokens);
+        $stack = [];
+        $pending = null;
+        $pendingIf = null;
+        $lastIf = null;
+        $out = [];
+        for ($i = 0; $i < $n; $i++) {
+            $t = $tokens[$i];
+            if (is_array($t) && in_array($t[0], [T_IF, T_ELSEIF, T_FOREACH, T_WHILE, T_FOR], true)) {
+                $open = self::nextIndex($tokens, $i);
+                if ($open !== null && $tokens[$open] === '(') {
+                    $close = self::close($tokens, $open);
+                    $head = self::normalise(self::slice($tokens, $open + 1, $close));
+                    $pending = match ($t[0]) {
+                        T_FOREACH => 'foreach ('.$head.')',
+                        T_ELSEIF => $lastIf === null ? $head : '! ('.$lastIf.') && ('.$head.')',
+                        default => $head,
+                    };
+                    $pendingIf = in_array($t[0], [T_IF, T_ELSEIF], true) ? $head : null;
+                    $i = $close;
+
+                    continue;
+                }
+            }
+            if (is_array($t) && $t[0] === T_ELSE) {
+                $pending = $lastIf === null ? null : '! ('.$lastIf.')';
+                $pendingIf = null;
+
+                continue;
+            }
+            if (self::opens($t) && $t !== '(' && $t !== '[') {
+                $stack[] = ['cond' => $pending, 'if' => $pendingIf];
+                $pending = $pendingIf = null;
+
+                continue;
+            }
+            if ($t === '}') {
+                $popped = array_pop($stack);
+                $lastIf = $popped['if'] ?? null;
+
+                continue;
+            }
+            if (! is_array($t) || $t[0] !== T_VARIABLE) {
+                continue;
+            }
+            $prev = self::previous($tokens, $i);
+            if ($prev !== null && ! in_array(self::text($prev), [';', '{', '}'], true)) {
+                continue;
+            }
+            $j = self::nextIndex($tokens, $i);
+            $key = null;
+            if ($j !== null && $tokens[$j] === '[') {
+                $close = self::close($tokens, $j);
+                $key = trim(self::slice($tokens, $j + 1, $close));
+                $j = self::nextIndex($tokens, $close);
+                if ($key === '') {
+                    continue;
+                }
+            }
+            $op = $j === null ? null : self::text($tokens[$j]);
+            if (! in_array($op, ['=', '+='], true)) {
+                continue;
+            }
+            $conds = array_values(array_filter(array_column($stack, 'cond'), fn ($c) => $c !== null));
+            $out[] = ['var' => $t[1], 'key' => $key, 'op' => (string) $op, 'value' => trim(self::until($tokens, (int) $j + 1, [';'])), 'conds' => $conds];
+        }
+
+        return $out;
+    }
+
+    /** @return array{0: string, 1: string, 2: string}|null condition, then and else of a top-level ternary */
+    private static function ternary(string $expr): ?array
+    {
+        $tokens = self::tokens($expr);
+        $depth = 0;
+        $q = null;
+        $nested = 0;
+        foreach ($tokens as $i => $t) {
+            $text = self::text($t);
+            if (self::opens($t)) {
+                $depth++;
+            } elseif (in_array($text, [')', ']', '}'], true)) {
+                $depth--;
+            } elseif ($depth === 0 && $text === '?') {
+                $q === null ? $q = $i : $nested++;
+            } elseif ($depth === 0 && $text === ':' && $q !== null) {
+                if ($nested > 0) {
+                    $nested--;
+
+                    continue;
+                }
+
+                return [trim(self::slice($tokens, 0, $q)), trim(self::slice($tokens, $q + 1, $i)), trim(self::slice($tokens, $i + 1, count($tokens)))];
+            }
+        }
+
+        return null;
+    }
+
+    // ---------- tokens ----------
+
+    /** @return list<array{0: int, 1: string, 2: int}|string> */
+    private static function tokens(string $src): array
+    {
+        $tokens = token_get_all('<?php '.$src);
+        array_shift($tokens);
+
+        return array_values(array_filter($tokens, fn ($t) => ! (is_array($t) && in_array($t[0], [T_COMMENT, T_DOC_COMMENT], true))));
+    }
+
+    private static function opens(array|string $t): bool
+    {
+        return in_array($t, ['(', '[', '{'], true) || (is_array($t) && in_array($t[0], [T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES], true));
+    }
+
+    private static function closes(array|string $t): bool
+    {
+        return in_array($t, [')', ']', '}'], true);
+    }
+
+    /** The index of the bracket closing the one at $open. */
+    private static function close(array $tokens, int $open): int
+    {
+        $depth = 0;
+        for ($i = $open, $n = count($tokens); $i < $n; $i++) {
+            if (self::opens($tokens[$i])) {
+                $depth++;
+            } elseif (self::closes($tokens[$i]) && --$depth === 0) {
+                return $i;
+            }
+        }
+
+        return $n - 1;
+    }
+
+    private static function slice(array $tokens, int $from, int $to): string
+    {
+        return implode('', array_map(self::text(...), array_slice($tokens, $from, $to - $from)));
+    }
+
+    /** The text from $from up to the first stop token outside brackets. */
+    private static function until(array $tokens, int $from, array $stops): string
+    {
+        $out = '';
+        $depth = 0;
+        for ($i = $from, $n = count($tokens); $i < $n; $i++) {
+            $text = self::text($tokens[$i]);
+            if ($depth === 0 && (in_array($text, $stops, true) || self::closes($tokens[$i]))) {
+                break;
+            }
+            if (self::opens($tokens[$i])) {
+                $depth++;
+            } elseif (self::closes($tokens[$i])) {
+                $depth--;
+            }
+            $out .= $text;
+        }
+
+        return $out;
+    }
+
+    /**
+     * The argument texts of the call whose "(" is at $open.
+     *
+     * @return list<string>
+     */
+    private static function arguments(array $tokens, int $open): array
+    {
+        $args = [];
+        $current = '';
+        $depth = 0;
+        for ($i = $open + 1, $n = count($tokens); $i < $n; $i++) {
+            $text = self::text($tokens[$i]);
+            if (self::opens($tokens[$i])) {
+                $depth++;
+            } elseif (self::closes($tokens[$i])) {
+                if ($depth === 0) {
+                    break;
+                }
+                $depth--;
+            } elseif ($text === ',' && $depth === 0) {
+                $args[] = trim($current);
+                $current = '';
+
+                continue;
+            }
+            $current .= $text;
+        }
+        if (trim($current) !== '') {
+            $args[] = trim($current);
+        }
+
+        return $args;
+    }
+
+    /**
+     * The elements of an array body: [key, value] with key null for a positional element.
+     *
+     * @return list<array{0: ?string, 1: string}>
+     */
+    private static function elements(string $body): array
+    {
+        $out = [];
+        $key = null;
+        $current = '';
+        $depth = 0;
+        foreach (self::tokens($body) as $t) {
+            $text = self::text($t);
+            if (self::opens($t)) {
+                $depth++;
+            } elseif (self::closes($t)) {
+                $depth--;
+            } elseif ($depth === 0 && is_array($t) && $t[0] === T_DOUBLE_ARROW) {
+                $key = trim($current);
+                $current = '';
+
+                continue;
+            } elseif ($depth === 0 && $text === ',') {
+                if (trim($current) !== '') {
+                    $out[] = [$key, trim($current)];
+                }
+                $key = null;
+                $current = '';
+
+                continue;
+            }
+            $current .= $text;
+        }
+        if (trim($current) !== '') {
+            $out[] = [$key, trim($current)];
+        }
+
+        return $out;
+    }
+
+    /** The expression without brackets that wrap all of it. */
+    private static function unwrap(string $expr): string
+    {
+        while (str_starts_with($expr, '(')) {
+            $tokens = self::tokens($expr);
+            if (self::close($tokens, 0) !== count($tokens) - 1) {
+                break;
+            }
+            $expr = trim(substr($expr, 1, -1));
+        }
+
+        return $expr;
+    }
+
+    /** The value of a single or double quoted literal without interpolation, else null. */
+    private static function literal(string $text): ?string
+    {
+        $text = trim($text);
+        $tokens = self::tokens($text);
+        if (count($tokens) !== 1 || ! is_array($tokens[0]) || $tokens[0][0] !== T_CONSTANT_ENCAPSED_STRING) {
+            return null;
+        }
+        $inner = substr($text, 1, -1);
+
+        return $text[0] === "'" ? str_replace(["\\'", '\\\\'], ["'", '\\'], $inner) : stripcslashes($inner);
+    }
+
+    private static function normalise(string $expr): string
+    {
+        return trim((string) preg_replace('/\s+/', ' ', $expr));
+    }
+
+    private static function text(array|string|null $token): string
+    {
+        return $token === null ? '' : (is_array($token) ? $token[1] : $token);
+    }
+
+    private static function previousIndex(array $tokens, ?int $i): ?int
+    {
+        for ($j = ($i ?? 0) - 1; $j >= 0; $j--) {
+            if (! (is_array($tokens[$j]) && $tokens[$j][0] === T_WHITESPACE)) {
+                return $j;
+            }
+        }
+
+        return null;
+    }
+
+    private static function previous(array $tokens, ?int $i): array|string|null
+    {
+        $j = $i === null ? null : self::previousIndex($tokens, $i);
+
+        return $j === null ? null : $tokens[$j];
+    }
+
+    private static function nextIndex(array $tokens, int $i): ?int
+    {
+        for ($j = $i + 1, $n = count($tokens); $j < $n; $j++) {
+            if (! (is_array($tokens[$j]) && $tokens[$j][0] === T_WHITESPACE)) {
+                return $j;
+            }
+        }
+
+        return null;
+    }
+
+    private static function normal(string $uri): string
+    {
+        return preg_replace('/\{[^}]+\}/', '{}', $uri) ?? $uri;
+    }
+
+    private static function short(string $class): string
+    {
+        foreach (['App\\Http\\Controllers\\' => '', 'App\\Http\\Requests\\' => 'Requests\\', 'Laravel\\Fortify\\Http\\Controllers\\' => 'Fortify\\', 'Laravel\\Fortify\\Http\\Requests\\' => 'Fortify\\'] as $prefix => $label) {
+            if (str_starts_with($class, $prefix)) {
+                return $label.substr($class, strlen($prefix));
+            }
+        }
+
+        return $class;
+    }
+}

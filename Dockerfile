@@ -60,10 +60,11 @@ ARG APP_VERSION=dev
 ARG SOURCE_URL=https://github.com/yusufarst/latansajogja
 
 USER root
-# gd (JPEG, PNG, WebP), exif and intl are the standard's set; zip (project ZIP) and bcmath mirror the CI PHP.
+# gd (JPEG, PNG, WebP), exif and intl are the standard's set; zip (project ZIP) and bcmath mirror the CI PHP. The Excel import
+# (spatie/simple-excel on openspout) also needs dom, filter, libxml, xmlreader and zip: they come with the base image and are checked.
 RUN install-php-extensions gd exif intl zip bcmath \
     && php -r 'exit(gd_info()["WebP Support"] && gd_info()["JPEG Support"] && gd_info()["PNG Support"] ? 0 : 1);' \
-    && php -r 'foreach (["gd","exif","intl","zip","bcmath","mbstring","dom","pdo_pgsql","pcntl","Zend OPcache"] as $e) { if (! extension_loaded($e)) { fwrite(STDERR, "missing PHP extension $e\n"); exit(1); } }'
+    && php -r 'foreach (["gd","exif","intl","zip","bcmath","mbstring","dom","filter","libxml","xmlreader","pdo_pgsql","pcntl","Zend OPcache"] as $e) { if (! extension_loaded($e)) { fwrite(STDERR, "missing PHP extension $e\n"); exit(1); } }'
 # nginx's mime.types has no .mjs, so the pdf.js worker (a module worker under build/assets) would be sent as
 # application/octet-stream, which browsers refuse to run: the document preview never loads (S15 image smoke).
 RUN sed -i -E 's#^([[:space:]]*application/javascript[[:space:]]+)js;#\1js mjs;#' /etc/nginx/mime.types \

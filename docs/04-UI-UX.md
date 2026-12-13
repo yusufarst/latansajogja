@@ -189,7 +189,7 @@ Page types follow [COMMON-STANDARD §5.4][cs54]: Hub/list, Detail, Task, Setting
 | S-50 | Klien | Hub/list + Detail | Look up a contact | Units, contacts and officials, remembered document pack |
 | S-52 | Supplier | Hub/list + Detail | Look up a supplier | |
 | S-53 | Barang & Jasa | Hub/list + Detail | Look up by scanning; add a barcode or a photo | No., photo, code, barcodes, *Lacak stok*, default price; *Cetak label* for selected products |
-| S-54 | Impor data | Task | — (desktop) | Templates, preview, apply |
+| S-54 | Impor data | Task | — (desktop) | Templates, preview, apply ([8.18](#818-impor-data-s-54)) |
 | S-55 | Cetak label | Task | Print labels after receiving | A4 sheet or 58/80 mm roll |
 | S-60 | Laporan | Hub/list | Read a figure and its rows | Piutang, Penjualan & uang masuk, Laba proyek, Nilai stok |
 | S-70 | Perusahaan | Settings | — (desktop) | Identity and company code, bank, signatories, tax, document texts and rules, company documents |
@@ -373,7 +373,7 @@ The cross-project list of documents (A-DOC-13, `GET /documents`), under *Proyek 
 
 #### 8.3.2 Riwayat proyek (S-32)
 
-*Riwayat* is the last page link beside the stage rail, after *Dokumen proyek* and *Biaya & Pembelian* (A-PRJ-16, `GET /projects/{project}/activity`) lists only the activity entries of that project, newest first, in plain Indonesian (actor, action label, the reason where one was required, and the cascaded records), 25 per page. It is a timeline of log entries, not a list of business records, so it has no *No.* column. The owner's cross-project *Riwayat aktivitas* (S-74) stays in S18.
+*Riwayat* is the last page link beside the stage rail, after *Dokumen proyek* and *Biaya & Pembelian* (A-PRJ-16, `GET /projects/{project}/activity`) lists only the activity entries of that project, newest first, in plain Indonesian (actor, action label, the reason where one was required, and the cascaded records), 25 per page. It is a timeline of log entries, not a list of business records, so it has no *No.* column. The owner's *Riwayat aktivitas* (S-74, A-AUD-01, `GET /settings/activity`, `audit.view`) is the same timeline across every company and user: each entry also shows its company and, for a project's entry, the project number linking to that project's *Riwayat*; newest first, 25 per page; filters *Pengguna*, *PT/CV*, *Jenis aktivitas* (the actions present in the log) and *Dari tanggal*/*Sampai tanggal* (WIB days), inline from 768 px and in the filter sheet below. A filter value that is not an option or not a date is ignored. It is reached from the account menu (Owner only). Defaults of the remediation build (JOGJA-GAP-012): the company filter also follows the stored company choice (A-DASH-02) like the other lists; there is no free-text search and no export.
 
 ### 8.4 Project workspace (guided stages)
 
@@ -851,6 +851,16 @@ Kartu stok shows the product with its photo (96 px; tapping it opens the full ph
 
 Labels follow BR-108 and [IS-21][cs8]: name, code as text and a barcode that scans back to the product. *Mulai di label ke* appears for A4 sheets only (a partly used sheet). The print dialog opens at 100 % scale; afterwards focus returns to the scan field.
 
+Defaults of the S16 build (JOGJA-GAP-017); each is a default until the owner decides otherwise.
+
+- **Opening (A-LBL-02).** Empty (*Belum ada barang.*), with `?products=` (the rows selected on S-53, or the product of S-44: 1 label each, in the order of the list, unknown or malformed ids ignored, an inactive product named in a note and left out) or with `?receipt=` (a posted receipt inside the user's company scope; a cancelled receipt, another company's, a count or an unknown record is 404). From a receipt each product's received quantities are added up and rounded up to whole labels (2,5 pcs = 3 labels), at least 1 and at most 500. Purchase lines taken straight to the client (*Langsung ke klien*, not into stock) and free-text lines are not labelled: only what was received into stock.
+- **The barcode (BR-108).** The first manufacturer barcode, in the order stored, that is a valid EAN-13 or UPC-A (length and check digit, a leading zero kept); otherwise the product code as Code 128 (printable ASCII). Any other barcode is the maker's own and is never printed. Each line says which it will be (*Code 128*, *EAN-13 0012345678905*); an EAN-13 or UPC-A label also prints its digits under the bars, and every label prints the product code as text.
+- **Size (IS-21).** Module 0,33 mm, bars 13,2 mm high (40 modules), quiet zone 10 modules each side, drawn as inline SVG with `shape-rendering: crispEdges`. A code too long to fit at that module width on the chosen paper is refused with the product's name, never shrunk (the longest symbol: 180 modules on A4, 145 on the 58 mm roll, 218 on the 80 mm roll).
+- **Paper.** A4: 24 labels per sheet (3 × 8, 70 × 37 mm, the common sticker sheet), *Mulai di label ke* 1–24 skips the cells already used on the first sheet; the start position is sent for A4 only. Rolls: one label per page, 58 × 35 mm or 80 × 35 mm, printable width 48 mm or 72 mm. The default paper is the one saved on S-75.
+- **Limits.** 500 labels of one product and 5.000 labels in one print: a technical safeguard for the size of the print view (about 7 MB at 5.000), not a business rule; the screen says so with *Terlalu banyak label dalam satu cetakan (maksimal 5.000).* and the print button stays disabled.
+- **Scanning (T-SCAN-02).** A scan adds the product with 1 label, or +1 when it is already a line; `24*` before a scan sets the count of that add (whole numbers, at most 500). An inactive product is refused (*{barang} nonaktif.*); an unknown code shows the panel with *Tambah barang baru*, *Tautkan ke barang* and *Cari manual*. A scan never prints.
+- **No result panel.** Nothing is saved on S-55 or by *Cetak label*, so IS-16 does not apply; printing again is always possible. If the server refuses the print (a product made inactive since the page opened, a code too long for the paper), the print frame receives a page with the reasons, S-55 shows them under the scan field and nothing is printed.
+
 ### 8.14 Perangkat ini (S-75)
 
 ```text
@@ -877,7 +887,7 @@ Labels follow BR-108 and [IS-21][cs8]: name, code as text and a barcode that sca
 └──────────────────────────────────────┘
 ```
 
-Settings belong to this browser on this device (`latansajogja.device.v1`); a line under the title says so in one sentence. Defaults: gap 35 ms (20–80), *Scanner terpasang* off, *Bunyi saat scan* on, labels A4. The suffix is not a setting: scanners are configured to send Enter (IS-02). When the test reads another suffix or none, it says *Akhiran scanner bukan Enter. Atur scanner agar mengirim Enter, lalu uji lagi.* The test stores and sends nothing (IS-23).
+Settings belong to this browser on this device (`latansajogja.device.v1`); a line under the title says so in one sentence. Defaults: gap 35 ms (20–80), *Scanner terpasang* off, *Bunyi saat scan* on, labels A4. The suffix is not a setting: scanners are configured to send Enter (IS-02). When the test reads another suffix or none, it says *Akhiran scanner bukan Enter. Atur scanner agar mengirim Enter, lalu uji lagi.* The test stores and sends nothing (IS-23). *Cetak label uji* (A-DEV-03) prints three sample labels (an EAN-13 with a leading zero, a UPC-A and an alphanumeric Code 128) on the paper chosen in the form, saved or not, so the printer and the paper are checked before a real run (HW-01, HW-03); it uses no product and stores nothing, on the server or in the browser.
 
 ### 8.15 Pengaturan › Perusahaan (desktop first)
 
@@ -885,7 +895,7 @@ Settings belong to this browser on this device (`latansajogja.device.v1`); a lin
 Pengaturan › Perusahaan › CV Contoh Jaya
 Identitas | Rekening bank | Penanda tangan | Pajak | Teks dan aturan dokumen | Dokumen perusahaan
 Nama resmi [CV Contoh Jaya]   Kode perusahaan [C001]   Bentuk [CV ▾]
-                              Contoh nomor: LJ/C001/INV/2026/000158 · tidak bisa diubah setelah proyek atau dokumen final pertama
+                              Contoh nomor: LJ/C001/INV/2026/000158 · tidak bisa diubah setelah proyek, dokumen final, atau catatan stok pertama
 Alamat [________]  Kota [Yogyakarta]  Telepon [____]  Email [____]  NPWP [____]  NIB [____]
 Logo [Unggah logo]  PNG/JPG, maks. 2 MB, latar transparan disarankan
 ┌ Pratinjau kop ──────────────────────────────────────────────┐
@@ -951,7 +961,7 @@ Desktop list, filtered to goods and sorted by name, page 2 of 2:
 2 dipilih  [Cetak label]              Menampilkan 26–28 dari 28 · ‹ Sebelumnya   Halaman 2 dari 2   Berikutnya ›
 ```
 
-- Phones show the two-line rows of §8.12 with the default price in place of the quantity. *Tambah barang baru* opens the empty form (A-MD-07); *Cetak label* (A-LBL-02) opens S-55 with the selected rows.
+- Phones show the two-line rows of §8.12 with the default price in place of the quantity. *Tambah barang baru* opens the empty form (A-MD-07). With `inventory.manage` each row has a checkbox (*Pilih {nama}*) after *No.* and before the photo; the rows selected on the current page show a bar *2 dipilih* with *Kosongkan pilihan* and *Cetak label* (A-LBL-02), which opens S-55 with 1 label per selected product.
 
 ### 8.17 Backup & Pemulihan (S-76)
 
@@ -996,6 +1006,58 @@ Riwayat cadangan
   - *Konfirmasi kata sandi*: asked in place whenever the server wants the password again (5 minutes), then the action repeats once; a wrong password is *Kata sandi salah.*
   - *Tutup pemulihan*: the confirmation text of A-BAK-15.
 - **Accessibility:** one `h1`; each section is a labelled region; the maintenance banner and the progress of a job are `role="status"`; errors are `role="alert"`; every button is at least 44 px high on phones; the key block is selectable text, not an image.
+
+### 8.18 Impor data (S-54)
+
+A desktop task (*Data › Impor data*, shown with `data.import`: the Owner, or an admin with the import toggle); it opens on a phone but is not designed for one. One column on the page, three numbered steps; the flow is [05 §5.6](05-FLOWS.md#56-import-master-data) and the contract A-IMP-01…A-IMP-03.
+
+```text
+Impor data
+Data
+1. Pilih jenis data dan unduh templatenya
+[Klien] [Supplier] [Barang & Jasa]        (one pressed)
+[⭳ Unduh template]
+2. Unggah file dan periksa
+File Excel (.xlsx)  [Pilih file…]
+Buku Kerja Excel tanpa makro, maksimal 5 MB dan 5.000 baris. Hanya lembar pertama yang dibaca.
+[Unggah dan periksa]
+3. Pratinjau Klien
+Baru 12    Diperbarui 3    Galat 1
+Belum ada yang disimpan. Pratinjau berlaku sampai 12 Desember 2026, 14:35 WIB.
+[Terapkan impor]
+Baris  Status    Nama                    Keterangan
+ 4     Galat     Klien NPWP Salah        NPWP harus 15 atau 16 angka.
+```
+
+- **Kind and template:** the three kinds toggle (`aria-pressed`); *Unduh template* downloads the template of the pressed kind (`template-klien.xlsx`, `template-supplier.xlsx`, `template-barang.xlsx`).
+- **Upload:** *Unggah dan periksa* is enabled once a file is chosen and says *Memeriksa…* while it works. A refusal (A-IMP-02 and the file messages of the flow) shows in an alert under the field; the page stays usable and nothing is stored. The server judges the file by content, so the page applies no extension filter beyond the file dialog's hint.
+- **Preview:** the three counts, the expiry, then one row per data row of the file with its **Excel row number**, a status badge (*Baru*, *Diperbarui*, *Galat*), the name (and the code when there is one) and the reasons in red; *Hanya baris galat* narrows the table. Error rows are skipped by the apply, never written.
+- **Apply:** *Terapkan impor* opens the confirmation of A-IMP-03 (*Terapkan impor? {a} data baru dan {b} data diperbarui akan disimpan; {c} baris bergalat dilewati.*). It is disabled with *Tidak ada baris yang valid.* when no row is valid. A server refusal (an expired preview, a conflict) shows inside the dialog, which stays open. After the apply the page shows the result panel (*Impor selesai: {a} baru, {b} diperbarui.* and the number of skipped rows), the button is gone and the same address keeps showing the result until the preview expires.
+- **Expired preview:** opening the address of a preview older than 30 minutes shows no rows and the alert *Pratinjau kedaluwarsa. Unggah ulang file.*; the token of another user is a 404.
+- **Accessibility:** one `h1`; each step is a labelled section; the table has header cells; the alert is `role="alert"`; buttons are at least 44 px high on phones.
+
+**Defaults** (owner decisions for JOGJA-GAP-011, 2026-12-12; the Owner can change any of them):
+
+| # | Default |
+| --- | --- |
+| 1 | The client template has **no units and no contacts**: they stay on the client's page (A-MD-15, A-MD-03). The clients template is *Nama, Jenis, Alamat, Kota, NPWP, Telepon, Email, Catatan*; the suppliers template *Nama, Nama kontak, Alamat, Kota, NPWP, Telepon, Email, Catatan*; the products template *Kode barang, Nama, Jenis, Satuan, Harga jual, Barcode, Spesifikasi, Lacak stok* (the labels of the forms of S-50, S-52 and S-53; *Harga jual* is the product's default price in whole rupiah) |
+| 2 | **Names match after normalization**: trimmed, runs of spaces collapsed to one, upper and lower case ignored (the rule of the same-name warning). Clients and suppliers match by name; products match by *Kode barang* (any case) and only when that is empty by name. Two stored records with one name are never guessed between: the row is an error (*Nama cocok dengan lebih dari satu klien. Perbaiki di halaman Klien.*); two rows of one file naming the same record are an error from the second on (*Baris ini sama dengan baris {n} di file.*) |
+| 3 | **An empty cell keeps the stored value.** An import never deletes data: it never clears a field, never removes a barcode (barcodes are only added) and never activates or deactivates a record (an inactive client stays inactive). A matched row where no value differs writes nothing and keeps its version |
+| 4 | **Three counts only**: *baru*, *diperbarui* (every matched, valid row) and *galat*. After the apply the result adds *dilewati* (error rows, and rows that turned invalid since the preview) |
+| 5 | A **new product** with an empty *Jenis* is *Barang*; an empty *Lacak stok* is *Ya* for goods and *Tidak* for a service, as the product form does. *Nama*, *Satuan* and *Harga jual* are required for a new product (there is no default price); a matched product needs none of them |
+| 6 | **Headers match by name** (trimmed, any case and order; extra columns ignored); a missing header refuses the file ([02 §11](02-ARCHITECTURE.md#11-files-zip-excel-and-search)) |
+| 7 | **Zip bomb refused**: above 50 MB once unpacked, judged from the zip directory before any entry is read (*Isi file terlalu besar setelah dibuka (di atas 50 MB). Pecah menjadi beberapa file.*); T-IMP-01 |
+| 8 | **One activity summary per apply** (`A-IMP-03`: kind, created, updated, skipped; no company, no entry per record) |
+| 9 | Opening an **expired** preview gives no preview and the expired message |
+| 10 | Matching is **batched** (one query per 1,000 names or codes, never one per row); 5,000 rows are validated in a fixed number of queries |
+| 11 | The new messages are those of `lang/id/imports.php`: the file refusals, *Pratinjau kedaluwarsa. Unggah ulang file.*, *Data berubah saat impor berjalan, jadi tidak ada yang disimpan. Unggah ulang file.* (a code or barcode taken between the preview and the apply) and the reasons of a row |
+
+**Row rules** (the same rules as the forms, so an imported record is one the forms would accept):
+
+| Kind | Rules |
+| --- | --- |
+| Clients, suppliers | *Nama* required, at most 255 characters; *Jenis* (clients) one of the labels or keys of S-50, empty means *Instansi* for a new client; *Alamat* ≤ 500, *Kota* ≤ 100, *Telepon* ≤ 32, *Catatan* ≤ 2,000, *Nama kontak* (suppliers) ≤ 255 characters; *Email* a valid address; *NPWP* 15 or 16 digits after dots, dashes and spaces are removed |
+| Products | *Kode barang* 1–64 printable characters (a new product with an empty code gets the next `P000123` at the apply, never at the preview); *Jenis* *Barang* or *Jasa*; *Satuan* ≤ 32; *Harga jual* whole rupiah, digits only, 0 to 999,999,999,999 (no decimals, no sign, no thousands separator); *Spesifikasi* ≤ 2,000; *Lacak stok* *Ya* or *Tidak*, never *Ya* for a service (BR-110), and *Tidak* only while the balance is zero in every company (BR-109); *Barcode* one or more codes separated by `;`, each 1–64 printable characters, at most 20 per product, unique across products and never another product's code (BR-107), and not repeated by another row of the file |
 
 ## 9. Interaction patterns
 
@@ -1072,7 +1134,7 @@ Breakpoints, reflow at 320 px and 200 % zoom, and the no-horizontal-scroll rule 
 
 | Screen family | Phone < 768 px | Tablet 768–1023 px | Desktop 1024–1279 px | Wide ≥ 1280 px |
 | --- | --- | --- | --- | --- |
-| Lists (S-20, S-31, S-40, S-41, S-43, S-48, S-50–S-53, S-74) | Two-line rows; filters in a sheet | Two-line rows; filters inline | Table; secondary columns fold into a second line in their row | Table; all columns where the panel fits them. S-20 and S-40 show every column from 1440 px and fold as on desktop below that |
+| Lists (S-20, S-31, S-40, S-41, S-43, S-48, S-50–S-53; S-74 and the project *Riwayat* stay timelines) | Two-line rows; filters in a sheet | Two-line rows; filters inline | Table; secondary columns fold into a second line in their row | Table; all columns where the panel fits them. S-20 and S-40 show every column from 1440 px and fold as on desktop below that |
 | Project workspace (S-22–S-29) | Stage selector; sections stacked | Stage selector | Stage rail + content | Stage rail + content |
 | Item grid (S-23) | List + edit sheet; scan field on top | Grid; *Tempel dari Excel* | Grid | Grid |
 | Document editor (S-30) | *Data · Pratinjau* tabs; sticky bar | Tabs | Tabs | Form left, preview right |

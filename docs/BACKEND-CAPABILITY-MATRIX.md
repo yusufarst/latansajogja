@@ -85,8 +85,8 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 40 pag
 | Action status | Count |
 | --- | --- |
 | browser-only | 8 |
-| implemented | 121 |
-| later slice | 16 |
+| implemented | 132 |
+| later slice | 5 |
 | partly later slice | 1 |
 
 ### Pages
@@ -123,13 +123,13 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 40 pag
 | S-50 | Klien | GET /clients<br>GET /clients/{client} | authenticated | yes | Sidebar › Data › Klien | clients/index, clients/show | implemented |
 | S-52 | Supplier | GET /suppliers<br>GET /suppliers/{supplier} | authenticated | yes | Sidebar › Data › Supplier | suppliers/index, suppliers/show | implemented |
 | S-53 | Barang & Jasa | GET /products<br>GET /products/{product} | authenticated | yes | Sidebar › Data › Barang & Jasa | products/index, products/show | implemented |
-| S-54 | Impor data | GET /imports | data.import | when toggle.import is on | in-page link | — | later slice |
-| S-55 | Cetak label | GET /labels | inventory.manage | yes | in-page link | — | later slice |
+| S-54 | Impor data | GET /imports | data.import | when toggle.import is on | Sidebar › Data › Impor data | imports/index | implemented |
+| S-55 | Cetak label | GET /labels | inventory.manage | yes | in-page link | labels/create | implemented |
 | S-60 | Laporan | GET /reports/{report} | reports.view | when toggle.reports is on | in-page link | — | later slice |
 | S-70 | Perusahaan | GET /settings/companies<br>GET /settings/companies/{company} | companies.manage | no | Account menu › Perusahaan | settings/companies/index, settings/companies/show | implemented |
 | S-72 | Pengguna | GET /settings/users | users.manage | no | Account menu › Pengguna | settings/users | implemented |
 | S-73 | Profil & keamanan | GET /settings/profile<br>GET /settings/password<br>GET /settings/two-factor | authenticated | yes | Account menu › Profil & keamanan | settings/profile, settings/password, settings/two-factor | implemented |
-| S-74 | Riwayat aktivitas | GET /settings/activity | audit.view | no | in-page link | — | later slice |
+| S-74 | Riwayat aktivitas | GET /settings/activity | audit.view | no | in-page link | settings/activity | implemented |
 | S-75 | Perangkat ini | GET /device | authenticated | yes | Account menu › Perangkat ini | device | implemented |
 | S-76 | Backup & Pemulihan | GET /settings/backups | backups.manage | no | Account menu › Backup & Pemulihan | settings/backups | implemented |
 | OPS | Health and version | GET /up<br>GET /version | public | yes | in-page link | — | implemented |
@@ -182,9 +182,9 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 40 pag
 | A-MD-16 | S-50 Klien | Aktifkan klien | POST /clients/{client}/activate | masterdata.manage | yes | — | ClientActivationController@store | redirect | activity_log, clients | T-MD-01, T-SEC-01, T-SEC-02 | implemented |
 | A-MD-17 | S-52 Supplier | Aktifkan supplier | POST /suppliers/{supplier}/activate | masterdata.manage | yes | — | SupplierActivationController@store | redirect | activity_log, suppliers | T-MD-01, T-SEC-01, T-SEC-02 | implemented |
 | A-MD-18 | S-53 Barang & Jasa | Aktifkan barang | POST /products/{product}/activate | masterdata.manage | yes | — | ProductActivationController@store | redirect | activity_log, products | T-MD-01, T-SEC-01, T-SEC-02 | implemented |
-| A-IMP-01 | S-54 Impor data | Unduh template | GET /imports/templates/{kind} | data.import | when toggle.import is on | — | — | — | — | T-IMP-01 | later slice |
-| A-IMP-02 | S-54 Impor data | Unggah dan periksa | POST /imports/preview | data.import | when toggle.import is on | — | — | — | — | T-IMP-01 | later slice |
-| A-IMP-03 | S-54 Impor data | Terapkan impor | POST /imports/{token}/apply | data.import | when toggle.import is on | dialog | — | — | — | T-IMP-01 | later slice |
+| A-IMP-01 | S-54 Impor data | Unduh template | GET /imports/templates/{kind} | data.import | when toggle.import is on | — | ImportTemplateController | file | — | T-IMP-01, T-SEC-01 | implemented |
+| A-IMP-02 | S-54 Impor data | Unggah dan periksa | POST /imports/preview | data.import | when toggle.import is on | — | ImportController@preview | redirect | import_previews | T-IMP-01, T-SEC-01 | implemented |
+| A-IMP-03 | S-54 Impor data | Terapkan impor | POST /imports/{token}/apply | data.import | when toggle.import is on | dialog | ImportController@apply | redirect | activity_log, import_previews | T-IMP-01, T-SEC-01 | implemented |
 | A-PRJ-01 | S-21 Proyek baru (Proyek › Proyek baru, S-20, Beranda, Pencarian cepat) | Buat proyek | POST /projects | projects.manage | yes | — | ProjectController@store | redirect | activity_log, companies, projects | T-PRJ-01, T-SEC-01 | implemented |
 | A-PRJ-02 | S-22 Proyek (Lainnya) | Duplikat proyek | POST /projects/{project}/duplicate | projects.manage | yes | — | ProjectDuplicateController | redirect | activity_log, companies, projects | T-PRJ-01, T-SEC-01, T-SEC-02 | implemented |
 | A-PRJ-03 | S-22 Proyek (Lainnya) | Ubah data proyek | PATCH /projects/{project} | projects.manage | yes | — | ProjectController@update | redirect | activity_log, companies, company_bank_accounts, company_signatories, deliveries, documents, invoices, projects, purchases, users | T-PRJ-02, T-SEC-01, T-SEC-02 | implemented |
@@ -239,12 +239,12 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 40 pag
 | A-PUR-02 | S-29; S-42 Pembelian | Simpan pembelian | PATCH /purchases/{purchase} | purchases.manage | when toggle.purchases is on | — | PurchaseController@update | redirect | activity_log, companies, documents, products, project_items, projects, purchase_lines, purchases, suppliers, users | T-PUR-01, T-SEC-01, T-SEC-02 | implemented |
 | A-PUR-03 | S-42 Pembelian | Tandai dipesan | POST /purchases/{purchase}/ordered | purchases.manage | when toggle.purchases is on | — | PurchaseStatusController@ordered | redirect | activity_log, purchases | T-PUR-01, T-SEC-01, T-SEC-02 | implemented |
 | A-PUR-04 | S-42 Pembelian | Terima barang | GET /stock/receipts/create | inventory.manage | yes | — | Stock\ReceiptController@create | inertia page | companies, purchases, stock_records, suppliers | T-STK-02, T-SEC-01 | implemented |
-| A-PUR-05 | S-42 Pembelian | Catat pembayaran ke supplier | POST /purchases/{purchase}/payments | purchases.manage | when toggle.purchases is on | dialog | — | — | — | T-PUR-03 | later slice |
-| A-PUR-06 | S-42 Pembelian | Batalkan pembayaran supplier | POST /purchase-payments/{payment}/void | purchases.manage | when toggle.purchases is on | dialog | — | — | — | T-PUR-03 | later slice |
+| A-PUR-05 | S-42 Pembelian | Catat pembayaran ke supplier | POST /purchases/{purchase}/payments | purchases.manage | when toggle.purchases is on | dialog | PurchasePaymentController@store | redirect | attachments, projects, purchase_balances, purchase_payments, purchases, users | T-PUR-03, T-SEC-01, T-SEC-02 | implemented |
+| A-PUR-06 | S-42 Pembelian | Batalkan pembayaran supplier | POST /purchase-payments/{supplierPayment}/void | purchases.manage | when toggle.purchases is on | dialog | PurchasePaymentVoidController | redirect | attachments, projects, purchase_balances, purchase_payments, purchases, users | T-PUR-03, T-SEC-01, T-SEC-02 | implemented |
 | A-PUR-07 | S-42 Pembelian | Batalkan pembelian | POST /purchases/{purchase}/cancel | purchases.manage | when toggle.purchases is on | dialog | PurchaseCancellationController | redirect | activity_log, companies, company_signatories, deliveries, documents, invoices, projects, purchases, users | T-PUR-02, T-SEC-01, T-SEC-02 | implemented |
-| A-PUR-08 | S-29 Biaya & Pembelian | Catat biaya lain | POST /projects/{project}/costs | purchases.manage | when toggle.purchases is on | — | — | — | — | T-PUR-03 | later slice |
-| A-PUR-09 | S-29 Biaya & Pembelian | Hapus biaya | DELETE /project-costs/{cost} | purchases.manage | when toggle.purchases is on | dialog | — | — | — | T-PUR-03 | later slice |
-| A-PUR-10 | S-41 Daftar pembelian | Daftar pembelian | GET /purchases | purchases.manage | when toggle.purchases is on | — | PurchaseController@index | inertia page | projects, purchases, suppliers, users | T-LIST-01, T-SEC-01 | implemented |
+| A-PUR-08 | S-29 Biaya & Pembelian | Catat biaya lain | POST /projects/{project}/costs | purchases.manage | when toggle.purchases is on | — | ProjectCostController@store | redirect | attachments, project_costs, projects, users | T-PUR-03, T-SEC-01, T-SEC-02 | implemented |
+| A-PUR-09 | S-29 Biaya & Pembelian | Hapus biaya | DELETE /project-costs/{cost} | purchases.manage | when toggle.purchases is on | dialog | ProjectCostController@destroy | redirect | attachments, project_costs, projects, users | T-PUR-03, T-SEC-01, T-SEC-02 | implemented |
+| A-PUR-10 | S-41 Daftar pembelian | Daftar pembelian | GET /purchases | purchases.manage | when toggle.purchases is on | — | PurchaseController@index | inertia page | projects, purchase_payments, purchases, suppliers, users | T-LIST-01, T-SEC-01 | implemented |
 | A-PUR-11 | S-42 Pembelian | Buat PO | POST /purchases/{purchase}/po | purchases.manage | when toggle.purchases is on | — | PurchaseOrderDocumentController | redirect | companies, company_signatories, deliveries, documents, invoices, projects, purchases, users | T-PUR-01, T-SEC-01, T-SEC-02 | implemented |
 | A-STK-01 | S-45 Terima barang | Simpan penerimaan | POST /stock/receipts | inventory.manage | yes | — | Stock\ReceiptController@store | redirect | companies, products, purchase_lines, purchases, stock_record_lines, stock_records, users | T-STK-02, T-SCAN-02, T-SEC-01 | implemented |
 | A-STK-02 | S-48 Riwayat stok | Batalkan {penerimaan atau pengeluaran} | POST /stock/records/{record}/cancel | inventory.manage | yes | dialog | Stock\RecordCancellationController | redirect | companies, products, projects, purchase_lines, purchases, stock_record_lines, stock_records, users | T-STK-02, T-STK-03, T-STK-04, T-SEC-01, T-SEC-02 | implemented |
@@ -255,8 +255,8 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 40 pag
 | A-STK-07 | S-47 Hitung stok | Hapus hitungan | DELETE /stock/counts/{record} | inventory.manage | yes | dialog | Stock\CountController@destroy | redirect | companies, products, stock_balances, stock_record_lines, stock_records, users | T-STK-05, T-SEC-01, T-SEC-02 | implemented |
 | A-STK-08 | S-43 Stok; S-44 Kartu stok; S-48 Riwayat stok | Lihat stok | GET /stock<br>GET /stock/{product}<br>GET /stock/records<br>GET /stock/records/{record} | inventory.manage | yes | — | Stock\BalanceController@index<br>Stock\BalanceController@show<br>Stock\RecordController@index<br>Stock\RecordController@show | inertia page, redirect | companies, products, stock_balances, stock_movements, stock_records, users | T-LIST-01, T-LIST-02, T-STK-01, T-SEC-01, T-SEC-02 | implemented |
 | A-STK-09 | S-47 Hitung stok | Tinjau selisih | GET /stock/counts/{record}/review | inventory.manage | yes | — | Stock\CountController@review | inertia page, redirect | companies, products, stock_balances, stock_record_lines, stock_records, users | T-STK-05, T-SEC-01, T-SEC-02 | implemented |
-| A-LBL-01 | S-55 Cetak label | Cetak label | GET /labels/print | inventory.manage | yes | — | — | — | — | T-LBL-01 | later slice |
-| A-LBL-02 | S-53 Barang & Jasa; S-45 result panel | Cetak label | GET /labels | inventory.manage | yes | — | — | — | — | T-LBL-01 | later slice |
+| A-LBL-01 | S-55 Cetak label | Cetak label | GET /labels/print | inventory.manage | yes | — | LabelPrintController | — | products | T-LBL-01, T-SEC-01 | implemented |
+| A-LBL-02 | S-53 Barang & Jasa; S-45 result panel | Cetak label | GET /labels | inventory.manage | yes | — | LabelController@create | inertia page | products, stock_record_lines, stock_records | T-LBL-01, T-SEC-01 | implemented |
 | A-DASH-01 | S-10 Beranda | Beranda | GET /dashboard | authenticated | yes | — | DashboardController | inertia page | activity_log, companies, company_bank_accounts, company_signatories, company_tax_settings, documents, invoices, payments, project_items, projects, purchases, stock_balances, users | T-DASH-01, T-DASH-02, T-SEC-01 | implemented |
 | A-DASH-02 | Company switcher (sidebar; phone top bar) | Pilih perusahaan | PUT /preferences/company-filter | authenticated | yes | — | CompanyFilterController@update | redirect | companies, users | T-DASH-01, T-SEC-01 | implemented |
 | A-RPT-01 | S-60 Laporan | Laporan piutang | GET /reports/receivables | reports.view | when toggle.reports is on | — | — | — | — | T-RPT-01 | later slice |
@@ -265,10 +265,10 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 40 pag
 | A-RPT-04 | S-60 Laporan | Unduh Excel | GET /reports/{report}/export | reports.view | when toggle.reports is on | — | — | — | — | T-RPT-02 | later slice |
 | A-RPT-05 | S-60 Laporan | Laporan nilai stok | GET /reports/stock-value | reports.view | when toggle.reports is on | — | — | — | — | T-RPT-01 | later slice |
 | A-SRCH-01 | Pencarian cepat (sidebar Cari…, Ctrl+K, phone search button) | Cari | GET /search | authenticated | yes | — | SearchController | json | clients, documents, invoices, products, projects, stock_records, suppliers, users | T-SRCH-01, T-SEC-01 | implemented |
-| A-AUD-01 | S-74 Riwayat aktivitas | Riwayat aktivitas | GET /settings/activity | audit.view | no | — | — | — | — | T-AUD-01 | later slice |
+| A-AUD-01 | S-74 Riwayat aktivitas | Riwayat aktivitas | GET /settings/activity | audit.view | no | — | Settings\ActivityController | inertia page | activity_log, companies, documents, projects, purchases, users | T-AUD-01, T-SEC-01 | implemented |
 | A-DEV-01 | S-75 Perangkat ini | Simpan pengaturan perangkat | browser only | authenticated | yes | — | client:deviceSettings.save | — | — | T-SCAN-02 | browser-only |
 | A-DEV-02 | S-75 Perangkat ini | Uji pemindai | browser only | authenticated | yes | — | client:scannerTest.run | — | — | T-SCAN-02 | browser-only |
-| A-DEV-03 | S-75 Perangkat ini | Cetak label uji | GET /device/test-label | authenticated | yes | — | — | — | — | T-LBL-01 | later slice |
+| A-DEV-03 | S-75 Perangkat ini | Cetak label uji | GET /device/test-label | authenticated | yes | — | DeviceTestLabelController | — | products | T-LBL-01, T-SEC-01 | implemented |
 | A-BAK-01 | S-76 Backup & Pemulihan | Buat kunci pemulihan | POST /settings/backups/recipients | backups.manage | no | password (in place, 5 min window) | Settings\BackupRecipientController@store | json | activity_log, backup_recipients | T-BAK-01, T-BAK-02, T-SEC-01 | implemented |
 | A-BAK-02 | S-76 Backup & Pemulihan | Ganti kunci pemulihan | PUT /settings/backups/recipients | backups.manage | no | dialog, password (in place, 5 min window) | Settings\BackupRecipientController@update | json | activity_log, backup_recipients | T-BAK-01, T-SEC-01 | implemented |
 | A-BAK-03 | S-76 Backup & Pemulihan | Cadangkan sekarang | POST /settings/backups | backups.manage | no | — | Settings\BackupController@store | json | backup_packages, backup_recipients, ops_requests | T-BAK-01, T-BAK-02, T-BAK-06, T-SEC-01 | implemented |

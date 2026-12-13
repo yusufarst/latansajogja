@@ -20,8 +20,10 @@ export type ConfirmActionId =
     | 'A-DOC-06'
     | 'A-DOC-12'
     | 'A-DOC-16'
+    | 'A-IMP-03'
     | 'A-PRJ-09'
     | 'A-INV-03'
+    | 'A-PUR-09'
     | 'A-STK-06'
     | 'A-STK-07';
 
@@ -34,6 +36,7 @@ export function ConfirmDialog({
     destructive = false,
     buttonLabel,
     error,
+    confirmTestId,
     onCancel,
     onConfirm,
 }: {
@@ -47,6 +50,8 @@ export function ConfirmDialog({
     buttonLabel?: string;
     /** A server refusal shown inside the dialog, which stays open. */
     error?: string;
+    /** The `data-test` of the confirm button, for a page whose end-to-end test names it. */
+    confirmTestId?: string;
     onCancel: () => void;
     onConfirm: () => void;
 }) {
@@ -89,6 +94,7 @@ export function ConfirmDialog({
                         className="min-h-11 md:min-h-9"
                         disabled={busy}
                         data-action={action}
+                        data-test={confirmTestId}
                         onClick={onConfirm}
                     >
                         {busy && <Spinner />}

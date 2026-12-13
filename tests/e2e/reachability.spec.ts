@@ -26,15 +26,19 @@ const OWNER_MENU = [
     'Klien',
     'Supplier',
     'Barang & Jasa',
+    'Impor data',
 ];
-const ADMIN_MENU = OWNER_MENU.filter((title) => title !== 'Pembelian');
+/** Impor data needs data.import: the Owner has it, an admin only with the import toggle, which the demo admin lacks (Q-16). */
+const ADMIN_MENU = OWNER_MENU.filter((title) => title !== 'Pembelian' && title !== 'Impor data');
 /** What an Admin Operasional without the Pembelian toggle cannot open: the page answers 403, never a redirect or an empty page. */
 const ADMIN_FORBIDDEN = [
+    '/imports',
     '/purchases',
     '/purchases/create',
     '/settings/users',
     '/settings/companies',
     '/settings/backups',
+    '/settings/activity',
 ];
 /** Pages of the registry that are reached by signing in or by a state, not by navigation (S-01, S-02, S-03) and the health endpoints. */
 const OUTSIDE_NAVIGATION = ['S-01', 'S-02', 'S-03', 'S-21', 'OPS'];
@@ -43,7 +47,7 @@ const STAGES = ['items', 'order', 'deliveries', 'billing', 'completion'];
 
 /** Links the crawler does not follow: files, downloads, previews and the actions that end the session. */
 const NOT_FOLLOWED =
-    /\/(download|preview|zip|logout|attachments|photo|file|export|template)(\/|$|\?)|\.(pdf|zip|xlsx|png|jpe?g)(\?|$)|^\/(api|storage)\//;
+    /\/(download|preview|zip|logout|attachments|photo|file|export|templates?)(\/|$|\?)|\.(pdf|zip|xlsx|png|jpe?g)(\?|$)|^\/(api|storage)\//;
 
 /** One visit: the page opens with 200, shows its heading (an Inertia page), logs nothing wrong; returns the links to follow. */
 async function visit(page: Page, path: string, problems: string[]): Promise<{ links: string[]; bad: string[] }> {
@@ -397,7 +401,7 @@ test.describe('T-UI-02 reachability', () => {
         await checkMenu(page, OWNER_MENU, problems);
         await checkStages(page, created, true, problems);
 
-        // The account menu: Profil & keamanan, Perangkat ini, Perusahaan and Pengguna, then Keluar.
+        // The account menu: Profil & keamanan, Perangkat ini, Perusahaan, Pengguna, Riwayat aktivitas and Backup, then Keluar.
         if (isPhone(page)) {
             await openMenu(page);
         }
@@ -408,6 +412,7 @@ test.describe('T-UI-02 reachability', () => {
                 'Perangkat ini',
                 'Perusahaan',
                 'Pengguna',
+                'Riwayat aktivitas',
                 'Backup & Pemulihan',
                 'Keluar',
             ]),
@@ -426,6 +431,7 @@ test.describe('T-UI-02 reachability', () => {
             Klien: '/clients',
             Supplier: '/suppliers',
             'Barang & Jasa': '/products',
+            'Impor data': '/imports',
             'Semua proyek': '/projects',
         };
         const seeds = [
@@ -435,6 +441,7 @@ test.describe('T-UI-02 reachability', () => {
                 '/settings/companies',
                 '/settings/users',
                 '/settings/backups',
+                '/settings/activity',
                 '/settings/profile',
                 '/device',
                 '/stock/counts',
@@ -484,7 +491,7 @@ test.describe('T-UI-02 reachability', () => {
             await admin.locator('[data-test="account-menu"]:visible').click();
             const items = (await admin.getByRole('menuitem').allTextContents()).map((item) => item.trim());
             expect(items).toEqual(expect.arrayContaining(['Profil & keamanan', 'Perangkat ini', 'Keluar']));
-            expect(items.join('|')).not.toMatch(/Perusahaan|Pengguna|Backup/);
+            expect(items.join('|')).not.toMatch(/Perusahaan|Pengguna|Backup|Riwayat aktivitas/);
             await admin.keyboard.press('Escape');
             if (isPhone(admin)) {
                 await admin.keyboard.press('Escape');
@@ -520,7 +527,14 @@ test.describe('T-UI-02 reachability', () => {
             expect(visited.length).toBeGreaterThan(25);
             // What this Admin has no capability for is absent from the crawl and refused by address (403).
             expectRegistryReached(visited, (entry) =>
-                ['purchases.manage', 'companies.manage', 'users.manage', 'backups.manage'].includes(entry.permission),
+                [
+                    'purchases.manage',
+                    'companies.manage',
+                    'users.manage',
+                    'backups.manage',
+                    'audit.view',
+                    'data.import',
+                ].includes(entry.permission),
             );
             for (const path of ADMIN_FORBIDDEN) {
                 const response = await admin.goto(path);

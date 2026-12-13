@@ -199,7 +199,21 @@ jobs:
           commits=$(git log --no-merges --format='- %h %s' -n 30 "$range")
 
           # Classification (docs/10 §11) and the migrations this release adds over production.
-          eval "$(docker/release/classify.sh "$prev" "$GITHUB_SHA" | sed -E "s/^([a-z_]+)=(.*)$/\1='\2'/")"
+          # Read as data, never evaluated: only the four known keys are taken, anything else stops the job.
+          classified=$(docker/release/classify.sh "$prev" "$GITHUB_SHA")
+          class=""; reasons=""; migrations=""; migration_names=""
+          while IFS='=' read -r key value; do
+            case "$key" in
+              class) class="$value" ;;
+              reasons) reasons="$value" ;;
+              migrations) migrations="$value" ;;
+              migration_names) migration_names="$value" ;;
+              *) echo "::error::classify.sh printed an unknown key"; exit 1 ;;
+            esac
+          done <<< "$classified"
+          case "$class" in routine | owner-authorization) ;; *) echo "::error::classify.sh printed no class"; exit 1 ;; esac
+          [[ $migrations =~ ^[0-9]+$ ]] || { echo "::error::classify.sh printed no migration count"; exit 1; }
+          [[ $migration_names =~ ^[0-9a-z_,]*$ ]] || { echo "::error::a migration name is not a-z, 0-9 and _"; exit 1; }
           if [ "$class" = routine ]; then class_text="**Routine** (no path that always needs the owner's separate authorization)"; else class_text="**Needs the owner's separate authorization**: touches $reasons"; fi
           if [ "$migrations" = 0 ]; then
             migrations_text="No"; note=""

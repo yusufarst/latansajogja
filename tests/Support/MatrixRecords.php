@@ -11,15 +11,19 @@ use App\Models\Delivery;
 use App\Models\DeliveryLine;
 use App\Models\DeliveryReturn;
 use App\Models\Document;
+use App\Models\ImportPreview;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Project;
+use App\Models\ProjectCostEntry;
 use App\Models\ProjectItem;
 use App\Models\Purchase;
 use App\Models\PurchaseLine;
+use App\Models\PurchasePayment;
 use App\Models\StockRecord;
 use App\Models\Supplier;
+use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -34,7 +38,7 @@ final class MatrixRecords
      * One record per route parameter of the implemented routes: master data for every call, and, for a company, its
      * project, document, upload, purchase, stock records, deliveries, return, invoice and payment.
      *
-     * @return array<string, int>
+     * @return array<string, int|string>
      */
     public static function for(?Company $company = null): array
     {
@@ -48,7 +52,9 @@ final class MatrixRecords
             $contact->save();
 
             $records = ['{client}' => $client->id, '{unit}' => $unit->id, '{contact}' => $contact->id,
-                '{supplier}' => Supplier::factory()->create()->id, '{product}' => Product::factory()->create()->id];
+                '{supplier}' => Supplier::factory()->create()->id, '{product}' => Product::factory()->create()->id,
+                // S18: the template kinds of S-54 are fixed words, not records.
+                '{kind}' => 'clients'];
             if ($company) {
                 $project = Project::factory()->for($company)->withItems([['Barang Contoh', '1', 1000]])->create();
                 $records['{project}'] = $project->id;
@@ -117,10 +123,42 @@ final class MatrixRecords
                 $payment->save();
                 $records['{invoice}'] = $invoice->id;
                 $records['{payment}'] = $payment->id;
+
+                // S17: a supplier payment on the purchase and an other cost of the project.
+                $supplierPayment = (new PurchasePayment)->forceFill([
+                    'company_id' => $company->id, 'purchase_id' => $purchase->id, 'paid_date' => '2026-06-01', 'amount' => 100,
+                    'method' => 'tunai', 'status' => 'active', 'client_uuid' => (string) Str::uuid(),
+                ]);
+                $supplierPayment->save();
+                $records['{supplierPayment}'] = $supplierPayment->id;
+                $cost = (new ProjectCostEntry)->forceFill([
+                    'company_id' => $company->id, 'project_id' => $project->id, 'cost_date' => '2026-06-01', 'category' => 'lainnya',
+                    'description' => 'Biaya contoh', 'amount' => 100, 'client_uuid' => (string) Str::uuid(),
+                ]);
+                $cost->save();
+                $records['{cost}'] = $cost->id;
             }
 
             return $records;
         })();
+    }
+
+    /**
+     * S18: the import preview of one user for the S-54 apply route. It has no rows, so the apply answers with its refusal
+     * (a redirect), and a token of anybody else is a 404 (the preview belongs to the user who made it).
+     *
+     * @return array<string, string>
+     */
+    public static function importPreview(User $user): array
+    {
+        $created = now();
+        $preview = ImportPreview::query()->create([
+            'token' => (string) Str::uuid(), 'user_id' => $user->id, 'kind' => 'clients', 'file_sha256' => str_repeat('a', 64),
+            'rows' => [], 'summary' => ['created' => 0, 'updated' => 0, 'errors' => 0],
+            'created_at' => $created, 'expires_at' => $created->copy()->addMinutes(ImportPreview::MINUTES),
+        ]);
+
+        return ['{token}' => $preview->token];
     }
 
     public static function count(Company $company, ?int $id = null): StockRecord
