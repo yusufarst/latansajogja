@@ -85,8 +85,8 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 40 pag
 | Action status | Count |
 | --- | --- |
 | browser-only | 8 |
-| implemented | 121 |
-| later slice | 16 |
+| implemented | 125 |
+| later slice | 12 |
 | partly later slice | 1 |
 
 ### Pages
@@ -239,12 +239,12 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 40 pag
 | A-PUR-02 | S-29; S-42 Pembelian | Simpan pembelian | PATCH /purchases/{purchase} | purchases.manage | when toggle.purchases is on | — | PurchaseController@update | redirect | activity_log, companies, documents, products, project_items, projects, purchase_lines, purchases, suppliers, users | T-PUR-01, T-SEC-01, T-SEC-02 | implemented |
 | A-PUR-03 | S-42 Pembelian | Tandai dipesan | POST /purchases/{purchase}/ordered | purchases.manage | when toggle.purchases is on | — | PurchaseStatusController@ordered | redirect | activity_log, purchases | T-PUR-01, T-SEC-01, T-SEC-02 | implemented |
 | A-PUR-04 | S-42 Pembelian | Terima barang | GET /stock/receipts/create | inventory.manage | yes | — | Stock\ReceiptController@create | inertia page | companies, purchases, stock_records, suppliers | T-STK-02, T-SEC-01 | implemented |
-| A-PUR-05 | S-42 Pembelian | Catat pembayaran ke supplier | POST /purchases/{purchase}/payments | purchases.manage | when toggle.purchases is on | dialog | — | — | — | T-PUR-03 | later slice |
-| A-PUR-06 | S-42 Pembelian | Batalkan pembayaran supplier | POST /purchase-payments/{payment}/void | purchases.manage | when toggle.purchases is on | dialog | — | — | — | T-PUR-03 | later slice |
+| A-PUR-05 | S-42 Pembelian | Catat pembayaran ke supplier | POST /purchases/{purchase}/payments | purchases.manage | when toggle.purchases is on | dialog | PurchasePaymentController@store | redirect | attachments, projects, purchase_balances, purchase_payments, purchases, users | T-PUR-03, T-SEC-01, T-SEC-02 | implemented |
+| A-PUR-06 | S-42 Pembelian | Batalkan pembayaran supplier | POST /purchase-payments/{supplierPayment}/void | purchases.manage | when toggle.purchases is on | dialog | PurchasePaymentVoidController | redirect | attachments, projects, purchase_balances, purchase_payments, purchases, users | T-PUR-03, T-SEC-01, T-SEC-02 | implemented |
 | A-PUR-07 | S-42 Pembelian | Batalkan pembelian | POST /purchases/{purchase}/cancel | purchases.manage | when toggle.purchases is on | dialog | PurchaseCancellationController | redirect | activity_log, companies, company_signatories, deliveries, documents, invoices, projects, purchases, users | T-PUR-02, T-SEC-01, T-SEC-02 | implemented |
-| A-PUR-08 | S-29 Biaya & Pembelian | Catat biaya lain | POST /projects/{project}/costs | purchases.manage | when toggle.purchases is on | — | — | — | — | T-PUR-03 | later slice |
-| A-PUR-09 | S-29 Biaya & Pembelian | Hapus biaya | DELETE /project-costs/{cost} | purchases.manage | when toggle.purchases is on | dialog | — | — | — | T-PUR-03 | later slice |
-| A-PUR-10 | S-41 Daftar pembelian | Daftar pembelian | GET /purchases | purchases.manage | when toggle.purchases is on | — | PurchaseController@index | inertia page | projects, purchases, suppliers, users | T-LIST-01, T-SEC-01 | implemented |
+| A-PUR-08 | S-29 Biaya & Pembelian | Catat biaya lain | POST /projects/{project}/costs | purchases.manage | when toggle.purchases is on | — | ProjectCostController@store | redirect | attachments, project_costs, projects, users | T-PUR-03, T-SEC-01, T-SEC-02 | implemented |
+| A-PUR-09 | S-29 Biaya & Pembelian | Hapus biaya | DELETE /project-costs/{cost} | purchases.manage | when toggle.purchases is on | dialog | ProjectCostController@destroy | redirect | attachments, project_costs, projects, users | T-PUR-03, T-SEC-01, T-SEC-02 | implemented |
+| A-PUR-10 | S-41 Daftar pembelian | Daftar pembelian | GET /purchases | purchases.manage | when toggle.purchases is on | — | PurchaseController@index | inertia page | projects, purchase_payments, purchases, suppliers, users | T-LIST-01, T-SEC-01 | implemented |
 | A-PUR-11 | S-42 Pembelian | Buat PO | POST /purchases/{purchase}/po | purchases.manage | when toggle.purchases is on | — | PurchaseOrderDocumentController | redirect | companies, company_signatories, deliveries, documents, invoices, projects, purchases, users | T-PUR-01, T-SEC-01, T-SEC-02 | implemented |
 | A-STK-01 | S-45 Terima barang | Simpan penerimaan | POST /stock/receipts | inventory.manage | yes | — | Stock\ReceiptController@store | redirect | companies, products, purchase_lines, purchases, stock_record_lines, stock_records, users | T-STK-02, T-SCAN-02, T-SEC-01 | implemented |
 | A-STK-02 | S-48 Riwayat stok | Batalkan {penerimaan atau pengeluaran} | POST /stock/records/{record}/cancel | inventory.manage | yes | dialog | Stock\RecordCancellationController | redirect | companies, products, projects, purchase_lines, purchases, stock_record_lines, stock_records, users | T-STK-02, T-STK-03, T-STK-04, T-SEC-01, T-SEC-02 | implemented |

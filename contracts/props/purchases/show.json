@@ -72,6 +72,25 @@
                                 "visible"
                             ]
                         },
+                        "A-PUR-05": {
+                            "type": "object",
+                            "properties": {
+                                "enabled": {
+                                    "type": "boolean"
+                                },
+                                "reason": {
+                                    "type": "null"
+                                },
+                                "visible": {
+                                    "type": "boolean"
+                                }
+                            },
+                            "required": [
+                                "enabled",
+                                "reason",
+                                "visible"
+                            ]
+                        },
                         "A-PUR-07": {
                             "type": "object",
                             "properties": {
@@ -115,8 +134,36 @@
                         "A-PUR-02",
                         "A-PUR-03",
                         "A-PUR-04",
+                        "A-PUR-05",
                         "A-PUR-07",
                         "A-PUR-11"
+                    ]
+                },
+                "balance": {
+                    "type": "object",
+                    "properties": {
+                        "paid": {
+                            "type": "integer"
+                        },
+                        "remaining": {
+                            "type": "integer"
+                        },
+                        "status": {
+                            "type": "string"
+                        },
+                        "status_label": {
+                            "type": "string"
+                        },
+                        "total": {
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "paid",
+                        "remaining",
+                        "status",
+                        "status_label",
+                        "total"
                     ]
                 },
                 "companies": {
@@ -151,6 +198,27 @@
                 },
                 "linesEditable": {
                     "type": "boolean"
+                },
+                "paymentMethods": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "label": {
+                                "type": "string"
+                            },
+                            "value": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "label",
+                            "value"
+                        ]
+                    }
+                },
+                "payments": {
+                    "type": "array"
                 },
                 "po": {
                     "type": "object",
@@ -628,6 +696,25 @@
                                 "visible"
                             ]
                         },
+                        "A-PUR-05": {
+                            "type": "object",
+                            "properties": {
+                                "enabled": {
+                                    "type": "boolean"
+                                },
+                                "reason": {
+                                    "type": "null"
+                                },
+                                "visible": {
+                                    "type": "boolean"
+                                }
+                            },
+                            "required": [
+                                "enabled",
+                                "reason",
+                                "visible"
+                            ]
+                        },
                         "A-PUR-07": {
                             "type": "object",
                             "properties": {
@@ -671,8 +758,36 @@
                         "A-PUR-02",
                         "A-PUR-03",
                         "A-PUR-04",
+                        "A-PUR-05",
                         "A-PUR-07",
                         "A-PUR-11"
+                    ]
+                },
+                "balance": {
+                    "type": "object",
+                    "properties": {
+                        "paid": {
+                            "type": "integer"
+                        },
+                        "remaining": {
+                            "type": "integer"
+                        },
+                        "status": {
+                            "type": "string"
+                        },
+                        "status_label": {
+                            "type": "string"
+                        },
+                        "total": {
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "paid",
+                        "remaining",
+                        "status",
+                        "status_label",
+                        "total"
                     ]
                 },
                 "companies": {
@@ -707,6 +822,27 @@
                 },
                 "linesEditable": {
                     "type": "boolean"
+                },
+                "paymentMethods": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "label": {
+                                "type": "string"
+                            },
+                            "value": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "label",
+                            "value"
+                        ]
+                    }
+                },
+                "payments": {
+                    "type": "array"
                 },
                 "po": {
                     "type": "object",

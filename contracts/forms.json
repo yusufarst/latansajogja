@@ -2904,6 +2904,19 @@
             "unresolved": []
         },
         {
+            "method": "DELETE",
+            "uri": "/project-costs/{cost}",
+            "name": "project-costs.destroy",
+            "actions": [
+                "A-PUR-09"
+            ],
+            "handler": "ProjectCostController@destroy",
+            "validation": "none",
+            "fields": {},
+            "messages": {},
+            "unresolved": []
+        },
+        {
             "method": "POST",
             "uri": "/projects",
             "name": "projects.store",
@@ -3448,6 +3461,126 @@
             },
             "messages": {
                 "reason.*": "Isi alasan, 10 sampai 500 karakter."
+            },
+            "unresolved": []
+        },
+        {
+            "method": "POST",
+            "uri": "/projects/{project}/costs",
+            "name": "projects.costs.store",
+            "actions": [
+                "A-PUR-08"
+            ],
+            "handler": "ProjectCostController@store",
+            "validation": "inline",
+            "fields": {
+                "amount": {
+                    "type": "integer",
+                    "format": null,
+                    "required": true,
+                    "nullable": false,
+                    "conditions": [],
+                    "limits": {
+                        "max": 999999999999999,
+                        "min": 1
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required",
+                        "integer",
+                        "min:1",
+                        "max:999999999999999"
+                    ]
+                },
+                "category": {
+                    "type": null,
+                    "format": null,
+                    "required": true,
+                    "nullable": false,
+                    "conditions": [],
+                    "limits": {
+                        "in": [
+                            "pengiriman",
+                            "perjalanan",
+                            "biaya_bank",
+                            "jasa_pihak_ketiga",
+                            "lainnya"
+                        ]
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required",
+                        "Rule::in(array_keys(ProjectCostEntry::CATEGORY_LABELS))"
+                    ]
+                },
+                "client_uuid": {
+                    "type": "string",
+                    "format": "uuid",
+                    "required": true,
+                    "nullable": false,
+                    "conditions": [],
+                    "limits": {},
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required",
+                        "uuid"
+                    ]
+                },
+                "cost_date": {
+                    "type": "string",
+                    "format": "date_format:Y-m-d",
+                    "required": true,
+                    "nullable": false,
+                    "conditions": [],
+                    "limits": {
+                        "date_format": "Y-m-d"
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required",
+                        "date_format:Y-m-d"
+                    ]
+                },
+                "description": {
+                    "type": "string",
+                    "format": null,
+                    "required": true,
+                    "nullable": false,
+                    "conditions": [],
+                    "limits": {
+                        "max": 500
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required",
+                        "string",
+                        "max:500"
+                    ]
+                },
+                "proof": {
+                    "type": "file",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {},
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "file"
+                    ]
+                }
+            },
+            "messages": {
+                "amount.*": "Isi jumlah biaya berupa bilangan bulat di atas 0.",
+                "category.*": "Pilih kategori biaya.",
+                "description.*": "Isi keterangan biaya, paling banyak 500 karakter."
             },
             "unresolved": []
         },
@@ -5056,6 +5189,39 @@
         },
         {
             "method": "POST",
+            "uri": "/purchase-payments/{supplierPayment}/void",
+            "name": "purchase-payments.void",
+            "actions": [
+                "A-PUR-06"
+            ],
+            "handler": "PurchasePaymentVoidController@__invoke",
+            "validation": "inline",
+            "fields": {
+                "reason": {
+                    "type": "string",
+                    "format": null,
+                    "required": true,
+                    "nullable": false,
+                    "conditions": [],
+                    "limits": {
+                        "between": "10,500"
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required",
+                        "string",
+                        "between:10,500"
+                    ]
+                }
+            },
+            "messages": {
+                "reason.*": "Isi alasan 10 sampai 500 karakter."
+            },
+            "unresolved": []
+        },
+        {
+            "method": "POST",
             "uri": "/purchases",
             "name": "purchases.store",
             "actions": [
@@ -5749,6 +5915,141 @@
             "validation": "none",
             "fields": {},
             "messages": {},
+            "unresolved": []
+        },
+        {
+            "method": "POST",
+            "uri": "/purchases/{purchase}/payments",
+            "name": "purchases.payments.store",
+            "actions": [
+                "A-PUR-05"
+            ],
+            "handler": "PurchasePaymentController@store",
+            "validation": "inline",
+            "fields": {
+                "amount": {
+                    "type": "integer",
+                    "format": null,
+                    "required": true,
+                    "nullable": false,
+                    "conditions": [],
+                    "limits": {
+                        "max": 999999999999999,
+                        "min": 1
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required",
+                        "integer",
+                        "min:1",
+                        "max:999999999999999"
+                    ]
+                },
+                "client_uuid": {
+                    "type": "string",
+                    "format": "uuid",
+                    "required": true,
+                    "nullable": false,
+                    "conditions": [],
+                    "limits": {},
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required",
+                        "uuid"
+                    ]
+                },
+                "method": {
+                    "type": null,
+                    "format": null,
+                    "required": true,
+                    "nullable": false,
+                    "conditions": [],
+                    "limits": {
+                        "in": [
+                            "transfer",
+                            "tunai",
+                            "cek_giro",
+                            "virtual_account",
+                            "lainnya"
+                        ]
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required",
+                        "Rule::in(array_keys(PurchasePayment::METHOD_LABELS))"
+                    ]
+                },
+                "overpayment_confirmed": {
+                    "type": "boolean",
+                    "format": null,
+                    "required": false,
+                    "nullable": false,
+                    "conditions": [
+                        "sometimes"
+                    ],
+                    "limits": {},
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "sometimes",
+                        "boolean"
+                    ]
+                },
+                "paid_date": {
+                    "type": "string",
+                    "format": "date_format:Y-m-d",
+                    "required": true,
+                    "nullable": false,
+                    "conditions": [],
+                    "limits": {
+                        "date_format": "Y-m-d"
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required",
+                        "date_format:Y-m-d"
+                    ]
+                },
+                "proof": {
+                    "type": "file",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {},
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "file"
+                    ]
+                },
+                "reference": {
+                    "type": "string",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "max": 200
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "string",
+                        "max:200"
+                    ]
+                }
+            },
+            "messages": {
+                "amount.*": "Isi jumlah pembayaran berupa bilangan bulat di atas 0.",
+                "method.*": "Pilih cara pembayaran."
+            },
             "unresolved": []
         },
         {

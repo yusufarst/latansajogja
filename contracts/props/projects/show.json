@@ -1520,8 +1520,76 @@
                         "object"
                     ],
                     "properties": {
+                        "availability": {
+                            "type": "object",
+                            "properties": {
+                                "A-PUR-08": {
+                                    "type": "object",
+                                    "properties": {
+                                        "enabled": {
+                                            "type": "boolean"
+                                        },
+                                        "reason": {
+                                            "type": "null"
+                                        },
+                                        "visible": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "enabled",
+                                        "reason",
+                                        "visible"
+                                    ]
+                                },
+                                "A-PUR-09": {
+                                    "type": "object",
+                                    "properties": {
+                                        "enabled": {
+                                            "type": "boolean"
+                                        },
+                                        "reason": {
+                                            "type": "null"
+                                        },
+                                        "visible": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "enabled",
+                                        "reason",
+                                        "visible"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "A-PUR-08",
+                                "A-PUR-09"
+                            ]
+                        },
+                        "categories": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "label": {
+                                        "type": "string"
+                                    },
+                                    "value": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "label",
+                                    "value"
+                                ]
+                            }
+                        },
                         "create_href": {
                             "type": "string"
+                        },
+                        "other_costs": {
+                            "type": "array"
                         },
                         "purchases": {
                             "type": "array",
@@ -1584,21 +1652,52 @@
                         "summary": {
                             "type": "object",
                             "properties": {
+                                "cost_incomplete": {
+                                    "type": "boolean"
+                                },
+                                "cost_total": {
+                                    "type": "integer"
+                                },
                                 "direct_lines_total": {
+                                    "type": "integer"
+                                },
+                                "fees_total": {
+                                    "type": "integer"
+                                },
+                                "money_out_total": {
+                                    "type": "integer"
+                                },
+                                "other_costs_total": {
                                     "type": "integer"
                                 },
                                 "purchases_total": {
                                     "type": "integer"
+                                },
+                                "stock_issued_total": {
+                                    "type": "integer"
+                                },
+                                "supplier_paid_total": {
+                                    "type": "integer"
                                 }
                             },
                             "required": [
+                                "cost_incomplete",
+                                "cost_total",
                                 "direct_lines_total",
-                                "purchases_total"
+                                "fees_total",
+                                "money_out_total",
+                                "other_costs_total",
+                                "purchases_total",
+                                "stock_issued_total",
+                                "supplier_paid_total"
                             ]
                         }
                     },
                     "required": [
+                        "availability",
+                        "categories",
                         "create_href",
+                        "other_costs",
                         "purchases",
                         "summary"
                     ]
@@ -5382,8 +5481,76 @@
                         "object"
                     ],
                     "properties": {
+                        "availability": {
+                            "type": "object",
+                            "properties": {
+                                "A-PUR-08": {
+                                    "type": "object",
+                                    "properties": {
+                                        "enabled": {
+                                            "type": "boolean"
+                                        },
+                                        "reason": {
+                                            "type": "null"
+                                        },
+                                        "visible": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "enabled",
+                                        "reason",
+                                        "visible"
+                                    ]
+                                },
+                                "A-PUR-09": {
+                                    "type": "object",
+                                    "properties": {
+                                        "enabled": {
+                                            "type": "boolean"
+                                        },
+                                        "reason": {
+                                            "type": "null"
+                                        },
+                                        "visible": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "enabled",
+                                        "reason",
+                                        "visible"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "A-PUR-08",
+                                "A-PUR-09"
+                            ]
+                        },
+                        "categories": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "label": {
+                                        "type": "string"
+                                    },
+                                    "value": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "label",
+                                    "value"
+                                ]
+                            }
+                        },
                         "create_href": {
                             "type": "string"
+                        },
+                        "other_costs": {
+                            "type": "array"
                         },
                         "purchases": {
                             "type": "array",
@@ -5446,21 +5613,52 @@
                         "summary": {
                             "type": "object",
                             "properties": {
+                                "cost_incomplete": {
+                                    "type": "boolean"
+                                },
+                                "cost_total": {
+                                    "type": "integer"
+                                },
                                 "direct_lines_total": {
+                                    "type": "integer"
+                                },
+                                "fees_total": {
+                                    "type": "integer"
+                                },
+                                "money_out_total": {
+                                    "type": "integer"
+                                },
+                                "other_costs_total": {
                                     "type": "integer"
                                 },
                                 "purchases_total": {
                                     "type": "integer"
+                                },
+                                "stock_issued_total": {
+                                    "type": "integer"
+                                },
+                                "supplier_paid_total": {
+                                    "type": "integer"
                                 }
                             },
                             "required": [
+                                "cost_incomplete",
+                                "cost_total",
                                 "direct_lines_total",
-                                "purchases_total"
+                                "fees_total",
+                                "money_out_total",
+                                "other_costs_total",
+                                "purchases_total",
+                                "stock_issued_total",
+                                "supplier_paid_total"
                             ]
                         }
                     },
                     "required": [
+                        "availability",
+                        "categories",
                         "create_href",
+                        "other_costs",
                         "purchases",
                         "summary"
                     ]

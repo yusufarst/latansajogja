@@ -80,6 +80,12 @@
                                     "order_date": {
                                         "type": "string"
                                     },
+                                    "payment_status": {
+                                        "type": "string"
+                                    },
+                                    "payment_status_label": {
+                                        "type": "string"
+                                    },
                                     "po_number": {
                                         "type": "string"
                                     },
@@ -135,6 +141,8 @@
                                     "id",
                                     "line_count",
                                     "order_date",
+                                    "payment_status",
+                                    "payment_status_label",
                                     "po_number",
                                     "project",
                                     "remaining",
@@ -294,6 +302,12 @@
                                     "order_date": {
                                         "type": "string"
                                     },
+                                    "payment_status": {
+                                        "type": "string"
+                                    },
+                                    "payment_status_label": {
+                                        "type": "string"
+                                    },
                                     "po_number": {
                                         "type": "string"
                                     },
@@ -349,6 +363,8 @@
                                     "id",
                                     "line_count",
                                     "order_date",
+                                    "payment_status",
+                                    "payment_status_label",
                                     "po_number",
                                     "project",
                                     "remaining",
