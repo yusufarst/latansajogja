@@ -22,7 +22,7 @@ use Throwable;
  * already handed out is never handed out again, so a link, a log line or a draft kept in a browser for a record that was
  * lost with the older package can never land on a different record that reuses its id.
  *
- * The internal record counters (`number_sequences`: PRJ, TB, BK, SO, RT) are raised to the live values the same way
+ * The internal record counters (`number_sequences`: PRJ, TB, BK, SO, RT, PA) are raised to the live values the same way
  * (JOGJA-GAP-027): a project, stock or return number printed after the package was made is never drawn again. A counter of a
  * company the package does not know is skipped: that company is not restored, and the raised ids keep its id unused.
  */
@@ -152,7 +152,7 @@ final class RecoveryNumbering
     }
 
     /**
-     * The internal record counters (PRJ, TB, BK, SO, RT per company and year).
+     * The internal record counters (PRJ, TB, BK, SO, RT, PA per company and year).
      *
      * @return list<array{company_id: int, number_code: string, period_key: string, last_value: int}>
      */

@@ -21,6 +21,7 @@ const OWNER_MENU = [
     'Semua proyek',
     'Dokumen',
     'Tagihan',
+    'Piutang awal',
     'Pembelian',
     'Stok',
     'Klien',
@@ -203,7 +204,27 @@ async function makeDetailData(page: Page, testInfo: TestInfo): Promise<{ project
     await page.locator('[data-test="count-line-1"] [data-test="count-quantity"]').fill('4');
     await expect(page.locator('[data-test="count-review"]')).toBeEnabled();
 
-    return { projectId, extra: [`${count}/review`] };
+    // S-77 (detail): an opening receivable, recorded through Catat piutang awal (the demo seed has none).
+    await page.goto('/opening-receivables');
+    await page.locator('[data-action="A-OAR-01"]').first().click();
+    const opening = page.getByRole('dialog');
+    const openingCompany = opening.locator('#opening-company');
+    if (await openingCompany.isVisible()) {
+        await openingCompany.click();
+        await page.getByRole('option', { name: new RegExp(`^${COMPANY}`) }).click();
+    }
+    await opening.getByLabel('Klien').fill('SMA Contoh');
+    await opening
+        .getByRole('button', { name: /SMA Contoh/ })
+        .first()
+        .click();
+    await opening.getByLabel('Tanggal efektif').fill('2026-01-02');
+    await opening.getByLabel('Sisa piutang (Rp)').fill('1250000');
+    await opening.locator('[data-test="opening-submit"]').click();
+    await expect(page).toHaveURL(/\/opening-receivables\/\d+$/);
+    const openingPath = new URL(page.url()).pathname;
+
+    return { projectId, extra: [`${count}/review`, openingPath] };
 }
 
 /** The print views of the first stock records of the list (a Blade page the record page opens in a frame). */
@@ -426,6 +447,7 @@ test.describe('T-UI-02 reachability', () => {
         const menuPaths: Record<string, string> = {
             Dokumen: '/documents',
             Tagihan: '/invoices',
+            'Piutang awal': '/opening-receivables',
             Pembelian: '/purchases',
             Stok: '/stock',
             Klien: '/clients',
@@ -504,6 +526,7 @@ test.describe('T-UI-02 reachability', () => {
                 '/projects',
                 '/documents',
                 '/invoices',
+                '/opening-receivables',
                 '/stock',
                 '/clients',
                 '/suppliers',

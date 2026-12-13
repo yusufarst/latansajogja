@@ -58,6 +58,7 @@
     {"id":"S-74","screen":"Riwayat aktivitas","type":"Hub/list","routes":["GET /settings/activity"],"permission":"audit.view"},
     {"id":"S-75","screen":"Perangkat ini","type":"Settings","routes":["GET /device"],"permission":"authenticated"},
     {"id":"S-76","screen":"Backup & Pemulihan","type":"Settings","routes":["GET /settings/backups"],"permission":"backups.manage","note":"Owner only and absent from Admin Operasional's navigation; the page itself needs no password confirmation, the key, download and restore actions need one from the last 5 minutes"},
+    {"id":"S-77","screen":"Piutang awal","type":"Hub/list","routes":["GET /opening-receivables","GET /opening-receivables/{openingReceivable}"],"permission":"billing.manage","note":"Balances clients owed before this app (BR-76–BR-79); never invoices, sales or documents; the owner and Admin Operasional with billing"},
     {"id":"OPS","screen":"Health and version","type":"Endpoint","routes":["GET /up","GET /version"],"permission":"public","note":"/up checks the database; /version returns the build SHA only (COMMON-STANDARD §3.6)"}
   ],
   "fortify_routes": {"note":"Routes of the enabled Fortify features (two-factor authentication and password confirmation), listed by S1 when the starter kit was trimmed. Registration, password reset, e-mail verification and Fortify's own profile and password updates are disabled. Sign-in, the 2FA challenge, sign-out, enabling and disabling 2FA and viewing recovery codes are pages or actions above.","permission":"authenticated; Fortify adds password confirmation (15 minutes) where it requires it","routes":["GET /user/confirm-password","POST /user/confirm-password","GET /user/confirmed-password-status","POST /user/confirmed-two-factor-authentication","GET /user/two-factor-qr-code","GET /user/two-factor-secret-key","POST /user/two-factor-recovery-codes"]},
@@ -408,7 +409,7 @@
       "validation": "NPWP 15 or 16 digits when filled; e-mail valid; company code unique, never held by another company, and unchanged once the company has a project, a final document, a posted stock record or a return.",
       "effect": "Updates identity; drafts re-render; final documents keep their snapshot; activity logged with before/after.",
       "success": "Identitas perusahaan disimpan.",
-      "failure": "422 beside fields; a locked company code: Kode perusahaan tidak bisa diubah setelah proyek, dokumen final, atau catatan stok pertama.",
+      "failure": "422 beside fields; a locked company code: Kode perusahaan tidak bisa diubah setelah proyek, dokumen final, catatan stok, atau piutang awal pertama.",
       "recovery": "Edit again.",
       "test": ["T-CO-01"]
     },
@@ -1383,6 +1384,66 @@
       "failure": "422 on payment with the reason (payment voided, invoice not final, no cash, project Batal, a Kuitansi printed as settled); 409 IDEMPOTENCY_MISMATCH when the key belongs to another payment.",
       "recovery": "Void the Kuitansi named in the message (or revise it once the invoice is no longer Lunas), then retry; retry is safe (same key returns the first result).",
       "test": ["T-KWP-01","T-KWP-02","T-KWP-03","T-KWP-05"]
+    },
+    {
+      "id": "A-OAR-01", "page": "S-77 Piutang awal", "label": "Catat piutang awal", "kind": "create", "permission": "billing.manage",
+      "method": "POST", "route": "/opening-receivables", "handler": "OpeningReceivableController@store",
+      "precondition": "A company in scope is active; the client is active; a linked project is of the same company and client.", "enabled_when": "Always.", "disabled_reason": "—",
+      "confirmation": "none",
+      "validation": "Company in scope and active; client active (required); project optional, of the same company and client; legacy reference up to 100 characters, unique per company and client among active records; effective date not in the future; amount integer rupiah above 0; due date not before the effective date; notes up to 500 characters; client_uuid unique.",
+      "effect": "Creates the opening receivable with its own number PA-{kode}-{tahun}-{urut} (BR-76); it is no invoice, document or sale and carries no LJ number or tax figures; counts in Piutang, its ageing and Terlambat only; activity logged.",
+      "success": "Piutang awal dicatat.",
+      "failure": "422 beside fields (duplicate legacy reference, future effective date, due date before the effective date, client or project mismatch); inputs kept.",
+      "recovery": "Retry is safe (same key returns the first result); a mistake: A-OAR-02 and record it again.",
+      "test": ["T-OAR-01"]
+    },
+    {
+      "id": "A-OAR-02", "page": "S-77 Piutang awal", "label": "Batalkan piutang awal", "kind": "command", "permission": "billing.manage",
+      "method": "POST", "route": "/opening-receivables/{openingReceivable}/void", "handler": "OpeningReceivableVoidController",
+      "precondition": "Opening receivable active and without an active collection.", "enabled_when": "No active collection.", "disabled_reason": "Batalkan pelunasannya terlebih dahulu.",
+      "confirmation": "Batalkan piutang awal {nomor}? Saldo ini tidak dihitung lagi di Piutang. Alasan wajib. Button: Batalkan piutang awal",
+      "validation": "Reason 10-500 characters.",
+      "effect": "Opening receivable marked void with reason, time and user; its number is never reused; activity logged.",
+      "success": "Piutang awal dibatalkan.",
+      "failure": "422 reason; 422 while a collection stands.",
+      "recovery": "Record the correct balance (A-OAR-01).",
+      "test": ["T-OAR-01"]
+    },
+    {
+      "id": "A-OAR-03", "page": "S-77 Piutang awal", "label": "Catat pelunasan piutang awal", "kind": "create", "permission": "billing.manage",
+      "method": "POST", "route": "/opening-receivables/{openingReceivable}/collections", "handler": "OpeningReceivableCollectionController@store",
+      "precondition": "Opening receivable active.", "enabled_when": "Settled amount (cash + deduction) above 0.", "disabled_reason": "Isi jumlah uang diterima atau potongan.",
+      "confirmation": "Only when settling more than the remaining amount: Catat sebagai lebih bayar? Pelunasan melebihi sisa piutang awal sebesar Rp{x}. Button: Catat lebih bayar",
+      "validation": "Received date not in the future and not before the effective date; cash >= 0; at most one deduction with an allowed type and an amount > 0 (BR-72 types); the write-off type (Penghapusan piutang) needs receivables.writeoff (403 otherwise), takes no cash and cannot exceed the remaining amount; transfer needs a bank account of the receivable's company; overpayment flag when above remaining; client_uuid unique.",
+      "effect": "Creates the collection (BR-78): cash counts as Uang masuk on the received date, deductions count under Potongan, never as cash; recomputes the status; activity logged.",
+      "success": "Pelunasan dicatat. Status: {status}.",
+      "failure": "422 beside fields; inputs kept.",
+      "recovery": "Retry is safe (same key returns the first result); mistakes: A-OAR-04.",
+      "test": ["T-OAR-02"]
+    },
+    {
+      "id": "A-OAR-04", "page": "S-77 Piutang awal", "label": "Batalkan pelunasan piutang awal", "kind": "command", "permission": "billing.manage",
+      "method": "POST", "route": "/opening-receivable-collections/{openingCollection}/void", "handler": "OpeningReceivableCollectionVoidController",
+      "precondition": "Collection active. A collection carrying a write-off is voided only with receivables.writeoff; for anyone else the control is hidden.", "enabled_when": "Always.", "disabled_reason": "—",
+      "confirmation": "Batalkan pelunasan Rp{jumlah} tanggal {tanggal}? Status piutang awal dihitung ulang. Alasan wajib. Button: Batalkan pelunasan",
+      "validation": "Reason 10-500 characters.",
+      "effect": "Collection marked void; status recomputed; activity logged.",
+      "success": "Pelunasan dibatalkan. Status: {status}.",
+      "failure": "422 reason; 403 for a write-off collection without receivables.writeoff.",
+      "recovery": "Record the correct collection (A-OAR-03).",
+      "test": ["T-OAR-02"]
+    },
+    {
+      "id": "A-OAR-05", "page": "S-77 Piutang awal", "label": "Piutang awal", "kind": "navigate", "permission": "billing.manage",
+      "method": "GET", "route": "/opening-receivables", "handler": "OpeningReceivableController@index",
+      "precondition": "—", "enabled_when": "Always.", "disabled_reason": "—",
+      "confirmation": "none",
+      "validation": "Filters: status (default Berlaku), overdue, company (in scope), client, search by client, legacy reference or number.",
+      "effect": "Lists opening receivables with remaining amount, due date and days overdue; the detail (GET /opening-receivables/{openingReceivable}) shows its collections.",
+      "success": "List shown; five distinct list states.",
+      "failure": "Gagal memuat data. Coba lagi.",
+      "recovery": "Retry.",
+      "test": ["T-OAR-01", "T-LIST-01"]
     },
     {
       "id": "A-PUR-01", "page": "S-41 Daftar pembelian; S-29 Biaya & Pembelian", "label": "Catat pembelian", "kind": "create", "permission": "purchases.manage",

@@ -72,8 +72,8 @@ flowchart TB
 
 | Role | Main menu (≤ 7) | Phone bottom bar |
 | --- | --- | --- |
-| Owner | Beranda · Proyek ▸ (Proyek baru, Semua proyek, Dokumen) · Tagihan · Pembelian · Stok ▸ (Stok barang, Terima barang, Keluarkan barang, Hitung stok, Riwayat stok, Cetak label) · Laporan ▸ (Piutang, Penjualan & uang masuk, Laba proyek, Nilai stok) · Data ▸ (Klien, Supplier, Barang & Jasa, Impor data) | Beranda · Proyek · Tagihan · Stok · Menu |
-| Admin Operasional | With the default toggles: Beranda · Proyek ▸ (Proyek baru, Semua proyek, Dokumen) · Tagihan · Pembelian · Stok ▸ (the same six) · Data ▸ (Klien, Supplier, Barang & Jasa). Capabilities hide the rest: Pembelian and *Nilai stok* need `purchases.manage`; Laporan needs `reports.view` (toggle, off by default); *Laba proyek* needs `reports.profit`; *Impor data* needs `data.import` | Beranda · Proyek · Tagihan · Stok · Menu |
+| Owner | Beranda · Proyek ▸ (Proyek baru, Semua proyek, Dokumen) · Tagihan · Piutang awal · Pembelian · Stok ▸ (Stok barang, Terima barang, Keluarkan barang, Hitung stok, Riwayat stok, Cetak label) · Laporan ▸ (Piutang, Penjualan & uang masuk, Laba proyek, Nilai stok) · Data ▸ (Klien, Supplier, Barang & Jasa, Impor data) | Beranda · Proyek · Tagihan · Stok · Menu |
+| Admin Operasional | With the default toggles: Beranda · Proyek ▸ (Proyek baru, Semua proyek, Dokumen) · Tagihan · Piutang awal · Pembelian · Stok ▸ (the same six) · Data ▸ (Klien, Supplier, Barang & Jasa). Capabilities hide the rest: Pembelian and *Nilai stok* need `purchases.manage`; Laporan needs `reports.view` (toggle, off by default); *Laba proyek* needs `reports.profit`; *Impor data* needs `data.import` | Beranda · Proyek · Tagihan · Stok · Menu |
 
 ## 2. End-to-end project flow
 
@@ -591,6 +591,20 @@ flowchart TD
   G --> K["Fokus kembali ke kolom pindai"]
 ```
 
+### 5.11 Opening receivables (*Piutang awal*)
+
+Balances owed from before this app, recorded one at a time (BR-76–BR-79, JOGJA-GAP-010). Nothing here creates an invoice, a document, a sale or a number of the `LJ` series.
+
+| Step | Action | What happens |
+| --- | --- | --- |
+| *Piutang awal* › *Catat piutang awal* | A-OAR-01 | Client, optional project, legacy reference, effective date, outstanding amount, due date. Under the project and company locks the record is checked (dates, active client, project of the same company and client, duplicate legacy reference), takes `PA-{kode}-{tahun}-{urut}` and is stored; the same `client_uuid` returns the first record (409 when the data differ) |
+| *Catat pelunasan* | A-OAR-03 | Cash and at most one deduction (BR-72) on an active record, not before its effective date. Under the record's row lock: a write-off needs `receivables.writeoff` (403 otherwise), has no cash and does not exceed the remainder; settling more than the remainder asks for the confirmation of BR-71. The status (*Belum dibayar* … *Lebih bayar*) is recomputed; cash counts in *Uang masuk* on the received date |
+| *Batalkan pelunasan* | A-OAR-04 | Reason required; a write-off collection is voided only with `receivables.writeoff`; the status is recomputed |
+| *Batalkan piutang awal* | A-OAR-02 | Reason required; only while no active collection stands; the number stays used and the balance leaves *Piutang* |
+| *Piutang awal* | A-OAR-05 | Lists the records of the companies in scope; the detail shows their collections |
+
+Failures follow [§6](#6-failure-and-recovery-matrix): a record or collection outside the user's companies is a 404 on every route; the same `client_uuid` with other data is a 409; a duplicate legacy reference and a void with an active collection are the two rows added there.
+
 ## 6. Failure and recovery matrix
 
 | Failure | Detected by | User sees (Indonesian) | Recovery | Data effect |
@@ -600,6 +614,8 @@ flowchart TD
 | Same `client_uuid`, different content | Idempotency check | *Data ini sudah tersimpan dengan isi berbeda. Muat ulang.* (409) | Reload | None |
 | Session expired (419) | Framework | Sign-in page, then *Draf dipulihkan* | Sign in | Local draft kept |
 | Validation (422) | Form request | Errors beside fields, summary on long forms | Fix and resubmit | None |
+| Opening receivable with a legacy reference already recorded (422, BR-79) | Unique check, with the database index as backstop for parallel requests | The duplicate message beside *Referensi lama*; inputs kept | Open the existing record, or change the reference | None; no number drawn |
+| Voiding an opening receivable that has an active collection (422) | Check under the record's row lock; the database trigger as backstop | *Batalkan pelunasannya terlebih dahulu.* | Void the collections (A-OAR-04), then the record | None |
 | No permission (403) | Policy | *Anda tidak punya akses ke halaman ini.* | Ask the owner | None |
 | Out of scope or unknown (404) | Scoped route binding; an ID that is not a number never reaches the database | *Halaman tidak ditemukan.* with *Alamat ini tidak ada, atau datanya tidak bisa Anda buka.* and *Kembali ke Beranda* (the same answer for a record that does not exist and one of another company) | — | None |
 | Version conflict (409) | `version` column | *Data ini baru diubah oleh {nama}. Muat ulang lalu terapkan lagi.* | Reload, re-apply | None |
@@ -655,6 +671,7 @@ Every visible control maps to one action in [`contracts/actions.json`](../contra
 | S-32 Riwayat proyek | A-PRJ-16 |
 | S-33 Surat Jalan (form) | A-DLV-01, A-DLV-02, A-DLV-03, A-DOC-06, A-MD-09 |
 | S-40 Daftar tagihan | A-INV-06, A-PAY-01 |
+| S-77 Piutang awal | A-OAR-01 … A-OAR-05 |
 | S-41 Daftar pembelian, S-42 Pembelian | A-PUR-10, A-PUR-01 … A-PUR-07, A-PUR-11 |
 | S-43 Stok, S-44 Kartu stok, S-48 Riwayat stok | A-STK-08, A-STK-02, A-MD-09, A-MD-11 |
 | S-45 Terima barang | A-STK-01, A-MD-09, A-MD-10, A-LBL-02 |

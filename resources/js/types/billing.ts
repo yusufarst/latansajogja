@@ -218,7 +218,8 @@ export type InvoiceListProps = {
     billingOptions: Record<string, string>;
     paymentOptions: Record<string, string>;
     overdueOptions: Record<string, string>;
-    ageing: { piutang: number; overdue: number; unbilled: number; buckets: AgeingBucket[] };
+    /** `opening` is the part of `piutang` that comes from opening receivables (S-77); the list rows never show it. */
+    ageing: { piutang: number; overdue: number; opening?: number; unbilled: number; buckets: AgeingBucket[] };
     today: string;
     payment: PaymentOptions;
 };

@@ -82,7 +82,9 @@ class ProjectWorkspaceController extends Controller
                 ] : null,
                 'value' => $totals->total,
                 'company_locked' => ProjectController::companyLocked($project),
-                'client_lock_reason' => ProjectController::clientLocked($project) ? __('projects.client_locked') : null,
+                'client_lock_reason' => ProjectController::clientLocked($project)
+                    ? __('projects.client_locked')
+                    : (ProjectController::openingReceivableLinked($project) ? __('projects.client_locked_opening') : null),
             ],
             'stage' => $stage,
             'rail' => StageRail::for($project, $state, $step),

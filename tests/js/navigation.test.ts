@@ -18,3 +18,17 @@ describe('T-USR-02 an admin without any company (JOGJA-DEF-014)', () => {
         );
     });
 });
+
+describe('T-OAR-01 the Piutang awal entry (S-77, A-OAR-05)', () => {
+    test('T-OAR-01 it follows billing.manage and needs a company in scope', () => {
+        const titles = (capabilities: string[], companies: ScopedCompany[]) =>
+            visibleEntries(mainNav, auth('admin', capabilities), companies).map((entry) => entry.title);
+
+        expect(titles(['billing.manage'], [company])).toContain('Piutang awal');
+        expect(titles(['projects.manage'], [company])).not.toContain('Piutang awal');
+        expect(titles(['billing.manage'], [])).not.toContain('Piutang awal');
+        expect(mainNav.findIndex((entry) => entry.title === 'Piutang awal')).toBe(
+            mainNav.findIndex((entry) => entry.title === 'Tagihan') + 1,
+        );
+    });
+});

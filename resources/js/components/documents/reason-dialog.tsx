@@ -23,6 +23,8 @@ export type ReasonActionId =
     | 'A-DOC-11'
     | 'A-DLV-06'
     | 'A-DLV-09'
+    | 'A-OAR-02'
+    | 'A-OAR-04'
     | 'A-PAY-02'
     | 'A-PAY-03'
     | 'A-PRJ-10'

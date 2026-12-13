@@ -94,6 +94,8 @@ class AppServiceProvider extends ServiceProvider
     {
         Route::patterns(array_fill_keys(
             ['user', 'company', 'account', 'signatory', 'attachment', 'client', 'contact', 'unit', 'supplier', 'product', 'project', 'document', 'purchase', 'record', 'delivery', 'return', 'invoice', 'payment', 'cost', 'supplierPayment',
+                // S-77: an opening receivable and one of its collections.
+                'openingReceivable', 'openingCollection',
                 // S20: a package row, an upload (a millisecond timestamp), a recovery (a UTC timestamp) and a chunk number.
                 'backup', 'upload', 'recovery', 'index'],
             '[0-9]{1,18}',
