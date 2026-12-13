@@ -120,12 +120,12 @@ Rules are numbered for tests and contracts. Document-specific rules (fields, num
 
 ### 5.2 Projects and items
 
-- **BR-10** A project belongs to exactly one company and one client (optional unit and PIC) and has a title, channel (Reguler/SIPLAH) and tax mode. The company can be changed only while no document of the project is final; otherwise the project is duplicated to the other company.
+- **BR-10** A project belongs to exactly one company and one client (optional unit and PIC) and has a title, channel (Reguler/SIPLAH) and tax mode. The client and the unit can be changed only until the first invoice or Nota of the project is final (decision J-03), because that billing document and every Kuitansi built from it name them; a final Penawaran, Surat Jalan or BAST does not fix them. The company can be changed only while no document is final and no delivery past *Draf*, return, purchase past *Draf*, stock record or payment points at the project; otherwise the project is duplicated. The PIC can always be changed.
 - **BR-11** Project number `{company code}-{year}-{sequence:3}` (for example `C001-2026-014`) is assigned at creation from a per-company yearly counter. It is an internal reference, not a document number. Moving a project to another company (BR-10) gives it the next number of that company, so the number always starts with the code of the company it belongs to.
 - **BR-12** Project status: *Penawaran* → *Berjalan* (client order recorded) → *Selesai* or *Selesai dengan catatan*; *Batal* from *Penawaran* or *Berjalan*. *Selesai* can be reopened by the owner.
 - **BR-13** Client order (moves the project to *Berjalan*): either a final Penawaran plus the approval date, or the client's order number and date (kind: SPK, Surat Pesanan, Pesanan SIPLAH, PO klien, Kontrak). A scan upload is recommended, never fabricated.
 - **BR-14** Money is stored as integer rupiah. Unit prices are whole rupiah; quantities have up to 3 decimals; line amount = round half up (quantity × unit price).
-- **BR-15** Items can be edited at any time; edits never change final documents (drift badge, BR-46). A quantity cannot go below what was already delivered; an item that is delivered or invoiced cannot be deleted.
+- **BR-15** Items can be edited at any time; edits never change final documents (drift badge, BR-46). A quantity cannot go below what was already delivered or invoiced; an item that is on a delivery or an invoice cannot be deleted and keeps its product and goods-or-service kind (its wording may still change).
 - **BR-16** Quantities are aggregated only per project item. No total ever adds quantities of different products or units.
 - **BR-17** SIPLAH projects record the SIPLAH order code and virtual-account number as project facts; the marketplace fee is recorded as a payment deduction (BR-72).
 

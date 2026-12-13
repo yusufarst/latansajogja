@@ -54,6 +54,8 @@ export type ProjectDetail = {
     client_order: ClientOrder | null;
     value: number;
     company_locked: boolean;
+    /** Set while a final document fixes the client and unit (BR-10, JOGJA-GAP-014). */
+    client_lock_reason: string | null;
 };
 
 export type StageKey = 'items' | 'order' | 'costs' | 'deliveries' | 'billing' | 'completion' | 'documents';

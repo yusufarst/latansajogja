@@ -99,10 +99,10 @@ test('images are re-encoded without location metadata; an appended payload is dr
     $png = Attachment::query()->latest('id')->first();
     expect(Storage::disk('local')->get($png->path))->not->toContain('<?php')->and($png->path)->toEndWith('.png');
 
-    // A real JPEG named with a double extension is typed by content: stored as .jpg, the name is only a label.
+    // A real JPEG named with a double extension is typed by content: stored as .jpg, and the label ends in .jpg too (NEW-05).
     uploadTo($this->project, UploadedFile::fake()->createWithContent('bukti.jpg.php', jpegWithLocation()), 'bukti_transfer')->assertSessionHasNoErrors();
     $double = Attachment::query()->latest('id')->first();
-    expect($double->path)->toEndWith('.jpg')->and($double->mime)->toBe('image/jpeg')->and($double->original_name)->toBe('bukti.jpg.php');
+    expect($double->path)->toEndWith('.jpg')->and($double->mime)->toBe('image/jpeg')->and($double->original_name)->toBe('bukti.jpg.jpg');
 })->group('T-ATT-01');
 
 test('wrong content, SVG, HTML, PHP, oversize and more than 24 megapixels are refused and nothing is stored', function () {
@@ -198,4 +198,17 @@ test('a cancelled project takes no uploads; a future reference date is refused',
     $this->project->forceFill(['status' => 'cancelled', 'cancel_reason' => 'Dibatalkan klien contoh', 'cancelled_at' => now()])->save();
     uploadTo($this->project, UploadedFile::fake()->createWithContent('a.pdf', "%PDF-1.4\n"))->assertSessionHasErrors('file');
     expect(Attachment::query()->count())->toBe(0);
+})->group('T-ATT-01');
+
+test('NEW-05: the display name drops Unicode format characters and takes its extension from the detected type', function () {
+    $pdf = "%PDF-1.4\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n";
+    uploadTo($this->project, UploadedFile::fake()->createWithContent("a\u{202E}fdp.exe", $pdf))->assertSessionHasNoErrors();
+    uploadTo($this->project, UploadedFile::fake()->createWithContent("kon\u{200B}trak", $pdf))->assertSessionHasNoErrors();
+    uploadTo($this->project, UploadedFile::fake()->createWithContent('foto.PDF.png', pngBytes()))->assertSessionHasNoErrors();
+
+    $names = Attachment::query()->orderBy('id')->pluck('original_name')->all();
+    expect($names)->toBe(['afdp.pdf', 'kontrak.pdf', 'foto.PDF.png']);
+    foreach ($names as $name) {
+        expect(preg_match('/\p{Cf}/u', $name))->toBe(0);
+    }
 })->group('T-ATT-01');

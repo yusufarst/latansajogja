@@ -362,3 +362,14 @@ test('the database refuses an issue for a project that is not running, a wrong m
     DB::transaction(fn () => $move('count', '-1.000'));
     DB::transaction(fn () => $move('count', '1.000'));
 })->group('T-STK-04');
+
+test('DEF-009: a project with a posted issue keeps its company instead of failing', function () {
+    $other = Company::factory()->create(['code' => 'C002']);
+    StockChecks::stock($this->company, $this->paper, '10', 50_000);
+    bk([['product_id' => $this->paper->id, 'quantity' => '3']], ['reason' => 'project', 'project_id' => $this->project->id])->assertSessionHasNoErrors();
+
+    $this->patch("/projects/{$this->project->id}", ['company_id' => $other->id, 'client_id' => $this->project->client_id,
+        'title' => $this->project->title, 'channel' => 'reguler', 'version' => $this->project->fresh()->version])
+        ->assertSessionHasErrors(['company_id' => __('actions.A-PRJ-03.disabled_reason')]);
+    expect($this->project->fresh()->company_id)->toBe($this->company->id);
+})->group('T-PRJ-02');

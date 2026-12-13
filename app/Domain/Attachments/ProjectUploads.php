@@ -35,7 +35,7 @@ final class ProjectUploads
                 'company_id' => $project->company_id,
                 'project_id' => $project->id,
                 'kind' => $kind,
-                'original_name' => self::name($file),
+                'original_name' => FileUpload::displayName($file, $processed['extension']),
                 'path' => $path,
                 'mime' => $processed['mime'],
                 'size_bytes' => $processed['size'],
@@ -55,14 +55,6 @@ final class ProjectUploads
         ], companyId: $project->company_id, projectId: $project->id, userId: $user->id);
 
         return $attachment;
-    }
-
-    /** The name as picked, without any path and limited to 200 characters; never used to store or type the file. */
-    public static function name(UploadedFile $file): string
-    {
-        $name = trim(preg_replace('/[\x00-\x1F\x7F]+/u', '', basename(str_replace('\\', '/', (string) $file->getClientOriginalName()))) ?? '');
-
-        return Str::limit($name === '' ? 'unggahan' : $name, 200, '');
     }
 
     private static function text(?string $value): ?string

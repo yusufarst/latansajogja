@@ -97,6 +97,7 @@ class ProjectItemsController extends Controller
 
             $errors = [];
             $kept = [];
+            $fixed = [];
             foreach ($rows as $i => $row) {
                 $id = isset($row['id']) ? (int) $row['id'] : null;
                 if ($id === null) {
@@ -108,10 +109,26 @@ class ProjectItemsController extends Controller
                     continue;
                 }
                 $kept[$id] = true;
-                if (isset($delivered[$id]) && BigDecimal::of($row['quantity'])->isLessThan($delivered[$id])) {
+                $quantity = BigDecimal::of($row['quantity']);
+                if (isset($delivered[$id]) && $quantity->isLessThan($delivered[$id])) {
                     $errors["items.{$i}.quantity"] = __('projects.quantity_below_delivered', [
                         'n' => Quantity::format($delivered[$id]), 'satuan' => $current[$id]->unit,
                     ]);
+                } elseif (isset($invoiced[$id]) && $quantity->isLessThan($invoiced[$id])) {
+                    // JOGJA-DEF-012: invoice lines carry the item's quantity, so it never drops below what they bill.
+                    $errors["items.{$i}.quantity"] = __('projects.quantity_below_invoiced', [
+                        'n' => Quantity::format($invoiced[$id]), 'satuan' => $current[$id]->unit,
+                    ]);
+                }
+                // JOGJA-DEF-012: a row on a delivery or an invoice keeps its product and kind (stock and documents follow
+                // them); its wording may still change.
+                if (isset($delivered[$id]) || isset($referenced[$id]) || isset($invoiced[$id])) {
+                    $fixed[$id] = true;
+                    $productId = empty($row['product_id']) ? null : (int) $row['product_id'];
+                    $stored = $current[$id]->product_id === null ? null : (int) $current[$id]->product_id;
+                    if ($productId !== $stored || ($productId === null && $row['kind'] !== $current[$id]->kind)) {
+                        $errors["items.{$i}.name"] = __('projects.identity_locked');
+                    }
                 }
             }
             foreach ($current as $id => $item) {
@@ -150,6 +167,10 @@ class ProjectItemsController extends Controller
                     continue;
                 }
                 $item = $current[$id];
+                if (isset($fixed[$id])) {
+                    // Same product: the stored kind stays even if the catalogue changed it since (JOGJA-DEF-012).
+                    $values['kind'] = $item->kind;
+                }
                 $item->fill($values);
                 if ($item->isDirty(['product_id', 'kind', 'name', 'specification', 'quantity', 'unit', 'unit_price'])) {
                     $changed++;

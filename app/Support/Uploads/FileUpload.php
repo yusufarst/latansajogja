@@ -33,4 +33,26 @@ final class FileUpload
 
         return [...$image, 'mime' => $mime, 'size' => strlen($image['bytes'])];
     }
+
+    /**
+     * The name shown for a stored file (JOGJA-NEW-05): the picked name without any path, control or Unicode format
+     * characters (such as a right-to-left override that disguises an extension), ending in the extension of the type
+     * found in the content, and limited to 200 characters. It never types or locates the file.
+     */
+    public static function displayName(UploadedFile $file, string $extension, string $fallback = 'unggahan'): string
+    {
+        $name = basename(str_replace('\\', '/', (string) $file->getClientOriginalName()));
+        $name = trim(preg_replace('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/u', '', $name) ?? '');
+        $dot = strrpos($name, '.');
+        $stem = $dot === false ? $name : substr($name, 0, $dot);
+        $given = $dot === false ? '' : substr($name, $dot + 1);
+        // A matching extension keeps its spelling (.PDF, .jpeg); any other is replaced by the detected one.
+        if (in_array(strtolower($given), $extension === 'jpg' ? ['jpg', 'jpeg'] : [$extension], true)) {
+            $extension = $given;
+        }
+        $stem = trim($stem, ' .');
+        $suffix = '.'.$extension;
+
+        return mb_substr($stem === '' ? $fallback : $stem, 0, 200 - mb_strlen($suffix)).$suffix;
+    }
 }

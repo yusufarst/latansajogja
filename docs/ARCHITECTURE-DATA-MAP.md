@@ -269,7 +269,7 @@ flowchart LR
 
 - After a recovery, every number sequence and every id sequence is raised to at least the value it had before. A number or id that was already issued is therefore never issued again ([10 §10.1](10-DATA-PROTECTION.md#101-numbering-after-a-restore), LJ-017).
 - The guard file on the file volume holds the highest sequence ever issued. When a database restored behind it registers a lower number, finalizing stops until reconciliation ([02 §6.6](02-ARCHITECTURE.md#66-numbering-guard-and-reconciliation)).
-- Internal record numbers (projects `C001-2026-014`, stock records `TB-C001-2026-0007`) are gapless per company, code and year in `number_sequences` (`app/Domain/Numbering/RecordNumber.php`); document numbers never use it.
+- Internal record numbers (projects `C001-2026-014`, stock records `TB-C001-2026-0007`) are gapless per company, code and year in `number_sequences` (except the gap a recovery leaves for numbers lost with an older package, JOGJA-GAP-027) (`app/Domain/Numbering/RecordNumber.php`); document numbers never use it.
 
 ## 10. Backup and recovery
 

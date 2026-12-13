@@ -109,6 +109,32 @@ test('a quantity below the delivered quantity is refused and delivered or invoic
         ->and($page['props']['items'][1]['locked'])->toBeTrue();
 })->group('T-ITEM-01');
 
+test('DEF-012: a quantity below the invoiced quantity is refused, and a delivered or invoiced row keeps its product and kind', function () {
+    $rows = rowsOf($this->project);
+    $product = Product::factory()->create(['name' => 'Pulpen Biru', 'kind' => 'goods']);
+    ProjectProgress::fake([$rows[0]['id'] => '2.000'], [$rows[1]['id'] => '30.000']);
+    $put = fn (array $items) => $this->put("/projects/{$this->project->id}/items", ['version' => 1, 'tax_mode' => 'none', 'items' => $items]);
+
+    $low = $rows;
+    $low[1]['quantity'] = '20';
+    $put($low)->assertSessionHasErrors(['items.1.quantity' => 'Jumlah tidak boleh di bawah yang sudah ditagih (30 pcs).']);
+
+    $kind = $rows;
+    $kind[0]['kind'] = 'service';
+    $put($kind)->assertSessionHasErrors(['items.0.name' => 'Barang dan jenis baris ini tidak bisa diganti karena sudah dikirim atau ditagih.']);
+    $swap = $rows;
+    $swap[1]['product_id'] = $product->id;
+    $put($swap)->assertSessionHasErrors(['items.1.name' => 'Barang dan jenis baris ini tidak bisa diganti karena sudah dikirim atau ditagih.']);
+    expect(rowsOf($this->project))->toBe($rows)->and($this->project->fresh()->version)->toBe(1);
+
+    // The quantity may stay at what is invoiced, and the wording of a row may still change.
+    $ok = $rows;
+    $ok[1]['quantity'] = '30';
+    $ok[0]['name'] = 'Kertas A4 80 g';
+    $put($ok)->assertSessionHasNoErrors();
+    expect(ProjectItem::query()->whereKey($rows[0]['id'])->value('name'))->toBe('Kertas A4 80 g');
+})->group('T-ITEM-01');
+
 test('line amounts round half up with 3-decimal quantities, equal in PHP and in the generated column', function () {
     $vectors = json_decode(file_get_contents(base_path('tests/fixtures/project-money.json')), true);
     foreach ($vectors['lines'] as $i => $line) {

@@ -14,7 +14,7 @@ import { requestOpenSearch, setSearchOpen, useCommitTracker, useSearchOpen } fro
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { requestJson } from '@/lib/api';
 import { activeCompany, switcherLabel } from '@/lib/company-filter';
-import { accountNav, hrefUrl, mainNav, quickActions, visibleEntries } from '@/lib/navigation';
+import { accountNav, hrefUrl, mainNav, quickActions, visibleEntries, withoutCompany } from '@/lib/navigation';
 import {
     defaultActive,
     exactProduct,
@@ -86,7 +86,8 @@ function useQuickTargets(): { navigation: QuickItem[]; actions: QuickItem[] } {
 }
 
 /** Asks the server for the records of a query: debounced while typing, at once for a scanned or entered code. */
-function useRecordSearch() {
+/** Record search; off while an admin has no company in scope, whose requests the server would refuse (JOGJA-DEF-014). */
+function useRecordSearch(enabled: boolean) {
     const [state, setState] = useState<RecordState>({ q: '', groups: [], status: 'idle' });
     const abort = useRef<AbortController | null>(null);
     const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -104,7 +105,7 @@ function useRecordSearch() {
         async (raw: string): Promise<SearchResponse | null> => {
             cancel();
             const q = raw.trim();
-            if (!recordQueryReady(q)) {
+            if (!enabled || !recordQueryReady(q)) {
                 setState({ q: '', groups: [], status: 'idle' });
 
                 return null;
@@ -127,13 +128,13 @@ function useRecordSearch() {
 
             return result.data;
         },
-        [cancel],
+        [cancel, enabled],
     );
 
     const schedule = useCallback(
         (raw: string) => {
             cancel();
-            if (!recordQueryReady(raw)) {
+            if (!enabled || !recordQueryReady(raw)) {
                 setState({ q: '', groups: [], status: 'idle' });
 
                 return;
@@ -141,7 +142,7 @@ function useRecordSearch() {
             setState((current) => ({ ...current, status: 'loading' }));
             timer.current = setTimeout(() => void run(raw), SEARCH_DEBOUNCE_MS);
         },
-        [cancel, run],
+        [cancel, enabled, run],
     );
 
     useEffect(() => cancel, [cancel]);
@@ -270,10 +271,11 @@ function Row({
 }
 
 function SearchDialogBody() {
-    const { companies, companyFilter } = usePage().props;
+    const { auth, companies, companyFilter } = usePage().props;
     const wide = useMediaQuery('(min-width: 768px)');
     const targets = useQuickTargets();
-    const { state, run, schedule, reset } = useRecordSearch();
+    const records = !withoutCompany(auth, companies);
+    const { state, run, schedule, reset } = useRecordSearch(records);
     const [text, setText] = useState('');
     const [cursor, setCursor] = useState<{ signature: string; index: number }>({ signature: '', index: 0 });
     const listRef = useRef<HTMLDivElement>(null);
@@ -281,7 +283,7 @@ function SearchDialogBody() {
     const navigation = useMemo(() => matchTargets(targets.navigation, text), [targets.navigation, text]);
     const actionRows = useMemo(() => matchTargets(targets.actions, text), [targets.actions, text]);
     const trimmed = text.trim();
-    const ready = recordQueryReady(trimmed);
+    const ready = records && recordQueryReady(trimmed);
     // Records of an older query stay on screen, dimmed, while the next one loads; they are never shown for a shorter text.
     const groups = ready ? state.groups : NO_GROUPS;
     const rows = useMemo(() => flattenResults(navigation, actionRows, groups), [navigation, actionRows, groups]);
@@ -475,7 +477,7 @@ function SearchDialogBody() {
                         </Button>
                     </div>
                 )}
-                {!ready && trimmed !== '' && rows.length > 0 && (
+                {records && !ready && trimmed !== '' && rows.length > 0 && (
                     <p className="px-3 py-2 text-xs text-muted-foreground">
                         Ketik minimal 2 karakter untuk mencari proyek, dokumen, tagihan, klien, supplier dan barang.
                     </p>

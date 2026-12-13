@@ -139,6 +139,16 @@ class ProjectController extends Controller
             if ($companyId !== $locked->company_id && self::companyLocked($locked)) {
                 throw ValidationException::withMessages(['company_id' => Copy::action('A-PRJ-03', 'disabled_reason')]);
             }
+            // JOGJA-GAP-014 (BR-10, J-03): a final document names the client and unit, so both are fixed with the
+            // company; the contact (PIC) may still change.
+            $unitId = isset($data['client_unit_id']) ? (int) $data['client_unit_id'] : null;
+            $moved = array_filter([
+                'client_id' => (int) $data['client_id'] !== $locked->client_id,
+                'client_unit_id' => $unitId !== $locked->client_unit_id,
+            ]);
+            if ($moved !== [] && self::clientLocked($locked)) {
+                throw ValidationException::withMessages(array_map(fn () => __('projects.client_locked'), $moved));
+            }
 
             $locked->fill([
                 'client_id' => $data['client_id'],
@@ -177,10 +187,33 @@ class ProjectController extends Controller
         return back(303);
     }
 
-    /** BR-10: the company is fixed once any document of the project is final (or revised or void). */
+    /**
+     * BR-10: the company is fixed once any document of the project is final (or revised or void) and, JOGJA-DEF-009,
+     * once a fact of that company points at the project: a delivery past Draf, a return, a purchase past Draf, a posted
+     * or cancelled stock record or any stock movement. Those rows are frozen or keep the company of their numbers, so
+     * moving them would fail; the project is duplicated to the other company instead.
+     */
     public static function companyLocked(Project $project): bool
     {
-        return DB::table('documents')->where('project_id', $project->id)->where('status', '<>', 'draft')->exists();
+        $id = $project->id;
+
+        return DB::table('documents')->where('project_id', $id)->where('status', '<>', 'draft')->exists()
+            || DB::table('deliveries')->where('project_id', $id)->where('status', '<>', 'draft')->exists()
+            || DB::table('delivery_returns')->where('project_id', $id)->exists()
+            || DB::table('purchases')->where('project_id', $id)->where('status', '<>', 'draft')->exists()
+            || DB::table('stock_records')->where('project_id', $id)->where('status', '<>', 'draft')->exists()
+            || DB::table('stock_movements')->where('project_id', $id)->exists()
+            || DB::table('payments')->where('project_id', $id)->exists();
+    }
+
+    /**
+     * BR-10, JOGJA-GAP-014 and decision J-03: the first final invoice (or Nota, also once revised or void, because its
+     * number was issued to that client) fixes the client and unit; a final Penawaran, Surat Jalan or BAST does not. Every
+     * Kuitansi, Lampiran and SPP is built from such an invoice, so it is covered too. The company lock above stays wider.
+     */
+    public static function clientLocked(Project $project): bool
+    {
+        return DB::table('invoices')->where('project_id', $project->id)->where('status', '<>', 'draft')->exists();
     }
 
     /**
