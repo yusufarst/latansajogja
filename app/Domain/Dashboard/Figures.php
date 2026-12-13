@@ -233,6 +233,14 @@ final class Figures
         'lebih_90' => 'Terlambat lebih dari 90 hari',
     ];
 
+    /** The age bucket of a remaining amount on the business date bound four times as `?` (S-40, BR-76). */
+    private const AGING_BUCKET = "case
+                    when due_date is null or due_date >= ?::date then 'belum_jatuh_tempo'
+                    when ?::date - due_date <= 30 then '1_30'
+                    when ?::date - due_date <= 60 then '31_60'
+                    when ?::date - due_date <= 90 then '61_90'
+                    else 'lebih_90' end";
+
     /**
      * *Piutang* today split by age, by company: the remaining amount of billed final invoices and of active opening receivables
      * (the rows of {@see self::receivable()}, so the buckets add up to it). A record without a due date is not yet due.
@@ -243,19 +251,13 @@ final class Figures
     public static function aging(array $companyIds, ?string $today = null): array
     {
         $today ??= BusinessDate::today();
-        $case = "case
-                    when due_date is null or due_date >= ?::date then 'belum_jatuh_tempo'
-                    when ?::date - due_date <= 30 then '1_30'
-                    when ?::date - due_date <= 60 then '31_60'
-                    when ?::date - due_date <= 90 then '61_90'
-                    else 'lebih_90' end";
         $remaining = DB::table('invoices as i')->join('invoice_balances as b', 'b.invoice_id', '=', 'i.id')
             ->whereIn('i.company_id', $companyIds)->where('i.status', 'final')->whereNotNull('i.billed_date')->where('b.remaining', '>', 0)
             ->select('i.company_id', 'i.due_date', 'b.remaining')
             ->unionAll(DB::table('opening_receivable_balances')->whereIn('company_id', $companyIds)->where('remaining', '>', 0)
                 ->select('company_id', 'due_date', 'remaining'));
         $rows = DB::query()->fromSub($remaining, 'r')
-            ->selectRaw("company_id, {$case} as bucket, count(*) as n, sum(remaining)::bigint as amount", [$today, $today, $today, $today])
+            ->selectRaw('company_id, '.self::AGING_BUCKET.' as bucket, count(*) as n, sum(remaining)::bigint as amount', [$today, $today, $today, $today])
             ->groupBy('company_id', 'bucket')->get();
         $out = [];
         foreach ($rows as $row) {
