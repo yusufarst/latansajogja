@@ -48,11 +48,44 @@ function recorded(DeliveryScenario $s, array $overrides = []): OpeningReceivable
 }
 
 test('parallel requests with the same client_uuid record one opening receivable, draw one number and every request gets it', function () {
-    $uuid = (string) Str::uuid();
-    $make = fn () => OpeningReceivables::record(oarData($this->s, ['client_uuid' => $uuid]), $this->s->owner)[0]->id;
-    $outcome = ParallelRunner::run(['a' => $make, 'b' => $make, 'c' => $make]);
-    expect(array_column($outcome, 'ok'))->toBe([true, true, true])->and(array_unique(array_column($outcome, 'result')))->toHaveCount(1)
-        ->and(OpeningReceivable::query()->count())->toBe(1)->and((int) DB::table('number_sequences')->where('number_code', 'PA')->value('last_value'))->toBe(1);
+    // Repeated rounds widen the race: a request whose twin commits between its idempotency check and the duplicate-
+    // reference rule must still get the recorded receivable, never "already recorded" (CI run on main, 2026-12-13).
+    foreach (range(1, 8) as $round) {
+        $data = oarData($this->s, ['legacy_reference' => "INV/2025/R{$round}"]);
+        $make = fn () => OpeningReceivables::record($data, $this->s->owner)[0]->id;
+        $outcome = ParallelRunner::run(['a' => $make, 'b' => $make, 'c' => $make]);
+        $failed = array_filter($outcome, fn (array $o) => ! $o['ok']);
+        expect($failed)->toBe([])->and(array_unique(array_column($outcome, 'result')))->toHaveCount(1)
+            ->and(OpeningReceivable::query()->count())->toBe($round)
+            ->and((int) DB::table('number_sequences')->where('number_code', 'PA')->value('last_value'))->toBe($round);
+    }
+})->group('T-OAR-01');
+
+test('a twin request that commits between the idempotency check and the duplicate-reference rule is a replay, not a duplicate', function () {
+    // Deterministic form of the race seen on CI: right after record() has looked for its client_uuid inside the
+    // transaction and found nothing, the twin request commits the same receivable from another connection.
+    config(['database.connections.twin' => config('database.connections.'.config('database.default'))]);
+    $data = oarData($this->s, ['legacy_reference' => 'INV/2025/TWIN']);
+    $injected = false;
+    DB::listen(function ($query) use (&$injected, $data) {
+        if ($injected || DB::transactionLevel() === 0 || ! str_contains($query->sql, 'from "opening_receivables"')
+            || ! str_contains($query->sql, '"client_uuid" = ?')) {
+            return;
+        }
+        $injected = true;
+        DB::connection('twin')->table('opening_receivables')->insert([
+            'company_id' => $data['company_id'], 'client_id' => $data['client_id'], 'project_id' => null,
+            'number' => 'PA-TWIN-0001', 'legacy_reference' => $data['legacy_reference'], 'effective_date' => $data['effective_date'],
+            'amount' => $data['amount'], 'due_date' => null, 'notes' => null, 'status' => 'active',
+            'client_uuid' => $data['client_uuid'], 'created_by' => $this->s->owner->id,
+        ]);
+    });
+
+    [$receivable, $created] = OpeningReceivables::record($data, $this->s->owner);
+    DB::connection('twin')->disconnect();
+
+    expect($injected)->toBeTrue()->and($created)->toBeFalse()->and($receivable->number)->toBe('PA-TWIN-0001')
+        ->and(OpeningReceivable::query()->count())->toBe(1);
 })->group('T-OAR-01');
 
 test('two parallel records with the same legacy reference: one is recorded, the other is told it is a duplicate and draws no number', function () {

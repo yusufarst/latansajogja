@@ -38,7 +38,8 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 | 11b — PPN inklusif dan pendapatan laba proyek | JOGJA-GAP-025, JOGJA-GAP-015 | **merged** ([#49](https://github.com/yusufarst/latansajogja/pull/49), squash `338cdb5`, 2026-12-13; `gate` hijau pada head `ffe39e5`) | T-CO-02 (PPN inklusif: dasar dihitung dari bruto, DPP = dasar × faktor, PPN = DPP × tarif, total tetap bruto; uji sifat untuk subtotal 1–3000 dengan kedua pembulatan; keputusan J-09, menunggu konsultan pajak), T-RPT-01 (laba proyek memakai *Ditagih tanpa PPN*, bukan DPP, sehingga faktur faktor 11/12 tidak lagi mengecilkan pendapatan; keputusan J-06, menunggu konsultan pajak) |
 | 11c — potongan uang muka dan nomor faktur pajak | JOGJA-GAP-003, JOGJA-GAP-007 | **merged** ([#50](https://github.com/yusufarst/latansajogja/pull/50), squash `ded8150`, 2026-12-13; `gate` hijau pada head `c805755`) | T-INV-01 (Termin final sebelum pengiriman menjadi uang muka: tiap tagihan *Per pengiriman* memotong bagiannya dengan baris *Dikurangi uang muka*, pengiriman terakhir memotong sisanya, PPN hanya atas nilai bersih, uang muka yang sudah dipotong tidak bisa dibatalkan; keputusan J-04 opsi A), T-INV-04 (*Simpan nomor faktur pajak*: NSFP 16 atau 17 angka, unik per perusahaan, tampil di S-26 dan S-40 atau *Belum ada faktur pajak*, paket dengan unggahan Faktur pajak menagih nomor tiap tagihan ber-PPN; tagihan batal menyimpan nomornya; keputusan J-05) |
 | 12 — jalur deployment sesuai COMMON-STANDARD §12.4 | penyimpangan `deploy.yml` | **merged** ([#51](https://github.com/yusufarst/latansajogja/pull/51), squash `5704e69`, 2026-12-13; `gate` hijau pada head `5f7f96d`) | T-DP-04 (tidak ada `deploy.yml`, `coolify.sh`, token Coolify atau secret deployment di GitHub; merge pull request rilis = deploy lewat sumber GitHub App Coolify, deploy otomatis tetap mati sampai pemilik menyalakannya saat go-live; rilis bermigrasi menahan status `gate` *pending* sampai label pemilik `migration-approved-<sha12>`, dicek ulang oleh `release-approval.yml` tanpa secret), T-OPS-01, T-OPS-04 (`smoke.yml` berjalan pada commit `deploy/**` yang di-merge). Sebelum merge, operator memastikan `ops:lock --status` = `FREE` |
-| 13 — menu per peran dan proxy tepercaya | JOGJA-DEF-008, JOGJA-GAP-036 | **pushed**, [#52](https://github.com/yusufarst/latansajogja/pull/52); menunggu `gate` | T-UI-02 (menu utama per peran sama dengan docs/05 §1: *Tagihan* menjadi grup *Semua tagihan* dan *Piutang awal*, sehingga menu Owner kembali tujuh grup; urutan, kapabilitas tiap entri dan bilah bawah ponsel dikunci tes), T-SEC-05 (tanpa `TRUSTED_PROXIES`, header X-Forwarded-For palsu tidak mengubah alamat klien dan tidak bisa dipakai menghindari batas percobaan masuk; hanya proxy dalam jaringan yang dikonfigurasi yang diteruskan), T-AUTH-02 (fitur passkey dan rutenya tetap mati di R1, JOGJA-GAP-035 dari batch 11a kini punya tes) |
+| 13 — menu per peran dan proxy tepercaya | JOGJA-DEF-008, JOGJA-GAP-036 | **merged** ([#52](https://github.com/yusufarst/latansajogja/pull/52), squash `0d6b19f`, 2026-12-13; `gate` hijau pada head `2c1d6ba`) | T-UI-02 (menu utama per peran sama dengan docs/05 §1: *Tagihan* menjadi grup *Semua tagihan* dan *Piutang awal*, sehingga menu Owner kembali tujuh grup; urutan, kapabilitas tiap entri dan bilah bawah ponsel dikunci tes), T-SEC-05 (tanpa `TRUSTED_PROXIES`, header X-Forwarded-For palsu tidak mengubah alamat klien dan tidak bisa dipakai menghindari batas percobaan masuk; hanya proxy dalam jaringan yang dikonfigurasi yang diteruskan), T-AUTH-02 (fitur passkey dan rutenya tetap mati di R1, JOGJA-GAP-035 dari batch 11a kini punya tes) |
+| Regresi terintegrasi dan serah audit | LJ-018 (ditemukan regresi) | **pushed**, [#53](https://github.com/yusufarst/latansajogja/pull/53); menunggu `gate` | Regresi `main` `0d6b19f`: 1066 tes PHP lulus (Unit, Feature, Backup, Concurrency), Vitest 278, pemeriksaan statis bersih. Perbaikan LJ-018 dengan tes deterministik. Dokumen [AUDIT-HANDOFF](AUDIT-HANDOFF.md) untuk tinjauan kedua independen: peta ID audit → PR → tes, keputusan default yang menunggu konsultan pajak, hal yang tidak dibangun, dan tindakan pemilik |
 
 Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis subtotal untuk BR-61/BR-90 bersama Q-04. Satu tafsiran untuk dikonfirmasi koordinator: SPP hanya diminta untuk tagihan final yang masih punya sisa (S-28 memang tidak bisa membuatnya bila sisa nol).
 
@@ -97,7 +98,7 @@ Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis sub
 
 ## 4. Tugas sekarang dan berikutnya
 
-- **Sekarang:** integrasi berurutan PR remediasi atas otorisasi pemilik 2026-12-13: batch 1–12 sudah merged (terakhir batch 12 [#51](https://github.com/yusufarst/latansajogja/pull/51), squash `5704e69`); batch 13 sedang diintegrasikan; batch 13 = JOGJA-DEF-008 navigasi per peran dan tes JOGJA-GAP-036; berikutnya regresi menyeluruh di main, lalu serah audit independen.
+- **Sekarang:** integrasi berurutan PR remediasi atas otorisasi pemilik 2026-12-13: batch 1–13 sudah merged (terakhir batch 13 [#52](https://github.com/yusufarst/latansajogja/pull/52), squash `0d6b19f`). Regresi terintegrasi di `main` `0d6b19f` lulus (1066 tes PHP, Vitest 278). Regresi menemukan race langka LJ-018 di CI `main` `5704e69`, kini diperbaiki bersama [AUDIT-HANDOFF](AUDIT-HANDOFF.md) untuk tinjauan kedua independen; berikutnya menunggu tinjauan itu dan keputusan pemilik di §12. PR rilis #22 tetap terkunci.
 - **Berikutnya:** batch 6 (sepuluh kebutuhan wajib), 7 (sisa P1/P2); lalu regresi, verifikasi ulang independen dan Backend Completeness Gate. Rilis tetap butuh otorisasi pemilik terpisah, Kasir Latansa lebih dulu.
 
 ## 5. Fungsi terbaru
@@ -311,6 +312,7 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 | Pull request S1–S7 | [#1](https://github.com/yusufarst/latansajogja/pull/1) · [#2](https://github.com/yusufarst/latansajogja/pull/2) · [#3](https://github.com/yusufarst/latansajogja/pull/3) · [#4](https://github.com/yusufarst/latansajogja/pull/4) · [#5](https://github.com/yusufarst/latansajogja/pull/5) · [#6](https://github.com/yusufarst/latansajogja/pull/6) · [#8](https://github.com/yusufarst/latansajogja/pull/8) |
 | Perbaikan | LJ-001 [#7](https://github.com/yusufarst/latansajogja/pull/7) · LJ-002 [#9](https://github.com/yusufarst/latansajogja/pull/9) |
 | Perlindungan data | [#10](https://github.com/yusufarst/latansajogja/pull/10) |
+| Serah audit independen | [AUDIT-HANDOFF](AUDIT-HANDOFF.md) (peta ID audit → PR → tes, regresi terintegrasi, keputusan default, tindakan pemilik) |
 | Pull request S8–S12 | [#11](https://github.com/yusufarst/latansajogja/pull/11) · [#12](https://github.com/yusufarst/latansajogja/pull/12) · [#13](https://github.com/yusufarst/latansajogja/pull/13) · [#14](https://github.com/yusufarst/latansajogja/pull/14) · [#15](https://github.com/yusufarst/latansajogja/pull/15) · [#16](https://github.com/yusufarst/latansajogja/pull/16) |
 | Pull request S13–S20 | [#17](https://github.com/yusufarst/latansajogja/pull/17) · [#19](https://github.com/yusufarst/latansajogja/pull/19) · [#20](https://github.com/yusufarst/latansajogja/pull/20) · [#21](https://github.com/yusufarst/latansajogja/pull/21) · [#23](https://github.com/yusufarst/latansajogja/pull/23) · [#24](https://github.com/yusufarst/latansajogja/pull/24) |
 | Pull request S21 (backend handoff) | [#25](https://github.com/yusufarst/latansajogja/pull/25) · [#26](https://github.com/yusufarst/latansajogja/pull/26) · [#27](https://github.com/yusufarst/latansajogja/pull/27) · [#28](https://github.com/yusufarst/latansajogja/pull/28) · pull request ini |
@@ -386,6 +388,17 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 - Pengaman data: T-DP-01 dan T-DP-02 lulus di lokal (4 tes) dan di `gate` #10. Uji CLI sungguhan pada database percobaan juga lulus.
 
 ## 11. Isu, bug, dan hambatan
+
+### LJ-018 — Pengulangan paralel piutang awal sesekali ditolak sebagai referensi ganda
+
+| Kolom | Isi |
+| --- | --- |
+| Tingkat | Rendah (tidak ada data salah: tidak ada catatan ganda dan tidak ada nomor ganda; satu request ulang mendapat pesan *Referensi lama ini sudah tercatat* alih-alih catatan yang sudah tersimpan) |
+| Status | **VERIFYING** (diperbaiki di [#53](https://github.com/yusufarst/latansajogja/pull/53); menunggu `gate` CI) |
+| Gejala | Run CI `ci` pada `main` `5704e69` (setelah batch 12 tergabung) merah di T-OAR-01 *parallel requests with the same client_uuid*: dari tiga request paralel dengan kunci yang sama, satu gagal. Tes yang sama lulus di pull request batch 9 dan di semua run lokal |
+| Akar masalah | Mencatat piutang awal tanpa proyek tidak mengunci baris apa pun yang sama bagi request kembar (perusahaan hanya dikunci `for share`). Bila request kembar ber-commit tepat di antara pemeriksaan `client_uuid` di dalam transaksi dan aturan referensi lama ganda, aturan itu melihat catatan kembar tersebut dan menolak dengan error validasi, padahal request ini adalah pengulangan yang sah |
+| Solusi | Setiap penolakan validasi dari pencatatan diperiksa ulang terhadap `client_uuid`: bila catatan dengan kunci itu sudah ada (dan datanya sama), catatan itu dikembalikan sebagai pengulangan. Pencatatan lain (pembayaran, pembelian, proyek, penagihan piutang awal) mengunci baris induknya sebelum pemeriksaan, atau tidak punya aturan yang bergantung pada request kembar |
+| Verifikasi | Lokal: tes deterministik baru (request kembar disisipkan lewat koneksi database kedua di dalam jendela itu) gagal tanpa perbaikan dengan pesan yang sama persis dengan CI, dan lulus dengan perbaikan; tes paralel kini 8 putaran; `tests/Concurrency/ParallelOpeningReceivablesTest.php` 6 lulus. CI: menyusul |
 
 ### LJ-017 — ID baris dipakai ulang setelah pemulihan dari paket lama
 
@@ -580,12 +593,11 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 
 ## 15. Artefak rilis
 
-- **Pull request rilis [#22](https://github.com/yusufarst/latansajogja/pull/22)** (`release/next`, kini *Release 0d2442eb3506*, diperbarui `release.yml` run 48662160652 setelah S20 tergabung):
-  - image `ghcr.io/yusufarst/latansajogja@sha256:54913a83980cedf0751c00586af6cfbaa5d6109c225b956b0ac2337c9946c9e2` dari `0d2442e`, lulus build dan image smoke; versi `/version` = `0d2442eb3506f3fcf738929b4233423b8b079039`;
-  - hanya baris `FROM` di `deploy/Dockerfile` dan `deploy/ops/Dockerfile` yang berubah; `gate` hijau;
-  - klasifikasi: butuh otorisasi pemilik terpisah; 17 migrasi pertama (termasuk `create_backup_tables`), dengan catatan migrasi di PR;
-  - pull request perbaikan tinjauan visual akhir, setelah tergabung, memperbarui pull request rilis yang sama ke image baru.
-- Image sebelumnya: `sha256:58d0224c…` dari `a578483` (sebelum S20), dan `sha256:1d3b2b4a…` dari `51da5aa` yang tidak pernah dipin (LJ-010).
+- **Pull request rilis [#22](https://github.com/yusufarst/latansajogja/pull/22)** (`release/next`, kini *Release 0d6b19f01e20*, diperbarui otomatis oleh `release.yml` run 49157246340 setelah batch 13 tergabung; **tidak** di-merge):
+  - image `ghcr.io/yusufarst/latansajogja@sha256:296c15e00a1424049bac2e50f3893021fdbc60ab934b009f3d4623771c36a872` dari `0d6b19f`, lulus build dan image smoke; versi `/version` = `0d6b19f01e20d118a1d3d3ef6583e4d6a5dc21a2`;
+  - klasifikasi: butuh otorisasi pemilik terpisah; 24 migrasi tertunda, dengan catatan migrasi di PR;
+  - status `gate` PR rilis **pending**: *waiting for the owner's label migration-approved-0d6b19f01e20*. Ini bukti jalur batch 12: merge (= deploy) tertahan sampai pemilik memasang label itu; agen tidak pernah memasangnya (Q-24).
+- Image sebelumnya: `sha256:54913a83…` dari `0d2442e` (17 migrasi), `sha256:58d0224c…` dari `a578483` (sebelum S20), dan `sha256:1d3b2b4a…` dari `51da5aa` yang tidak pernah dipin (LJ-010).
 - Pull request rilis hanya di-merge atas otorisasi pemilik, dan Kasir Latansa rilis lebih dulu.
 
 ## Riwayat terselesaikan
