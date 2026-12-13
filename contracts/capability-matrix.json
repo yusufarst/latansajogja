@@ -10025,6 +10025,7 @@
                     "tests/e2e/home-lists.spec.ts"
                 ],
                 "T-RPT-01": [
+                    "tests/Feature/Reports/ProfitRevenueTest.php",
                     "tests/Feature/Reports/ReportsTest.php",
                     "tests/js/navigation.test.ts",
                     "tests/js/reports.test.ts"
@@ -12998,6 +12999,7 @@
             ],
             "tests": {
                 "T-RPT-01": [
+                    "tests/Feature/Reports/ProfitRevenueTest.php",
                     "tests/Feature/Reports/ReportsTest.php",
                     "tests/js/navigation.test.ts",
                     "tests/js/reports.test.ts"
@@ -13066,6 +13068,7 @@
             ],
             "tests": {
                 "T-RPT-01": [
+                    "tests/Feature/Reports/ProfitRevenueTest.php",
                     "tests/Feature/Reports/ReportsTest.php",
                     "tests/js/navigation.test.ts",
                     "tests/js/reports.test.ts"
@@ -13133,6 +13136,7 @@
             ],
             "tests": {
                 "T-RPT-01": [
+                    "tests/Feature/Reports/ProfitRevenueTest.php",
                     "tests/Feature/Reports/ReportsTest.php",
                     "tests/js/navigation.test.ts",
                     "tests/js/reports.test.ts"
@@ -13265,6 +13269,7 @@
             ],
             "tests": {
                 "T-RPT-01": [
+                    "tests/Feature/Reports/ProfitRevenueTest.php",
                     "tests/Feature/Reports/ReportsTest.php",
                     "tests/js/navigation.test.ts",
                     "tests/js/reports.test.ts"
