@@ -6,6 +6,7 @@ use App\Http\Controllers\ForcedPasswordChangeController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\SearchController;
 use Illuminate\Support\Facades\Route;
+use Laravel\Fortify\Http\Controllers\ConfirmablePasswordController;
 
 // Route registry: contracts/actions.json `pages` and action routes (checked by T-SEC-01).
 
@@ -29,6 +30,12 @@ Route::middleware(['auth'])->group(function () {
     Route::put('account/password/new', [ForcedPasswordChangeController::class, 'update'])
         ->middleware('throttle:password')
         ->name('password.forced.update');
+
+    // JOGJA-DEF-013: Fortify registers POST /user/confirm-password without a rate limit. This definition is loaded after
+    // Fortify's and replaces it with the same handler and name, limited per user (docs/06-TEST-SECURITY.md §7).
+    Route::post('user/confirm-password', [ConfirmablePasswordController::class, 'store'])
+        ->middleware('throttle:password-confirm')
+        ->name('password.confirm.store');
 });
 
 require __DIR__.'/settings.php';

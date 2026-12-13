@@ -89,6 +89,22 @@ test('a service cannot track stock and tracking turns off while no balance exist
         ->assertSessionHasErrors(['track_stock' => "Lacak stok tidak bisa dimatikan: stok Toner Printer Laser A4 masih 3 di {$company->legal_name}."]);
 })->group('T-PRD-01');
 
+test('JOGJA-DEF-010 the Lacak stok refusal names another company and its quantity only to a user who sees that company', function () {
+    $this->post('/products', productPayload());
+    $product = Product::query()->sole();
+    $theirs = Company::factory()->create(['legal_name' => 'CV Perusahaan Lain Contoh']);
+    DB::table('stock_balances')->insert(['company_id' => $theirs->id, 'product_id' => $product->id, 'quantity' => 7]);
+
+    $this->patch("/products/{$product->id}", productPayload(['code' => $product->code, 'track_stock' => false, 'version' => 1]))
+        ->assertSessionHasErrors(['track_stock' => 'Lacak stok tidak bisa dimatikan: stok Toner Printer Laser A4 masih ada di perusahaan lain.']);
+    expect(json_encode(session('errors')->getBag('default')->all()))->not->toContain('Perusahaan Lain')->not->toContain('7');
+    expect($product->fresh()->track_stock)->toBeTrue();
+
+    $this->actingAs(User::factory()->owner()->create());
+    $this->patch("/products/{$product->id}", productPayload(['code' => $product->code, 'track_stock' => false, 'version' => 1]))
+        ->assertSessionHasErrors(['track_stock' => 'Lacak stok tidak bisa dimatikan: stok Toner Printer Laser A4 masih 7 di CV Perusahaan Lain Contoh.']);
+})->group('T-PRD-01');
+
 test('Tautkan ke barang adds an unknown scanned code and refuses one in use', function () {
     $product = Product::factory()->create(['name' => 'Pulpen Hitam']);
     $other = Product::factory()->create(['name' => 'Spidol', 'code' => 'SPD-1']);

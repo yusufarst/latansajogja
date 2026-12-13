@@ -140,10 +140,19 @@ final class Issuing
 
     /**
      * Cancels a posted issue (A-STK-02): puts back exactly the quantities and values its movements removed, as new
-     * movements that name the ones they reverse (BR-102, BR-105). The project cost falls by the same value (BR-83).
+     * movements that name the ones they reverse (BR-102, BR-105). The project cost falls by the same value (BR-83), so
+     * the project must still be running.
      */
     public static function cancel(StockRecord $record, string $reason, User $user): void
     {
+        // JOGJA-NEW-03: the cancellation lowers the project cost, so it follows the lock order of docs/02 §9 (project
+        // first) and, like the issue itself, needs a running project: a Batal or Selesai project keeps its cost.
+        if ($record->project_id !== null) {
+            $project = Project::query()->whereKey($record->project_id)->lock('for no key update')->firstOrFail();
+            if ($project->status !== ProjectStatus::Active) {
+                throw ValidationException::withMessages(['reason' => __('stock.issue_project_closed')]);
+            }
+        }
         $locked = StockRecord::query()->whereKey($record->id)->lockForUpdate()->firstOrFail();
         if ($locked->status !== 'posted' || $locked->type !== 'issue') {
             throw ValidationException::withMessages(['reason' => __('stock.not_posted')]);

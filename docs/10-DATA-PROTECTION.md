@@ -190,7 +190,8 @@ A package moves through separate, visible states. A later state is never shown b
   - the kind;
   - row counts per table;
   - the numbering high-water marks (document sequence, product code sequence, register maximum);
-  - one entry per file with path, size and SHA-256.
+  - one entry per file with path, size and SHA-256;
+  - `mac`, the seal: an HMAC-SHA256 over the canonical manifest (keys sorted at every depth) under a key derived with HKDF-SHA256 from this server's `APP_KEY` (`App\Backup\ManifestSeal`). `age` only proves that a package was encrypted to the app's public recipient, which anyone holding that recipient can do; the seal proves that this server built the manifest, and the manifest binds the SHA-256 of `db.dump` and of every file.
 - `db.dump`: `pg_dump --format=custom` as `latansajogja_backup`, one consistent snapshot.
 
   It holds every table:
@@ -206,7 +207,7 @@ A package moves through separate, visible states. A later state is never shown b
 
 **Build and integrity:**
 1. The package is built in `latansajogja-backups/tmp/` under a temporary name with mode 0600.
-2. Before encryption it is checked: `pg_restore --list` succeeds, file hashes match the manifest, and the tar is complete.
+2. Before encryption it is checked: `pg_restore --list` succeeds and lists only the entries a restore allows (step 5 of reading below), file hashes match the manifest, and the tar is complete. A database holding an object the application never creates therefore cannot be backed up until the object is removed.
 3. It is then encrypted by streaming through the pinned `age` binary to the app's recipient.
 4. Its SHA-256 is recorded, and it is renamed into place.
 
@@ -219,10 +220,11 @@ The one exception to failing closed is the *Sebelum pemulihan* package: it is ta
 **Reading a package** (restore, *Periksa file cadangan*): checked in this order, before anything else happens:
 1. age authentication (the payload is authenticated);
 2. tar safety: no absolute paths, no `..`, no links, at most 200,000 entries, every entry size declared, total expanded size at most 4 × the package and below the free space;
-3. manifest application and format;
-4. per-file hashes.
+3. manifest application and format, then its seal (`PACKAGE_UNVERIFIED`): the current `APP_KEY` and `APP_PREVIOUS_KEYS` verify it, so a rotated key still reads older packages, and a server reinstalled without the offline `APP_KEY` reads none;
+4. per-file hashes;
+5. the dump's table of contents (`pg_restore --list`, `App\Backup\Pg::restoreList`): a dump `pg_restore` cannot list is damaged (`PACKAGE_CORRUPT`); every entry must be of a kind the migrations and `database/sql/roles.sql` create (table, table data, sequence and its ownership and value, default, constraint, foreign key, index, view, function, trigger, comment, grant) in the `public` schema, or the `pg_trgm` extension and the `public` schema themselves with their comments and grants. Any other entry (a rule, policy, event trigger, publication, subscription, foreign server or user mapping, large object, procedure, type, another schema or extension) refuses the whole package (`PACKAGE_UNSAFE`).
 
-A wrong application (Kasir Latansa's package included), a newer format or a schema newer than this release is refused with its own message, and an older schema is accepted and restored as it is (`/up` then answers `SCHEMA_BEHIND` until the owner-authorized `app:migrate` runs). A package of an application that does not belong here, or one that is cut, damaged or unsafe, is refused whole and nothing is changed (T-BAK-03). The key check of the page (A-BAK-13) reads a package this way inside the web request, bounded by `check_seconds` (15 minutes); a package so large that the web resource's request limit is not enough is restored through the runbook (§12).
+A wrong application (Kasir Latansa's package included), a newer format, a manifest this server did not seal or a schema newer than this release is refused with its own message, and an older schema is accepted and restored as it is (`/up` then answers `SCHEMA_BEHIND` until the owner-authorized `app:migrate` runs). A package of an application that does not belong here, or one that is cut, damaged or unsafe, is refused whole and nothing is changed (T-BAK-03). The key check of the page (A-BAK-13) reads a package this way inside the web request, bounded by `check_seconds` (15 minutes); a package so large that the web resource's request limit is not enough is restored through the runbook (§12).
 
 ## 8.1 Keys
 
@@ -234,7 +236,7 @@ A wrong application (Kasir Latansa's package included), a newer format or a sche
 - **Changing the key** creates a new recipient for future packages. Older packages still need the older key, and the page lists which key each package uses (by its public fingerprint, the first 16 hex characters of the SHA-256 of the recipient, `XXXX-XXXX-XXXX-XXXX`).
 - **In the browser** the key pair is proved before it is shown: a random message is encrypted to the recipient and decrypted with the key, and another key must not open it. The key is shown once, can be copied, saved as a file (a valid `age` identity file: comments and the key) and printed, and the page installs the recipient only after the owner ticks that the key is saved. The private key is never sent, stored in the browser or logged; closing the dialog drops it. Creating and changing the key need the password from the last 5 minutes.
 - **Separate from backups:**
-  - `APP_KEY`, needed for sessions and 2FA secrets;
+  - `APP_KEY`, needed for sessions, 2FA secrets and the seal of every package manifest (§8): a server without the `APP_KEY` that made a package refuses to read it;
   - the database passwords;
   - the Coolify settings.
 
@@ -300,7 +302,7 @@ The recovery workflow is a guided flow on S-76 (A-BAK-09 to A-BAK-15). Every ste
 5. **Capacity check.** Refuse, with the free space needed, unless the disk holds 3 × (current database size + package) plus a 20 % reserve. Without the room, the safe alternative is the disaster runbook on a second machine (§12). The page shows the space needed and the space free before the owner confirms, and the check is repeated at the start of the run. S20 measures the backups and files volumes; the database server's own volume is the operator's to watch (07 §8).
 6. **Maintenance, drain and write fence.** Turn on maintenance mode with a bypass for the owner's session and stop the scheduler. Drain the writes: let running requests finish for up to 0.75 of the step's time, then terminate the runtime sessions that are still busy. Then fence the live database (LJ-016): take `CONNECT` on it from `PUBLIC` and the application's login (recording who held it, with the database oid, in the control file before anything is revoked) and end every other session on it but the recovery's own. A request that passed the maintenance check before it began, with a session idle during the drain, can otherwise still commit a write that is in neither the safety package nor the restored database. Any undo, and a restart before the cutover, gives `CONNECT` back to exactly that database; a restored database that goes live has the grants of §2, and the previous one stays closed to the application. The backup and recovery logins are never fenced. A superuser login (development only) is not held back by the revoke.
 7. **Safety backup.** Create and verify a *Sebelum pemulihan* package of the current state. If it fails, stop and change nothing.
-8. **Isolated restore.** Restore into a new database `latansajogja_restore_{id}` (`pg_restore --no-owner --role=latansajogja_owner`, then the grants of §2) and the files into `latansajogja-files/restore/{id}/`. A restore never creates a role: the owner role comes from `DB_RECOVERY_OWNER_ROLE`.
+8. **Isolated restore.** Restore into a new database `latansajogja_restore_{id}` (`pg_restore --no-owner --no-acl --role=latansajogja_owner --use-list`, then the grants of §2). The list is made from the table of contents of the very file being restored and checked again as in §8 step 5; grant entries are left out, because the grants come from §2 and never from a package and the files into `latansajogja-files/restore/{id}/`. A restore never creates a role: the owner role comes from `DB_RECOVERY_OWNER_ROLE`.
 9. **Validate the restored copy.** Run `app:integrity` against it:
    - schema at a known migration;
    - balances recomputed from movements;
@@ -425,6 +427,8 @@ Kasir Latansa deploys first; Jogja follows after Kasir's stability and resource 
 - `config/database.php` and `config/ops.php`;
 - `deploy/`, `.github/`, the `Dockerfile`, `docker/` and `.dockerignore`.
 
+The classification reads every changed path as itself: paths are read NUL-separated and unquoted, and a renamed file counts with its old and its new path, so moving a migration out of `database/` or naming a file with quotes or spaces never makes a release routine. A migration file name is only lower-case letters, digits and `_`; any other name stops the classification. `release.yml` reads the four keys `classify.sh` prints as data, never through `eval`, and stops on any other key or an invalid value. The Coolify token reaches `curl` through a header file readable only by the job's user (`-H @file`, removed when the script ends), never as a command-line argument, which every process on the runner could read.
+
 ## 12. Disaster recovery runbook (application unavailable)
 
 The procedure for the owner or an authorized operator, for when the VPS or the app is gone. It is kept as a printed and private copy, and summarized here without identifiers.
@@ -445,8 +449,9 @@ The procedure for the owner or an authorized operator, for when the VPS or the a
    1. Decrypt: `age --decrypt -i kunci.txt -o cadangan.tar latansajogja-{tanggal}-{jam}-{jenis}.backup.age`. An error here means the wrong key, a cut file or a file that is not a package of this app; try the previous package.
    2. Look before unpacking: `tar -tf cadangan.tar | head`. It must show `manifest.json`, `db.dump` and `files/…`; an entry with an absolute path, `..` or a link is not from this app: stop. Then `mkdir pulih && tar -xf cadangan.tar -C pulih`.
    3. Check every hash: `cd pulih && jq -r '(.db, .files[]) | "\(.sha256)  \(.path)"' manifest.json | sha256sum -c -`. Every line must say `OK`. Read the facts of the package: `jq '{application, format, release, image_digest, last_migration, created_at, numbering, row_counts}' manifest.json`; the application must be `latansajogja`.
-   4. As the database superuser create an empty database (`createdb latansajogja_restore`), restore as the owner (`pg_restore --no-owner --role=latansajogja_owner -d latansajogja_restore db.dump`) and run `database/sql/roles.sql` connected to it, which gives every object to the owner and applies the grants of [§2](#2-database-identities). The roles must exist first (step 2).
-   5. Copy `pulih/files/.` into the files volume without deleting or overwriting anything (`cp -an`); `files/numbering/last-issued` is the numbering guard (§10.1) and is only ever raised.
+   4. Look at the dump before restoring it: `pg_restore --list db.dump | grep -v '^;'`. Every entry must name the schema `public`, or `-` for the `pg_trgm` extension and the `public` schema, and be of a kind listed in §8 step 5; a RULE, POLICY, EVENT TRIGGER, PUBLICATION, SUBSCRIPTION, SERVER, USER MAPPING, BLOB, PROCEDURE, TYPE, another schema or another extension is not from this app: stop. The seal (`mac`) needs the application to check; the app checks it when the package is read on S-76.
+   5. As the database superuser create an empty database (`createdb latansajogja_restore`), restore as the owner (`pg_restore --no-owner --role=latansajogja_owner -d latansajogja_restore db.dump`) and run `database/sql/roles.sql` connected to it, which gives every object to the owner and applies the grants of [§2](#2-database-identities). The roles must exist first (step 2).
+   6. Copy `pulih/files/.` into the files volume without deleting or overwriting anything (`cp -an`); `files/numbering/last-issued` is the numbering guard (§10.1) and is only ever raised.
 4. **Validate.** In the ops container run `DB_DATABASE=latansajogja_restore php artisan app:integrity --files=<folder of the files>` (read-only). Every line must pass; a problem is a reason to use the previous package, not to continue.
 5. **Configuration.** Re-enter the variables of [02 §15](02-ARCHITECTURE.md#15-configuration) from the owner's offline copy.
 6. **Numbering.** Run `app:numbering-reconcile` with the floor from paper or sent documents (§10.1).
