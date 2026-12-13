@@ -416,3 +416,20 @@ test('voiding only the PO keeps the purchase; a new PO can then be made', functi
     $next = createPurchaseOrder($purchase);
     expect($next->id)->not->toBe($po->id)->and($next->status)->toBe('draft');
 })->group('T-PUR-02');
+
+test('DEF-009: a project whose purchase is ordered stays with its company; a draft purchase moves along', function () {
+    $other = buyingCompany('C002');
+    $project = purchaseProject($this->company);
+    $purchase = recordPurchase(['project_id' => $project->id]);
+    $move = fn (Company $to) => $this->patch("/projects/{$project->id}", ['company_id' => $to->id, 'client_id' => $project->client_id,
+        'title' => $project->title, 'channel' => 'reguler', 'version' => $project->fresh()->version]);
+
+    $move($other)->assertSessionHasNoErrors();
+    expect($purchase->fresh()->company_id)->toBe($other->id);
+    $move($this->company)->assertSessionHasNoErrors();
+
+    $this->post("/purchases/{$purchase->id}/ordered")->assertRedirect();
+    $move($other)->assertSessionHasErrors(['company_id' => __('actions.A-PRJ-03.disabled_reason')]);
+    expect($project->fresh()->company_id)->toBe($this->company->id)->and($purchase->fresh()->company_id)->toBe($this->company->id);
+    $this->get("/projects/{$project->id}")->assertInertia(fn ($page) => $page->where('project.company_locked', true));
+})->group('T-PRJ-02');
