@@ -101,8 +101,10 @@ export function computeTotals(subtotal: number, mode: TaxMode, settings: TaxSett
     // base = S ÷ (1 + r × f) = S × 10000 × den ÷ (10000 × den + r × num)
     const base = divide(s * 10000n * den, 10000n * den + r * num, settings.rounding);
     const dpp = divide(base * num, den, settings.rounding);
+    // JOGJA-GAP-025: PPN of the DPP, as for an exclusive price; the rounding difference stays in the price (BR-22).
+    const ppn = divide(dpp * r, 10000n, settings.rounding);
 
-    return { subtotal, dpp: Number(dpp), ppn: Number(s - base), total: subtotal, shows_dpp: showsDpp };
+    return { subtotal, dpp: Number(dpp), ppn: Number(ppn), total: subtotal, shows_dpp: showsDpp };
 }
 
 /** Subtotal of line amounts: money only, never quantities (BR-16). */
