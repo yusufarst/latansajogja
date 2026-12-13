@@ -85,8 +85,7 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 41 pag
 | Action status | Count |
 | --- | --- |
 | browser-only | 8 |
-| implemented | 138 |
-| later slice | 5 |
+| implemented | 143 |
 | partly later slice | 1 |
 
 ### Pages
@@ -125,7 +124,7 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 41 pag
 | S-53 | Barang & Jasa | GET /products<br>GET /products/{product} | authenticated | yes | Sidebar › Data › Barang & Jasa | products/index, products/show | implemented |
 | S-54 | Impor data | GET /imports | data.import | when toggle.import is on | Sidebar › Data › Impor data | imports/index | implemented |
 | S-55 | Cetak label | GET /labels | inventory.manage | yes | in-page link | labels/create | implemented |
-| S-60 | Laporan | GET /reports/{report} | reports.view | when toggle.reports is on | in-page link | — | later slice |
+| S-60 | Laporan | GET /reports/{report} | reports.view | when toggle.reports is on | in-page link | — | implemented |
 | S-70 | Perusahaan | GET /settings/companies<br>GET /settings/companies/{company} | companies.manage | no | Account menu › Perusahaan | settings/companies/index, settings/companies/show | implemented |
 | S-72 | Pengguna | GET /settings/users | users.manage | no | Account menu › Pengguna | settings/users | implemented |
 | S-73 | Profil & keamanan | GET /settings/profile<br>GET /settings/password<br>GET /settings/two-factor | authenticated | yes | Account menu › Profil & keamanan | settings/profile, settings/password, settings/two-factor | implemented |
@@ -266,11 +265,11 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 41 pag
 | A-LBL-02 | S-53 Barang & Jasa; S-45 result panel | Cetak label | GET /labels | inventory.manage | yes | — | LabelController@create | inertia page | products, stock_record_lines, stock_records | T-LBL-01, T-SEC-01 | implemented |
 | A-DASH-01 | S-10 Beranda | Beranda | GET /dashboard | authenticated | yes | — | DashboardController | inertia page | activity_log, companies, company_bank_accounts, company_signatories, company_tax_settings, documents, invoices, opening_receivable_balances, project_items, projects, purchases, stock_balances, users | T-DASH-01, T-DASH-02, T-SEC-01 | implemented |
 | A-DASH-02 | Company switcher (sidebar; phone top bar) | Pilih perusahaan | PUT /preferences/company-filter | authenticated | yes | — | CompanyFilterController@update | redirect | companies, users | T-DASH-01, T-SEC-01 | implemented |
-| A-RPT-01 | S-60 Laporan | Laporan piutang | GET /reports/receivables | reports.view | when toggle.reports is on | — | — | — | — | T-RPT-01 | later slice |
-| A-RPT-02 | S-60 Laporan | Laporan penjualan dan uang masuk | GET /reports/sales | reports.view | when toggle.reports is on | — | — | — | — | T-RPT-01 | later slice |
-| A-RPT-03 | S-60 Laporan | Laporan laba proyek | GET /reports/project-profit | reports.profit | when toggle.profit is on | — | — | — | — | T-RPT-01 | later slice |
-| A-RPT-04 | S-60 Laporan | Unduh Excel | GET /reports/{report}/export | reports.view | when toggle.reports is on | — | — | — | — | T-RPT-02 | later slice |
-| A-RPT-05 | S-60 Laporan | Laporan nilai stok | GET /reports/stock-value | reports.view | when toggle.reports is on | — | — | — | — | T-RPT-01 | later slice |
+| A-RPT-01 | S-60 Laporan | Laporan piutang | GET /reports/receivables | reports.view | when toggle.reports is on | — | Reports\ReceivablesReportController | inertia page | users | T-RPT-01, T-SEC-01 | implemented |
+| A-RPT-02 | S-60 Laporan | Laporan penjualan dan uang masuk | GET /reports/sales | reports.view | when toggle.reports is on | — | Reports\SalesReportController | inertia page | users | T-RPT-01, T-SEC-01 | implemented |
+| A-RPT-03 | S-60 Laporan | Laporan laba proyek | GET /reports/project-profit | reports.profit | when toggle.profit is on | — | Reports\ProjectProfitReportController | inertia page | users | T-RPT-01, T-SEC-01 | implemented |
+| A-RPT-04 | S-60 Laporan | Unduh Excel | GET /reports/{report}/export | reports.view | when toggle.reports is on | — | Reports\ReportExportController | file | users | T-RPT-02, T-SEC-01 | implemented |
+| A-RPT-05 | S-60 Laporan | Laporan nilai stok | GET /reports/stock-value | reports.view | when toggle.reports is on | — | Reports\StockValueReportController | inertia page | users | T-RPT-01, T-SEC-01 | implemented |
 | A-SRCH-01 | Pencarian cepat (sidebar Cari…, Ctrl+K, phone search button) | Cari | GET /search | authenticated | yes | — | SearchController | json | clients, documents, invoices, products, projects, stock_records, suppliers, users | T-SRCH-01, T-SEC-01 | implemented |
 | A-AUD-01 | S-74 Riwayat aktivitas | Riwayat aktivitas | GET /settings/activity | audit.view | no | — | Settings\ActivityController | inertia page | activity_log, companies, documents, projects, purchases, users | T-AUD-01, T-SEC-01 | implemented |
 | A-DEV-01 | S-75 Perangkat ini | Simpan pengaturan perangkat | browser only | authenticated | yes | — | client:deviceSettings.save | — | — | T-SCAN-02 | browser-only |
