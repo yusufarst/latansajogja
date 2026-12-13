@@ -15,7 +15,9 @@ use App\Backup\Retention;
 use App\Backup\Uploads;
 use App\Backup\Volume;
 use App\Domain\Numbering\NumberingGuard;
+use App\Domain\Numbering\RecordNumber;
 use App\Models\BackupPackage;
+use App\Models\Company;
 use App\Models\Product;
 use App\Ops\OperationsBusy;
 use App\Ops\OperationsLock;
@@ -149,6 +151,26 @@ test('T-BAK-04 after a recovery from a stale package no document number and no p
     $used = array_map('productCodeNumber', array_filter($after['product_codes'], fn ($code) => preg_match('/^P\d{6}$/', (string) $code) === 1));
     $codeNumber = productCodeNumber(Product::generateCode());
     expect($codeNumber)->toBeGreaterThan(max($used) + 999)->and($used)->not->toContain($codeNumber);
+})->group('T-BAK-04');
+
+test('T-BAK-04 after a recovery from a stale package no internal record number (PRJ, TB, BK, SO, RT) is drawn twice (GAP-027)', function () {
+    $company = $this->data['company'];
+    $draw = fn (Company $c, string $code) => DB::transaction(fn () => RecordNumber::next($c, $code, 2026));
+    // Drawn on the live system after the package was made, so lost with it: TB 1 and 2, PRJ (next after the seed), and a
+    // counter of a company the package does not know.
+    $draw($company, 'TB');
+    $lastTb = $draw($company, 'TB');
+    $lastPrj = $draw($company, 'PRJ');
+    $late = Company::factory()->create(['code' => 'C009']);
+    $draw($late, 'BK');
+
+    $accepted = $this->world->accept(Volume::packagePath($this->packageA->file_name));
+    expect(BackupWorld::runRecovery($accepted))->toBe(0)
+        ->and(json_encode(RecoveryControl::find($accepted['id'])->state()['error'] ?? null))->toBe('null');
+
+    expect($draw($company, 'TB'))->toBe($lastTb + 1)
+        ->and($draw($company, 'PRJ'))->toBe($lastPrj + 1)
+        ->and(DB::table('companies')->where('code', 'C009')->exists())->toBeFalse();
 })->group('T-BAK-04');
 
 test('T-BAK-04 the recovery runs as fixed steps under the lock, in maintenance, after a verified safety package, with progress logged', function () {
