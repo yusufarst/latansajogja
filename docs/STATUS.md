@@ -540,8 +540,8 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
   - menyerahkan 8 file logo asli secara privat ke Antigravity (tidak pernah di-commit sebelum pemilik mengizinkan publikasi);
   - mencoba preview Codespace baru ([PREVIEW-GUIDE](PREVIEW-GUIDE.md)): menu akun → Pengguna, data showcase, login 2FA dengan `php artisan demo:totp`;
   - meninjau aplikasi nyata di tiap milestone M0–M3.
-- **S19 Rilis (pemilik):** keputusan go-live; penyiapan server dan Coolify (dua resource dari satu image, peran database dari `roles.sql`, volume backup, environment GitHub `production` dengan secret dan persetujuan pemilik); kanal eksekusi `ops:lock` untuk `deploy.yml`.
-- **Q-24:** sesi coding memakai akun GitHub yang sama dengan pemilik, sehingga GitHub tidak bisa membedakan persetujuan deploy pemilik dan agen. Usulan: buat akun GitHub atau identitas aplikasi terpisah untuk agen. Sampai dijawab, agen tidak pernah menyetujui deploy.
+- **S19 Rilis (pemilik):** keputusan go-live; penyiapan server dan Coolify (dua resource dari satu image, peran database dari `roles.sql`, volume backup, sumber GitHub App Coolify dengan watch path `deploy/**`; deploy otomatis dinyalakan pemilik saat go-live, tidak ada token Coolify di GitHub).
+- **Q-24:** sesi coding memakai akun GitHub yang sama dengan pemilik, sehingga GitHub tidak bisa membedakan persetujuan deploy pemilik dan agen. Usulan: buat akun GitHub atau identitas aplikasi terpisah untuk agen. Sampai dijawab, agen tidak pernah memasang label `migration-approved-*` dan tidak pernah me-merge pull request rilis tanpa perintah pemilik untuk rilis itu.
 - **Konektor Hostinger:** pertimbangkan untuk tidak mengaktifkannya di sesi coding, dan memakainya di sesi operasional terpisah.
 - **Sebelum rilis:**
   - membuat kunci pemulihan dan menyimpannya di dua tempat;
@@ -552,8 +552,8 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 - **Q-25:** setujui kebijakan deploy tetap setelah rilis pertama berhasil. Kebijakan ini belum aktif.
 - **Keputusan default S15 (mohon dikonfirmasi; tidak menghambat coding):**
   - container ops memakai login runtime `latansajogja_app` untuk mencatat `system_runs`, `ops_requests` dan `app:prune`; login migrator hanya dipakai `app:migrate`, login backup hanya untuk dump;
-  - catatan migrasi yang disetujui ditandai dengan label `migration-approved-<sha12>` pada pull request rilis. Otorisasi sebenarnya tetap persetujuan pemilik di environment GitHub `production`;
-  - `deploy.yml` menolak deploy (fail closed) sampai S19 menyediakan kanal eksekusi ke container ops untuk `ops:lock` (secret environment, disiapkan pemilik).
+  - catatan migrasi yang disetujui ditandai dengan label `migration-approved-<sha12>` pada pull request rilis. Status `gate` pull request rilis tetap *pending* sampai label itu ada, sehingga merge (= deploy) tertahan;
+  - sebelum merge pull request rilis, operator memastikan `ops:lock --status` mencetak `FREE` (tidak ada backup, migrasi, latihan atau pemulihan yang sedang berjalan).
 
 ## 13. Pertanyaan untuk tinjauan kedua eksternal
 
@@ -572,7 +572,7 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 - **Production: NO-GO.** Menunggu perombakan frontend dan penerimaan visual pemilik, lalu prasyarat pemilik di §12: S19, kunci pemulihan, HW-08, Kasir Latansa lebih dulu, dan otorisasi rilis terpisah. Batasan yang diketahui:
   - kontainer ops asli dengan penjadwalnya, hak akses database di production dan latihan pemulihan G-10 baru bisa diverifikasi setelah server disiapkan;
   - 3-2-1 belum dipenuhi sampai salinan eksternal di lokasi lain terverifikasi;
-  - `deploy.yml` sengaja menolak deploy sampai S19.
+  - deployment lewat sumber GitHub App Coolify belum disiapkan (S19); deploy otomatis tetap mati sampai pemilik menyalakannya.
 
 ## 15. Artefak rilis
 

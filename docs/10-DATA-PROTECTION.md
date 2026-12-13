@@ -340,11 +340,11 @@ Further rules:
   - migrations;
   - restores;
   - drills;
-  - and, via the deploy workflow, deployments, through the ops container's `ops:lock` command.
+  - and, when the operator holds it from the ops container's terminal, deployments (`ops:lock`).
 
   The path is chosen with Kasir Latansa and kept private; the app reads it from `OPS_LOCK_FILE` and never writes a host path into code (tests use a temporary file).
 - **How a job takes it** (`App\Ops\OperationsLock`, refused without waiting): the exclusive `flock` first, then the PostgreSQL advisory lock, then a `running` row in `ops_requests`, which a partial unique index keeps to one. Because the advisory lock is held, a `running` row found at the start belongs to a process that died and is closed as `failed`. A process holds at most one lock, so a nested request is refused like any other. While `ops_requests` does not exist yet (the migration that creates it), the first two carry the exclusion.
-- **`ops:lock`** (ops container only) is how `deploy.yml` holds it around a deployment: it takes the same three layers as kind `deploy`, prints `LOCK_ACQUIRED`, holds them until `--ttl` seconds pass (default 30 minutes), SIGTERM or `ops:lock --release`, and prints `LOCK_BUSY` with exit code 75 when another job holds the lock. `--status` prints `FREE` or `HELD …`; `--release` ends only a `deploy` lock, never a backup, migration or recovery. A crashed holder frees everything with its process.
+- **`ops:lock`** (ops container only) lets the operator check it before merging a release pull request (`--status`) and, when wanted, hold it around a deployment from the ops container's terminal in Coolify: it takes the same three layers as kind `deploy`, prints `LOCK_ACQUIRED`, holds them until `--ttl` seconds pass (default 30 minutes), SIGTERM or `ops:lock --release`, and prints `LOCK_BUSY` with exit code 75 when another job holds the lock. `--status` prints `FREE` or `HELD …`; `--release` ends only a `deploy` lock, never a backup, migration or recovery. A crashed holder frees everything with its process.
 - GitHub Actions concurrency only orders one repository's runs, so it is no cross-app lock.
 
 ## 10.1 Numbering after a restore
@@ -369,27 +369,23 @@ It also moves `product_code_seq` forward, and raises every other sequence of the
 1. Images are built and verified only in GitHub Actions (`release.yml`, image smoke including T-DP-04) and pushed by digest.
 2. Coolify pulls that digest; it never builds the application on the VPS.
 
-**Deploy:** `deploy.yml` runs after the release pull request is merged. It runs in the GitHub Environment `production`, which:
-- allows deployments from `main` only;
-- requires the owner as reviewer;
-- holds the single deploy secret, a Coolify API token with the `deploy` scope only.
+**Deploy** (COMMON-STANDARD §12.4): merging the release pull request is the deployment. Coolify's GitHub App source watches `deploy/**` on `main` and deploys `latansajogja`, then `latansajogja-ops`, one at a time (Concurrent builds = 1). GitHub holds no Coolify token and no deployment secret; no workflow calls Coolify. Coolify's automatic deployment of that path is turned on by the owner at go-live; until then the owner starts each deployment of a merged release in Coolify. No other path exists: no digest edits in Coolify, no manual image change.
 
-The workflow (`plan` without secrets, then `deploy` in the Environment):
-1. checks that the digest is the one both deploy files pin, that its revision is a commit of `main` whose `gate` was green, that the merged pull request is the release pull request naming that version, and that a migration flag has the owner's approval (label `migration-approved-<sha12>`, which names the release it approves, so a later release needs its own);
-2. takes the operations lock (`ops:lock` through the ops container, §10); a busy lock, or no way into the ops container, refuses the deployment;
-3. calls the Coolify deploy endpoint for `latansajogja` and waits for it, gives the lock back, then does the same for `latansajogja-ops`;
-4. leaves `/version` and the read-only smoke to `smoke.yml`, which waits until `/version` returns the SHA.
+Because the merge deploys, every check runs before it, on the release pull request's required `gate` status ([07 §2](07-DEPLOYMENT.md#2-release-pipeline)):
+1. `release.yml` posts it only after the released commit's `ci` gate, the image smoke with T-DP-04, the push by digest and a release commit that changes only the two `FROM` lines;
+2. a release that adds migrations keeps it **pending** until the owner's label `migration-approved-<sha12>` names that release (so a later release needs its own); `release-approval.yml` re-checks the pins, the image's revision, the `ci` gate and the migration count whenever a label changes, without any secret;
+3. before merging, the operator confirms that no operation holds the operations lock (`ops:lock --status` prints `FREE`, §10), because the deployment replaces the ops container and would stop a running backup, migration, drill or recovery;
+4. `/version` and the read-only smoke are left to `smoke.yml`, which runs on the merged commit and waits until `/version` returns the SHA.
 
-Coolify's push-to-deploy and auto-deploy are off, so no second, uncontrolled path exists.
+An approved migration runs before the merge with `app:migrate` in the ops container (§4); an image deployed before its migration answers 503 `SCHEMA_BEHIND` and never becomes healthy, so the old container keeps serving.
 
-Untrusted workflows never see the token: pull requests and forks don't, and neither does `pull_request_target`, which is never used.
 
 Docs-only changes, `docs/**` including `STATUS.md`, build no image and deploy nothing.
 
 **One GitHub account limit:** the owner and the agents use the same GitHub account, so GitHub cannot technically tell the owner's approval from an agent's. Until Q-24 is answered:
-- agents never approve a deployment;
-- agents never edit environment protection, rulesets or `deploy.yml` outside a pull request that names the change;
-- the owner's approval in the GitHub UI is the authorization.
+- agents never add a `migration-approved-*` label and never merge the release pull request unless the owner says so for that release in the session;
+- agents never edit rulesets, the Coolify source or the release workflows outside a pull request that names the change;
+- the owner's label and merge in the GitHub UI, or the owner's instruction in a session, are the authorization.
 
 **Before deploying:**
 - `gate` is green;
@@ -397,7 +393,8 @@ Docs-only changes, `docs/**` including `STATUS.md`, build no image and deploy no
 - the schema is compatible (no unapproved migration);
 - the resource headroom check passes (COMMON-STANDARD §12.8);
 - the volumes have the expected identity;
-- a backup newer than 26 hours exists.
+- a backup newer than 26 hours exists;
+- the operations lock is free (`ops:lock --status`).
 
 **After deploying:**
 - `/version` returns the expected SHA;
@@ -476,7 +473,6 @@ These are recorded here instead of being applied silently:
   - no `migrate` at start;
   - a separate ops container;
   - role separation.
-- **§12.4 Releases:** deployment is triggered by `deploy.yml` with a deploy-scoped Coolify token in a reviewer-protected environment, replacing "no Coolify tokens in GitHub". The release pull request remains the digest record.
 - **§12.5 Backups:**
   - app-made encrypted packages (database and files together) with external copies, replacing Coolify database backups plus rclone file sync as the primary mechanism;
   - Coolify database backups may stay as an extra layer;
@@ -489,7 +485,7 @@ Differences from COMMON-STANDARD 1.5.0 §12.3–§12.10, recorded by S15 so that
 - **§12.3 Ops resource:** the second Coolify application builds `/deploy/ops` (the same digest, its own `ops:work` command, a SIGTERM stop and a heartbeat health check), the same arrangement as Kasir's `deploy/ops/Dockerfile`; the Jogja pipeline's release pull request rewrites only the `FROM` line of both files.
 - **§12.3 Storage:** named volumes `latansajogja-files` and `latansajogja-backups` instead of host paths `/srv/latansa/<slug>/…`; only the lock directory is a host bind mount, named by `OPS_LOCK_FILE` (the standard's `/srv/latansa/shared/locks/ops.lock` is the suggested value, agreed with Kasir).
 - **§12.3 Scheduler:** `ops:work` runs `schedule:run` in the ops container, replacing the Coolify scheduled task of the standard, so the web container never runs a job.
-- **§12.4 Deployment:** `deploy.yml` with a `deploy`-scoped Coolify token in a reviewer-protected Environment (above), a lock taken with `ops:lock`, and the release classification and migration approval label of §11.
+- **§12.4 Deployment:** follows the standard (Coolify's GitHub App source, no Coolify token in GitHub; the earlier `deploy.yml` with a deploy-scoped token was withdrawn on 2026-12-13). Additions, not deviations: the release classification and the migration approval label of §11 hold the release pull request's `gate` status pending before the merge, and the operator confirms the operations lock is free (`ops:lock --status`).
 - **§12.5 Backups:** app-made encrypted packages (above); `rclone` serves only the optional off-site copy of finished packages, not a `files/current` sync, so there is no `app:backup-files`.
 - **§12.10 Backup key:** an X25519 `age` recipient whose private key the owner's browser generates and the server never sees (docs/10 §8.1), replacing the libsodium key derived from a recovery code.
 - **§12.2 Image:** the `age` binary is built from its tagged source in a digest-pinned Go image and verified by the SHA-256 of the (reproducible) binary, because no release asset can be fetched during a build; the `rclone` and PostgreSQL 18 client binaries come from digest-pinned images.
