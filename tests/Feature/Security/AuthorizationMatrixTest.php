@@ -60,7 +60,7 @@ function implementedActionRoutes(): array
     return $out;
 }
 
-/** @param  array<string, int>  $records */
+/** @param  array<string, int|string>  $records */
 function fillRoute(string $uri, User $target, Company $company, array $records = []): string
 {
     return str_replace(['{user}', '{company}', ...array_keys($records)], [(string) $target->id, (string) $company->id, ...array_map('strval', $records)], $uri);
@@ -73,7 +73,7 @@ test('every implemented action route answers guest, admin without capability and
     $admin = User::factory()->admin([$company])->create(['can_purchases' => false]);
     $owner = User::factory()->owner()->create();
     // S20: a verified package, an upload of the owner and a failed recovery for the S-76 routes (owner only).
-    $records = [...MatrixRecords::for($company), ...BackupFixtures::matrix($owner)];
+    $records = [...MatrixRecords::for($company), ...BackupFixtures::matrix($owner), ...MatrixRecords::importPreview($owner)];
     $checked = 0;
     // A-CO-10 is otherwise refused for everyone while Q-08 stays at its default.
     config(['app.signature_images_allowed' => true]);

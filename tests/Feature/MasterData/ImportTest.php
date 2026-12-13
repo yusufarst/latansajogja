@@ -223,6 +223,23 @@ test('A-IMP-02 the preview refuses a file above 5 MB before reading it', functio
     expect(DB::table('import_previews')->count())->toBe(0);
 })->group('T-IMP-01');
 
+test('A-IMP-02 a zip bomb is refused by the declared unpacked size, before any part of it is read', function () {
+    importActor();
+    $rows = importFile('clients', [['Nama' => 'Klien Uji']]);
+
+    // A few dozen KB on the wire, 51 MB once unpacked: far under the 5 MB upload limit, over the 50 MB unpacked limit.
+    $bomb = Xlsx::inflated(51, $rows);
+    expect(strlen($bomb))->toBeLessThan(5 * 1024 * 1024);
+    $this->post('/imports/preview', ['kind' => 'clients', 'file' => Xlsx::uploadBytes($bomb, 'bom.xlsx')])
+        ->assertSessionHasErrors(['file' => 'Isi file terlalu besar setelah dibuka (di atas 50 MB). Pecah menjadi beberapa file.']);
+    expect(DB::table('import_previews')->count())->toBe(0)->and(Client::query()->count())->toBe(0);
+
+    // The limit is on the total, not on the compression: the same workbook at 40 MB unpacked is read as any other.
+    $fine = Xlsx::inflated(40, $rows);
+    $this->get((string) importAccepted($this->post('/imports/preview', ['kind' => 'clients', 'file' => Xlsx::uploadBytes($fine, 'padat.xlsx')]))->headers->get('Location'))
+        ->assertInertia(fn ($page) => $page->where('preview.counts', ['created' => 1, 'updated' => 0, 'errors' => 0]));
+})->group('T-IMP-01');
+
 test('A-IMP-02 the preview refuses 5,001 rows and accepts 5,000, empty rows not counted', function () {
     importActor();
     $make = fn (int $n) => array_map(fn (int $i) => ['Nama' => "Klien Massal {$i}"], range(1, $n));
@@ -605,6 +622,20 @@ test('A-IMP-03 a preview older than 30 minutes is refused and nothing is written
     expect(Client::query()->pluck('name')->all())->toBe(['Klien Dua'])
         ->and(ActivityLog::query()->where('action', 'A-IMP-03')->count())->toBe(1)
         ->and(DB::table('import_previews')->where('token', $stale)->value('applied_at'))->toBeNull();
+})->group('T-IMP-01');
+
+test('A-IMP-03 opening an expired preview shows no rows and the expired message, an unexpired one still shows them', function () {
+    importActor();
+    $token = importTokenOf(importPreview('clients', [['Nama' => 'Klien Satu']]));
+
+    $this->travel(29)->minutes();
+    $this->get("/imports?token={$token}")->assertInertia(fn ($page) => $page->where('expired', false)->where('preview.counts.created', 1));
+
+    $this->travel(2)->minutes();
+    $this->get("/imports?token={$token}")->assertOk()->assertInertia(fn ($page) => $page->component('imports/index')
+        ->where('preview', null)->where('expired', true)
+        ->where('availability.A-IMP-03', ['visible' => false, 'enabled' => false, 'reason' => null]));
+    expect(Client::query()->count())->toBe(0);
 })->group('T-IMP-01');
 
 test('A-IMP-03 rows are validated again at apply: a row that turned invalid since the preview is skipped', function () {

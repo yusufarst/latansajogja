@@ -131,6 +131,38 @@ final class Xlsx
     }
 
     /**
+     * A valid workbook that unpacks to more than `$megabytes` MB: one extra entry of zeros, which deflates to a few dozen KB (a
+     * zip bomb in miniature). The entry is added from a file written in chunks, so the test never holds it in memory.
+     *
+     * @param  list<list<mixed>>  $rows  the `Data` sheet
+     */
+    public static function inflated(int $megabytes, array $rows): string
+    {
+        $path = tempnam(sys_get_temp_dir(), 'xlsx');
+        $filler = tempnam(sys_get_temp_dir(), 'zero');
+        file_put_contents($path, self::rows($rows));
+        $handle = fopen($filler, 'wb');
+        $chunk = str_repeat("\0", 1024 * 1024);
+        for ($i = 0; $i < $megabytes; $i++) {
+            fwrite($handle, $chunk);
+        }
+        fclose($handle);
+
+        $zip = new ZipArchive;
+        if ($zip->open($path) !== true) {
+            throw new RuntimeException('The test zip could not be opened.');
+        }
+        $zip->addFile($filler, 'xl/media/padding.bin');
+        $zip->setCompressionName('xl/media/padding.bin', ZipArchive::CM_DEFLATE);
+        $zip->close();
+        $bytes = (string) file_get_contents($path);
+        @unlink($path);
+        @unlink($filler);
+
+        return $bytes;
+    }
+
+    /**
      * The cell values of every sheet: sheet name => rows, each row padded to the widest row of its sheet with `null`.
      * A formula cell reads as its cached value (`null` when it has none); numbers come back as int or float.
      *

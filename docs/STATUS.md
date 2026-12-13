@@ -21,7 +21,8 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 
 | Batch | ID | Status | Bukti |
 | --- | --- | --- | --- |
-| 1 — pajak dan dokumen | JOGJA-DEF-002, JOGJA-DEF-001, JOGJA-DEF-003, JOGJA-DEF-004 | **di-push**, menunggu `gate` (pull request batch 1) | Tes regresi T-INV-03, T-INV-01, T-PRJ-03, T-DOC-05; semua gagal pada kode `main` sebelum perbaikan dan lulus sesudahnya (lokal). Ketertelusuran di [REQUIREMENTS-MATRIX](REQUIREMENTS-MATRIX.md) |
+| 1 — pajak dan dokumen | JOGJA-DEF-002, JOGJA-DEF-001, JOGJA-DEF-003, JOGJA-DEF-004 | **tergabung** ([#34](https://github.com/yusufarst/latansajogja/pull/34)) | Tes regresi T-INV-03, T-INV-01, T-PRJ-03, T-DOC-05; semua gagal pada kode `main` sebelum perbaikan dan lulus sesudahnya (lokal). Ketertelusuran di [REQUIREMENTS-MATRIX](REQUIREMENTS-MATRIX.md) |
+| 6d — impor data master | JOGJA-GAP-011 | **lokal** (belum di-push; tes fase 1 `a1b595a` sudah di-push dan CI-nya merah sesuai rencana) | Tes T-IMP-01 (`ImportTest.php`, `imports.spec.ts`), T-SEC-01/02 (matriks rute) dan T-SEC-03 (10 per jam). Pemeriksaan lokal lulus: `php -l`, Pint, ESLint, Prettier, `contracts --check`, Vitest. Pest dan Playwright belum dijalankan (PHP lokal 8.3 tidak bisa menjalankan aplikasi); pembuktian lewat CI. Ketertelusuran di [REQUIREMENTS-MATRIX](REQUIREMENTS-MATRIX.md); keputusan default di [04 §8.18](04-UI-UX.md#818-impor-data-s-54) |
 
 Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis subtotal untuk BR-61/BR-90 bersama Q-04. Satu tafsiran untuk dikonfirmasi koordinator: SPP hanya diminta untuk tagihan final yang masih punya sisa (S-28 memang tidak bisa membuatnya bila sisa nol).
 
@@ -80,7 +81,7 @@ Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis sub
 
 ## 4. Tugas sekarang dan berikutnya
 
-- **Sekarang:** remediasi batch 1 (pajak dan dokumen) oleh sesi cloud penulis tunggal.
+- **Sekarang:** remediasi batch 6d, impor data master (JOGJA-GAP-011): template, pratinjau dan penerapan klien, supplier dan barang dari Excel. Status bukti: **lokal** (belum di-push, belum diuji CI). Batch 1 (pajak dan dokumen) sudah di-push dan tergabung (#34).
 - **Berikutnya:** batch 2 (backup dan pipeline), 3 (isolasi perusahaan dan otorisasi), 4 (akun), 5 (kontrak frontend), 6 (sepuluh kebutuhan wajib), 7 (sisa P1/P2); lalu regresi, verifikasi ulang independen dan Backend Completeness Gate. Rilis tetap butuh otorisasi pemilik terpisah, Kasir Latansa lebih dulu.
 
 ## 5. Fungsi terbaru

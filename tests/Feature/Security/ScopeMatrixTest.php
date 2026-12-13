@@ -20,7 +20,10 @@ const SCOPED_PARAMETERS = ['company', 'project', 'document', 'attachment', 'purc
 /** Parameters of shared records (master data, accounts) and the route's own tokens: no company owns them. */
 const SHARED_PARAMETERS = ['client', 'unit', 'contact', 'supplier', 'product', 'user', 'size',
     // S20: the backup packages, uploads and recoveries of S-76 belong to the installation, not to a company (owner only).
-    'backup', 'upload', 'recovery', 'index'];
+    'backup', 'upload', 'recovery', 'index',
+    // S18: the template kind of S-54 is a fixed word, and an import preview belongs to the user who uploaded the file (a token
+    // of anybody else is a 404 in ImportTest), not to a company.
+    'kind', 'token'];
 
 /** @return list<array{route: LaravelRoute, method: string, uri: string, parameters: list<string>}> */
 function routesWithParameters(): array
@@ -39,7 +42,7 @@ function routesWithParameters(): array
     return $out;
 }
 
-/** @param  array<string, int>  $records */
+/** @param  array<string, int|string>  $records */
 function scopeUrl(string $uri, array $records, Company $company, User $target): string
 {
     $count = str_starts_with($uri, 'stock/counts/');
