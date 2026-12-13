@@ -322,10 +322,12 @@ test('S-77 lists the opening receivables of the companies in scope with their re
     $list = fn (string $query = '') => $this->get("/opening-receivables{$query}")->assertOk();
     $list()->assertInertia(fn (AssertableInertia $page) => $page->component('opening-receivables/index')
         ->where('receivables.meta.total', 2)
-        ->where('receivables.data.0.id', $b->id)->where('receivables.data.0.remaining', 2_000_000)->where('receivables.data.0.client.name', 'Sekolah Dasar Contoh')
-        ->where('receivables.data.1.id', $a->id)->where('receivables.data.1.number', 'PA-C001-2026-0001')->where('receivables.data.1.remaining', 6_000_000)
-        ->where('receivables.data.1.payment_status', 'partial')->where('receivables.data.1.payment_label', 'Dibayar sebagian')
-        ->where('receivables.data.1.overdue_days', 100)->where('receivables.data.0.overdue_days', 0)
+        // Overdue first, then the oldest due date, records without one last (as S-40).
+        ->where('receivables.data.0.id', $a->id)->where('receivables.data.0.number', 'PA-C001-2026-0001')->where('receivables.data.0.remaining', 6_000_000)
+        ->where('receivables.data.0.payment_status', 'partial')->where('receivables.data.0.payment_label', 'Dibayar sebagian')
+        ->where('receivables.data.0.overdue_days', 100)
+        ->where('receivables.data.1.id', $b->id)->where('receivables.data.1.remaining', 2_000_000)->where('receivables.data.1.client.name', 'Sekolah Dasar Contoh')
+        ->where('receivables.data.1.overdue_days', 0)
         ->where('summary.remaining', 8_000_000)->where('summary.overdue', 6_000_000)->where('summary.count', 2)
         ->where('filters.status', 'aktif'));
     $list('?status=semua')->assertInertia(fn (AssertableInertia $page) => $page->where('receivables.meta.total', 3));
