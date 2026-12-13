@@ -57,14 +57,15 @@
         "endpoints": 155,
         "actions_by_status": {
             "browser-only": 8,
-            "implemented": 138,
-            "later slice": 5,
+            "implemented": 143,
             "partly later slice": 1
         },
         "implemented_actions_without_frontend_reference": [
             "A-MD-11",
             "A-PRJ-16",
             "A-DOC-04",
+            "A-RPT-03",
+            "A-RPT-05",
             "A-AUD-01",
             "A-BAK-05"
         ]
@@ -2076,21 +2077,28 @@
                 {
                     "method": "GET",
                     "uri": "/reports/{report}",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "reports.show",
+                    "controller": "Reports\\ReportHubController",
+                    "middleware": [
+                        "auth",
+                        "can:reports.view"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
                     "inertia": [],
-                    "response": [],
+                    "response": [
+                        "redirect"
+                    ],
                     "idempotency": [],
-                    "tables": []
+                    "tables": [
+                        "users"
+                    ]
                 }
             ],
-            "status": "later slice"
+            "status": "implemented"
         },
         {
             "id": "S-70",
@@ -10019,7 +10027,9 @@
                     "tests/e2e/home-lists.spec.ts"
                 ],
                 "T-RPT-01": [
-                    "pending: S18"
+                    "tests/Feature/Reports/ReportsTest.php",
+                    "tests/js/navigation.test.ts",
+                    "tests/js/reports.test.ts"
                 ]
             },
             "guard_tests": [
@@ -12954,34 +12964,51 @@
             "failure": "Gagal memuat data. Coba lagi.",
             "recovery": "Retry.",
             "handler": "Reports\\ReceivablesReportController",
-            "frontend": [],
+            "frontend": [
+                "resources/js/lib/navigation.ts"
+            ],
             "endpoints": [
                 {
                     "method": "GET",
                     "uri": "/reports/receivables",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "reports.receivables",
+                    "controller": "Reports\\ReceivablesReportController",
+                    "middleware": [
+                        "auth",
+                        "can:reports.view"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
-                    "inertia": [],
-                    "response": [],
+                    "inertia": [
+                        "reports/show"
+                    ],
+                    "response": [
+                        "inertia page"
+                    ],
                     "idempotency": [],
-                    "tables": []
+                    "tables": [
+                        "users"
+                    ]
                 }
             ],
             "idempotency": [],
-            "tables": [],
+            "tables": [
+                "users"
+            ],
             "tests": {
                 "T-RPT-01": [
-                    "pending: S18"
+                    "tests/Feature/Reports/ReportsTest.php",
+                    "tests/js/navigation.test.ts",
+                    "tests/js/reports.test.ts"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-RPT-02",
@@ -13005,34 +13032,51 @@
             "failure": "Gagal memuat data. Coba lagi.",
             "recovery": "Retry.",
             "handler": "Reports\\SalesReportController",
-            "frontend": [],
+            "frontend": [
+                "resources/js/lib/navigation.ts"
+            ],
             "endpoints": [
                 {
                     "method": "GET",
                     "uri": "/reports/sales",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "reports.sales",
+                    "controller": "Reports\\SalesReportController",
+                    "middleware": [
+                        "auth",
+                        "can:reports.view"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
-                    "inertia": [],
-                    "response": [],
+                    "inertia": [
+                        "reports/show"
+                    ],
+                    "response": [
+                        "inertia page"
+                    ],
                     "idempotency": [],
-                    "tables": []
+                    "tables": [
+                        "users"
+                    ]
                 }
             ],
             "idempotency": [],
-            "tables": [],
+            "tables": [
+                "users"
+            ],
             "tests": {
                 "T-RPT-01": [
-                    "pending: S18"
+                    "tests/Feature/Reports/ReportsTest.php",
+                    "tests/js/navigation.test.ts",
+                    "tests/js/reports.test.ts"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-RPT-03",
@@ -13061,29 +13105,45 @@
                 {
                     "method": "GET",
                     "uri": "/reports/project-profit",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "reports.project-profit",
+                    "controller": "Reports\\ProjectProfitReportController",
+                    "middleware": [
+                        "auth",
+                        "can:reports.view",
+                        "can:reports.profit"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
-                    "inertia": [],
-                    "response": [],
+                    "inertia": [
+                        "reports/show"
+                    ],
+                    "response": [
+                        "inertia page"
+                    ],
                     "idempotency": [],
-                    "tables": []
+                    "tables": [
+                        "users"
+                    ]
                 }
             ],
             "idempotency": [],
-            "tables": [],
+            "tables": [
+                "users"
+            ],
             "tests": {
                 "T-RPT-01": [
-                    "pending: S18"
+                    "tests/Feature/Reports/ReportsTest.php",
+                    "tests/js/navigation.test.ts",
+                    "tests/js/reports.test.ts"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-RPT-04",
@@ -13107,34 +13167,48 @@
             "failure": "Gagal membuat file. Coba lagi.",
             "recovery": "Retry.",
             "handler": "Reports\\ReportExportController",
-            "frontend": [],
+            "frontend": [
+                "resources/js/pages/reports/show.tsx"
+            ],
             "endpoints": [
                 {
                     "method": "GET",
                     "uri": "/reports/{report}/export",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "reports.export",
+                    "controller": "Reports\\ReportExportController",
+                    "middleware": [
+                        "auth",
+                        "can:reports.view",
+                        "throttle:downloads"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
                     "inertia": [],
-                    "response": [],
+                    "response": [
+                        "file"
+                    ],
                     "idempotency": [],
-                    "tables": []
+                    "tables": [
+                        "users"
+                    ]
                 }
             ],
             "idempotency": [],
-            "tables": [],
+            "tables": [
+                "users"
+            ],
             "tests": {
                 "T-RPT-02": [
-                    "pending: S18"
+                    "tests/Feature/Reports/ReportExportTest.php"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-RPT-05",
@@ -13163,29 +13237,45 @@
                 {
                     "method": "GET",
                     "uri": "/reports/stock-value",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "reports.stock-value",
+                    "controller": "Reports\\StockValueReportController",
+                    "middleware": [
+                        "auth",
+                        "can:reports.view",
+                        "can:purchases.manage"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
-                    "inertia": [],
-                    "response": [],
+                    "inertia": [
+                        "reports/show"
+                    ],
+                    "response": [
+                        "inertia page"
+                    ],
                     "idempotency": [],
-                    "tables": []
+                    "tables": [
+                        "users"
+                    ]
                 }
             ],
             "idempotency": [],
-            "tables": [],
+            "tables": [
+                "users"
+            ],
             "tests": {
                 "T-RPT-01": [
-                    "pending: S18"
+                    "tests/Feature/Reports/ReportsTest.php",
+                    "tests/js/navigation.test.ts",
+                    "tests/js/reports.test.ts"
                 ]
             },
-            "guard_tests": [],
-            "status": "later slice"
+            "guard_tests": [
+                "T-SEC-01"
+            ],
+            "status": "implemented"
         },
         {
             "id": "A-SRCH-01",

@@ -260,6 +260,7 @@ test('raw SQL in the application binds its values: only reviewed fragments inter
         'app/Models/Company.php' => 1,                        // `{$table}` and `{$where}` from the fixed list of usage checks
         'app/Domain/Stock/StockLedger.php' => 1,              // `quantity + {decimal}` and `value + ({int})` from BigDecimal and int
         'app/Http/Controllers/InvoiceController.php' => 2,    // `date '{business date}'` from the server's own business date
+        'app/Domain/Reports/SalesReport.php' => 1,            // `to_char({column}, 'YYYY-MM')` of a fixed column name (JOGJA-GAP-005)
     ];
     $pattern = '/(whereRaw|selectRaw|orderByRaw|havingRaw|groupByRaw|fromRaw|DB::raw|DB::select|DB::selectOne|DB::statement|DB::unprepared|DB::insert|DB::update|DB::delete)\(\s*(?:"[^"\n]*(?:\{\$|\$\w)[^"\n]*"|\'[^\'\n]*\'\s*\.\s*\$|"[^"\n]*"\s*\.\s*\$)/';
     $found = [];

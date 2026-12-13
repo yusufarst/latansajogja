@@ -47,3 +47,4 @@ require __DIR__.'/purchases.php';
 require __DIR__.'/stock.php';
 require __DIR__.'/deliveries.php';
 require __DIR__.'/billing.php';
+require __DIR__.'/reports.php';

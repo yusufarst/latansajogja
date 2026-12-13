@@ -56,7 +56,7 @@ final class MatrixRecords
             $records = ['{client}' => $client->id, '{unit}' => $unit->id, '{contact}' => $contact->id,
                 '{supplier}' => Supplier::factory()->create()->id, '{product}' => Product::factory()->create()->id,
                 // S18: the template kinds of S-54 are fixed words, not records.
-                '{kind}' => 'clients'];
+                '{kind}' => 'clients', '{report}' => 'receivables'];
             if ($company) {
                 $project = Project::factory()->for($company)->withItems([['Barang Contoh', '1', 1000]])->create();
                 $records['{project}'] = $project->id;

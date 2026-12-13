@@ -13,14 +13,18 @@ import {
     House,
     PackageMinus,
     PackagePlus,
+    PiggyBank,
     ReceiptText,
     Package,
     ScanLine,
     ShoppingCart,
+    TrendingUp,
     Truck,
     UserRound,
     Users,
     UsersRound,
+    Wallet,
+    Warehouse,
 } from 'lucide-react';
 import type { Auth, ScopedCompany } from '@/types/auth';
 import { actions } from '@/lib/actions';
@@ -33,6 +37,7 @@ import { index as importsIndex } from '@/routes/imports';
 import { index as invoicesIndex } from '@/routes/invoices';
 import { index as openingReceivablesIndex } from '@/routes/opening-receivables';
 import { index as productsIndex } from '@/routes/products';
+import { projectProfit, receivables, sales, stockValue } from '@/routes/reports';
 import { index as projectsIndex } from '@/routes/projects';
 import { create as purchasesCreate, index as purchasesIndex } from '@/routes/purchases';
 import { index as stockIndex } from '@/routes/stock';
@@ -65,6 +70,8 @@ export type NavEntry = {
     activePrefix?: string;
     /** Capability id that shows the entry; absent = every signed-in user (VR-01). */
     capability?: string;
+    /** A second capability the entry needs besides `capability` (*Nilai stok*: reports.view and purchases.manage, VR-03). */
+    alsoCapability?: string;
     /** Hidden from an Admin Operasional who has no company in scope (only Profil & keamanan remains). */
     requiresCompany?: boolean;
     /** More words that find the entry in *Pencarian cepat* (`faktur` finds *Tagihan*). */
@@ -155,6 +162,49 @@ export const mainNav: NavEntry[] = [
         capability: 'inventory.manage',
         requiresCompany: true,
         keywords: ['persediaan', 'gudang', 'riwayat stok', 'hitung stok'],
+    },
+    // Laporan ▸ Piutang, Penjualan & uang masuk, Laba proyek, Nilai stok (S-60): between Stok and Data (docs/05-FLOWS.md §1).
+    {
+        title: 'Piutang',
+        href: receivables(),
+        icon: Wallet,
+        section: 'Laporan',
+        activePrefix: '/reports/receivables',
+        capability: 'reports.view',
+        requiresCompany: true,
+        keywords: ['laporan', 'umur piutang', 'tagihan belum lunas', 'terlambat'],
+    },
+    {
+        title: 'Penjualan & uang masuk',
+        href: sales(),
+        icon: TrendingUp,
+        section: 'Laporan',
+        activePrefix: '/reports/sales',
+        capability: 'reports.view',
+        requiresCompany: true,
+        keywords: ['laporan', 'nilai ditagih', 'pemasukan', 'potongan', 'excel'],
+    },
+    {
+        title: 'Laba proyek',
+        href: projectProfit(),
+        icon: PiggyBank,
+        section: 'Laporan',
+        activePrefix: '/reports/project-profit',
+        capability: 'reports.profit',
+        alsoCapability: 'reports.view',
+        requiresCompany: true,
+        keywords: ['laporan', 'untung', 'biaya proyek', 'margin'],
+    },
+    {
+        title: 'Nilai stok',
+        href: stockValue(),
+        icon: Warehouse,
+        section: 'Laporan',
+        activePrefix: '/reports/stock-value',
+        capability: 'purchases.manage',
+        alsoCapability: 'reports.view',
+        requiresCompany: true,
+        keywords: ['laporan', 'persediaan', 'hpp', 'harga pokok'],
     },
     // Data ▸ Klien, Supplier, Barang & Jasa: visible to every signed-in user (docs/05-FLOWS.md §1); changing needs masterdata.manage.
     {
@@ -319,7 +369,7 @@ export function withoutCompany(auth: Auth, companies: ScopedCompany[]): boolean 
 }
 
 /** Entries the signed-in user may see: by capability, and without company-bound entries when no company is in scope. */
-export function visibleEntries<T extends { capability?: string; requiresCompany?: boolean }>(
+export function visibleEntries<T extends { capability?: string; alsoCapability?: string; requiresCompany?: boolean }>(
     entries: T[],
     auth: Auth,
     companies: ScopedCompany[],
@@ -329,6 +379,7 @@ export function visibleEntries<T extends { capability?: string; requiresCompany?
     return entries.filter(
         (entry) =>
             (!entry.capability || auth.capabilities.includes(entry.capability)) &&
+            (!entry.alsoCapability || auth.capabilities.includes(entry.alsoCapability)) &&
             !(entry.requiresCompany && noCompany),
     );
 }

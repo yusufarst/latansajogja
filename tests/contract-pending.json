@@ -1,16 +1,7 @@
 {
     "note": "Scenario IDs and contract routes that later slices implement. Each slice removes what it delivers; the contract check (scripts/contracts.mjs --check) and T-SEC-01 fail when an entry is stale or missing.",
-    "scenarios": {
-        "T-RPT-01": "S18",
-        "T-RPT-02": "S18"
-    },
+    "scenarios": {},
     "routes": {
-        "GET /projects/{}/{}": "later slice",
-        "GET /reports/project-profit": "later slice",
-        "GET /reports/receivables": "later slice",
-        "GET /reports/sales": "later slice",
-        "GET /reports/stock-value": "later slice",
-        "GET /reports/{}": "later slice",
-        "GET /reports/{}/export": "later slice"
+        "GET /projects/{}/{}": "later slice"
     }
 }
