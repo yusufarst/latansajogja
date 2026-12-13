@@ -304,6 +304,35 @@ test('an Invoice revision below the amount already settled is refused with the n
     expect($invoice->fresh()->total)->toBe(9_408_000);
 })->group('T-DOC-05');
 
+test('a revision of an Invoice keeps the original document date, also in a later year, and with it its tax version', function () {
+    $invoice = BillingActions::final();
+    $inv = BillingActions::document($invoice, 'INV');
+    expect($inv->document_date->toDateString())->toBe('2026-06-10');
+
+    // BR-37 (JOGJA-GAP-024): the revision is made in January 2027 but stays dated 10 June 2026.
+    $this->travelTo(CarbonImmutable::parse('2027-01-15 03:00:00', 'UTC'));
+    reviseDocument($inv)->assertSessionHasNoErrors();
+    $draft = Document::query()->where('type', 'INV')->where('status', 'draft')->sole();
+    $locked = __('documents.revision_date_locked', ['type' => 'Invoice']);
+    expect($draft->document_date->toDateString())->toBe('2026-06-10');
+    $this->get("/documents/{$draft->id}")->assertOk()->assertInertia(fn ($page) => $page->where('dateLocked', $locked));
+
+    foreach (['2027-01-15', '2026-06-09'] as $date) {
+        $this->patch("/documents/{$draft->id}", ['version' => $draft->fresh()->version, 'document_date' => $date, 'signatory_id' => $draft->signatory_id])
+            ->assertSessionHasErrors(['document_date' => $locked]);
+    }
+    $this->patch("/documents/{$draft->id}", ['version' => $draft->fresh()->version, 'document_date' => '2026-06-10', 'signatory_id' => $draft->signatory_id, 'notes' => 'Nama barang disesuaikan.'])
+        ->assertSessionHasNoErrors();
+    BillingActions::finalizeDocument($draft->fresh())->assertOk();
+
+    $final = $draft->fresh();
+    expect($final->status)->toBe('final')->and($final->document_date->toDateString())->toBe('2026-06-10')
+        ->and($final->number)->toBe($inv->number)->and($final->snapshot['tax']['effective_from'])->toBe($inv->snapshot['tax']['effective_from']);
+
+    // The first Invoice of a lineage is dated freely; only its revisions are locked.
+    $this->get("/documents/{$inv->id}")->assertOk()->assertInertia(fn ($page) => $page->where('dateLocked', null));
+})->group('T-DOC-05');
+
 test('a revision draft of an Invoice can be abandoned and the final invoice stays untouched', function () {
     $invoice = BillingActions::final();
     $inv = BillingActions::document($invoice, 'INV');

@@ -8,6 +8,7 @@ return [
     'npwp_format' => 'NPWP harus 15 atau 16 angka.',
     'account_number_format' => 'Nomor rekening hanya angka (4–34 digit).',
     'tax_date_taken' => 'Tanggal berlaku sudah dipakai versi lain.',
+    'tax_date_locked' => 'Tanggal berlaku harus setelah :date, tanggal dokumen terakhir yang sudah diterbitkan perusahaan ini. Pajak dokumen yang sudah diterbitkan tidak boleh berubah.',
     'image_invalid' => 'File bukan gambar yang didukung atau terlalu besar.',
     'signature_invalid' => 'File tidak didukung.',
     'file_invalid' => 'File tidak didukung atau lebih dari 10 MB.',

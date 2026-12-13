@@ -103,6 +103,8 @@ export type DocumentShowProps = {
     /** A Lampiran Kuitansi: why it has nothing to edit. */
     followsNote: string | null;
     yearNote: string | null;
+    /** BR-37: a revision of an Invoice or a Nota keeps the original date; the reason shown beside the locked field. */
+    dateLocked: string | null;
     availability: Record<DocumentActionId, Availability>;
 };
 

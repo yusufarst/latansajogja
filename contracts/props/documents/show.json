@@ -175,6 +175,9 @@
                         "legal_name"
                     ]
                 },
+                "dateLocked": {
+                    "type": "null"
+                },
                 "document": {
                     "type": "object",
                     "properties": {
@@ -472,6 +475,7 @@
                 "availability",
                 "back",
                 "company",
+                "dateLocked",
                 "document",
                 "factsHref",
                 "followsNote",
@@ -650,6 +654,9 @@
                         "id",
                         "legal_name"
                     ]
+                },
+                "dateLocked": {
+                    "type": "null"
                 },
                 "document": {
                     "type": "object",
@@ -909,6 +916,7 @@
                 "availability",
                 "back",
                 "company",
+                "dateLocked",
                 "document",
                 "factsHref",
                 "followsNote",

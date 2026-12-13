@@ -59,8 +59,9 @@ test('the company must be active and in scope, and the unit and PIC must belong 
 
     Company::query()->whereKey($this->other->id)->update(['is_active' => false]);
     $this->admin->forgetScope();
-    // An admin no longer has an inactive company in scope; the owner has, and is told it is inactive.
-    $this->post('/projects', projectPayload(['company_id' => $this->other->id]))->assertSessionHasErrors('company_id');
+    // BR-05 (JOGJA-DEF-011): a deactivated company stays in the admin's scope, and admin and owner are told it is inactive.
+    $this->post('/projects', projectPayload(['company_id' => $this->other->id]))
+        ->assertSessionHasErrors(['company_id' => 'Perusahaan tidak aktif.']);
     $this->actingAs(User::factory()->owner()->create());
     $this->post('/projects', projectPayload(['company_id' => $this->other->id]))
         ->assertSessionHasErrors(['company_id' => 'Perusahaan tidak aktif.']);
@@ -72,6 +73,35 @@ test('the company must be active and in scope, and the unit and PIC must belong 
     $inactive = Client::factory()->create(['is_active' => false]);
     $this->post('/projects', projectPayload(['client_id' => $inactive->id]))->assertSessionHasErrors(['client_id' => 'Klien tidak aktif.']);
     expect(Project::query()->count())->toBe(0);
+})->group('T-PRJ-01');
+
+test('an admin continues the existing projects of a deactivated company but starts no new project there', function () {
+    $project = Project::factory()->for($this->other)->for($this->client)->active()->withItems([['Kertas A4', '10', 58000]])->create();
+    Company::query()->whereKey($this->other->id)->update(['is_active' => false]);
+    $this->admin->forgetScope();
+
+    // BR-05 (JOGJA-DEF-011): the existing project is still found, listed and edited by the granted admin.
+    expect($this->admin->companyIds())->toBe([$this->company->id, $this->other->id]);
+    $this->get("/projects/{$project->id}")->assertOk();
+    $this->get('/projects')->assertOk()->assertInertia(fn ($page) => $page->where('companies', fn ($companies) => collect($companies)
+        ->firstWhere('id', $this->other->id)['is_active'] === false));
+    $this->patch("/projects/{$project->id}", ['company_id' => $this->other->id, 'client_id' => $this->client->id, 'title' => 'Tetap berjalan',
+        'channel' => 'reguler', 'version' => $project->fresh()->version])->assertSessionHasNoErrors();
+    expect($project->fresh()->title)->toBe('Tetap berjalan');
+
+    // No new project there: neither created nor duplicated, and an existing project is not moved into it.
+    $this->post('/projects', projectPayload(['company_id' => $this->other->id]))->assertSessionHasErrors(['company_id' => 'Perusahaan tidak aktif.']);
+    $this->post("/projects/{$project->id}/duplicate", ['company_id' => $this->other->id, 'title' => 'Salinan', 'client_uuid' => (string) Str::uuid()])
+        ->assertSessionHasErrors(['company_id' => 'Perusahaan tidak aktif.']);
+    $mine = Project::factory()->for($this->company)->for($this->client)->create();
+    $this->patch("/projects/{$mine->id}", ['company_id' => $this->other->id, 'client_id' => $this->client->id, 'title' => $mine->title,
+        'channel' => 'reguler', 'version' => $mine->fresh()->version])->assertSessionHasErrors(['company_id' => 'Perusahaan tidak aktif.']);
+    expect(Project::query()->where('company_id', $this->other->id)->count())->toBe(1);
+
+    // A company that is not granted stays out of scope (404), active or not.
+    $this->admin->companies()->detach($this->other->id);
+    $this->admin->forgetScope();
+    $this->get("/projects/{$project->id}")->assertNotFound();
 })->group('T-PRJ-01');
 
 test('a repeated client_uuid creates one project and a different payload with it is refused', function () {

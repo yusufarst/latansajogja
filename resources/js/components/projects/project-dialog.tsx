@@ -71,7 +71,9 @@ function ProjectForm({
     project?: ProjectDetail;
     onClose: () => void;
 }) {
-    const { companies, auth } = usePage().props;
+    const { companies: scoped, auth } = usePage().props;
+    // BR-05: a deactivated company starts no new project (create or duplicate); an existing project keeps its company.
+    const companies = scoped.filter((c) => c.is_active !== false || (mode === 'edit' && c.id === project?.company.id));
     const action = ACTION[mode];
     const canCreateClient = auth.capabilities.includes('masterdata.manage');
     const [clientUuid] = useState(newUuid);
