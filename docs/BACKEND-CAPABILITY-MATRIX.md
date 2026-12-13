@@ -110,7 +110,7 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 41 pag
 | S-31 | Daftar dokumen | GET /documents | authenticated | yes | Sidebar › Proyek › Dokumen | documents/index | implemented |
 | S-32 | Riwayat proyek | GET /projects/{project}/activity | authenticated | yes | in-page link | projects/show | implemented |
 | S-33 | Surat Jalan (form) | GET /projects/{project}/deliveries/create<br>GET /deliveries/{delivery}/edit | projects.manage | yes | in-page link | deliveries/form | implemented |
-| S-40 | Daftar tagihan | GET /invoices | authenticated | yes | Sidebar › Tagihan (phone bar) | invoices/index | implemented |
+| S-40 | Daftar tagihan | GET /invoices | authenticated | yes | Sidebar › Tagihan › Semua tagihan (phone bar) | invoices/index | implemented |
 | S-41 | Daftar pembelian | GET /purchases | purchases.manage | when toggle.purchases is on | Sidebar › Pembelian | purchases/index | implemented |
 | S-42 | Pembelian | GET /purchases/create<br>GET /purchases/{purchase} | purchases.manage | when toggle.purchases is on | Quick actions › Catat pembelian | purchases/show | implemented |
 | S-43 | Stok | GET /stock | inventory.manage | yes | Sidebar › Stok (phone bar) | stock/index | implemented |
@@ -131,7 +131,7 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 41 pag
 | S-74 | Riwayat aktivitas | GET /settings/activity | audit.view | no | in-page link | settings/activity | implemented |
 | S-75 | Perangkat ini | GET /device | authenticated | yes | Account menu › Perangkat ini | device | implemented |
 | S-76 | Backup & Pemulihan | GET /settings/backups | backups.manage | no | Account menu › Backup & Pemulihan | settings/backups | implemented |
-| S-77 | Piutang awal | GET /opening-receivables<br>GET /opening-receivables/{openingReceivable} | billing.manage | yes | Sidebar › Piutang awal | opening-receivables/index, opening-receivables/show | implemented |
+| S-77 | Piutang awal | GET /opening-receivables<br>GET /opening-receivables/{openingReceivable} | billing.manage | yes | Sidebar › Tagihan › Piutang awal | opening-receivables/index, opening-receivables/show | implemented |
 | OPS | Health and version | GET /up<br>GET /version | public | yes | in-page link | — | implemented |
 
 ### Actions
