@@ -12,9 +12,11 @@ use Illuminate\Support\Facades\DB;
 /**
  * The money and project figures of Beranda, each from the one source of 01-PRODUCT §6 and never mixed (BR-08):
  *
- * - *Nilai ditagih*: Σ totals of final invoices, recognised on the date their Invoice or Nota was first issued.
- * - *Uang masuk*: Σ cash of active payments on their payment date.
- * - *Piutang* and *Terlambat*: the `invoice_balances` view, billed final invoices only, as the invoice list reads it.
+ * - *Nilai ditagih*: Σ totals of final invoices, recognised on the date their Invoice or Nota was first issued. An opening
+ *   receivable is never issued, so it is never counted here, nor in *Belum ditagihkan*.
+ * - *Uang masuk*: Σ cash of active payments and of active opening-receivable collections on their received date.
+ * - *Piutang* and *Terlambat*: the `invoice_balances` view, billed final invoices only, as the invoice list reads it, plus the
+ *   remaining amount of active opening receivables (`opening_receivable_balances`, BR-76–BR-79).
  * - *Belum ditagihkan*: Σ totals of final invoices not yet marked billed.
  * - *Proyek berjalan* and *Nilai proyek*: projects *Berjalan* with the items under their tax mode, live.
  *
@@ -34,20 +36,27 @@ final class Figures
             ->pluck('amount', 'company_id')->map(fn ($v) => (int) $v)->all();
     }
 
-    /** Σ cash of active payments received between two dates, by company. @param list<int> $companyIds @return array<int, int> */
+    /**
+     * Σ cash of active payments and of active opening-receivable collections received between two dates, by company. A
+     * deduction is never cash (*Potongan*), so only `cash_amount` counts, a write-off included (BR-72, BR-78).
+     *
+     * @param  list<int>  $companyIds
+     * @return array<int, int>
+     */
     public static function collected(array $companyIds, string $from, string $to): array
     {
-        return DB::table('payments')->whereIn('company_id', $companyIds)->where('status', 'active')
-            ->whereBetween('received_date', [$from, $to])
+        return DB::query()->fromSub(self::cashIn($companyIds, $from, $to), 'c')
             ->groupBy('company_id')->selectRaw('company_id, sum(cash_amount)::bigint as amount')
             ->pluck('amount', 'company_id')->map(fn ($v) => (int) $v)->all();
     }
 
     /**
-     * *Piutang* and its *Terlambat* part today, by company: the remaining amount of billed final invoices (BR-63, BR-64).
+     * *Piutang* and its *Terlambat* part today, by company: the remaining amount of billed final invoices (BR-63, BR-64) plus
+     * that of active opening receivables (BR-79, due by their own due date). `opening*` is the opening part of each figure,
+     * so a caller can still tell an invoice from a balance brought forward (the attention lines do).
      *
      * @param  list<int>  $companyIds
-     * @return array<int, array{receivable: int, overdue: int, overdue_count: int}>
+     * @return array<int, array{receivable: int, overdue: int, overdue_count: int, opening: int, opening_overdue: int, opening_overdue_count: int}>
      */
     public static function receivable(array $companyIds, ?string $today = null): array
     {
@@ -61,7 +70,25 @@ final class Figures
             ->get();
         $out = [];
         foreach ($rows as $row) {
-            $out[(int) $row->company_id] = ['receivable' => (int) $row->receivable, 'overdue' => (int) $row->overdue, 'overdue_count' => (int) $row->overdue_count];
+            $out[(int) $row->company_id] = ['receivable' => (int) $row->receivable, 'overdue' => (int) $row->overdue, 'overdue_count' => (int) $row->overdue_count,
+                'opening' => 0, 'opening_overdue' => 0, 'opening_overdue_count' => 0];
+        }
+        $opening = DB::table('opening_receivable_balances')->whereIn('company_id', $companyIds)->where('remaining', '>', 0)
+            ->groupBy('company_id')
+            ->selectRaw('company_id, sum(remaining)::bigint as receivable,
+                coalesce(sum(remaining) filter (where due_date < ?::date), 0)::bigint as overdue,
+                count(*) filter (where due_date < ?::date) as overdue_count', [$today, $today])
+            ->get();
+        foreach ($opening as $row) {
+            $entry = $out[(int) $row->company_id] ?? ['receivable' => 0, 'overdue' => 0, 'overdue_count' => 0, 'opening' => 0, 'opening_overdue' => 0, 'opening_overdue_count' => 0];
+            $out[(int) $row->company_id] = [
+                'receivable' => $entry['receivable'] + (int) $row->receivable,
+                'overdue' => $entry['overdue'] + (int) $row->overdue,
+                'overdue_count' => $entry['overdue_count'] + (int) $row->overdue_count,
+                'opening' => (int) $row->receivable,
+                'opening_overdue' => (int) $row->overdue,
+                'opening_overdue_count' => (int) $row->overdue_count,
+            ];
         }
 
         return $out;
@@ -69,14 +96,15 @@ final class Figures
 
     /**
      * *Piutang* as it stood at the start of a date, by company: invoices billed before it less the cash and deductions
-     * received before it (a payment voided since is not counted: the position is rebuilt from the facts that stand now).
+     * received before it, and opening receivables effective before it less their active collections received before it (a
+     * payment or collection voided since is not counted: the position is rebuilt from the facts that stand now).
      *
      * @param  list<int>  $companyIds
      * @return array<int, int>
      */
     public static function receivableAt(array $companyIds, string $date): array
     {
-        return DB::table('invoices as i')
+        $invoices = DB::table('invoices as i')
             ->whereIn('i.company_id', $companyIds)->where('i.status', 'final')->whereNotNull('i.billed_date')->where('i.billed_date', '<', $date)
             ->groupBy('i.company_id')
             ->selectRaw('i.company_id, coalesce(sum(greatest(i.total
@@ -84,6 +112,18 @@ final class Figures
                 - coalesce((select sum(d.amount) from payment_deductions d join payments p on p.id = d.payment_id
                             where p.invoice_id = i.id and p.status = \'active\' and p.received_date < ?::date), 0), 0)), 0)::bigint as amount', [$date, $date])
             ->pluck('amount', 'company_id')->map(fn ($v) => (int) $v)->all();
+        $opening = DB::table('opening_receivables as o')
+            ->whereIn('o.company_id', $companyIds)->where('o.status', 'active')->where('o.effective_date', '<', $date)
+            ->groupBy('o.company_id')
+            ->selectRaw('o.company_id, coalesce(sum(greatest(o.amount
+                - coalesce((select sum(c.cash_amount + c.deduction_amount) from opening_receivable_collections c
+                            where c.opening_receivable_id = o.id and c.status = \'active\' and c.received_date < ?::date), 0), 0)), 0)::bigint as amount', [$date])
+            ->pluck('amount', 'company_id')->map(fn ($v) => (int) $v)->all();
+        foreach ($opening as $companyId => $amount) {
+            $invoices[$companyId] = ($invoices[$companyId] ?? 0) + $amount;
+        }
+
+        return $invoices;
     }
 
     /** *Belum ditagihkan* today: count and Σ totals of final invoices not yet marked billed, by company. @param list<int> $companyIds @return array<int, array{count: int, amount: int}> */
@@ -144,7 +184,7 @@ final class Figures
             ->whereIn('i.company_id', $companyIds)->where('i.status', 'final')->whereBetween('d.issued_on', [$from, $to])
             ->groupByRaw("to_char(d.issued_on, 'YYYY-MM')")->selectRaw("to_char(d.issued_on, 'YYYY-MM') as month, sum(i.total)::bigint as amount")
             ->pluck('amount', 'month');
-        $collected = DB::table('payments')->whereIn('company_id', $companyIds)->where('status', 'active')->whereBetween('received_date', [$from, $to])
+        $collected = DB::query()->fromSub(self::cashIn($companyIds, $from, $to), 'c')
             ->groupByRaw("to_char(received_date, 'YYYY-MM')")->selectRaw("to_char(received_date, 'YYYY-MM') as month, sum(cash_amount)::bigint as amount")
             ->pluck('amount', 'month');
         $thisMonth = substr($today ?? BusinessDate::today(), 0, 7);
@@ -173,7 +213,7 @@ final class Figures
             ->whereIn('i.company_id', $companyIds)->where('i.status', 'final')->whereBetween('d.issued_on', [$from, $to])
             ->groupBy('d.issued_on')->selectRaw("to_char(d.issued_on, 'YYYY-MM-DD') as day, sum(i.total)::bigint as amount")
             ->pluck('amount', 'day');
-        $collected = DB::table('payments')->whereIn('company_id', $companyIds)->where('status', 'active')->whereBetween('received_date', [$from, $to])
+        $collected = DB::query()->fromSub(self::cashIn($companyIds, $from, $to), 'c')
             ->groupBy('received_date')->selectRaw("to_char(received_date, 'YYYY-MM-DD') as day, sum(cash_amount)::bigint as amount")
             ->pluck('amount', 'day');
 
@@ -194,8 +234,8 @@ final class Figures
     ];
 
     /**
-     * *Piutang* today split by age, by company: the remaining amount of billed final invoices (the rows of
-     * {@see self::receivable()}, so the buckets add up to it). An invoice without a due date is not yet due.
+     * *Piutang* today split by age, by company: the remaining amount of billed final invoices and of active opening receivables
+     * (the rows of {@see self::receivable()}, so the buckets add up to it). A record without a due date is not yet due.
      *
      * @param  list<int>  $companyIds
      * @return array<int, array<string, array{count: int, amount: int}>>
@@ -203,15 +243,20 @@ final class Figures
     public static function aging(array $companyIds, ?string $today = null): array
     {
         $today ??= BusinessDate::today();
-        $rows = DB::table('invoices as i')->join('invoice_balances as b', 'b.invoice_id', '=', 'i.id')
+        $case = "case
+                    when due_date is null or due_date >= ?::date then 'belum_jatuh_tempo'
+                    when ?::date - due_date <= 30 then '1_30'
+                    when ?::date - due_date <= 60 then '31_60'
+                    when ?::date - due_date <= 90 then '61_90'
+                    else 'lebih_90' end";
+        $remaining = DB::table('invoices as i')->join('invoice_balances as b', 'b.invoice_id', '=', 'i.id')
             ->whereIn('i.company_id', $companyIds)->where('i.status', 'final')->whereNotNull('i.billed_date')->where('b.remaining', '>', 0)
-            ->selectRaw("i.company_id, case
-                    when i.due_date is null or i.due_date >= ?::date then 'belum_jatuh_tempo'
-                    when ?::date - i.due_date <= 30 then '1_30'
-                    when ?::date - i.due_date <= 60 then '31_60'
-                    when ?::date - i.due_date <= 90 then '61_90'
-                    else 'lebih_90' end as bucket, count(*) as n, sum(b.remaining)::bigint as amount", [$today, $today, $today, $today])
-            ->groupBy('i.company_id', 'bucket')->get();
+            ->select('i.company_id', 'i.due_date', 'b.remaining')
+            ->unionAll(DB::table('opening_receivable_balances')->whereIn('company_id', $companyIds)->where('remaining', '>', 0)
+                ->select('company_id', 'due_date', 'remaining'));
+        $rows = DB::query()->fromSub($remaining, 'r')
+            ->selectRaw("company_id, {$case} as bucket, count(*) as n, sum(remaining)::bigint as amount", [$today, $today, $today, $today])
+            ->groupBy('company_id', 'bucket')->get();
         $out = [];
         foreach ($rows as $row) {
             $out[(int) $row->company_id][$row->bucket] = ['count' => (int) $row->n, 'amount' => (int) $row->amount];
@@ -283,6 +328,20 @@ final class Figures
         }
 
         return $out;
+    }
+
+    /**
+     * The cash that came in between two dates, one row per active payment and per active opening collection (`company_id`,
+     * `received_date`, `cash_amount`): the one source of *Uang masuk*. A deduction is not cash and is not selected.
+     *
+     * @param  list<int>  $companyIds
+     */
+    private static function cashIn(array $companyIds, string $from, string $to): Builder
+    {
+        $of = fn (string $table) => DB::table($table)->where('status', 'active')->whereIn('company_id', $companyIds)
+            ->whereBetween('received_date', [$from, $to])->select('company_id', 'received_date', 'cash_amount');
+
+        return $of('payments')->unionAll($of('opening_receivable_collections'));
     }
 
     /** First-issue date of each invoice's Invoice or Nota: the date *Nilai ditagih* is recognised on (revisions keep it). */

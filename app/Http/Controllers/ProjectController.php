@@ -149,6 +149,10 @@ class ProjectController extends Controller
             if ($moved !== [] && self::clientLocked($locked)) {
                 throw ValidationException::withMessages(array_map(fn () => __('projects.client_locked'), $moved));
             }
+            // BR-76: an opening receivable names the client and company of the project it points at, so neither moves.
+            if (isset($moved['client_id']) && self::openingReceivableLinked($locked)) {
+                throw ValidationException::withMessages(['client_id' => __('projects.client_locked_opening')]);
+            }
 
             $locked->fill([
                 'client_id' => $data['client_id'],
@@ -190,7 +194,7 @@ class ProjectController extends Controller
     /**
      * BR-10: the company is fixed once any document of the project is final (or revised or void) and, JOGJA-DEF-009,
      * once a fact of that company points at the project: a delivery past Draf, a return, a purchase past Draf, a posted
-     * or cancelled stock record or any stock movement. Those rows are frozen or keep the company of their numbers, so
+     * or cancelled stock record, any stock movement, a payment or an opening receivable (JOGJA-GAP-010). Those rows are frozen or keep the company of their numbers, so
      * moving them would fail; the project is duplicated to the other company instead.
      */
     public static function companyLocked(Project $project): bool
@@ -203,7 +207,14 @@ class ProjectController extends Controller
             || DB::table('purchases')->where('project_id', $id)->where('status', '<>', 'draft')->exists()
             || DB::table('stock_records')->where('project_id', $id)->where('status', '<>', 'draft')->exists()
             || DB::table('stock_movements')->where('project_id', $id)->exists()
-            || DB::table('payments')->where('project_id', $id)->exists();
+            || DB::table('payments')->where('project_id', $id)->exists()
+            || self::openingReceivableLinked($project);
+    }
+
+    /** JOGJA-GAP-010 (BR-76): an opening receivable (even a voided one keeps its number) points at the project, with its company and client. */
+    public static function openingReceivableLinked(Project $project): bool
+    {
+        return DB::table('opening_receivables')->where('project_id', $project->id)->exists();
     }
 
     /**

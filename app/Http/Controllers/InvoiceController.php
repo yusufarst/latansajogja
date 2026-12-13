@@ -111,7 +111,7 @@ class InvoiceController extends Controller
             'billingOptions' => self::BILLING_FILTERS,
             'paymentOptions' => self::PAYMENT_FILTERS,
             'overdueOptions' => self::OVERDUE_FILTERS,
-            'ageing' => $this->ageing($base, $today),
+            'ageing' => $this->ageing($base, $today, fn (): array => $this->openingAgeing($user, $companyId, $clientId, $q, $today)),
             'today' => $today,
             'payment' => [
                 'methods' => Payment::METHOD_LABELS,
@@ -246,13 +246,15 @@ class InvoiceController extends Controller
     }
 
     /**
-     * *Piutang* by ageing (01-PRODUCT §6): the remaining amount of billed final invoices in the user's scope, in buckets
-     * that add up to the total. Narrowed by company, client and search, never by the status filters.
+     * *Piutang* by ageing (01-PRODUCT §6): the remaining amount of billed final invoices and of active opening receivables
+     * (JOGJA-GAP-010, BR-79) in the user's scope, in buckets that add up to the total. `opening` is the opening part, which
+     * the list rows never show (they link to S-77). Narrowed by company, client and search, never by the status filters.
      *
      * @param  callable(): Builder  $base
+     * @param  callable(): array{piutang: int, current: int, d30: int, d60: int, d90: int, d90plus: int}  $opening
      * @return array<string, mixed>
      */
-    private function ageing(callable $base, string $today): array
+    private function ageing(callable $base, string $today, callable $opening): array
     {
         $row = $base()->where('invoices.status', 'final')->whereNotNull('invoices.billed_date')->where('b.remaining', '>', 0)
             ->selectRaw("coalesce(sum(b.remaining), 0) as piutang,
@@ -263,19 +265,54 @@ class InvoiceController extends Controller
                 coalesce(sum(b.remaining) filter (where (date '{$today}' - invoices.due_date) > 90), 0) as d90plus")
             ->toBase()->first();
         $unbilled = (int) $base()->where('invoices.status', 'final')->whereNull('invoices.billed_date')->toBase()->sum('invoices.total');
+        $o = $opening();
 
         return [
-            'piutang' => (int) $row->piutang,
-            'overdue' => (int) $row->d30 + (int) $row->d60 + (int) $row->d90 + (int) $row->d90plus,
+            'piutang' => (int) $row->piutang + $o['piutang'],
+            'overdue' => (int) $row->d30 + (int) $row->d60 + (int) $row->d90 + (int) $row->d90plus + $o['d30'] + $o['d60'] + $o['d90'] + $o['d90plus'],
+            'opening' => $o['piutang'],
             'unbilled' => $unbilled,
             'buckets' => [
-                ['key' => 'belum', 'label' => 'Belum jatuh tempo', 'amount' => (int) $row->current],
-                ['key' => '1-30', 'label' => '1–30 hari', 'amount' => (int) $row->d30],
-                ['key' => '31-60', 'label' => '31–60 hari', 'amount' => (int) $row->d60],
-                ['key' => '61-90', 'label' => '61–90 hari', 'amount' => (int) $row->d90],
-                ['key' => '90+', 'label' => 'Lebih dari 90 hari', 'amount' => (int) $row->d90plus],
+                ['key' => 'belum', 'label' => 'Belum jatuh tempo', 'amount' => (int) $row->current + $o['current']],
+                ['key' => '1-30', 'label' => '1–30 hari', 'amount' => (int) $row->d30 + $o['d30']],
+                ['key' => '31-60', 'label' => '31–60 hari', 'amount' => (int) $row->d60 + $o['d60']],
+                ['key' => '61-90', 'label' => '61–90 hari', 'amount' => (int) $row->d90 + $o['d90']],
+                ['key' => '90+', 'label' => 'Lebih dari 90 hari', 'amount' => (int) $row->d90plus + $o['d90plus']],
             ],
         ];
+    }
+
+    /**
+     * The remaining amount of active opening receivables by age, narrowed like the invoices (company, client, search by client,
+     * legacy reference or number). A record without a due date is not yet due.
+     *
+     * @return array{piutang: int, current: int, d30: int, d60: int, d90: int, d90plus: int}
+     */
+    private function openingAgeing($user, int $companyId, int $clientId, string $q, string $today): array
+    {
+        $query = DB::table('opening_receivable_balances as b')->join('opening_receivables as o', 'o.id', '=', 'b.opening_receivable_id')
+            ->join('clients as c', 'c.id', '=', 'o.client_id')
+            ->whereIn('b.company_id', $user->companyIds())->where('b.remaining', '>', 0);
+        if ($companyId > 0) {
+            $query->where('b.company_id', $companyId);
+        }
+        if ($clientId > 0) {
+            $query->where('b.client_id', $clientId);
+        }
+        if ($q !== '') {
+            $like = Listing::like($q);
+            $query->where(fn ($w) => $w->whereRaw('lower(c.name) like ?', [$like])
+                ->orWhereRaw("lower(coalesce(o.legacy_reference, '')) like ?", [$like])->orWhereRaw('lower(o.number) like ?', [$like]));
+        }
+        $row = $query->selectRaw("coalesce(sum(b.remaining), 0) as piutang,
+                coalesce(sum(b.remaining) filter (where b.due_date is null or b.due_date >= date '{$today}'), 0) as current,
+                coalesce(sum(b.remaining) filter (where (date '{$today}' - b.due_date) between 1 and 30), 0) as d30,
+                coalesce(sum(b.remaining) filter (where (date '{$today}' - b.due_date) between 31 and 60), 0) as d60,
+                coalesce(sum(b.remaining) filter (where (date '{$today}' - b.due_date) between 61 and 90), 0) as d90,
+                coalesce(sum(b.remaining) filter (where (date '{$today}' - b.due_date) > 90), 0) as d90plus")->first();
+
+        return ['piutang' => (int) $row->piutang, 'current' => (int) $row->current, 'd30' => (int) $row->d30, 'd60' => (int) $row->d60,
+            'd90' => (int) $row->d90, 'd90plus' => (int) $row->d90plus];
     }
 
     /**

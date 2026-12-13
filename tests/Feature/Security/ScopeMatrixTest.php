@@ -17,7 +17,9 @@ use Tests\Support\MatrixRecords;
 /** Parameters whose record belongs to one company: out of the user's scope it does not exist (SC-04). */
 const SCOPED_PARAMETERS = ['company', 'project', 'document', 'attachment', 'purchase', 'record', 'delivery', 'return', 'invoice', 'payment', 'account', 'signatory',
     // S17: a supplier payment and an other project cost.
-    'supplierPayment', 'cost'];
+    'supplierPayment', 'cost',
+    // S-77: an opening receivable (piutang awal) and one of its collections.
+    'openingReceivable', 'openingCollection'];
 
 /** Parameters of shared records (master data, accounts) and the route's own tokens: no company owns them. */
 const SHARED_PARAMETERS = ['client', 'unit', 'contact', 'supplier', 'product', 'user', 'size',
