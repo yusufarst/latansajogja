@@ -251,8 +251,16 @@ final class PropsContracts
 
     private static function object(object $value): array
     {
+        $fields = get_object_vars($value);
+        if ($fields !== [] && array_filter(array_keys($fields), fn ($key) => ! ctype_digit((string) $key)) === []) {
+            // A map keyed by record IDs (for example product ID → available quantity): the IDs depend on what the run
+            // created before, so the contract names the key `{id}` and merges every value, and no ID is required.
+            $item = array_reduce($fields, fn (?array $s, mixed $field) => self::merge($s, self::shape($field)));
+
+            return ['type' => 'object', 'properties' => ['{id}' => $item], 'required' => []];
+        }
         $properties = [];
-        foreach (get_object_vars($value) as $key => $item) {
+        foreach ($fields as $key => $item) {
             $properties[(string) $key] = self::shape($item);
         }
         ksort($properties);

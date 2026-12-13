@@ -48,13 +48,7 @@
                             "available": {
                                 "type": "object",
                                 "properties": {
-                                    "523": {
-                                        "type": "string"
-                                    },
-                                    "524": {
-                                        "type": "string"
-                                    },
-                                    "525": {
+                                    "{id}": {
                                         "type": "string"
                                     }
                                 },
@@ -210,16 +204,7 @@
                             "available": {
                                 "type": "object",
                                 "properties": {
-                                    "523": {
-                                        "type": "string"
-                                    },
-                                    "524": {
-                                        "type": "string"
-                                    },
-                                    "525": {
-                                        "type": "string"
-                                    },
-                                    "526": {
+                                    "{id}": {
                                         "type": "string"
                                     }
                                 },

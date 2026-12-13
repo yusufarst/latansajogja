@@ -6240,7 +6240,7 @@
                     "conditions": [],
                     "limits": {
                         "regex": "/^[A-Z][A-Z0-9]{1,5}$/",
-                        "unique": "Rule::unique(Company::class, 'code')"
+                        "unique": "Rule::unique('company_codes_used', 'code')"
                     },
                     "when": [],
                     "source": "rules",
@@ -6248,7 +6248,8 @@
                         "required",
                         "string",
                         "regex:/^[A-Z][A-Z0-9]{1,5}$/",
-                        "Rule::unique(Company::class, 'code')"
+                        "Rule::unique(Company::class, 'code')",
+                        "Rule::unique('company_codes_used', 'code')"
                     ]
                 },
                 "legal_form": {
@@ -6351,7 +6352,7 @@
                     "conditions": [],
                     "limits": {
                         "regex": "/^[A-Z][A-Z0-9]{1,5}$/",
-                        "unique": "Rule::unique(Company::class, 'code')->ignore($company->id)"
+                        "unique": "Rule::unique('company_codes_used', 'code')->where(fn ($q) => $q->where('company_id', '<>', $company->id))"
                     },
                     "when": [],
                     "source": "rules",
@@ -6359,7 +6360,8 @@
                         "required",
                         "string",
                         "regex:/^[A-Z][A-Z0-9]{1,5}$/",
-                        "Rule::unique(Company::class, 'code')->ignore($company->id)"
+                        "Rule::unique(Company::class, 'code')->ignore($company->id)",
+                        "Rule::unique('company_codes_used', 'code')->where(fn ($q) => $q->where('company_id', '<>', $company->id))"
                     ]
                 },
                 "email": {
