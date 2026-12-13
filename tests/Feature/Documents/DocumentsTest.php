@@ -22,6 +22,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Smalot\PdfParser\Parser;
+use Tests\Support\BillingActions;
+use Tests\Support\DeliveryScenario;
 
 /*
  * T-DOC-01 drafts, T-DOC-02 preview and drift, T-DOC-03 finalize (single), T-DOC-04 download, T-DOC-05 revise and
@@ -463,8 +465,29 @@ test('a document of a cancelled project is neither saved, finalized nor revised,
     expect($final->fresh()->status)->toBe('void');
 })->group('T-DOC-05');
 
-test('GAP-014: after a final document the client and unit are fixed; the PIC can still change', function () {
+test('GAP-014: a final quotation leaves the client and unit open; only the company is fixed (J-03)', function () {
     $project = readyProject();
+    $otherClient = Client::factory()->create(['name' => 'Sekolah Contoh Lain']);
+    $payload = fn (array $overrides = []) => ['company_id' => $project->company_id, 'client_id' => $project->client_id, 'title' => $project->title,
+        'channel' => 'reguler', 'version' => $project->fresh()->version, ...$overrides];
+
+    createPenawaran($project);
+    $this->patch("/projects/{$project->id}", $payload(['client_id' => $otherClient->id]))->assertSessionHasNoErrors();
+    expect($project->fresh()->client_id)->toBe($otherClient->id);
+
+    // J-03: the client is fixed by the first final billing document, not by a final Penawaran (BR-10).
+    finalizeDocument(Document::query()->where('project_id', $project->id)->sole())->assertOk();
+    $this->get("/projects/{$project->id}")->assertInertia(fn ($page) => $page
+        ->where('project.company_locked', true)->where('project.client_lock_reason', null));
+    $this->patch("/projects/{$project->id}", $payload(['client_id' => $project->client_id]))->assertSessionHasNoErrors();
+    expect($project->fresh()->client_id)->toBe($project->client_id);
+})->group('T-PRJ-02');
+
+test('GAP-014: the first final invoice fixes the client and unit; the PIC can still change (J-03)', function () {
+    $this->s = DeliveryScenario::make();
+    BillingActions::prepare($this->s);
+    $this->actingAs($this->s->owner);
+    $project = $this->s->project;
     $unit = new ClientUnit(['name' => 'SD Contoh']);
     $unit->client_id = $project->client_id;
     $unit->save();
@@ -475,13 +498,11 @@ test('GAP-014: after a final document the client and unit are fixed; the PIC can
     $payload = fn (array $overrides = []) => ['company_id' => $project->company_id, 'client_id' => $project->client_id, 'title' => $project->title,
         'channel' => 'reguler', 'version' => $project->fresh()->version, ...$overrides];
 
-    // While every document is a draft the client may still change.
-    createPenawaran($project);
-    $this->patch("/projects/{$project->id}", $payload(['client_id' => $otherClient->id]))->assertSessionHasNoErrors();
-    expect($project->fresh()->client_id)->toBe($otherClient->id);
-    $this->patch("/projects/{$project->id}", $payload(['client_id' => $unit->client_id]))->assertSessionHasNoErrors();
+    // A draft invoice fixes nothing yet.
+    $invoice = BillingActions::draft(['kind' => 'full']);
+    $this->get("/projects/{$project->id}")->assertInertia(fn ($page) => $page->where('project.client_lock_reason', null));
 
-    finalizeDocument(Document::query()->where('project_id', $project->id)->sole())->assertOk();
+    BillingActions::finalizeDocument(BillingActions::document($invoice, 'INV'))->assertOk();
     $version = $project->fresh()->version;
 
     $this->patch("/projects/{$project->id}", $payload(['client_id' => $otherClient->id]))
@@ -494,6 +515,7 @@ test('GAP-014: after a final document the client and unit are fixed; the PIC can
     $this->patch("/projects/{$project->id}", $payload(['client_contact_id' => $contact->id, 'title' => 'Judul baru']))->assertSessionHasNoErrors();
     expect($project->fresh())->client_contact_id->toBe($contact->id)->title->toBe('Judul baru');
 
-    // The same flag that fixes the company tells the dialog to keep client and unit disabled.
-    $this->get("/projects/{$project->id}")->assertInertia(fn ($page) => $page->where('project.company_locked', true));
+    // The dialog keeps client and unit disabled with the reason.
+    $this->get("/projects/{$project->id}")->assertInertia(fn ($page) => $page
+        ->where('project.company_locked', true)->where('project.client_lock_reason', __('projects.client_locked')));
 })->group('T-PRJ-02');
