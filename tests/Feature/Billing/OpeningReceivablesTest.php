@@ -3,6 +3,7 @@
 use App\Domain\Numbering\RecordNumber;
 use App\Models\ActivityLog;
 use App\Models\Client;
+use App\Models\Company;
 use App\Models\OpeningReceivable;
 use App\Models\Project;
 use App\Models\User;
@@ -144,6 +145,17 @@ test('the project of an opening receivable keeps its company and client: a move 
     // The title and the PIC stay open to change.
     $this->patch("/projects/{$project->id}", $body(['title' => 'Judul baru']))->assertSessionHasNoErrors();
     expect($project->fresh()->title)->toBe('Judul baru');
+})->group('T-OAR-01');
+
+test('the company code is permanent once an opening receivable carries it in its number, also by the database', function () {
+    $company = Company::factory()->create(['code' => 'C050']);
+    expect($company->codeLocked())->toBeFalse();
+    Oar::record(['company_id' => $company->id, 'client_id' => Client::factory()->create()->id])->assertSessionHasNoErrors();
+
+    expect(OpeningReceivable::query()->where('company_id', $company->id)->value('number'))->toBe('PA-C050-2026-0001')
+        ->and($company->fresh()->codeLocked())->toBeTrue()
+        ->and(fn () => DB::transaction(fn () => DB::table('companies')->where('id', $company->id)->update(['code' => 'C051'])))->toThrow(QueryException::class, 'permanent');
+    expect($company->fresh()->code)->toBe('C050');
 })->group('T-OAR-01');
 
 // ─── Duplicate guard and idempotency ─────────────────────────────────────────────────────────────────────────────────
