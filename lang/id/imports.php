@@ -71,7 +71,7 @@ return [
     'email' => 'Email tidak valid.',
     'kind_unknown' => 'Jenis tidak dikenal. Pilih salah satu: :daftar.',
     'price_format' => 'Harga jual harus bilangan bulat rupiah, 0 atau lebih.',
-    'price_max' => 'Harga jual maksimal Rp 999.999.999.999.',
+    'price_max' => 'Harga jual maksimal Rp 999.999.999.999.',
     'track_format' => 'Lacak stok harus Ya atau Tidak.',
     'barcodes_max' => 'Barcode maksimal 20 per baris.',
     'same_row' => 'Baris ini sama dengan baris :baris di file.',
