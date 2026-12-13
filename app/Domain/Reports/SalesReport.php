@@ -13,8 +13,9 @@ use Illuminate\Support\Facades\DB;
  * - *Nilai ditagih*: DPP, PPN and total of the final invoices by the date their Invoice or Nota was first issued, the rows
  *   of {@see Figures::invoiced()} (same `issued()` source), so the total is Beranda's *Nilai ditagih*. DPP of an invoice
  *   without PPN is its total.
- * - *Uang masuk*: the cash of active payments by payment date, the rows of {@see Figures::collected()}.
- * - *Potongan*: the deductions of active payments by type and payment date.
+ * - *Uang masuk*: the cash of active payments and of active collections on opening receivables (BR-78) by the date
+ *   received, the rows of {@see Figures::collected()}. An opening receivable is never in *Nilai ditagih* (BR-76).
+ * - *Potongan*: the deductions of active payments and of active opening collections (a write-off included) by type and date.
  *
  * Each table is grouped by month or by client.
  */
@@ -39,18 +40,24 @@ final class SalesReport
             ->get();
         $invoicedRows = $invoiced->map(fn ($r) => ['group' => $label($r), 'count' => (int) $r->n, 'dpp' => (int) $r->dpp, 'ppn' => (int) $r->ppn, 'total' => (int) $r->total])->all();
 
-        $collected = DB::table('payments as py')->join('projects as pr', 'pr.id', '=', 'py.project_id')->join('clients as c', 'c.id', '=', 'pr.client_id')
+        // Uang masuk and Potongan: the payments and the collections on opening receivables (BR-78), one row each, as `c`.
+        $payments = fn () => DB::table('payments as py')->join('projects as pr', 'pr.id', '=', 'py.project_id')->join('clients as cl', 'cl.id', '=', 'pr.client_id')
             ->whereIn('py.company_id', $query->companyIds)->where('py.status', 'active')->whereBetween('py.received_date', [$from, $to]);
-        $collected = self::grouped($collected, $byClient, $month('py.received_date'))
-            ->selectRaw('count(*) filter (where py.cash_amount > 0) as n, coalesce(sum(py.cash_amount), 0)::bigint as amount')
-            ->havingRaw('coalesce(sum(py.cash_amount), 0) > 0')->get();
+        $openings = fn () => DB::table('opening_receivable_collections as oc')->join('opening_receivables as o', 'o.id', '=', 'oc.opening_receivable_id')
+            ->join('clients as cl', 'cl.id', '=', 'o.client_id')
+            ->whereIn('oc.company_id', $query->companyIds)->where('oc.status', 'active')->whereBetween('oc.received_date', [$from, $to]);
+
+        $cash = $payments()->select('cl.id', 'cl.name', 'py.received_date', 'py.cash_amount')
+            ->unionAll($openings()->select('cl.id', 'cl.name', 'oc.received_date', 'oc.cash_amount'));
+        $collected = self::grouped(DB::query()->fromSub($cash, 'c'), $byClient, $month('c.received_date'))
+            ->selectRaw('count(*) filter (where c.cash_amount > 0) as n, coalesce(sum(c.cash_amount), 0)::bigint as amount')
+            ->havingRaw('coalesce(sum(c.cash_amount), 0) > 0')->get();
         $collectedRows = $collected->map(fn ($r) => ['group' => $label($r), 'count' => (int) $r->n, 'amount' => (int) $r->amount])->all();
 
-        $deductions = DB::table('payment_deductions as dd')->join('payments as py', 'py.id', '=', 'dd.payment_id')
-            ->join('projects as pr', 'pr.id', '=', 'py.project_id')->join('clients as c', 'c.id', '=', 'pr.client_id')
-            ->whereIn('py.company_id', $query->companyIds)->where('py.status', 'active')->whereBetween('py.received_date', [$from, $to]);
-        $deductions = self::grouped($deductions, $byClient, $month('py.received_date'))->addSelect('dd.type')->groupBy('dd.type')
-            ->selectRaw('count(*) as n, sum(dd.amount)::bigint as amount')->get();
+        $deducted = $payments()->join('payment_deductions as dd', 'dd.payment_id', '=', 'py.id')->select('cl.id', 'cl.name', 'py.received_date', 'dd.type', 'dd.amount')
+            ->unionAll($openings()->where('oc.deduction_amount', '>', 0)->select('cl.id', 'cl.name', 'oc.received_date', 'oc.deduction_type as type', 'oc.deduction_amount as amount'));
+        $deductions = self::grouped(DB::query()->fromSub($deducted, 'c'), $byClient, $month('c.received_date'))->addSelect('c.type')->groupBy('c.type')
+            ->selectRaw('count(*) as n, sum(c.amount)::bigint as amount')->get();
         $order = array_flip(array_keys(Payment::DEDUCTION_LABELS));
         $deductionRows = $deductions->sortBy(fn ($r) => [$r->sort, $order[$r->type] ?? 99])->values()
             ->map(fn ($r) => ['group' => $label($r), 'type' => Payment::DEDUCTION_LABELS[$r->type] ?? $r->type, 'count' => (int) $r->n, 'amount' => (int) $r->amount])->all();

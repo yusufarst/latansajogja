@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Support\BillingActions;
 use Tests\Support\DeliveryScenario;
+use Tests\Support\OpeningReceivableActions as Oar;
 use Tests\Support\ReportData;
 use Tests\Support\StockChecks;
 
@@ -182,6 +183,47 @@ test('T-RPT-01 Beranda figures equal the reports for the same data (AC-09)', fun
     expect(array_sum(Figures::invoiced($ids, '2026-05-01', '2026-06-10')))->toBe(16_800_000)
         ->and(array_sum(Figures::receivable($ids)[$ids[0]]))->toBeGreaterThan(0);
 })->group('T-RPT-01');
+
+test('T-RPT-01 an opening receivable counts in Piutang and its ageing and its collections in Uang masuk and Potongan, never in Nilai ditagih (BR-76, BR-78)', function () {
+    // Klien Kedua owed Rp 3.000.000 from before the app, due 1 May (40 days late today); Rp 500.000 and PPh 23 Rp 100.000 came in on 2 June.
+    $opening = Oar::make(['client_id' => $this->d->second->client_id, 'legacy_reference' => 'SALDO-LAMA-7', 'effective_date' => '2026-04-01',
+        'amount' => 3_000_000, 'due_date' => '2026-05-01']);
+    Oar::collect($opening, ['received_date' => '2026-06-02', 'cash_amount' => 500_000, 'deduction_type' => 'pph_23', 'deduction_amount' => 100_000])
+        ->assertSessionHasNoErrors();
+
+    $report = receivables();
+    expect(cells($report, 'ageing', ['bucket', 'count', 'amount']))->toBe([
+        ['belum_jatuh_tempo', 1, 2_983_000], ['1_30', 1, 4_600_000], ['31_60', 1, 2_400_000], ['61_90', 0, 0], ['lebih_90', 0, 0],
+    ]);
+    $row = collect(ReportData::section($report, 'invoices')['rows'])->firstWhere('number', $opening->number);
+    expect($row)->toMatchArray(['client' => 'Klien Kedua', 'billed_date' => '2026-04-01', 'due_date' => '2026-05-01', 'days_past_due' => 40,
+        'total' => 3_000_000, 'settled' => 600_000, 'remaining' => 2_400_000, 'href' => "/opening-receivables/{$opening->id}"])
+        ->and($opening->number)->toStartWith('PA-');
+
+    // The same Piutang and Terlambat as Beranda.
+    $figures = $this->get('/dashboard?periode=kustom&dari=2026-05-01&sampai=2026-06-10')->viewData('page')['props']['figures'];
+    expect(ReportData::section($report, 'ageing')['totals']['amount'])->toBe($figures['receivable']['amount'])->toBe(9_983_000);
+
+    // An earlier date: before the collection the whole balance stood; before the effective date it did not exist yet.
+    expect(ReportData::section(receivables('?tanggal=2026-05-31'), 'ageing')['totals']['amount'])->toBe(4_600_000 + 3_000_000)
+        ->and($this->get('/dashboard')->viewData('page')['props']['figures']['receivable']['baseline'])->toBe(4_600_000 + 3_000_000)
+        ->and(collect(ReportData::section(receivables('?tanggal=2026-03-31'), 'invoices')['rows'])->pluck('number')->all())->not->toContain($opening->number);
+    // The client filter reaches it; another client does not.
+    expect(ReportData::section(receivables("?client={$this->d->second->client_id}"), 'ageing')['totals']['amount'])->toBe(2_400_000);
+
+    // Sales: the cash is Uang masuk and the PPh 23 is Potongan on 2 June; Nilai ditagih is unchanged.
+    $sales = ReportData::report('/reports/sales?periode=kustom&dari=2026-05-01&sampai=2026-06-10');
+    expect(ReportData::section($sales, 'invoiced')['totals']['total'])->toBe(16_800_000)
+        ->and(cells($sales, 'collected', ['group', 'count', 'amount']))->toBe([['Mei 2026', 1, 1_000_000], ['Juni 2026', 3, 3_000_000]])
+        ->and(ReportData::section($sales, 'collected')['totals']['amount'])->toBe($figures['collected']['amount'])->toBe(4_000_000)
+        ->and(cells($sales, 'deductions', ['group', 'type', 'count', 'amount']))->toBe([['Juni 2026', 'PPh 23', 2, 212_000], ['Juni 2026', 'Biaya bank/admin', 1, 5_000]]);
+
+    // A voided opening receivable leaves every report.
+    Oar::voidCollection(Oar::lastCollection())->assertSessionHasNoErrors();
+    Oar::void($opening)->assertSessionHasNoErrors();
+    expect(ReportData::section(receivables(), 'ageing')['totals']['amount'])->toBe(7_583_000)
+        ->and(ReportData::section(ReportData::report('/reports/sales?periode=kustom&dari=2026-05-01&sampai=2026-06-10'), 'collected')['totals']['amount'])->toBe(3_500_000);
+})->group('T-RPT-01', 'T-OAR-03');
 
 test('T-RPT-01 project profit is invoiced DPP less cost (BR-83) and write-offs, for the projects ordered in the period', function () {
     $report = ReportData::report('/reports/project-profit');
