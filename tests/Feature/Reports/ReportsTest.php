@@ -225,18 +225,18 @@ test('T-RPT-01 an opening receivable counts in Piutang and its ageing and its co
         ->and(ReportData::section(ReportData::report('/reports/sales?periode=kustom&dari=2026-05-01&sampai=2026-06-10'), 'collected')['totals']['amount'])->toBe(3_500_000);
 })->group('T-RPT-01', 'T-OAR-03');
 
-test('T-RPT-01 project profit is invoiced DPP less cost (BR-83) and write-offs, for the projects ordered in the period', function () {
+test('T-RPT-01 project profit is the invoiced price without PPN less cost (BR-83) and write-offs, for the projects ordered in the period', function () {
     $report = ReportData::report('/reports/project-profit');
     $project = $this->d->s->project;
     $cost = ProjectCost::of($project);
     expect($cost['total'])->toBe(155_000);
 
     // The year holds both projects; the second one has no invoice, so no figure.
-    expect(cells($report, 'projects', ['number', 'client', 'status', 'order_date', 'invoiced_dpp', 'cost', 'write_off', 'profit']))->toBe([
+    expect(cells($report, 'projects', ['number', 'client', 'status', 'order_date', 'revenue', 'cost', 'write_off', 'profit']))->toBe([
         [$project->number, 'Dinas Contoh Kota', 'Berjalan', '2026-05-01', 15_000_000, 155_000, 0, 14_845_000],
         [$this->d->second->number, 'Klien Kedua', 'Berjalan', '2026-06-05', 0, 0, 0, 0],
     ]);
-    expect(ReportData::section($report, 'projects')['totals'])->toMatchArray(['invoiced_dpp' => 15_000_000, 'cost' => 155_000, 'write_off' => 0, 'profit' => 14_845_000]);
+    expect(ReportData::section($report, 'projects')['totals'])->toMatchArray(['revenue' => 15_000_000, 'cost' => 155_000, 'write_off' => 0, 'profit' => 14_845_000]);
     // Management figures until the tax adviser confirms the PPN basis (Q-04).
     expect(implode(' ', $report['notes']))->toContain('penasihat pajak')->and(implode(' ', $report['notes']))->toContain('Laba proyek');
 
