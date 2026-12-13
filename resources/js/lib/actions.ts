@@ -1281,6 +1281,18 @@ export const actions = {
         "success": "Sisa piutang dihapuskan.",
         "failure": "Remaining changed meanwhile: dialog refreshes."
     },
+    "A-PAY-04": {
+        "label": "Buat kuitansi pembayaran",
+        "page": "S-26 Tagihan & Pembayaran",
+        "kind": "create",
+        "permission": "billing.manage",
+        "method": "POST",
+        "route": "/payments/{payment}/receipt",
+        "confirmation": null,
+        "disabled_reason": "Pembayaran ini hanya berisi potongan, tidak ada uang yang diterima, jadi tidak ada yang dikuitansikan.",
+        "success": "Editor kuitansi pembayaran terbuka dengan pratinjau.",
+        "failure": "422 on payment with the reason (payment voided, invoice not final, no cash, project Batal, a Kuitansi printed as settled); 409 IDEMPOTENCY_MISMATCH when the key belongs to another payment."
+    },
     "A-PUR-01": {
         "label": "Catat pembelian",
         "page": "S-41 Daftar pembelian; S-29 Biaya & Pembelian",

@@ -2434,6 +2434,34 @@
         },
         {
             "method": "POST",
+            "uri": "/payments/{payment}/receipt",
+            "name": "payments.receipt.store",
+            "actions": [
+                "A-PAY-04"
+            ],
+            "handler": "PaymentReceiptController@__invoke",
+            "validation": "inline",
+            "fields": {
+                "client_uuid": {
+                    "type": "string",
+                    "format": "uuid",
+                    "required": true,
+                    "nullable": false,
+                    "conditions": [],
+                    "limits": {},
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required",
+                        "uuid"
+                    ]
+                }
+            },
+            "messages": {},
+            "unresolved": []
+        },
+        {
+            "method": "POST",
             "uri": "/payments/{payment}/void",
             "name": "payments.void",
             "actions": [
@@ -3919,7 +3947,7 @@
                         "present"
                     ],
                     "limits": {
-                        "max": 10
+                        "max": 11
                     },
                     "when": [],
                     "source": "rules",
@@ -3945,6 +3973,7 @@
                             "INV",
                             "NOTA",
                             "KW",
+                            "KWP",
                             "LKW",
                             "SPP",
                             "PO"
@@ -4063,6 +4092,7 @@
                             "INV",
                             "NOTA",
                             "KW",
+                            "KWP",
                             "LKW",
                             "SPP",
                             "PO"
@@ -7343,6 +7373,7 @@
                             "INV",
                             "NOTA",
                             "KW",
+                            "KWP",
                             "SPP",
                             "PO"
                         ]
@@ -7449,6 +7480,7 @@
                             "INV",
                             "NOTA",
                             "KW",
+                            "KWP",
                             "SPP",
                             "PO"
                         ]
@@ -7567,6 +7599,7 @@
                             "INV",
                             "NOTA",
                             "KW",
+                            "KWP",
                             "SPP",
                             "PO"
                         ]

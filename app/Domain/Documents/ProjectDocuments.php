@@ -10,6 +10,7 @@ use App\Models\Attachment;
 use App\Models\ClientContact;
 use App\Models\Document;
 use App\Models\Invoice;
+use App\Models\Payment;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\Availability;
@@ -31,13 +32,13 @@ final class ProjectDocuments
     /** What a type is made from, for a row without a document: the *Perlu {sumber}* text. */
     private const SOURCE = [
         'PNW' => 'barang dan harga', 'SJ' => 'pengiriman', 'BAST' => 'pengiriman diterima', 'BAPB' => 'pengiriman diterima',
-        'INV' => 'tagihan', 'NOTA' => 'tagihan', 'KW' => 'tagihan', 'LKW' => 'kuitansi', 'SPP' => 'tagihan', 'PO' => 'pembelian',
+        'INV' => 'tagihan', 'NOTA' => 'tagihan', 'KW' => 'tagihan', 'KWP' => 'pembayaran', 'LKW' => 'kuitansi', 'SPP' => 'tagihan', 'PO' => 'pembelian',
     ];
 
     private const NOTE = [
         'PNW' => 'Dibuat dari barang dan harga', 'SJ' => 'Dibuat dari pengiriman', 'BAST' => 'Dibuat dari pengiriman yang diterima',
         'BAPB' => 'Dibuat dari pengiriman yang diterima', 'INV' => 'Dibuat dari tagihan', 'NOTA' => 'Dibuat dari tagihan',
-        'KW' => 'Dibuat dari tagihan', 'LKW' => 'Mengikuti Kuitansi', 'SPP' => 'Dibuat dari tagihan', 'PO' => 'Dibuat dari pembelian',
+        'KW' => 'Dibuat dari tagihan', 'KWP' => 'Dibuat dari pembayaran yang diterima', 'LKW' => 'Mengikuti Kuitansi', 'SPP' => 'Dibuat dari tagihan', 'PO' => 'Dibuat dari pembelian',
     ];
 
     /** The number the *Dokumen proyek* link shows: the documents of the project that are drafts or final. */
@@ -82,10 +83,14 @@ final class ProjectDocuments
         // S11: the invoices of the project; the documents that hang on them name their invoice (Termin 1, Penuh, …).
         $invoices = Invoice::query()->where('project_id', $project->id)->orderBy('id')->get()->keyBy('id');
         $kuitansiInvoice = $documents->where('type', 'KW')->mapWithKeys(fn (Document $d) => [$d->id => (int) $d->source_id]);
-        $contextOf = function (Document $d) use ($invoices, $kuitansiInvoice): ?string {
+        // A Kuitansi Pembayaran names the invoice of its payment.
+        $paymentInvoice = $documents->where('type', 'KWP')->isEmpty() ? collect()
+            : Payment::query()->where('project_id', $project->id)->pluck('invoice_id', 'id');
+        $contextOf = function (Document $d) use ($invoices, $kuitansiInvoice, $paymentInvoice): ?string {
             $invoiceId = match ($d->source_type) {
                 'invoice' => (int) $d->source_id,
                 'kuitansi' => $kuitansiInvoice[$d->source_id] ?? null,
+                'payment' => $paymentInvoice[$d->source_id] ?? null,
                 default => null,
             };
 
@@ -114,6 +119,11 @@ final class ProjectDocuments
             if (in_array($code, $ticked, true) && in_array($code, ['INV', 'NOTA', 'KW', 'LKW', 'SPP'], true)) {
                 // S11: Invoice, Nota, Kuitansi, Lampiran and SPP wait for their invoice, one row per invoice for a Kuitansi and an SPP.
                 foreach (self::invoicePlaceholders($code, $kind, $ofType, $project, $invoices, $documents, ['manage' => $manage && $open, 'billing' => $billing && $open]) as $placeholder) {
+                    $rows[] = $placeholder;
+                }
+            } elseif (in_array($code, $ticked, true) && $code === 'KWP') {
+                // JOGJA-GAP-021: one row per active payment with cash that has no live receipt yet.
+                foreach (self::receiptPlaceholders($kind, $project, $invoices, $documents, $billing && $open) as $placeholder) {
                     $rows[] = $placeholder;
                 }
             } elseif (in_array($code, $ticked, true) && self::needsPlaceholder($code, $ofType, $project)) {
@@ -397,6 +407,48 @@ final class ProjectDocuments
                 'availability' => ($can['manage'] ? Availability::disabled('A-DOC-02', null, ['sumber' => 'Invoice final', 'aksi pembuat sumber' => 'Finalkan invoice terlebih dahulu']) : Availability::hidden())->jsonSerialize(),
                 'href' => $stage, 'link_label' => 'Buka tagihan',
             ]);
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The rows of a ticked Kuitansi Pembayaran that still wait (JOGJA-GAP-021): one *Belum dibuat* row per active payment
+     * with cash that has no draft or final receipt, which opens *Tagihan & Pembayaran* where the receipt is made beside
+     * its payment; while no such payment exists a single *Perlu pembayaran* row says what it waits for. PackCompleteness
+     * names the same payments, so S-28, S-27 and the next steps agree.
+     *
+     * @param  Collection<int, Invoice>  $invoices
+     * @param  Collection<int, Document>  $documents
+     * @return list<array<string, mixed>>
+     */
+    private static function receiptPlaceholders(DocumentType $kind, Project $project, Collection $invoices, Collection $documents, bool $billing): array
+    {
+        $link = fn (string $label) => [
+            'label' => $label, 'type' => null, 'source_id' => null, 'href' => route('projects.billing', $project, false),
+            'availability' => ($billing ? Availability::enabled() : Availability::hidden())->jsonSerialize(), 'link_label' => null,
+        ];
+        $payments = Payment::query()->where('project_id', $project->id)->where('status', 'active')->where('cash_amount', '>', 0)
+            ->orderBy('received_date')->orderBy('id')->get()->filter(fn (Payment $p) => $invoices->get($p->invoice_id)?->status === 'final');
+        $live = $documents->where('type', 'KWP')->filter(fn (Document $d) => in_array($d->status, ['draft', 'final'], true))
+            ->pluck('source_id')->map(fn ($v) => (int) $v)->all();
+        $rows = [];
+        foreach ($payments as $payment) {
+            if (in_array($payment->id, $live, true)) {
+                continue;
+            }
+            $invoice = $invoices->get($payment->invoice_id);
+            $rows[] = [
+                'key' => 'missing-KWP-'.$payment->id, 'type' => 'KWP', 'label' => $kind->title, 'state_label' => 'Belum dibuat',
+                'note' => self::NOTE['KWP'], 'document' => null, 'create' => $link('Buka tagihan'),
+                'context' => PackCompleteness::describe($invoice, $payment),
+            ];
+        }
+        if ($rows === [] && $payments->isEmpty() && $live === []) {
+            $rows[] = [
+                'key' => 'missing-KWP', 'type' => 'KWP', 'label' => $kind->title, 'state_label' => 'Perlu pembayaran',
+                'note' => self::NOTE['KWP'], 'document' => null, 'create' => $link('Buka tagihan'),
+            ];
         }
 
         return $rows;

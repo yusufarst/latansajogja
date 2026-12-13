@@ -13,10 +13,10 @@ use LogicException;
  */
 final class DocumentNumber
 {
-    /** Fixed number codes per document type (docs/09 §1); a Lampiran Kuitansi shares its Kuitansi's number. */
+    /** Fixed number codes per document type (docs/09 §1); a Lampiran Kuitansi shares its Kuitansi's number; KWP is the Kuitansi of one payment. */
     public const CODES = [
         'PNW' => 'PNW', 'SJ' => 'SJ', 'BAST' => 'BAST', 'BAPB' => 'BAPB', 'INV' => 'INV',
-        'NOTA' => 'NT', 'KW' => 'KWT', 'SPP' => 'SPP', 'PO' => 'PO',
+        'NOTA' => 'NT', 'KW' => 'KWT', 'KWP' => 'KWP', 'SPP' => 'SPP', 'PO' => 'PO',
     ];
 
     public static function format(string $companyCode, string $numberCode, int $issueYear, int $sequence): string

@@ -128,7 +128,9 @@ export function useDocumentForm(document: DocumentView, editable: boolean) {
             // BAST and BAPB keep their own fields (docs/09 §4.3, §4.4); other types send none of them.
             ...(joint ? { scope: [...data.scope].sort((a, b) => a - b) } : {}),
             ...(document.type === 'BAST' ? { show_values: data.show_values } : {}),
-            ...(document.type === 'KW' ? { payer: data.payer === '' ? 'client' : data.payer } : {}),
+            ...(document.type === 'KW' || document.type === 'KWP'
+                ? { payer: data.payer === '' ? 'client' : data.payer }
+                : {}),
             ...(document.type === 'BAPB'
                 ? {
                       result: data.result === '' ? null : data.result,

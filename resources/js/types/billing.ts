@@ -70,7 +70,9 @@ export type BillingPayment = {
     proof: UploadItem | null;
     void_reason: string | null;
     voided_at: string | null;
-    availability: { 'A-PAY-02': Availability };
+    /** The Kuitansi Pembayaran of this payment: the open draft, the current final or the last voided one (JOGJA-GAP-021). */
+    receipt: BillingDocument | null;
+    availability: { 'A-PAY-02': Availability; 'A-PAY-04': Availability };
 };
 
 export type BillingInvoice = {

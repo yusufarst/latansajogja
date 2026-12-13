@@ -131,14 +131,15 @@ erDiagram
 ### 3.6 Documents and uploads
 
 - **documents** — one row per **version**:
-  - identity: `company_id`, `project_id` (null for a PO of a purchase without a project); `type` (`PNW`, `SJ`, `BAST`, `BAPB`, `INV`, `NOTA`, `KW`, `LKW`, `SPP`, `PO`); `source_type` (`project`, `delivery`, `invoice`, `purchase`) and `source_id`; `parent_document_id` (a Lampiran's Kuitansi version);
+  - identity: `company_id`, `project_id` (null for a PO of a purchase without a project); `type` (`PNW`, `SJ`, `BAST`, `BAPB`, `INV`, `NOTA`, `KW`, `KWP`, `LKW`, `SPP`, `PO`); `source_type` (`project`, `delivery`, `invoice`, `purchase`, `kuitansi`, `payment`) and `source_id` (for a `KWP` the payment, JOGJA-GAP-021); `parent_document_id` (a Lampiran's Kuitansi version);
   - versioning: `lineage_id` (UUID shared by all versions of one document); `revision` (0, 1, …); `status` (`draft`, `final`, `revised`, `void`); `revision_reason`;
   - numbering: `number` (printed text, for example `LJ/C001/INV/2026/000001`); `number_code` ([09 §1](09-DOCUMENTS.md#1-catalog-r1)); `issue_year`; `sequence` (`bigint`, shared by the revisions of one document and by a Lampiran with its Kuitansi);
   - content: `document_date`; `signatory_id`; `fields` (`jsonb`: notes, validity date, inspection result, options, payer);
   - freeze: `template_version`; `snapshot` (`jsonb`); `snapshot_hash`, `source_hash`, `pdf_sha256` (`char(64)`); `pdf_path`; `page_count`; `finalized_at`; `finalized_by`; `finalize_uuid` (unique: the `client_uuid` of the finalize request, so a double submit returns the first result);
   - void: `void_reason`, `voided_at`, `voided_by`;
   - `client_uuid`; `version`; `updated_by`; `created_by`; timestamps.
-  - Checks: non-draft rows have number, snapshot, hashes, PDF path and finalization data; void rows have a reason and time; revisions above 0 have a reason; only `PO` rows may have no project.
+  - Checks: non-draft rows have number, snapshot, hashes, PDF path and finalization data; void rows have a reason and time; revisions above 0 have a reason; only `PO` rows may have no project. The `type` and `source_type` checks list the values above (migration `2026_12_13_000020_add_payment_receipts`, widened to a superset: `KWP` and `payment`; nothing existing changes).
+  - Partial unique indexes: one open first draft and one current final per source and type for the documents of an invoice or a Lampiran (`documents_one_invoice_draft`, `documents_one_invoice_final`) and for the receipt of a payment (`documents_one_payment_draft`, `documents_one_payment_final`, on `(source_id, type)` where `source_type = 'payment'`). A receipt voided on its own may be made again as a new lineage; its voided version stays beside it.
   - A project's document uses the composite key `(project_id, company_id)` to `projects (id, company_id)`, cascading on update like the items, so a company move (allowed while no document is final) carries its drafts; their signatory is reset to the new company's default.
 - **document_number_seq** — PostgreSQL sequence `AS bigint START 1 CACHE 1 NO CYCLE`, created with `product_code_seq` in S3 only when missing (`migrate:fresh` drops tables, not standalone sequences); read only through `nextval` inside the finalize transaction (BR-33) and moved forward only by `app:numbering-reconcile`.
 - **Restore guard scope** ([COMMON-STANDARD §3.4](https://github.com/yusufarst/kasir-latansa/blob/main/COMMON-STANDARD.md#34-idempotency-concurrency-and-numbering)):

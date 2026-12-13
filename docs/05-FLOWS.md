@@ -436,9 +436,16 @@ flowchart TD
   I -->|Ya| I1["Hasil pertama dikembalikan, tidak dobel"]
   I -->|Tidak| J["Status tagihan dihitung ulang"]
   J --> K["Pesan berhasil dan status baru"]
+  K --> P{"Perlu kuitansi untuk pembayaran ini?"}
+  P -->|Ya| P1{"Ada uang yang diterima?"}
+  P1 -->|Tidak| P2["Ditolak: hanya potongan, tidak ada yang dikuitansikan"]
+  P1 -->|Ya| P3{"Ada Kuitansi final bertanda lunas?"}
+  P3 -->|Ya| P4["Ditolak: revisi atau batalkan Kuitansi itu dulu"]
+  P3 -->|Tidak| P5["Buat kuitansi pembayaran, lalu finalkan: nomor KWP sendiri, jumlah = uang diterima"]
   K --> L{"Ternyata salah catat?"}
   L -->|Ya| M["Batalkan pembayaran dengan alasan"]
   M --> J
+  M --> M2["Kuitansi pembayaran final ikut Batal, nomor tetap dan tidak dipakai lagi; drafnya dihapus"]
 ```
 
 ### 5.5 Revise or void a final document

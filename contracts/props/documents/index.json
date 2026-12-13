@@ -216,6 +216,9 @@
                         "KW": {
                             "type": "string"
                         },
+                        "KWP": {
+                            "type": "string"
+                        },
                         "LKW": {
                             "type": "string"
                         },
@@ -240,6 +243,7 @@
                         "BAST",
                         "INV",
                         "KW",
+                        "KWP",
                         "LKW",
                         "NOTA",
                         "PNW",
@@ -464,6 +468,9 @@
                         "KW": {
                             "type": "string"
                         },
+                        "KWP": {
+                            "type": "string"
+                        },
                         "LKW": {
                             "type": "string"
                         },
@@ -488,6 +495,7 @@
                         "BAST",
                         "INV",
                         "KW",
+                        "KWP",
                         "LKW",
                         "NOTA",
                         "PNW",

@@ -5,6 +5,7 @@ import { RowMenu } from '@/components/billing/row-menu';
 import type { MenuEntry } from '@/components/billing/row-menu';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { actions } from '@/lib/actions';
 import { fillCopy } from '@/lib/copy';
 import { formatDateCompact, formatRupiah } from '@/lib/format';
@@ -20,6 +21,8 @@ export type InvoiceRowHandlers = {
     onWriteOff: (invoice: BillingInvoice) => void;
     onVoidPayment: (invoice: BillingInvoice, payment: BillingPayment) => void;
     onCreateDocument: (invoice: BillingInvoice, dependent: BillingDependent) => void;
+    /** A-PAY-04: the Kuitansi Pembayaran of one payment. */
+    onCreateReceipt: (invoice: BillingInvoice, payment: BillingPayment) => void;
     /** The type being created, to show a spinner on its button. */
     creating: string | null;
 };
@@ -149,6 +152,7 @@ function PaymentLine({
     const voided = payment.status === 'void';
     const deductions = payment.deductions.filter((d) => d.type !== 'penghapusan');
     const voidAction = payment.availability['A-PAY-02'];
+    const receiptAction = payment.availability['A-PAY-04'];
 
     return (
         <li className="grid gap-1 py-2.5" data-test={`payment-${payment.id}`} data-status={payment.status}>
@@ -191,6 +195,25 @@ function PaymentLine({
                             </a>
                         </Button>
                     )}
+                    {receiptAction.visible && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className={cn(buttonSize, 'h-auto whitespace-normal')}
+                            disabled={!receiptAction.enabled || handlers.creating !== null}
+                            aria-describedby={
+                                !receiptAction.enabled && receiptAction.reason
+                                    ? `receipt-${payment.id}-reason`
+                                    : undefined
+                            }
+                            data-action="A-PAY-04"
+                            data-test="create-receipt"
+                            onClick={() => handlers.onCreateReceipt(invoice, payment)}
+                        >
+                            {handlers.creating === `receipt:${payment.id}` && <Spinner />}
+                            {actions['A-PAY-04'].label}
+                        </Button>
+                    )}
                     {voidAction.visible && (
                         <Button
                             type="button"
@@ -206,6 +229,24 @@ function PaymentLine({
                     )}
                 </span>
             </div>
+            {receiptAction.visible && !receiptAction.enabled && receiptAction.reason && (
+                <p
+                    id={`receipt-${payment.id}-reason`}
+                    className="text-sm text-muted-foreground"
+                    data-test="receipt-reason"
+                >
+                    {receiptAction.reason}
+                </p>
+            )}
+            {payment.receipt && (
+                <ul
+                    className="grid gap-1"
+                    aria-label={`Kuitansi pembayaran ${formatDateCompact(payment.received_date)}`}
+                    data-test="payment-receipt"
+                >
+                    <DocumentLine document={payment.receipt} />
+                </ul>
+            )}
             {voided && payment.void_reason && (
                 <p className="text-sm break-words text-muted-foreground">Alasan batal: {payment.void_reason}</p>
             )}

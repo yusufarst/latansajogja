@@ -137,7 +137,7 @@ test('a payment without cash cannot get a receipt: nothing arrived, so nothing i
     $deductionOnly = BillingActions::lastPayment();
     kwpCreate($deductionOnly)->assertSessionHasErrors(['payment' => 'Pembayaran ini hanya berisi potongan, tidak ada uang yang diterima, jadi tidak ada yang dikuitansikan.']);
 
-    BillingActions::mark($this->invoice)->assertSessionHasNoErrors();
+    // The payment made the invoice billed (BR-63), so the owner may write the remainder off.
     $this->post("/invoices/{$this->invoice->id}/write-off", ['client_uuid' => (string) Str::uuid(), 'reason' => 'Klien tidak dapat dihubungi lagi.'])->assertSessionHasNoErrors();
     $writeOff = Payment::query()->where('cash_amount', 0)->where('id', '<>', $deductionOnly->id)->sole();
     kwpCreate($writeOff)->assertSessionHasErrors('payment');

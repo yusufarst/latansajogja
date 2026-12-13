@@ -40,7 +40,7 @@ export type DocumentView = {
         /** BAPB (E-07): never defaulted, so null until chosen. */
         result: BapbResult | null;
         result_note: string | null;
-        /** KW (F-06): who pays, `client` or `treasurer`; null for other types. */
+        /** KW and KWP (F-06): who pays, `client` or `treasurer`; null for other types. */
         payer: 'client' | 'treasurer' | null;
         /** SPP: the amount requested, frozen when the draft was made; null for other types. */
         amount: number | null;
