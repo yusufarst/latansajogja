@@ -95,6 +95,9 @@ export type BillingInvoice = {
     dpp: number | null;
     ppn: number;
     total: number;
+    /** The NSFP of its Faktur Pajak (A-INV-07, JOGJA-GAP-007); asked of a final invoice with PPN. */
+    tax_invoice_number: string | null;
+    needs_tax_invoice: boolean;
     version: number;
     bank: BillingBank | null;
     bank_account_id: number | null;
@@ -116,6 +119,7 @@ export type BillingInvoice = {
         'A-INV-03': Availability;
         'A-INV-04': Availability;
         'A-INV-05': Availability;
+        'A-INV-07': Availability;
         'A-PAY-01': Availability;
         'A-PAY-03': Availability;
     };
@@ -192,6 +196,8 @@ export type InvoiceListRow = {
     billed_date: string | null;
     due_date: string | null;
     total: number;
+    tax_invoice_number: string | null;
+    needs_tax_invoice: boolean;
     settled: number;
     remaining: number;
     payment_status: PaymentStatus | null;

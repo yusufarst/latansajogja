@@ -91,6 +91,9 @@ class InvoiceController extends Controller
                         'billed_date' => $i->billed_date?->toDateString(),
                         'due_date' => $i->due_date?->toDateString(),
                         'total' => (int) $i->total,
+                        // JOGJA-GAP-007: the NSFP, or null with needs_tax_invoice for a final invoice with PPN.
+                        'tax_invoice_number' => $i->tax_invoice_number,
+                        'needs_tax_invoice' => $final && (int) $i->ppn > 0,
                         'settled' => $final ? (int) $i->getAttribute('settled') : 0,
                         'remaining' => $remaining,
                         'payment_status' => $status,

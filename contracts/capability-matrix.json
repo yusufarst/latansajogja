@@ -53,11 +53,11 @@
     ],
     "summary": {
         "pages": 41,
-        "actions": 152,
-        "endpoints": 155,
+        "actions": 153,
+        "endpoints": 156,
         "actions_by_status": {
             "browser-only": 8,
-            "implemented": 143,
+            "implemented": 144,
             "partly later slice": 1
         },
         "implemented_actions_without_frontend_reference": [
@@ -8278,7 +8278,7 @@
             },
             "password_confirmation": null,
             "confirmation": "Batalkan {jenis} {nomor}? Nomor tidak dipakai lagi dan dokumen ditandai Batal. Alasan wajib. Button: Batalkan dokumen",
-            "precondition": "Document Final; not a Lampiran; not a Surat Jalan (use A-DLV-06).",
+            "precondition": "Document Final; not a Lampiran; not a Surat Jalan (use A-DLV-06); a down payment is not deducted by an invoice that counts (\"Uang muka ini sudah dipotongkan pada {n} tagihan per pengiriman. Batalkan tagihan itu terlebih dahulu.\", BR-60).",
             "enabled_when": "Invoice without active payments.",
             "disabled_reason": "Ada {n} pembayaran tercatat. Batalkan pembayarannya terlebih dahulu.",
             "validation": "Reason 10-500 characters.",
@@ -9537,7 +9537,7 @@
             "enabled_when": "Invoiced total below the project value.",
             "disabled_reason": "Seluruh nilai proyek sudah ditagih.",
             "validation": "Kind Penuh only when nothing is invoiced; Termin percent 0.01-100 or amount; Per pengiriman: received deliveries not yet invoiced; total within the remaining project value (BR-61); layout; bank account of the company; client_uuid.",
-            "effect": "Creates the invoice (Draf) and its Invoice/Nota draft; opens the editor; warns when invoicing beyond the delivered value.",
+            "effect": "Creates the invoice (Draf) and its Invoice/Nota draft; a Per pengiriman invoice deducts the open share of each final down payment (line Dikurangi uang muka, BR-60); opens the editor; warns when invoicing beyond the delivered value.",
             "success": "Draf tagihan dibuat.",
             "failure": "Melebihi nilai proyek yang belum ditagih (sisa Rp{x}).",
             "recovery": "Adjust amount or kind.",
@@ -9598,6 +9598,7 @@
             "tests": {
                 "T-INV-01": [
                     "tests/Concurrency/ParallelBillingTest.php",
+                    "tests/Feature/Billing/DownPaymentTest.php",
                     "tests/Feature/Billing/InvoicesTest.php",
                     "tests/Feature/Billing/TaxVersionTest.php",
                     "tests/e2e/billing.spec.ts",
@@ -9689,6 +9690,7 @@
             "tests": {
                 "T-INV-01": [
                     "tests/Concurrency/ParallelBillingTest.php",
+                    "tests/Feature/Billing/DownPaymentTest.php",
                     "tests/Feature/Billing/InvoicesTest.php",
                     "tests/Feature/Billing/TaxVersionTest.php",
                     "tests/e2e/billing.spec.ts",
@@ -9777,6 +9779,7 @@
             "tests": {
                 "T-INV-01": [
                     "tests/Concurrency/ParallelBillingTest.php",
+                    "tests/Feature/Billing/DownPaymentTest.php",
                     "tests/Feature/Billing/InvoicesTest.php",
                     "tests/Feature/Billing/TaxVersionTest.php",
                     "tests/e2e/billing.spec.ts",
@@ -10027,6 +10030,7 @@
                     "tests/e2e/home-lists.spec.ts"
                 ],
                 "T-RPT-01": [
+                    "tests/Feature/Reports/ProfitRevenueTest.php",
                     "tests/Feature/Reports/ReportsTest.php",
                     "tests/js/navigation.test.ts",
                     "tests/js/reports.test.ts"
@@ -10034,6 +10038,81 @@
             },
             "guard_tests": [
                 "T-SEC-01"
+            ],
+            "status": "implemented"
+        },
+        {
+            "id": "A-INV-07",
+            "screen": "S-26; S-40",
+            "label": "Simpan nomor faktur pajak",
+            "kind": "update",
+            "permission": "billing.manage",
+            "access": {
+                "guest": false,
+                "owner": "yes",
+                "admin": "yes"
+            },
+            "password_confirmation": null,
+            "confirmation": "none",
+            "precondition": "Invoice final with PPN (JOGJA-GAP-007).",
+            "enabled_when": "Always.",
+            "disabled_reason": "Hanya tagihan final yang memuat PPN punya faktur pajak.",
+            "validation": "Empty clears it; otherwise 16 or 17 digits, dots, dashes and spaces ignored (\"Nomor faktur pajak terdiri dari 16 atau 17 angka (titik dan tanda hubung boleh).\"); unique per company among invoices that are not void (\"Nomor faktur pajak ini sudah dipakai tagihan lain perusahaan ini.\").",
+            "effect": "Records, changes or clears the NSFP of the Faktur Pajak made outside the app (BR-24); shown on S-26 and S-40 (else Belum ada faktur pajak); a pack with the Faktur pajak upload needs one for every final invoice with PPN; activity logged. A void invoice keeps its number.",
+            "success": "Nomor faktur pajak disimpan.",
+            "failure": "422 beside the field.",
+            "recovery": "Correct the number and save again.",
+            "handler": "InvoiceTaxNumberController",
+            "frontend": [
+                "resources/js/components/billing/invoice-row.tsx",
+                "resources/js/components/billing/tax-invoice-dialog.tsx",
+                "resources/js/types/billing.ts"
+            ],
+            "endpoints": [
+                {
+                    "method": "POST",
+                    "uri": "/invoices/{invoice}/tax-invoice",
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "invoices.tax-invoice.store",
+                    "controller": "InvoiceTaxNumberController",
+                    "middleware": [
+                        "auth",
+                        "can:billing.manage"
+                    ],
+                    "password_confirmation": null,
+                    "form_request": null,
+                    "record_parameters": [
+                        "invoice"
+                    ],
+                    "inertia": [],
+                    "response": [
+                        "redirect"
+                    ],
+                    "idempotency": [
+                        "row lock"
+                    ],
+                    "tables": [
+                        "activity_log",
+                        "invoices"
+                    ]
+                }
+            ],
+            "idempotency": [
+                "row lock"
+            ],
+            "tables": [
+                "activity_log",
+                "invoices"
+            ],
+            "tests": {
+                "T-INV-04": [
+                    "tests/Feature/Billing/TaxInvoiceNumberTest.php"
+                ]
+            },
+            "guard_tests": [
+                "T-SEC-01",
+                "T-SEC-02"
             ],
             "status": "implemented"
         },
@@ -13000,6 +13079,7 @@
             ],
             "tests": {
                 "T-RPT-01": [
+                    "tests/Feature/Reports/ProfitRevenueTest.php",
                     "tests/Feature/Reports/ReportsTest.php",
                     "tests/js/navigation.test.ts",
                     "tests/js/reports.test.ts"
@@ -13068,6 +13148,7 @@
             ],
             "tests": {
                 "T-RPT-01": [
+                    "tests/Feature/Reports/ProfitRevenueTest.php",
                     "tests/Feature/Reports/ReportsTest.php",
                     "tests/js/navigation.test.ts",
                     "tests/js/reports.test.ts"
@@ -13135,6 +13216,7 @@
             ],
             "tests": {
                 "T-RPT-01": [
+                    "tests/Feature/Reports/ProfitRevenueTest.php",
                     "tests/Feature/Reports/ReportsTest.php",
                     "tests/js/navigation.test.ts",
                     "tests/js/reports.test.ts"
@@ -13267,6 +13349,7 @@
             ],
             "tests": {
                 "T-RPT-01": [
+                    "tests/Feature/Reports/ProfitRevenueTest.php",
                     "tests/Feature/Reports/ReportsTest.php",
                     "tests/js/navigation.test.ts",
                     "tests/js/reports.test.ts"

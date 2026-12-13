@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\InvoiceBillingController;
 use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\InvoiceTaxNumberController;
 use App\Http\Controllers\InvoiceWriteOffController;
 use App\Http\Controllers\OpeningReceivableCollectionController;
 use App\Http\Controllers\OpeningReceivableCollectionVoidController;
@@ -26,6 +27,7 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('invoices/{invoice}', [InvoiceController::class, 'destroy'])->name('invoices.destroy'); // A-INV-03
         Route::post('invoices/{invoice}/billing', [InvoiceBillingController::class, 'store'])->name('invoices.billing.store'); // A-INV-04
         Route::delete('invoices/{invoice}/billing', [InvoiceBillingController::class, 'destroy'])->name('invoices.billing.destroy'); // A-INV-05
+        Route::post('invoices/{invoice}/tax-invoice', InvoiceTaxNumberController::class)->name('invoices.tax-invoice.store'); // A-INV-07
         Route::post('invoices/{invoice}/payments', [PaymentController::class, 'store'])->middleware('throttle:writes')->name('invoices.payments.store'); // A-PAY-01
         Route::post('payments/{payment}/void', PaymentVoidController::class)->name('payments.void'); // A-PAY-02
         Route::post('payments/{payment}/receipt', PaymentReceiptController::class)->name('payments.receipt.store'); // A-PAY-04

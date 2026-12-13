@@ -24,7 +24,8 @@ use Illuminate\Support\Facades\DB;
  * - **BAST and BAPB** carry a delivery scope (docs/09 DOC-08): a final record is needed and every received delivery
  *   must be in the scope of a final record of the type.
  * - **Every other type**: a final document of the type.
- * - **Uploads**: an upload of the kind on the project, or for a company kind on the issuing company.
+ * - **Uploads**: an upload of the kind on the project, or for a company kind on the issuing company; the Faktur pajak
+ *   upload also asks for the NSFP of every final invoice with PPN (A-INV-07, JOGJA-GAP-007).
  *
  * Pure reads in grouped queries (never one per project), so a list of projects costs a fixed number of queries.
  */
@@ -136,6 +137,14 @@ final class PackCompleteness
                 $have = array_key_exists($kind, Attachment::COMPANY_KINDS) ? ($companyKinds[$project->company_id] ?? []) : ($projectKinds[$id] ?? []);
                 if (! in_array($kind, $have, true)) {
                     $missing[] = ['key' => 'upload:'.$kind, 'kind' => 'upload', 'label' => $uploadLabels[$kind] ?? $kind];
+                }
+                // JOGJA-GAP-007: one Faktur Pajak per final invoice with PPN, recorded by its NSFP (A-INV-07).
+                if ($kind === 'faktur_pajak') {
+                    foreach ($finalInvoices as $invoice) {
+                        if ((int) $invoice->ppn > 0 && $invoice->tax_invoice_number === null) {
+                            $missing[] = ['key' => 'tax_invoice:'.$invoice->id, 'kind' => 'upload', 'label' => 'Nomor faktur pajak ('.$invoice->label().')'];
+                        }
+                    }
                 }
             }
             $out[$id] = $missing;

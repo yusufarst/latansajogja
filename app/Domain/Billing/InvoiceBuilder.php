@@ -11,12 +11,14 @@ use App\Enums\TaxMode;
 use App\Models\Company;
 use App\Models\Delivery;
 use App\Models\DeliveryLine;
+use App\Models\Document;
 use App\Models\Invoice;
 use App\Models\Project;
 use App\Models\ProjectItem;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -216,8 +218,72 @@ final class InvoiceBuilder
         if ($strict && $subtotal === 0) {
             throw ValidationException::withMessages(['delivery_ids' => __('billing.nothing_to_invoice')]);
         }
+        foreach (self::downPaymentDeductions($project, $existing, $subtotal) as $deduction) {
+            $lines[] = $deduction;
+            $subtotal += $deduction['amount'];
+        }
 
         return new InvoicePlan('per_delivery', null, null, null, $mode, TaxCalculator::compute($subtotal, $mode, $tax), $lines, $deliveries->pluck('id')->map(fn ($id) => (int) $id)->all());
+    }
+
+    /**
+     * JOGJA-GAP-003 (decision J-04 option A): a Per pengiriman invoice deducts each final down payment (a Termin) by the
+     * down payment's share of what the invoice bills, so a 30% down payment leaves every delivery billed at 70%; the
+     * delivery that completes the project deducts whatever is still open. The project-value cap and the PPN then count
+     * only the net (BR-61, BR-22), so nothing is billed or taxed twice. A revision deducts only down payments made before
+     * the invoice, as a completing termin does, so its figures never drift.
+     *
+     * @return list<array{project_item_id: null, description: string, specification: null, quantity: string, unit: string, unit_price: int, amount: int, applies_invoice_id: int}>
+     */
+    private static function downPaymentDeductions(Project $project, ?Invoice $existing, int $gross): array
+    {
+        $projectSubtotal = BillingFigures::projectSubtotal($project->id);
+        if ($gross <= 0 || $projectSubtotal <= 0) {
+            return [];
+        }
+        $downPayments = Invoice::query()->where('project_id', $project->id)->where('kind', 'termin')->where('status', 'final')
+            ->when($existing !== null, fn ($q) => $q->where('id', '<', $existing->id))->orderBy('id')->get();
+        if ($downPayments->isEmpty()) {
+            return [];
+        }
+        $others = fn () => DB::table('invoice_lines as l')->join('invoices as i', 'i.id', '=', 'l.invoice_id')
+            ->where('i.project_id', $project->id)->where('i.status', '<>', 'void')
+            ->when($existing !== null, fn ($q) => $q->where('i.id', '<>', $existing->id));
+        $applied = $others()->whereIn('l.applies_invoice_id', $downPayments->pluck('id'))->groupBy('l.applies_invoice_id')
+            ->selectRaw('l.applies_invoice_id as id, -sum(l.amount) as amount')->pluck('amount', 'id');
+        $billedItems = (int) $others()->whereNotNull('l.project_item_id')->sum('l.amount');
+        $completing = $billedItems + $gross >= $projectSubtotal;
+
+        $out = [];
+        $left = $gross;
+        foreach ($downPayments as $downPayment) {
+            $share = BillingFigures::share((int) $downPayment->total, (int) $downPayment->ppn, $project->tax_mode);
+            $open = $share - (int) ($applied[$downPayment->id] ?? 0);
+            if ($open <= 0 || $left <= 0) {
+                continue;
+            }
+            $part = $completing ? $open
+                : min($open, BigDecimal::of($gross)->multipliedBy($share)->dividedBy($projectSubtotal, 0, RoundingMode::HalfUp)->toInt());
+            $part = min($part, $left);
+            if ($part <= 0) {
+                continue;
+            }
+            $left -= $part;
+            $number = Document::query()->where('source_type', 'invoice')->where('source_id', $downPayment->id)
+                ->whereIn('type', ['INV', 'NOTA'])->where('status', 'final')->orderByDesc('revision')->value('number');
+            $out[] = [
+                'project_item_id' => null,
+                'description' => sprintf('Dikurangi uang muka Termin %d', (int) $downPayment->termin_no).($number !== null ? " ({$number})" : ''),
+                'specification' => null,
+                'quantity' => '1.000',
+                'unit' => 'paket',
+                'unit_price' => -$part,
+                'amount' => -$part,
+                'applies_invoice_id' => (int) $downPayment->id,
+            ];
+        }
+
+        return $out;
     }
 
     /** @return array{project_item_id: int, description: string, specification: string|null, quantity: string, unit: string, unit_price: int, amount: int} */

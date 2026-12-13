@@ -2271,6 +2271,48 @@
         },
         {
             "method": "POST",
+            "uri": "/invoices/{invoice}/tax-invoice",
+            "name": "invoices.tax-invoice.store",
+            "actions": [
+                "A-INV-07"
+            ],
+            "handler": "InvoiceTaxNumberController@__invoke",
+            "validation": "inline",
+            "fields": {
+                "from_list": {
+                    "type": "boolean",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {},
+                    "when": [],
+                    "source": "read: $request->boolean()",
+                    "rules": []
+                },
+                "tax_invoice_number": {
+                    "type": "string",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "max": 40
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "string",
+                        "max:40"
+                    ]
+                }
+            },
+            "messages": {},
+            "unresolved": []
+        },
+        {
+            "method": "POST",
             "uri": "/invoices/{invoice}/write-off",
             "name": "invoices.write-off",
             "actions": [
