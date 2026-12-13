@@ -177,6 +177,8 @@ export type AccountEntry = {
     icon: LucideIcon;
     activePrefix: string;
     capability?: string;
+    /** Hidden while an admin has no company in scope: the server sends such a user to Profil & keamanan (JOGJA-DEF-014). */
+    requiresCompany?: boolean;
     keywords?: string[];
 };
 
@@ -194,6 +196,7 @@ export const accountNav: AccountEntry[] = [
         href: device(),
         icon: ScanLine,
         activePrefix: '/device',
+        requiresCompany: true,
         keywords: ['scanner', 'pemindai', 'barcode'],
     },
     {
@@ -276,13 +279,18 @@ export const quickActions: QuickAction[] = [
     },
 ];
 
+/** An admin with no company in scope: only Profil & keamanan and Keluar work (permissions.json, CompanyScope). */
+export function withoutCompany(auth: Auth, companies: ScopedCompany[]): boolean {
+    return auth.user.role !== 'owner' && companies.length === 0;
+}
+
 /** Entries the signed-in user may see: by capability, and without company-bound entries when no company is in scope. */
 export function visibleEntries<T extends { capability?: string; requiresCompany?: boolean }>(
     entries: T[],
     auth: Auth,
     companies: ScopedCompany[],
 ): T[] {
-    const noCompany = auth.user.role !== 'owner' && companies.length === 0;
+    const noCompany = withoutCompany(auth, companies);
 
     return entries.filter(
         (entry) =>
