@@ -10,6 +10,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\Support\BackupWorld;
 
 /* T-CO-02 A document uses the tax version effective on its date (A-CO-06, BR-20, BR-23). */
@@ -66,6 +67,7 @@ test('tax versions are append-only in the database', function () {
 })->group('T-CO-02');
 
 test('a tax version must start after the date of the last issued document', function () {
+    Storage::fake('local'); // finalizing writes the numbering guard and the PDF
     $this->travelTo(CarbonImmutable::parse('2026-09-10 03:00:00', 'UTC'));
     $company = taxCompany();
     $company->forceFill(['legal_form' => 'PT', 'address' => 'Jl. Contoh No. 1', 'city' => 'Yogyakarta', 'phone' => '0274 000000', 'email' => 'kantor@example.test'])->save();
