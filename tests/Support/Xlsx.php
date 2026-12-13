@@ -210,6 +210,117 @@ final class Xlsx
         return $out;
     }
 
+    /**
+     * Every cell of every sheet with its type and number format, for the tests of the files the app writes: sheet name => rows,
+     * each row a list of `['t' => 'n'|'s'|'b'|'e'|'f', 'v' => value, 'format' => format code|null]` in cell order. `t` is `n` for
+     * a numeric cell (a date is a numeric cell with a date format), `s` for text and `f` for a cell that holds a formula.
+     *
+     * @return array<string, list<list<array{t: string, v: int|float|string|null, format: string|null}>>>
+     */
+    public static function typed(string $bytes): array
+    {
+        $zip = self::open($bytes, $path);
+        $out = [];
+
+        try {
+            $workbook = self::xpath((string) $zip->getFromName('xl/workbook.xml'));
+            $rels = self::xpath((string) $zip->getFromName('xl/_rels/workbook.xml.rels'));
+            $shared = [];
+            $sst = $zip->getFromName('xl/sharedStrings.xml');
+            if ($sst !== false) {
+                $sstXml = self::xpath($sst);
+                foreach ($sstXml->query('//m:si') as $si) {
+                    $text = '';
+                    foreach ($sstXml->query('.//m:t', $si) as $t) {
+                        $text .= $t->textContent;
+                    }
+                    $shared[] = $text;
+                }
+            }
+            $formats = self::cellFormats((string) $zip->getFromName('xl/styles.xml'));
+
+            foreach ($workbook->query('//m:sheets/m:sheet') as $sheet) {
+                $id = $sheet->getAttributeNS(self::REL, 'id');
+                $target = null;
+                foreach ($rels->query('//p:Relationship') as $rel) {
+                    if ($rel->getAttribute('Id') === $id) {
+                        $target = ltrim($rel->getAttribute('Target'), '/');
+                    }
+                }
+                $part = str_starts_with((string) $target, 'xl/') ? $target : 'xl/'.$target;
+                $xml = self::xpath((string) $zip->getFromName($part));
+                $rows = [];
+                $width = 0;
+                foreach ($xml->query('//m:sheetData/m:row') as $row) {
+                    $cells = [];
+                    foreach ($xml->query('m:c', $row) as $cell) {
+                        preg_match('/^([A-Z]+)/', $cell->getAttribute('r'), $m);
+                        $index = 0;
+                        foreach (str_split($m[1]) as $letter) {
+                            $index = $index * 26 + (ord($letter) - 64);
+                        }
+                        $index--;
+                        $type = $cell->getAttribute('t');
+                        $v = $xml->query('m:v', $cell)->item(0)?->textContent;
+                        $inline = '';
+                        foreach ($xml->query('m:is//m:t', $cell) as $t) {
+                            $inline .= $t->textContent;
+                        }
+                        $formula = $xml->query('m:f', $cell)->length > 0;
+                        $cells[$index] = match (true) {
+                            $formula => ['t' => 'f', 'v' => $v, 'format' => null],
+                            $type === 's' => ['t' => 's', 'v' => $shared[(int) $v] ?? null, 'format' => null],
+                            $type === 'inlineStr' => ['t' => 's', 'v' => $inline, 'format' => null],
+                            $type === 'str' => ['t' => 's', 'v' => $v, 'format' => null],
+                            $type === 'b' => ['t' => 'b', 'v' => $v === '1' ? 1 : 0, 'format' => null],
+                            $type === 'e' => ['t' => 'e', 'v' => $v, 'format' => null],
+                            default => ['t' => 'n', 'v' => $v === null || $v === '' ? null : (preg_match('/^-?\d+$/', $v) === 1 ? (int) $v : (float) $v),
+                                'format' => $v === null || $v === '' ? null : ($formats[(int) $cell->getAttribute('s')] ?? null)],
+                        };
+                        $width = max($width, $index + 1);
+                    }
+                    $rows[] = $cells;
+                }
+                // A row is padded to the widest row of its sheet with empty numeric cells.
+                $rows = array_map(function (array $cells) use ($width) {
+                    $padded = [];
+                    for ($i = 0; $i < $width; $i++) {
+                        $padded[] = $cells[$i] ?? ['t' => 'n', 'v' => null, 'format' => null];
+                    }
+
+                    return $padded;
+                }, $rows);
+                $out[$sheet->getAttribute('name')] = $rows;
+            }
+        } finally {
+            $zip->close();
+            @unlink($path);
+        }
+
+        return $out;
+    }
+
+    /** The number format code of every cell style (`s` attribute) of a `styles.xml`; `null` for General. @return array<int, string|null> */
+    private static function cellFormats(string $xml): array
+    {
+        if ($xml === '') {
+            return [];
+        }
+        $styles = self::xpath($xml);
+        $custom = [];
+        foreach ($styles->query('//m:numFmts/m:numFmt') as $fmt) {
+            $custom[(int) $fmt->getAttribute('numFmtId')] = $fmt->getAttribute('formatCode');
+        }
+        $builtin = [0 => null, 1 => '0', 2 => '0.00', 3 => '#,##0', 4 => '#,##0.00', 14 => 'mm-dd-yy', 22 => 'm/d/yy h:mm'];
+        $out = [];
+        foreach ($styles->query('//m:cellXfs/m:xf') as $i => $xf) {
+            $id = (int) $xf->getAttribute('numFmtId');
+            $out[$i] = $custom[$id] ?? $builtin[$id] ?? "builtin:{$id}";
+        }
+
+        return $out;
+    }
+
     /** Whether any sheet of the workbook holds a formula element (`<f>`). */
     public static function hasFormulas(string $bytes): bool
     {

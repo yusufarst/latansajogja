@@ -333,6 +333,34 @@ final class Figures
     }
 
     /**
+     * The bucket of {@see self::AGING} of an invoice due on `$dueDate`, seen on `$asOf`: the same thresholds as the SQL of
+     * {@see self::aging()}, for the reports that list the invoices one by one. An invoice without a due date, or due today or
+     * later, is not yet due.
+     */
+    public static function agingBucket(?string $dueDate, string $asOf): string
+    {
+        $days = self::daysPastDue($dueDate, $asOf);
+
+        return match (true) {
+            $days <= 0 => 'belum_jatuh_tempo',
+            $days <= 30 => '1_30',
+            $days <= 60 => '31_60',
+            $days <= 90 => '61_90',
+            default => 'lebih_90',
+        };
+    }
+
+    /** Whole days from the due date to `$asOf`, negative while not yet due, 0 without a due date. */
+    public static function daysPastDue(?string $dueDate, string $asOf): int
+    {
+        if ($dueDate === null) {
+            return 0;
+        }
+
+        return (int) CarbonImmutable::createFromFormat('!Y-m-d', $dueDate)->diffInDays(CarbonImmutable::createFromFormat('!Y-m-d', $asOf), false);
+    }
+
+    /**
      * The cash that came in between two dates, one row per active payment and per active opening collection (`company_id`,
      * `received_date`, `cash_amount`): the one source of *Uang masuk*. A deduction is not cash and is not selected.
      *
@@ -346,8 +374,11 @@ final class Figures
         return $of('payments')->unionAll($of('opening_receivable_collections'));
     }
 
-    /** First-issue date of each invoice's Invoice or Nota: the date *Nilai ditagih* is recognised on (revisions keep it). */
-    private static function issued(): Builder
+    /**
+     * First-issue date of each invoice's Invoice or Nota: the date *Nilai ditagih* is recognised on (revisions keep it).
+     * Shared with the sales report, which groups the same rows.
+     */
+    public static function issued(): Builder
     {
         return DB::table('documents')->where('source_type', 'invoice')->whereIn('type', ['INV', 'NOTA'])->whereIn('status', ['final', 'revised'])
             ->groupBy('source_id')->selectRaw('source_id, min(document_date) as issued_on');

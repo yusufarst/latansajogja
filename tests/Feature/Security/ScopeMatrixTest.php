@@ -27,7 +27,9 @@ const SHARED_PARAMETERS = ['client', 'unit', 'contact', 'supplier', 'product', '
     'backup', 'upload', 'recovery', 'index',
     // S18: the template kind of S-54 is a fixed word, and an import preview belongs to the user who uploaded the file (a token
     // of anybody else is a 404 in ImportTest), not to a company.
-    'kind', 'token'];
+    'kind', 'token',
+    // S-60: the report is one of four fixed Indonesian names; every figure in it is filtered to the user's companies.
+    'report'];
 
 /** @return list<array{route: LaravelRoute, method: string, uri: string, parameters: list<string>}> */
 function routesWithParameters(): array
