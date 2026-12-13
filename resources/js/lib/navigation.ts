@@ -122,21 +122,25 @@ export const mainNav: NavEntry[] = [
         requiresCompany: true,
         keywords: ['penawaran', 'invoice', 'surat jalan', 'kuitansi', 'nomor dokumen'],
     },
-    // Tagihan (S-40, every signed-in user with a company in scope): after Proyek, before Pembelian (docs/05-FLOWS.md §1).
+    // Tagihan ▸ Semua tagihan (S-40, every signed-in user with a company in scope), Piutang awal (S-77, billing.manage):
+    // after Proyek, before Pembelian, one group so the Owner's menu keeps 7 entries (docs/05-FLOWS.md §1, JOGJA-DEF-008).
     {
-        title: 'Tagihan',
+        title: 'Semua tagihan',
         href: invoicesIndex(),
         icon: ReceiptText,
+        section: 'Tagihan',
         bottomBar: true,
+        bottomBarTitle: 'Tagihan',
         activePrefix: '/invoices',
         requiresCompany: true,
-        keywords: ['faktur', 'invoice', 'piutang', 'pembayaran'],
+        keywords: ['tagihan', 'faktur', 'invoice', 'piutang', 'pembayaran'],
     },
-    // Piutang awal (S-77, billing.manage): balances owed before this app, right after Tagihan (BR-76–BR-79).
+    // Piutang awal: balances owed before this app (BR-76–BR-79).
     {
         title: 'Piutang awal',
         href: openingReceivablesIndex(),
         icon: HandCoins,
+        section: 'Tagihan',
         activePrefix: '/opening-receivables',
         capability: 'billing.manage',
         requiresCompany: true,

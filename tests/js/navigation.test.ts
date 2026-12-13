@@ -68,7 +68,77 @@ describe('T-OAR-01 the Piutang awal entry (S-77, A-OAR-05)', () => {
         expect(titles(['projects.manage'], [company])).not.toContain('Piutang awal');
         expect(titles(['billing.manage'], [])).not.toContain('Piutang awal');
         expect(mainNav.findIndex((entry) => entry.title === 'Piutang awal')).toBe(
-            mainNav.findIndex((entry) => entry.title === 'Tagihan') + 1,
+            mainNav.findIndex((entry) => entry.title === 'Semua tagihan') + 1,
         );
+    });
+});
+
+/** The menu as docs/05 §1 writes it: a group per section (`Proyek ▸ …`), an entry without a section stands alone. */
+function menuOf(capabilities: string[], role: 'owner' | 'admin' = 'admin'): string[] {
+    const groups: { label: string; items: string[] }[] = [];
+    for (const entry of visibleEntries(mainNav, auth(role, capabilities), [company])) {
+        const last = groups[groups.length - 1];
+        if (entry.section && last?.label === entry.section) {
+            last.items.push(entry.title);
+        } else {
+            groups.push({ label: entry.section ?? entry.title, items: entry.section ? [entry.title] : [] });
+        }
+    }
+
+    return groups.map((g) => (g.items.length ? `${g.label} ▸ (${g.items.join(', ')})` : g.label));
+}
+
+/** Every capability of contracts/permissions.json that shows a menu entry: the Owner holds them all. */
+const OWNER_CAPABILITIES = [
+    'projects.manage',
+    'billing.manage',
+    'purchases.manage',
+    'inventory.manage',
+    'reports.view',
+    'reports.profit',
+    'data.import',
+];
+/** Admin Operasional with the default toggles (docs/05 §1: Pembelian, Laporan and Impor data off). */
+const ADMIN_DEFAULT = ['projects.manage', 'billing.manage', 'inventory.manage'];
+
+describe('T-UI-02 the main menu per role is the one of docs/05 §1 (JOGJA-DEF-008)', () => {
+    test('T-UI-02 the Owner: seven groups in the documented order', () => {
+        const menu = menuOf(OWNER_CAPABILITIES, 'owner');
+        expect(menu).toEqual([
+            'Beranda',
+            'Proyek ▸ (Proyek baru, Semua proyek, Dokumen)',
+            'Tagihan ▸ (Semua tagihan, Piutang awal)',
+            'Pembelian',
+            'Stok',
+            'Laporan ▸ (Piutang, Penjualan & uang masuk, Laba proyek, Nilai stok)',
+            'Data ▸ (Klien, Supplier, Barang & Jasa, Impor data)',
+        ]);
+    });
+
+    test('T-UI-02 Admin Operasional with the default toggles, and each toggle adds only its own entries', () => {
+        expect(menuOf(ADMIN_DEFAULT)).toEqual([
+            'Beranda',
+            'Proyek ▸ (Proyek baru, Semua proyek, Dokumen)',
+            'Tagihan ▸ (Semua tagihan, Piutang awal)',
+            'Stok',
+            'Data ▸ (Klien, Supplier, Barang & Jasa)',
+        ]);
+        expect(menuOf([...ADMIN_DEFAULT, 'purchases.manage'])).toContain('Pembelian');
+        expect(menuOf([...ADMIN_DEFAULT, 'reports.view'])).toContain('Laporan ▸ (Piutang, Penjualan & uang masuk)');
+        expect(menuOf([...ADMIN_DEFAULT, 'data.import'])).toContain(
+            'Data ▸ (Klien, Supplier, Barang & Jasa, Impor data)',
+        );
+    });
+
+    test('T-UI-02 no role ever sees more than seven groups (COMMON-STANDARD §5.3), and the bottom bar is Beranda · Proyek · Tagihan · Stok', () => {
+        for (const capabilities of [OWNER_CAPABILITIES, ADMIN_DEFAULT, []]) {
+            expect(menuOf(capabilities).length).toBeLessThanOrEqual(7);
+        }
+        expect(mainNav.filter((entry) => entry.bottomBar).map((entry) => entry.bottomBarTitle ?? entry.title)).toEqual([
+            'Beranda',
+            'Proyek',
+            'Tagihan',
+            'Stok',
+        ]);
     });
 });

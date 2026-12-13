@@ -42,11 +42,12 @@ flowchart TB
   ST4 --> EDITOR
   PACK --> EDITOR
   DOCS --> EDITOR
-  HOME --> INV["Tagihan"]
+  HOME --> INV["Tagihan: Semua tagihan"]
+  INV --> OAR["Piutang awal"]
   HOME --> PUR["Pembelian"]
   PUR --> PURD["Pembelian: detail dan PO"]
   HOME --> STK["Stok"]
-  STK --> STK1["Stok barang dan kartu stok"]
+  STK --> STK1["Stok barang dan kartu stok (hub)"]
   STK --> STK2["Terima barang"]
   STK --> STK3["Keluarkan barang"]
   STK --> STK4["Hitung stok"]
@@ -67,13 +68,15 @@ flowchart TB
   classDef owner fill:#FBF1DD,stroke:#8F600F,color:#1B2733
   classDef gated fill:#E4EDF4,stroke:#294A66,color:#1B2733
   class SETTINGS,COMP,USERS,ACT,BAK owner
-  class PUR,PURD,COSTS,RPT,IMPORT gated
+  class PUR,PURD,COSTS,RPT,IMPORT,OAR gated
 ```
 
 | Role | Main menu (≤ 7) | Phone bottom bar |
 | --- | --- | --- |
-| Owner | Beranda · Proyek ▸ (Proyek baru, Semua proyek, Dokumen) · Tagihan · Piutang awal · Pembelian · Stok ▸ (Stok barang, Terima barang, Keluarkan barang, Hitung stok, Riwayat stok, Cetak label) · Laporan ▸ (Piutang, Penjualan & uang masuk, Laba proyek, Nilai stok) · Data ▸ (Klien, Supplier, Barang & Jasa, Impor data) | Beranda · Proyek · Tagihan · Stok · Menu |
-| Admin Operasional | With the default toggles: Beranda · Proyek ▸ (Proyek baru, Semua proyek, Dokumen) · Tagihan · Piutang awal · Pembelian · Stok ▸ (the same six) · Data ▸ (Klien, Supplier, Barang & Jasa). Capabilities hide the rest: Pembelian and *Nilai stok* need `purchases.manage`; Laporan needs `reports.view` (toggle, off by default); *Laba proyek* needs `reports.profit`; *Impor data* needs `data.import` | Beranda · Proyek · Tagihan · Stok · Menu |
+| Owner | Beranda · Proyek ▸ (Proyek baru, Semua proyek, Dokumen) · Tagihan ▸ (Semua tagihan, Piutang awal) · Pembelian · Stok · Laporan ▸ (Piutang, Penjualan & uang masuk, Laba proyek, Nilai stok) · Data ▸ (Klien, Supplier, Barang & Jasa, Impor data) | Beranda · Proyek · Tagihan · Stok · Menu |
+| Admin Operasional | With the default toggles: Beranda · Proyek ▸ (Proyek baru, Semua proyek, Dokumen) · Tagihan ▸ (Semua tagihan, Piutang awal) · Stok · Data ▸ (Klien, Supplier, Barang & Jasa). Capabilities add the rest: Pembelian and *Nilai stok* need `purchases.manage` (toggle); Laporan needs `reports.view` (toggle, off by default); *Laba proyek* needs `reports.profit`; *Impor data* needs `data.import`; *Piutang awal* needs `billing.manage` | Beranda · Proyek · Tagihan · Stok · Menu |
+
+*Stok* is one entry: the stock hub S-43, which holds *Stok barang* and the stock card and opens *Terima barang*, *Keluarkan barang*, *Hitung stok*, *Riwayat stok* and *Cetak label* (the first two are also *Aksi cepat* and *Pencarian cepat* actions). The menu, its order and the bottom bar are pinned per role by T-UI-02 (`tests/js/navigation.test.ts`, JOGJA-DEF-008): no role sees more than seven groups.
 
 ## 2. End-to-end project flow
 
