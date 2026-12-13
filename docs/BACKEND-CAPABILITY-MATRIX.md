@@ -85,8 +85,8 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 40 pag
 | Action status | Count |
 | --- | --- |
 | browser-only | 8 |
-| implemented | 125 |
-| later slice | 12 |
+| implemented | 128 |
+| later slice | 9 |
 | partly later slice | 1 |
 
 ### Pages
