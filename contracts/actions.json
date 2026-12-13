@@ -1379,7 +1379,7 @@
       "precondition": "A company in scope is active; the client is active; a linked project is of the same company and client.", "enabled_when": "Always.", "disabled_reason": "—",
       "confirmation": "none",
       "validation": "Company in scope and active; client active (required); project optional, of the same company and client; legacy reference up to 100 characters, unique per company and client among active records; effective date not in the future; amount integer rupiah above 0; due date not before the effective date; notes up to 500 characters; client_uuid unique.",
-      "effect": "Creates the opening receivable with its own number PA-{kode}-{tahun}-{urut} (BR-77); it is no invoice, document or sale and carries no LJ number or tax figures; counts in Piutang, its ageing and Terlambat only; activity logged.",
+      "effect": "Creates the opening receivable with its own number PA-{kode}-{tahun}-{urut} (BR-76); it is no invoice, document or sale and carries no LJ number or tax figures; counts in Piutang, its ageing and Terlambat only; activity logged.",
       "success": "Piutang awal dicatat.",
       "failure": "422 beside fields (duplicate legacy reference, future effective date, due date before the effective date, client or project mismatch); inputs kept.",
       "recovery": "Retry is safe (same key returns the first result); a mistake: A-OAR-02 and record it again.",

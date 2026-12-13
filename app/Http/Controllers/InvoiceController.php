@@ -247,7 +247,7 @@ class InvoiceController extends Controller
 
     /**
      * *Piutang* by ageing (01-PRODUCT §6): the remaining amount of billed final invoices and of active opening receivables
-     * (JOGJA-GAP-010, BR-79) in the user's scope, in buckets that add up to the total. `opening` is the opening part, which
+     * (JOGJA-GAP-010, BR-76) in the user's scope, in buckets that add up to the total. `opening` is the opening part, which
      * the list rows never show (they link to S-77). Narrowed by company, client and search, never by the status filters.
      *
      * @param  callable(): Builder  $base

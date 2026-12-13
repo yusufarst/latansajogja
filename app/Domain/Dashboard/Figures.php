@@ -52,7 +52,7 @@ final class Figures
 
     /**
      * *Piutang* and its *Terlambat* part today, by company: the remaining amount of billed final invoices (BR-63, BR-64) plus
-     * that of active opening receivables (BR-79, due by their own due date). `opening*` is the opening part of each figure,
+     * that of active opening receivables (BR-76, due by their own due date). `opening*` is the opening part of each figure,
      * so a caller can still tell an invoice from a balance brought forward (the attention lines do).
      *
      * @param  list<int>  $companyIds
