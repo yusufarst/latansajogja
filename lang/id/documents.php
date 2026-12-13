@@ -5,6 +5,7 @@ return [
     'type_unavailable' => 'Jenis dokumen ini belum bisa dibuat dari proyek.',
     'not_final' => 'Dokumen ini bukan versi final terbaru.',
     'not_draft' => 'Hanya draf yang bisa diubah atau dihapus.',
+    'revision_date_locked' => 'Revisi :type memakai tanggal :type asli; tanggal tidak dapat diubah.',
     'future_date' => 'Tanggal dokumen tidak boleh setelah hari ini.',
     'signatory_invalid' => 'Pilih penanda tangan yang aktif di perusahaan penerbit.',
     'validity_before_date' => 'Tanggal berlaku tidak boleh sebelum tanggal dokumen.',

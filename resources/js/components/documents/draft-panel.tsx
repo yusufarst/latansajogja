@@ -47,7 +47,7 @@ export function DraftPanel({
     /** The *Simpan* row of the wide layout; the narrow layout keeps it in the sticky bar. */
     footer?: React.ReactNode;
 }) {
-    const { document, readiness, signatories, yearNote, scope, factsHref, project, followsNote } = props;
+    const { document, readiness, signatories, yearNote, dateLocked, scope, factsHref, project, followsNote } = props;
     const quotation = document.type === 'PNW';
     const joint = scope !== null;
     const toggleScope = (id: number, on: boolean) =>
@@ -120,8 +120,8 @@ export function DraftPanel({
                     value={values.document_date}
                     onValueChange={(value) => onChange('document_date', value)}
                     error={errors.document_date}
-                    disabled={!editable}
-                    hint={yearNote ?? undefined}
+                    disabled={!editable || dateLocked !== null}
+                    hint={dateLocked ?? yearNote ?? undefined}
                 />
                 <SelectField
                     id="doc-signatory"

@@ -61,6 +61,9 @@
                             "id": {
                                 "type": "integer"
                             },
+                            "is_active": {
+                                "type": "boolean"
+                            },
                             "legal_name": {
                                 "type": "string"
                             }
@@ -68,6 +71,7 @@
                         "required": [
                             "code",
                             "id",
+                            "is_active",
                             "legal_name"
                         ]
                     }
@@ -200,6 +204,9 @@
                             "id": {
                                 "type": "integer"
                             },
+                            "is_active": {
+                                "type": "boolean"
+                            },
                             "legal_name": {
                                 "type": "string"
                             }
@@ -207,6 +214,7 @@
                         "required": [
                             "code",
                             "id",
+                            "is_active",
                             "legal_name"
                         ]
                     }
@@ -295,6 +303,9 @@
                             "id": {
                                 "type": "integer"
                             },
+                            "is_active": {
+                                "type": "boolean"
+                            },
                             "legal_name": {
                                 "type": "string"
                             }
@@ -302,6 +313,7 @@
                         "required": [
                             "code",
                             "id",
+                            "is_active",
                             "legal_name"
                         ]
                     }

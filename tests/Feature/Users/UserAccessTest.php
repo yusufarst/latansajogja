@@ -100,9 +100,13 @@ test('an admin without any company sees only Profil & keamanan', function () {
     $this->get('/settings/profile')->assertOk()->assertInertia(fn ($page) => $page->where('companies', []));
     $this->get('/settings/password')->assertOk();
 
-    // A grant to an inactive company counts as none.
-    $admin->companies()->sync([Company::factory()->inactive()->create()->id]);
-    $this->get('/dashboard')->assertRedirect('/settings/profile');
+    // BR-05 (JOGJA-DEF-011): a grant to a deactivated company still counts, so the admin continues its existing projects;
+    // starting a new project there is refused (ProjectsTest).
+    $inactive = Company::factory()->inactive()->create();
+    $admin->companies()->sync([$inactive->id]);
+    $admin->forgetScope();
+    $this->get('/dashboard')->assertOk();
+    expect($admin->companyIds())->toBe([$inactive->id]);
 })->group('T-USR-02');
 
 test('purchase prices disappear without toggle.purchases (VR-03 base: the capability is shared with the UI)', function () {

@@ -14,6 +14,28 @@
                 "canSeeCosts": {
                     "type": "boolean"
                 },
+                "companies": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "code": {
+                                "type": "string"
+                            },
+                            "id": {
+                                "type": "integer"
+                            },
+                            "legal_name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "code",
+                            "id",
+                            "legal_name"
+                        ]
+                    }
+                },
                 "company": {
                     "type": "integer"
                 },
@@ -93,6 +115,7 @@
             },
             "required": [
                 "canSeeCosts",
+                "companies",
                 "company",
                 "openPurchases",
                 "purchase",
@@ -107,6 +130,28 @@
                 "canSeeCosts": {
                     "type": "boolean"
                 },
+                "companies": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "code": {
+                                "type": "string"
+                            },
+                            "id": {
+                                "type": "integer"
+                            },
+                            "legal_name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "code",
+                            "id",
+                            "legal_name"
+                        ]
+                    }
+                },
                 "company": {
                     "type": "integer"
                 },
@@ -186,6 +231,7 @@
             },
             "required": [
                 "canSeeCosts",
+                "companies",
                 "company",
                 "openPurchases",
                 "purchase",

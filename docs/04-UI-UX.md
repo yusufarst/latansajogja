@@ -1107,7 +1107,7 @@ Four reports, one screen layout (`reports/show`), reached from the *Laporan* gro
 | Readiness | *Finalkan* stays disabled while required data is missing; the reason lists each item with a field or link to fill it right there; warnings never block |
 | Company | Company badge (company code, neutral) on every project, document, purchase and stock record; the chip filters lists and figures (§7.1) |
 | Money and quantities | Money input accepts `12500000`, `12.500.000` or `Rp 12.500.000` (integer rupiah); quantities accept up to 3 decimals with a comma (`2,5`); totals add money only, never quantities of different products or units |
-| Dates | Future business dates are refused except due and validity dates; a document date in an earlier year shows *Tahun pada nomor mengikuti tanggal dokumen: {tahun}* |
+| Dates | Future business dates are refused except due and validity dates; a document date in an earlier year shows *Tahun pada nomor mengikuti tanggal dokumen: {tahun}*; the date of an Invoice or Nota revision is locked with the hint *Revisi {jenis} memakai tanggal {jenis} asli; tanggal tidak dapat diubah.* (BR-37); a tax version dated on or before the company's last issued document is refused beside its date (BR-23) |
 | Costs | Purchase prices, unit costs and stock values appear only with `purchases.manage` (VR-03); others see quantities |
 | Next step | One *Langkah berikutnya* per project and one queue row per step on Beranda ([05-FLOWS §3](05-FLOWS.md#3-next-step-rules)); they open the place where the step is done and never run a command by themselves |
 | Errors | Messages and recovery per [05-FLOWS §6](05-FLOWS.md#6-failure-and-recovery-matrix); a 409 keeps the user's input for re-applying |

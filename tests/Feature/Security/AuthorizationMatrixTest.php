@@ -82,7 +82,7 @@ test('every implemented action route answers guest, admin without capability and
         if (in_array($permission, ['guest', 'public'], true)) {
             continue;
         }
-        // An earlier owner call (A-CO-09) may have deactivated the company, which takes it out of the admin's scope.
+        // An earlier owner call (A-CO-09) may have deactivated the company, which refuses the admin's new projects there (BR-05).
         Company::query()->whereKey($company->id)->update(['is_active' => true]);
         $admin->forgetScope();
         // The S-47 routes take a count being made where the S-48 routes take a posted record.
