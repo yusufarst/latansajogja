@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * `ops:lock`: how the deploy workflow takes the operations lock around a deployment (docs/10 §10, §11).
+ * `ops:lock`: the operator checks the operations lock before merging a release pull request (`--status`) and may hold it
+ * around a deployment from the ops container's terminal (docs/10 §10, §11).
  *
  * The lock is a running process: it takes the same three layers as every job ({@see OperationsLock}: the lock file
  * shared with Kasir Latansa's ops worker, the PostgreSQL advisory lock and the `ops_requests` row), prints

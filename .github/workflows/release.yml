@@ -3,7 +3,10 @@
 # On main (outside deploy/ and docs/): build the root Dockerfile, smoke the exact image with PostgreSQL 18 and the real
 # database roles (T-OPS-01 and T-DP-04, docker/smoke), push it to GHCR by digest, classify the release by its changed
 # paths and open or update the single release pull request that pins deploy/Dockerfile and deploy/ops/Dockerfile to that
-# digest. Merging that pull request deploys production (deploy.yml) and happens only on the owner's authorization.
+# digest. Merging that pull request deploys production (Coolify's GitHub App source watches deploy/** on main; GitHub holds
+# no Coolify token, COMMON-STANDARD §12.4) and happens only on the owner's authorization. Every check of a release therefore
+# runs before the merge: the required `gate` status posted here, held pending while a release with migrations lacks the
+# owner's label (release-approval.yml re-checks it when a label changes).
 #
 # On a pull request that changes the image or this pipeline: the same build and image smoke, read-only (contents: read),
 # with no push, no release pull request and no commit status, so a broken image fails before it reaches main.
@@ -263,7 +266,7 @@ jobs:
           - **Migrations:** $migrations_text
           - **Gates on this commit:** ci \`gate\` green (checks, e2e, secrets); image smoke passed (T-OPS-01: migrations from empty and again, \`/up\`, \`/version\`, \`app:integrity\`, non-root, no \`.env\`/tests/docs; the finalize-and-download journey; T-DP-04: rows and files kept across a deployment, with and without an additive migration). [Run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)
 
-          **Merging this pull request deploys production** (deploy.yml, environment \`production\`, owner as reviewer). Merge only on the owner's authorization (G-12), after the checks of docs/07 §5: no deployment queued or running for either app, Kasir Latansa answers on \`/up\`, a verified backup less than 26 hours old (60 minutes when the release has migrations).
+          **Merging this pull request deploys production** (Coolify's GitHub App source, watch path \`deploy/**\`; no Coolify token in GitHub). Merge only on the owner's authorization (G-12), after the checks of docs/07 §5: no deployment queued or running for either app, no operation running on *Backup & Pemulihan* (\`ops:lock --status\` prints \`FREE\`), Kasir Latansa answers on \`/up\`, a verified backup less than 26 hours old (60 minutes when the release has migrations). A release with migrations keeps the \`gate\` status pending until the owner adds the label \`migration-approved-${GITHUB_SHA:0:12}\`.
 
           $note
 
@@ -289,7 +292,16 @@ jobs:
           # pushed it (docs/07 §2). The gate result is therefore posted here, on the exact release commit, and only after
           # every step above passed: the ci gate of the released main commit, the image smoke, the journey and T-DP-04 against
           # the image, the push by digest and the check that the release commit changes only the deploy pins.
-          gh api "repos/$GITHUB_REPOSITORY/statuses/$head_sha" -f state=success -f context=gate \
-            -f description="ci gate and image smoke passed on ${GITHUB_SHA:0:12}" \
+          # A release that adds migrations stays pending until the owner's label names this release (docs/10 §4, §11): merging
+          # deploys, so the approval is checked before the merge. release-approval.yml posts the status again when a label changes.
+          state=success; description="ci gate and image smoke passed on ${GITHUB_SHA:0:12}"
+          if [ "$migrations" != 0 ]; then
+            approval="migration-approved-${GITHUB_SHA:0:12}"
+            if ! gh api "repos/$GITHUB_REPOSITORY/issues/$number/labels" --jq '.[].name' | grep -qxF "$approval"; then
+              state=pending; description="$migrations migration(s): waiting for the owner's label $approval"
+            fi
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$head_sha" -f state="$state" -f context=gate \
+            -f description="$description" \
             -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
           echo "Release pull request #$number updated to $REF"

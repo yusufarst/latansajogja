@@ -24,8 +24,7 @@ flowchart LR
   REPO["GitHub repository"] --> CI["GitHub Actions: ci.yml, release.yml"]
   CI -->|Image by digest from main| GHCR["GHCR public package"]
   CI -->|Release pull request changes deploy/Dockerfile| REPO
-  REPO -->|Merged release PR| DEP["deploy.yml, environment production, owner review"]
-  DEP -->|Coolify deploy API| COOLIFY["Coolify"]
+  REPO -->|"Merged release PR (owner's authorization): GitHub App push, watch path deploy/**"| COOLIFY["Coolify"]
   COOLIFY -->|Pull by digest, rolling update| APP
   COOLIFY --> OPS
   KASIR["Kasir Latansa, own project and network, untouched"]

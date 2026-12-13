@@ -7,7 +7,8 @@ use Symfony\Component\Process\Process;
 | Docker Compose) runs only in GitHub Actions (.github/workflows/release.yml, docker/smoke/image-smoke.sh) and the production
 | smoke only against the live app (.github/workflows/smoke.yml). These tests pin down what those runs rely on, so a change
 | that would silently weaken the pipeline fails here first: pinned bases, no migration at start-up, a non-root image without
-| secrets, tests or docs, least-privilege workflows, the release classification and the deployment safeguards.
+| secrets, tests or docs, least-privilege workflows, the release classification and the deployment safeguards (no Coolify
+| token in GitHub: merging the release pull request deploys through Coolify's GitHub App source, COMMON-STANDARD §12.4).
 */
 
 function opsPipelineFile(string $path): string
@@ -103,7 +104,7 @@ test('T-DP-04 the image smoke compares rows and files across a redeploy and acro
     expect($migration)->toContain('create table smoke_additive')->toContain('add column smoke_note')
         ->not->toMatch('/\b(drop|truncate|delete\s+from|alter\s+column|rename)\b/i');
     // Nothing removes volumes, tears the stack down or prunes (the runner is discarded) and no workflow or helper resets a database.
-    foreach (['docker/smoke/compose.yaml', 'docker/release/coolify.sh', 'docker/release/classify.sh', ...array_map(fn (string $path) => str_replace(base_path().'/', '', $path), opsPipelineWorkflows())] as $path) {
+    foreach (['docker/smoke/compose.yaml', 'docker/release/classify.sh', ...array_map(fn (string $path) => str_replace(base_path().'/', '', $path), opsPipelineWorkflows())] as $path) {
         expect(opsPipelineCode($path))->not->toMatch('/compose\s+down|down\s+-v|volume\s+(rm|prune)|system\s+prune|migrate:fresh|migrate:reset|migrate:rollback|db:wipe/', $path);
     }
     $smoke = opsPipelineCode('docker/smoke/image-smoke.sh');
@@ -282,47 +283,55 @@ test('T-OPS-01 the classification reads every path as itself: a moved migration 
     }
 })->group('T-OPS-01');
 
-test('T-OPS-01 release.yml reads the classification as data and the Coolify token never reaches an argument', function () {
-    $release = opsPipelineCode('.github/workflows/release.yml');
-    expect(preg_match('/(^|[\s;&|(])eval\s/m', $release))->toBe(0)
-        ->and($release)->toContain("while IFS='=' read -r key value")->toContain('classify.sh printed an unknown key');
-
-    $helper = opsPipelineCode('docker/release/coolify.sh');
-    // The header file carries the token; curl reads it with -H @file. No argument list names the token.
-    expect($helper)->toContain('-H "@${header_file}"')->toContain('umask 077')->toContain("trap 'rm -f")
-        ->and(preg_match('/(-H|--header)\s+"[^"]*COOLIFY_TOKEN/', $helper))->toBe(0)
-        ->and(preg_match('/curl[^\n]*COOLIFY_TOKEN/', $helper))->toBe(0);
+test('T-OPS-01 release.yml reads the classification as data', function () {
+    foreach (['.github/workflows/release.yml', '.github/workflows/release-approval.yml'] as $path) {
+        $code = opsPipelineCode($path);
+        expect(preg_match('/(^|[\s;&|(])eval\s/m', $code))->toBe(0, $path)
+            ->and($code)->toContain("while IFS='=' read -r key value")->toContain('classify.sh printed an unknown key');
+    }
 })->group('T-OPS-01');
 
-test('T-DP-04 deploy.yml needs the owner, a pinned digest with a green gate, an approved migration and the operations lock', function () {
-    $deploy = opsPipelineFile('.github/workflows/deploy.yml');
-    $helper = opsPipelineFile('docker/release/coolify.sh');
+test('T-DP-04 merging the release pull request is the only path to production: GitHub holds no Coolify token and no deploy workflow', function () {
+    // COMMON-STANDARD §12.4: Coolify's GitHub App source deploys deploy/** on main; no deployment secret or token in GitHub.
+    expect(file_exists(base_path('.github/workflows/deploy.yml')))->toBeFalse()
+        ->and(file_exists(base_path('docker/release/coolify.sh')))->toBeFalse();
+    foreach ([...opsPipelineWorkflows(), ...(glob(base_path('docker/release/*')) ?: [])] as $file) {
+        $text = (string) file_get_contents($file);
+        expect($text)->not->toMatch('/coolify[_-]?(token|url|api)|COOLIFY_|\$\{\{\s*secrets\.|environment:\s*production|\/api\/v1\/deploy/i', basename($file));
+    }
+    // Only ci.yml runs artisan (against its own disposable databases); no release workflow reaches production with it.
+    foreach (opsPipelineWorkflows() as $file) {
+        if (basename($file) !== 'ci.yml') {
+            expect(str_contains((string) file_get_contents($file), 'artisan'))->toBeFalse(basename($file));
+        }
+    }
+})->group('T-DP-04');
 
-    // Only a merged change of deploy/ on main starts it; nothing else can, and no agent can start it by hand.
-    expect($deploy)->toContain('branches: [main]')->toContain("paths: ['deploy/**']")->toContain('environment: production');
-    expect(opsPipelineCode('.github/workflows/deploy.yml'))->not->toContain('workflow_dispatch')->not->toContain('pull_request');
-    // The secrets exist in the deploy job only, never in `plan`, and only by name.
-    [$plan, $deployJob] = explode("\n  deploy:\n", $deploy, 2);
-    expect($plan)->not->toContain('secrets.')->and($deployJob)->toContain('secrets.COOLIFY_URL')->toContain('secrets.COOLIFY_TOKEN')
-        ->toContain('secrets.COOLIFY_WEB_UUID')->toContain('secrets.COOLIFY_OPS_UUID')->toContain('secrets.COOLIFY_OPS_EXEC_URL');
-    // Plan: digest, revision on main, gate, release pull request, migration approval.
-    expect($plan)->toContain('sha256:')->toContain('check_name=gate')->toContain('merge-base --is-ancestor')->toContain('migration-approved-')
-        ->toContain('the same digest')->toContain('placeholder')->toContain('RELEASE_BRANCH');
-    // Deploy: the lock first, web before ops, the lock given back only when this run took it; nothing migrates.
-    expect(strpos($deployJob, 'coolify.sh lock'))->toBeLessThan(strpos($deployJob, 'coolify.sh deploy web'))
-        ->and(strpos($deployJob, 'coolify.sh deploy web'))->toBeLessThan(strpos($deployJob, 'coolify.sh deploy ops'))
-        ->and($deployJob)->toContain("steps.lock.conclusion == 'success'");
-    preg_match_all('/artisan\s+(\S+)/', opsPipelineCode('.github/workflows/deploy.yml')."\n".opsPipelineCode('docker/release/coolify.sh'), $artisan);
-    expect(array_unique($artisan[1]))->toBe(['ops:lock']);
-    // The lock fails closed when there is no way into the ops container.
-    expect($helper)->toContain('COOLIFY_OPS_EXEC_URL:?')->toContain('LOCK_ACQUIRED')->toContain('LOCK_BUSY')->toContain('ops:lock --release');
+test('T-DP-04 a release with migrations keeps the gate pending until the owner labels this release, re-checked when a label changes', function () {
+    $release = opsPipelineFile('.github/workflows/release.yml');
+    [, $tail] = explode('A release that adds migrations stays pending', $release, 2);
+    expect($tail)->toContain('migration-approved-${GITHUB_SHA:0:12}')->toContain('state=pending')->toContain('-f state="$state" -f context=gate');
+    expect(strpos($tail, 'state=pending'))->toBeLessThan(strpos($tail, 'context=gate'));
+
+    $approval = opsPipelineFile('.github/workflows/release-approval.yml');
+    $code = opsPipelineCode('.github/workflows/release-approval.yml');
+    // Only a label change of this repository's release branch starts it; it holds no secret and writes only the commit status.
+    expect($approval)->toContain('types: [labeled, unlabeled]')->toContain("github.event.pull_request.head.ref == 'release/next'")
+        ->toContain('github.event.pull_request.head.repo.full_name == github.repository')->toContain('statuses: write')
+        ->and(substr_count($approval, ': write'))->toBe(1)->and($code)->not->toContain('workflow_dispatch')->not->toContain('git push');
+    // It re-checks what release.yml checked: one digest in both pins, the released commit on main, only the pins changed, the image
+    // built from it, its ci gate green; and success with migrations only with the label naming this release.
+    expect($code)->toContain('must pin the same digest')->toContain('merge-base --is-ancestor "$version" origin/main')
+        ->toContain('deploy/Dockerfile|deploy/ops/Dockerfile')->toContain('was not built from')->toContain('check_name=gate')
+        ->toContain('docker/release/classify.sh')->toContain('approval="migration-approved-${version:0:12}"')->toContain('grep -qxF "$approval"')
+        ->toContain('post pending');
 })->group('T-DP-04');
 
 test('T-OPS-04 smoke.yml is read-only: it holds no secret, posts nothing, and checks the live app as the gate lists', function () {
     $smoke = opsPipelineFile('.github/workflows/smoke.yml');
 
     expect($smoke)->not->toContain('secrets.')->not->toContain('-X POST')->not->toContain('--data')->not->toContain('db:seed')
-        ->not->toContain(': write')->toContain('workflow_run')->toContain('workflows: [deploy]')->toContain('workflow_dispatch');
+        ->not->toContain(': write')->toContain("paths: ['deploy/**']")->toContain('workflow_dispatch');
     foreach ([
         '/version', '"$APP_URL/up"', '/login', 'strict-transport-security', 'cookie Secure', 'cookie HttpOnly', 'SameSite=Lax', 'host-only',
         'HTTP redirects to HTTPS', 'TLS certificate valid for at least 14 days', 'no debug output', '$SIBLING_UP', 'seq 1 85',

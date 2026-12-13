@@ -56,7 +56,7 @@ Present in the checkpoint:
     - root `Dockerfile` with the pinned `age` and PostgreSQL 18 client binaries, `.dockerignore`, `deploy/`;
     - no migration at start-up; `/up` returns 503 `SCHEMA_BEHIND`;
     - `ops:work` and `app:migrate` (docs/10 §4);
-    - `release.yml`, `deploy.yml` (protected environment), `smoke.yml`;
+    - `release.yml`, `release-approval.yml`, `smoke.yml` (no Coolify token in GitHub; the GitHub App source deploys a merged release, COMMON-STANDARD §12.4);
     - `app:integrity`, `app:prune`, `system_runs`, the backup line in _Perlu perhatian_, `/up` and `/version`;
     - tests T-OPS-01…04 and T-DP-03/04.
     - Also align docs/10 with COMMON-STANDARD 1.5.0 §12.3–§12.10.
@@ -159,7 +159,7 @@ None of these is done, and none may be done by an agent (details in docs/STATUS.
 
 - Kasir Latansa released first.
 - Recovery key created and stored in two places; external copy stored and verified (HW-08).
-- Go-live decision and server preparation (S19), including the GitHub environment `production` with the owner as required reviewer and the `ops:lock` execution channel that `deploy.yml` waits for (it fails closed until then).
+- Go-live decision and server preparation (S19), including the Coolify GitHub App source with watch path `deploy/**` and the owner's decision to turn its automatic deployment on.
 - Confirm or change the S15 defaults (STATUS §12) and answer Q-24, Q-25 and Q-11.
 - A separate owner authorization for the Latansa Jogja release. No agent connects to production, Coolify or DNS.
 
