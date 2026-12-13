@@ -169,7 +169,7 @@ Page types follow [COMMON-STANDARD §5.4][cs54]: Hub/list, Detail, Task, Setting
 | S-23 | Barang & Harga | Task | Review, small edits, scan to add | Grid from 768 px; list + edit sheet on phones; *Tempel dari Excel* from 768 px |
 | S-24 | Penawaran & Pesanan | Detail | Record the client order | Quotation versions; client order (SPK/SP/SIPLAH) |
 | S-25 | Pengiriman / Serah terima | Detail | Confirm receipt with the camera | Deliveries, receipt, returns, BAST/BAPB |
-| S-26 | Tagihan & Pembayaran | Detail | Record a payment | Invoices, billed mark, payments with their *Kuitansi Pembayaran*, Kuitansi/Lampiran/SPP |
+| S-26 | Tagihan & Pembayaran | Detail | Record a payment | Invoices, billed mark, *Faktur pajak {NSFP}* or *Belum ada faktur pajak* on a final invoice with PPN (*Simpan nomor faktur pajak*, A-INV-07), payments with their *Kuitansi Pembayaran*, Kuitansi/Lampiran/SPP |
 | S-27 | Selesai | Detail | Close the project | Completion checks |
 | S-28 | Dokumen proyek | Hub/list | Check readiness, download or share | Pack, *Data untuk dokumen*, bulk finalize, ZIP, uploads |
 | S-29 | Biaya & Pembelian | Detail | Read costs | The project's purchases and other costs; profit with `reports.profit` |
@@ -177,7 +177,7 @@ Page types follow [COMMON-STANDARD §5.4][cs54]: Hub/list, Detail, Task, Setting
 | S-31 | Daftar dokumen (*Dokumen*) | Hub/list | Find a document by number | Cross-project list |
 | S-32 | Riwayat proyek | Detail | Read | Activity of one project |
 | S-33 | Surat Jalan (form) | Task | Pick goods by scanning at the shelf | New or draft delivery: quantities, source per line, *Isi dengan pindai* |
-| S-40 | Daftar tagihan (*Tagihan*) | Hub/list | Who owes what | Ageing filter; *Catat pembayaran*; its *Piutang* block adds *termasuk piutang awal Rp…* linking to S-77 when opening receivables stand (BR-76) |
+| S-40 | Daftar tagihan (*Tagihan*) | Hub/list | Who owes what | Ageing filter; *Catat pembayaran*; a *Belum ada faktur pajak* badge on a final invoice with PPN without an NSFP; its *Piutang* block adds *termasuk piutang awal Rp…* linking to S-77 when opening receivables stand (BR-76) |
 | S-41 | Daftar pembelian (*Pembelian*) | Hub/list | What is ordered, not received or unpaid | Company-level purchases |
 | S-42 | Pembelian | Task (form) / Detail | Read, mark ordered | Lines with *Masuk stok*, PO, receipts, supplier payments |
 | S-43 | Stok | Hub/list | Check a quantity by scanning | Balances per company with No. and product photos; shortcuts on phones |

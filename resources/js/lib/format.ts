@@ -176,3 +176,10 @@ export function todayWib(now: Date = new Date()): string {
 
     return `${p.y}-${pad(p.m)}-${pad(p.d)}`;
 }
+
+/** `0100002612345678` → `010.000-26.12345678`: the 16-digit NSFP in its printed groups; 17 digits stay as typed. */
+export function formatTaxInvoiceNumber(digits: string): string {
+    return digits.length === 16
+        ? `${digits.slice(0, 3)}.${digits.slice(3, 6)}-${digits.slice(6, 8)}.${digits.slice(8)}`
+        : digits;
+}

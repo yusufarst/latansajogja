@@ -662,6 +662,13 @@ return [
         'disabled_reason' => null,
         'success' => 'List shown; five distinct list states.',
     ],
+    'A-INV-07' => [
+        'label' => 'Simpan nomor faktur pajak',
+        'confirm' => null,
+        'confirm_button' => null,
+        'disabled_reason' => 'Hanya tagihan final yang memuat PPN punya faktur pajak.',
+        'success' => 'Nomor faktur pajak disimpan.',
+    ],
     'A-PAY-01' => [
         'label' => 'Catat pembayaran',
         'confirm' => 'Catat sebagai lebih bayar? Pembayaran melebihi sisa tagihan sebesar Rp{x}.',

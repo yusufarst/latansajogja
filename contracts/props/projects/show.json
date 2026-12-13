@@ -646,6 +646,25 @@
                                                     "visible"
                                                 ]
                                             },
+                                            "A-INV-07": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "enabled": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "reason": {
+                                                        "type": "null"
+                                                    },
+                                                    "visible": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "enabled",
+                                                    "reason",
+                                                    "visible"
+                                                ]
+                                            },
                                             "A-PAY-01": {
                                                 "type": "object",
                                                 "properties": {
@@ -690,6 +709,7 @@
                                             "A-INV-03",
                                             "A-INV-04",
                                             "A-INV-05",
+                                            "A-INV-07",
                                             "A-PAY-01",
                                             "A-PAY-03"
                                         ]
@@ -1000,6 +1020,9 @@
                                     "layout_label": {
                                         "type": "string"
                                     },
+                                    "needs_tax_invoice": {
+                                        "type": "boolean"
+                                    },
                                     "overdue_days": {
                                         "type": "integer"
                                     },
@@ -1211,6 +1234,9 @@
                                     "subtotal": {
                                         "type": "integer"
                                     },
+                                    "tax_invoice_number": {
+                                        "type": "null"
+                                    },
                                     "tax_mode": {
                                         "type": "string"
                                     },
@@ -1261,6 +1287,7 @@
                                     "label",
                                     "layout",
                                     "layout_label",
+                                    "needs_tax_invoice",
                                     "overdue_days",
                                     "payment_label",
                                     "payment_status",
@@ -1270,6 +1297,7 @@
                                     "settled",
                                     "status",
                                     "subtotal",
+                                    "tax_invoice_number",
                                     "tax_mode",
                                     "tax_mode_label",
                                     "termin_amount",
@@ -4648,6 +4676,25 @@
                                                     "visible"
                                                 ]
                                             },
+                                            "A-INV-07": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "enabled": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "reason": {
+                                                        "type": "null"
+                                                    },
+                                                    "visible": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "enabled",
+                                                    "reason",
+                                                    "visible"
+                                                ]
+                                            },
                                             "A-PAY-01": {
                                                 "type": "object",
                                                 "properties": {
@@ -4692,6 +4739,7 @@
                                             "A-INV-03",
                                             "A-INV-04",
                                             "A-INV-05",
+                                            "A-INV-07",
                                             "A-PAY-01",
                                             "A-PAY-03"
                                         ]
@@ -5002,6 +5050,9 @@
                                     "layout_label": {
                                         "type": "string"
                                     },
+                                    "needs_tax_invoice": {
+                                        "type": "boolean"
+                                    },
                                     "overdue_days": {
                                         "type": "integer"
                                     },
@@ -5207,6 +5258,9 @@
                                     "subtotal": {
                                         "type": "integer"
                                     },
+                                    "tax_invoice_number": {
+                                        "type": "null"
+                                    },
                                     "tax_mode": {
                                         "type": "string"
                                     },
@@ -5257,6 +5311,7 @@
                                     "label",
                                     "layout",
                                     "layout_label",
+                                    "needs_tax_invoice",
                                     "overdue_days",
                                     "payment_label",
                                     "payment_status",
@@ -5266,6 +5321,7 @@
                                     "settled",
                                     "status",
                                     "subtotal",
+                                    "tax_invoice_number",
                                     "tax_mode",
                                     "tax_mode_label",
                                     "termin_amount",

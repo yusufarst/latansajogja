@@ -185,6 +185,7 @@ final class InvoiceWriter
                 'quantity' => $line['quantity'],
                 'unit' => $line['unit'],
                 'unit_price' => $line['unit_price'],
+                'applies_invoice_id' => $line['applies_invoice_id'] ?? null,
             ]);
         }
         foreach ($plan->deliveryIds as $deliveryId) {

@@ -22,6 +22,7 @@ use App\Support\Copy;
 use App\Support\Tx;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -357,6 +358,12 @@ final class DocumentDrafts
         $payments = $invoice->payments()->where('status', 'active')->count();
         if ($payments > 0) {
             throw ValidationException::withMessages(['reason' => Copy::action('A-DOC-11', 'disabled_reason', ['n' => $payments])]);
+        }
+        // JOGJA-GAP-003: a down payment deducted by an invoice that counts stays until that invoice is voided first.
+        $deducting = DB::table('invoice_lines as l')->join('invoices as i', 'i.id', '=', 'l.invoice_id')
+            ->where('l.applies_invoice_id', $invoice->id)->where('i.status', '<>', 'void')->count();
+        if ($deducting > 0) {
+            throw ValidationException::withMessages(['reason' => __('billing.down_payment_applied', ['n' => $deducting])]);
         }
         self::voidLocked($locked, $reason, $user);
         InvoiceDocuments::voidAll($invoice, $reason, $user);

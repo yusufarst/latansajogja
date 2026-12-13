@@ -46,6 +46,15 @@ final class InvoiceFinalizer
                     'selesai' => BillingFigures::plain($settled),
                 ])]);
             }
+            // JOGJA-GAP-003: a down payment never falls below what the Per pengiriman invoices already deduct from it. The
+            // project value cannot fall below what is invoiced either (A-PRJ-05), so this is a second line of defence.
+            $deducted = -(int) DB::table('invoice_lines as l')->join('invoices as i', 'i.id', '=', 'l.invoice_id')
+                ->where('l.applies_invoice_id', $invoice->id)->where('i.status', '<>', 'void')->sum('l.amount');
+            if ($deducted > 0 && BillingFigures::share($plan->total(), $plan->totals->ppn, $project->tax_mode) < $deducted) {
+                throw ValidationException::withMessages(['document' => Copy::fill(__('billing.revise_below_deducted'), [
+                    'dipotong' => BillingFigures::plain($deducted),
+                ])]);
+            }
         }
 
         return $plan;
@@ -84,6 +93,7 @@ final class InvoiceFinalizer
                     'quantity' => $line['quantity'],
                     'unit' => $line['unit'],
                     'unit_price' => $line['unit_price'],
+                    'applies_invoice_id' => $line['applies_invoice_id'] ?? null,
                 ]);
             }
             $before = $invoice->total;

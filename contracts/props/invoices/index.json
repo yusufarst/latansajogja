@@ -178,6 +178,9 @@
                                     "layout_label": {
                                         "type": "string"
                                     },
+                                    "needs_tax_invoice": {
+                                        "type": "boolean"
+                                    },
                                     "number": {
                                         "type": [
                                             "null",
@@ -246,6 +249,9 @@
                                     "status": {
                                         "type": "string"
                                     },
+                                    "tax_invoice_number": {
+                                        "type": "null"
+                                    },
                                     "total": {
                                         "type": "integer"
                                     }
@@ -261,6 +267,7 @@
                                     "id",
                                     "label",
                                     "layout_label",
+                                    "needs_tax_invoice",
                                     "number",
                                     "overdue_days",
                                     "pay",
@@ -270,6 +277,7 @@
                                     "remaining",
                                     "settled",
                                     "status",
+                                    "tax_invoice_number",
                                     "total"
                                 ]
                             }
@@ -655,6 +663,9 @@
                                     "layout_label": {
                                         "type": "string"
                                     },
+                                    "needs_tax_invoice": {
+                                        "type": "boolean"
+                                    },
                                     "number": {
                                         "type": "string"
                                     },
@@ -714,6 +725,9 @@
                                     "status": {
                                         "type": "string"
                                     },
+                                    "tax_invoice_number": {
+                                        "type": "null"
+                                    },
                                     "total": {
                                         "type": "integer"
                                     }
@@ -729,6 +743,7 @@
                                     "id",
                                     "label",
                                     "layout_label",
+                                    "needs_tax_invoice",
                                     "number",
                                     "overdue_days",
                                     "pay",
@@ -738,6 +753,7 @@
                                     "remaining",
                                     "settled",
                                     "status",
+                                    "tax_invoice_number",
                                     "total"
                                 ]
                             }

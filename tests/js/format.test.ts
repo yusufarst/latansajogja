@@ -8,6 +8,7 @@ import {
     formatPlaceAndDate,
     formatQuantity,
     formatRupiah,
+    formatTaxInvoiceNumber,
     formatTime,
     parseDateCompact,
     parseQuantity,
@@ -68,5 +69,12 @@ describe('format.ts', () => {
         expect(parseDateCompact('31-02-2026')).toBeNull();
         expect(parseDateCompact('2026-09-08')).toBeNull();
         expect(parseDateCompact('29-02-2028')).toBe('2028-02-29');
+    });
+});
+
+describe('formatTaxInvoiceNumber (T-INV-04)', () => {
+    test('a 16-digit NSFP prints in its groups; a 17-digit one stays as stored', () => {
+        expect(formatTaxInvoiceNumber('0100002612345678')).toBe('010.000-26.12345678');
+        expect(formatTaxInvoiceNumber('04002600012345678')).toBe('04002600012345678');
     });
 });
