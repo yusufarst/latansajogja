@@ -197,7 +197,7 @@ class ProjectController extends Controller
     {
         $id = $project->id;
 
-        return self::clientLocked($project)
+        return DB::table('documents')->where('project_id', $id)->where('status', '<>', 'draft')->exists()
             || DB::table('deliveries')->where('project_id', $id)->where('status', '<>', 'draft')->exists()
             || DB::table('delivery_returns')->where('project_id', $id)->exists()
             || DB::table('purchases')->where('project_id', $id)->where('status', '<>', 'draft')->exists()
@@ -206,10 +206,14 @@ class ProjectController extends Controller
             || DB::table('payments')->where('project_id', $id)->exists();
     }
 
-    /** BR-10 and JOGJA-GAP-014: a final (or revised or void) document names the client and unit, so both are fixed. */
+    /**
+     * BR-10, JOGJA-GAP-014 and decision J-03: the first final invoice (or Nota, also once revised or void, because its
+     * number was issued to that client) fixes the client and unit; a final Penawaran, Surat Jalan or BAST does not. Every
+     * Kuitansi, Lampiran and SPP is built from such an invoice, so it is covered too. The company lock above stays wider.
+     */
     public static function clientLocked(Project $project): bool
     {
-        return DB::table('documents')->where('project_id', $project->id)->where('status', '<>', 'draft')->exists();
+        return DB::table('invoices')->where('project_id', $project->id)->where('status', '<>', 'draft')->exists();
     }
 
     /**
