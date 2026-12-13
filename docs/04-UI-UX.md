@@ -851,6 +851,16 @@ Kartu stok shows the product with its photo (96 px; tapping it opens the full ph
 
 Labels follow BR-108 and [IS-21][cs8]: name, code as text and a barcode that scans back to the product. *Mulai di label ke* appears for A4 sheets only (a partly used sheet). The print dialog opens at 100 % scale; afterwards focus returns to the scan field.
 
+Defaults of the S16 build (JOGJA-GAP-017); each is a default until the owner decides otherwise.
+
+- **Opening (A-LBL-02).** Empty (*Belum ada barang.*), with `?products=` (the rows selected on S-53, or the product of S-44: 1 label each, in the order of the list, unknown or malformed ids ignored, an inactive product named in a note and left out) or with `?receipt=` (a posted receipt inside the user's company scope; a cancelled receipt, another company's, a count or an unknown record is 404). From a receipt each product's received quantities are added up and rounded up to whole labels (2,5 pcs = 3 labels), at least 1 and at most 500. Purchase lines taken straight to the client (*Langsung ke klien*, not into stock) and free-text lines are not labelled: only what was received into stock.
+- **The barcode (BR-108).** The first manufacturer barcode, in the order stored, that is a valid EAN-13 or UPC-A (length and check digit, a leading zero kept); otherwise the product code as Code 128 (printable ASCII). Any other barcode is the maker's own and is never printed. Each line says which it will be (*Code 128*, *EAN-13 0012345678905*); an EAN-13 or UPC-A label also prints its digits under the bars, and every label prints the product code as text.
+- **Size (IS-21).** Module 0,33 mm, bars 13,2 mm high (40 modules), quiet zone 10 modules each side, drawn as inline SVG with `shape-rendering: crispEdges`. A code too long to fit at that module width on the chosen paper is refused with the product's name, never shrunk (the longest symbol: 180 modules on A4, 145 on the 58 mm roll, 218 on the 80 mm roll).
+- **Paper.** A4: 24 labels per sheet (3 × 8, 70 × 37 mm, the common sticker sheet), *Mulai di label ke* 1–24 skips the cells already used on the first sheet; the start position is sent for A4 only. Rolls: one label per page, 58 × 35 mm or 80 × 35 mm, printable width 48 mm or 72 mm. The default paper is the one saved on S-75.
+- **Limits.** 500 labels of one product and 5.000 labels in one print: a technical safeguard for the size of the print view (about 7 MB at 5.000), not a business rule; the screen says so with *Terlalu banyak label dalam satu cetakan (maksimal 5.000).* and the print button stays disabled.
+- **Scanning (T-SCAN-02).** A scan adds the product with 1 label, or +1 when it is already a line; `24*` before a scan sets the count of that add (whole numbers, at most 500). An inactive product is refused (*{barang} nonaktif.*); an unknown code shows the panel with *Tambah barang baru*, *Tautkan ke barang* and *Cari manual*. A scan never prints.
+- **No result panel.** Nothing is saved on S-55 or by *Cetak label*, so IS-16 does not apply; printing again is always possible. If the server refuses the print (a product made inactive since the page opened, a code too long for the paper), the print frame receives a page with the reasons, S-55 shows them under the scan field and nothing is printed.
+
 ### 8.14 Perangkat ini (S-75)
 
 ```text
@@ -877,7 +887,7 @@ Labels follow BR-108 and [IS-21][cs8]: name, code as text and a barcode that sca
 └──────────────────────────────────────┘
 ```
 
-Settings belong to this browser on this device (`latansajogja.device.v1`); a line under the title says so in one sentence. Defaults: gap 35 ms (20–80), *Scanner terpasang* off, *Bunyi saat scan* on, labels A4. The suffix is not a setting: scanners are configured to send Enter (IS-02). When the test reads another suffix or none, it says *Akhiran scanner bukan Enter. Atur scanner agar mengirim Enter, lalu uji lagi.* The test stores and sends nothing (IS-23).
+Settings belong to this browser on this device (`latansajogja.device.v1`); a line under the title says so in one sentence. Defaults: gap 35 ms (20–80), *Scanner terpasang* off, *Bunyi saat scan* on, labels A4. The suffix is not a setting: scanners are configured to send Enter (IS-02). When the test reads another suffix or none, it says *Akhiran scanner bukan Enter. Atur scanner agar mengirim Enter, lalu uji lagi.* The test stores and sends nothing (IS-23). *Cetak label uji* (A-DEV-03) prints three sample labels (an EAN-13 with a leading zero, a UPC-A and an alphanumeric Code 128) on the paper chosen in the form, saved or not, so the printer and the paper are checked before a real run (HW-01, HW-03); it uses no product and stores nothing, on the server or in the browser.
 
 ### 8.15 Pengaturan › Perusahaan (desktop first)
 
@@ -951,7 +961,7 @@ Desktop list, filtered to goods and sorted by name, page 2 of 2:
 2 dipilih  [Cetak label]              Menampilkan 26–28 dari 28 · ‹ Sebelumnya   Halaman 2 dari 2   Berikutnya ›
 ```
 
-- Phones show the two-line rows of §8.12 with the default price in place of the quantity. *Tambah barang baru* opens the empty form (A-MD-07); *Cetak label* (A-LBL-02) opens S-55 with the selected rows.
+- Phones show the two-line rows of §8.12 with the default price in place of the quantity. *Tambah barang baru* opens the empty form (A-MD-07). With `inventory.manage` each row has a checkbox (*Pilih {nama}*) after *No.* and before the photo; the rows selected on the current page show a bar *2 dipilih* with *Kosongkan pilihan* and *Cetak label* (A-LBL-02), which opens S-55 with 1 label per selected product.
 
 ### 8.17 Backup & Pemulihan (S-76)
 

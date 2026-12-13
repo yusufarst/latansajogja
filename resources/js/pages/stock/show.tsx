@@ -1,4 +1,5 @@
 import { Link, router } from '@inertiajs/react';
+import { Printer } from 'lucide-react';
 import { ListPagination } from '@/components/list/list-pagination';
 import { ListError, ListSkeleton } from '@/components/list/list-states';
 import type { Paged } from '@/components/list/types';
@@ -7,11 +8,14 @@ import { ProductPhotoButton } from '@/components/products/product-photo';
 import { CostIncompleteBadge, StockMinusBadge } from '@/components/stock/badges';
 import type { CompanyBalance, Movement } from '@/components/stock/types';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useListLayout } from '@/hooks/use-list-layout';
 import { useListLoad } from '@/hooks/use-list-load';
 import AppLayout from '@/layouts/app-layout';
+import { actions } from '@/lib/actions';
 import { formatDateCompact, formatRupiah } from '@/lib/format';
+import { labelsUrl } from '@/lib/labels';
 import { isBelowZero, signedQuantity, stockQuantity } from '@/lib/stock';
 import { cn } from '@/lib/utils';
 import { show as projectShow } from '@/routes/projects';
@@ -62,6 +66,12 @@ export default function StockShow({ product, company, balances, movements, canSe
                         {!product.track_stock && ' · Tidak dilacak stoknya'}
                     </p>
                 </div>
+                <Button asChild variant="outline" className="min-h-11 md:min-h-9">
+                    <Link href={labelsUrl({ products: [product.id] })} data-test="card-labels">
+                        <Printer aria-hidden="true" />
+                        {actions['A-LBL-02'].label}
+                    </Link>
+                </Button>
                 {balances.length > 1 && (
                     <SelectField
                         id="stock-company"

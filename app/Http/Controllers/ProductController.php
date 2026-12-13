@@ -60,6 +60,8 @@ class ProductController extends Controller
             'filters' => ['q' => $q, 'kind' => $kind, 'status' => $status, 'sort' => $sort],
             'kinds' => Product::KINDS,
             'canManage' => $manage,
+            // A-LBL-02 *Cetak label* (S-55) needs inventory.manage; S-53 offers it only to those who have it.
+            'canLabel' => $request->user()->hasCapability(Capability::InventoryManage),
             // The empty form of A-MD-07, prefilled from an unknown scanned code (IS-11): ?baru=1&kode=…
             'newProduct' => $manage && $request->boolean('baru')
                 ? ['barcode' => self::cleanCode((string) $request->query('kode', ''))]

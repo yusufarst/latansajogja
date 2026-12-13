@@ -11,6 +11,9 @@
         "admin": {
             "type": "object",
             "properties": {
+                "canLabel": {
+                    "type": "boolean"
+                },
                 "canManage": {
                     "type": "boolean"
                 },
@@ -149,6 +152,7 @@
                 }
             },
             "required": [
+                "canLabel",
                 "canManage",
                 "filters",
                 "kinds",
@@ -159,6 +163,9 @@
         "owner": {
             "type": "object",
             "properties": {
+                "canLabel": {
+                    "type": "boolean"
+                },
                 "canManage": {
                     "type": "boolean"
                 },
@@ -297,6 +304,7 @@
                 }
             },
             "required": [
+                "canLabel",
                 "canManage",
                 "filters",
                 "kinds",
