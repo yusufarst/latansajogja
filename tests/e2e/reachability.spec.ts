@@ -447,6 +447,7 @@ test.describe('T-UI-02 reachability', () => {
         const menuPaths: Record<string, string> = {
             Dokumen: '/documents',
             Tagihan: '/invoices',
+            'Piutang awal': '/opening-receivables',
             Pembelian: '/purchases',
             Stok: '/stock',
             Klien: '/clients',
@@ -525,6 +526,7 @@ test.describe('T-UI-02 reachability', () => {
                 '/projects',
                 '/documents',
                 '/invoices',
+                '/opening-receivables',
                 '/stock',
                 '/clients',
                 '/suppliers',
