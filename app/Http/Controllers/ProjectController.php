@@ -146,7 +146,7 @@ class ProjectController extends Controller
                 'client_id' => (int) $data['client_id'] !== $locked->client_id,
                 'client_unit_id' => $unitId !== $locked->client_unit_id,
             ]);
-            if ($moved !== [] && self::companyLocked($locked)) {
+            if ($moved !== [] && self::clientLocked($locked)) {
                 throw ValidationException::withMessages(array_map(fn () => __('projects.client_locked'), $moved));
             }
 
@@ -187,8 +187,27 @@ class ProjectController extends Controller
         return back(303);
     }
 
-    /** BR-10: the company, client and unit are fixed once any document of the project is final (or revised or void). */
+    /**
+     * BR-10: the company is fixed once any document of the project is final (or revised or void) and, JOGJA-DEF-009,
+     * once a fact of that company points at the project: a delivery past Draf, a return, a purchase past Draf, a posted
+     * or cancelled stock record or any stock movement. Those rows are frozen or keep the company of their numbers, so
+     * moving them would fail; the project is duplicated to the other company instead.
+     */
     public static function companyLocked(Project $project): bool
+    {
+        $id = $project->id;
+
+        return self::clientLocked($project)
+            || DB::table('deliveries')->where('project_id', $id)->where('status', '<>', 'draft')->exists()
+            || DB::table('delivery_returns')->where('project_id', $id)->exists()
+            || DB::table('purchases')->where('project_id', $id)->where('status', '<>', 'draft')->exists()
+            || DB::table('stock_records')->where('project_id', $id)->where('status', '<>', 'draft')->exists()
+            || DB::table('stock_movements')->where('project_id', $id)->exists()
+            || DB::table('payments')->where('project_id', $id)->exists();
+    }
+
+    /** BR-10 and JOGJA-GAP-014: a final (or revised or void) document names the client and unit, so both are fixed. */
+    public static function clientLocked(Project $project): bool
     {
         return DB::table('documents')->where('project_id', $project->id)->where('status', '<>', 'draft')->exists();
     }

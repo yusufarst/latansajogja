@@ -80,6 +80,7 @@ class ProjectWorkspaceController extends Controller
                 ] : null,
                 'value' => $totals->total,
                 'company_locked' => ProjectController::companyLocked($project),
+                'client_lock_reason' => ProjectController::clientLocked($project) ? __('projects.client_locked') : null,
             ],
             'stage' => $stage,
             'rail' => StageRail::for($project, $state, $step),

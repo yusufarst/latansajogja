@@ -24,12 +24,15 @@ export function ClientPicker({
     error,
     canCreate,
     disabled = false,
+    hint,
 }: {
     value: PickedClient | null;
     onChange: (client: PickedClient | null) => void;
     error?: string;
     canCreate: boolean;
     disabled?: boolean;
+    /** Why the picked client cannot change, shown under it. */
+    hint?: string;
 }) {
     const id = useId();
     const [query, setQuery] = useState('');
@@ -95,6 +98,11 @@ export function ClientPicker({
                         Ganti klien
                     </Button>
                 </div>
+                {hint && (
+                    <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+                        {hint}
+                    </p>
+                )}
                 <InputError id={`${id}-error`} message={error} />
             </div>
         );

@@ -80,7 +80,7 @@ Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis sub
 
 ## 4. Tugas sekarang dan berikutnya
 
-- **Sekarang:** remediasi batch 7a: JOGJA-NEW-05 (nama tampilan unggahan tanpa karakter format Unicode, ekstensi dari tipe yang terdeteksi) dan JOGJA-GAP-014 (klien dan unit terkunci setelah ada dokumen final; PIC tetap bisa diganti). Status: lokal dan di-push di cabang `fix-audit-batch-7`, menunggu CI.
+- **Sekarang:** remediasi batch 7a: JOGJA-NEW-05 (nama tampilan unggahan tanpa karakter format Unicode, ekstensi dari tipe yang terdeteksi) JOGJA-GAP-014 (klien dan unit terkunci setelah ada dokumen final; PIC tetap bisa diganti) dan JOGJA-DEF-009 (pindah perusahaan ditolak dengan pesan, bukan galat 500, bila proyek sudah punya pembelian dipesan, catatan stok, pengiriman, retur atau pembayaran). Status: lokal dan di-push di cabang `fix-audit-batch-7`, menunggu CI.
 - **Berikutnya:** batch 2 (backup dan pipeline), 3 (isolasi perusahaan dan otorisasi), 4 (akun), 5 (kontrak frontend), 6 (sepuluh kebutuhan wajib), 7 (sisa P1/P2); lalu regresi, verifikasi ulang independen dan Backend Completeness Gate. Rilis tetap butuh otorisasi pemilik terpisah, Kasir Latansa lebih dulu.
 
 ## 5. Fungsi terbaru

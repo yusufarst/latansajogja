@@ -351,7 +351,7 @@ return [
         'label' => 'Ubah data proyek',
         'confirm' => null,
         'confirm_button' => null,
-        'disabled_reason' => 'Perusahaan, klien, dan unit tidak bisa diubah karena sudah ada dokumen final. PIC tetap bisa diganti. Duplikat proyek untuk perusahaan atau klien lain.',
+        'disabled_reason' => 'Perusahaan tidak bisa diubah karena proyek sudah punya dokumen final, pengiriman, pembelian yang dipesan, atau catatan stok. Duplikat proyek ke perusahaan lain.',
         'success' => 'Data proyek disimpan.',
     ],
     'A-PRJ-04' => [
