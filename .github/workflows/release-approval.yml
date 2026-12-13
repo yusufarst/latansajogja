@@ -1,0 +1,108 @@
+# The owner's migration approval on the release pull request (docs/07-DEPLOYMENT.md §2, §5; docs/10-DATA-PROTECTION.md §4,
+# §11; COMMON-STANDARD §12.4 step 4).
+#
+# Merging the release pull request deploys production (Coolify's GitHub App source watches deploy/** on main), so every check
+# of a release runs before the merge. release.yml posts the required `gate` status on the release commit and keeps it pending
+# while a release that adds migrations lacks the label `migration-approved-<first 12 characters of the released SHA>`. This
+# workflow runs when a label of the release pull request changes (the owner's action) and posts `gate` again: success only
+# when the release commit is still the released commit plus the two deploy pins, the pinned image was built from it, its ci
+# gate was green and, when it adds migrations, the label names this release; removing the label sets it back to pending.
+#
+# It holds no secret, builds and deploys nothing, and runs only for the release branch of this repository (never a fork,
+# never pull_request_target).
+name: release-approval
+
+on:
+  pull_request:
+    types: [labeled, unlabeled]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-approval
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/yusufarst/latansajogja
+
+jobs:
+  approval:
+    name: approval
+    if: ${{ github.event.pull_request.head.ref == 'release/next' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      checks: read
+      pull-requests: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the release commit and the migration approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          post() {
+            gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" -f state="$1" -f context=gate -f description="$2" \
+              -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" > /dev/null
+            echo "gate: $1 ($2)"
+          }
+          refuse() { post failure "$1"; echo "::error::$1"; exit 1; }
+          pin() { git show "$1:$2" 2> /dev/null | sed -nE 's/^FROM[[:space:]]+([^[:space:]]+).*/\1/p' | head -1; }
+          revision() {
+            docker buildx imagetools inspect "$1" --format '{{json .Image}}' \
+              | sed -nE 's/.*"org.opencontainers.image.revision":"([0-9a-f]{40})".*/\1/p'
+          }
+
+          # The release commit is the released main commit plus the two pins, both on one digest of this image.
+          web=$(pin "$HEAD_SHA" deploy/Dockerfile)
+          ops=$(pin "$HEAD_SHA" deploy/ops/Dockerfile)
+          [ -n "$web" ] && [ "$web" = "$ops" ] || refuse "deploy/Dockerfile and deploy/ops/Dockerfile must pin the same digest"
+          printf '%s' "$web" | grep -Eq "^$IMAGE@sha256:[0-9a-f]{64}$" || refuse "the pinned image is not $IMAGE@sha256:<digest>"
+          version=$(git rev-parse "$HEAD_SHA^")
+          git merge-base --is-ancestor "$version" origin/main || refuse "the released commit ${version:0:12} is not part of main"
+          unexpected=$(git diff --name-only "$version" "$HEAD_SHA" | grep -vxE 'deploy/Dockerfile|deploy/ops/Dockerfile' || true)
+          [ -z "$unexpected" ] || refuse "the release commit changes more than the two deploy pins"
+          [ "$(revision "$web")" = "$version" ] || refuse "the pinned image was not built from ${version:0:12}"
+          gate=$(gh api "repos/$GITHUB_REPOSITORY/commits/$version/check-runs?check_name=gate&per_page=100" \
+            --jq '[.check_runs[] | select(.app.slug == "github-actions")] | sort_by(.started_at) | last | "\(.status) \(.conclusion)"')
+          [ "$gate" = "completed success" ] || refuse "the ci gate of ${version:0:12} is not green"
+
+          # The migrations this release adds over production (the digest main pins now), read as data, never evaluated.
+          zeros=$(printf '0%.0s' $(seq 1 64))
+          current=$(pin origin/main deploy/Dockerfile)
+          prev="-"
+          if [ -n "$current" ] && [ "${current##*@sha256:}" != "$zeros" ]; then
+            prev=$(revision "$current" || true)
+            [ -n "$prev" ] && git cat-file -e "$prev^{commit}" 2> /dev/null || prev="-"
+          fi
+          migrations=""
+          while IFS='=' read -r key value; do
+            case "$key" in
+              migrations) migrations="$value" ;;
+              class | reasons | migration_names) ;;
+              *) refuse "classify.sh printed an unknown key" ;;
+            esac
+          done <<< "$(docker/release/classify.sh "$prev" "$version")"
+          [[ $migrations =~ ^[0-9]+$ ]] || refuse "classify.sh printed no migration count"
+
+          if [ "$migrations" = 0 ]; then
+            post success "ci gate and image smoke passed on ${version:0:12}; no migrations"
+            exit 0
+          fi
+          approval="migration-approved-${version:0:12}"
+          if gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/labels" --jq '.[].name' | grep -qxF "$approval"; then
+            post success "$migrations migration(s) approved by the owner's label $approval"
+          else
+            post pending "$migrations migration(s): waiting for the owner's label $approval"
+          fi

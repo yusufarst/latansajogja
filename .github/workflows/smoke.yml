@@ -1,15 +1,17 @@
 # Production smoke after a deployment (T-OPS-04; docs/07-DEPLOYMENT.md §2, §5; docs/06-TEST-SECURITY.md G-07, G-08).
 #
 # Read-only: it only reads public pages and headers of the live app and its sibling. It never signs in, never posts, never
-# runs a seeder, a destructive test or a financial transaction, and holds no secret. It runs when deploy.yml has finished
-# (success), or by hand, and waits until /version returns the released SHA (15 minutes at most). The post-deployment
-# `app:integrity` result is read from the Coolify deployment log by the operator (docs/07 §5 step 6).
+# runs a seeder, a destructive test or a financial transaction, and holds no secret. It runs when a release pull request
+# lands on main (deploy/** changed: Coolify deploys that commit through its GitHub App source, COMMON-STANDARD §12.4), or by
+# hand, and waits until /version returns the released SHA (15 minutes at most; run it again by hand when the deployment was
+# started later). The post-deployment `app:integrity` result is read from the Coolify deployment log by the operator
+# (docs/07 §5 step 6).
 name: smoke
 
 on:
-  workflow_run:
-    workflows: [deploy]
-    types: [completed]
+  push:
+    branches: [main]
+    paths: ['deploy/**']
   workflow_dispatch:
 
 permissions:
@@ -28,14 +30,11 @@ env:
 jobs:
   smoke:
     name: smoke
-    # Only after a successful deploy run of a push to main (or by hand).
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
       - name: Released version from deploy/Dockerfile
