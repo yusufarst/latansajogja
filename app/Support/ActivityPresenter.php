@@ -34,9 +34,11 @@ final class ActivityPresenter
         'client_id' => 'Klien', 'channel' => 'Kanal', 'tax_mode' => 'Mode pajak', 'documents' => 'Dokumen', 'lines' => 'Baris',
         'file' => 'File', 'types' => 'Dokumen paket', 'uploads' => 'Unggahan', 'notes' => 'Catatan', 'client_unit_id' => 'Unit',
         'client_contact_id' => 'PIC', 'quantity' => 'Jumlah', 'unit_price' => 'Harga satuan', 'items' => 'Barang',
+        'legacy_reference' => 'Referensi lama', 'effective_date' => 'Tanggal efektif', 'amount' => 'Jumlah', 'project_id' => 'Proyek',
+        'deductions' => 'Potongan', 'received_date' => 'Tanggal diterima', 'overpayment' => 'Lebih bayar',
     ];
 
-    private const MONEY = ['total', 'subtotal', 'cash', 'write_off', 'unit_price', 'amount'];
+    private const MONEY = ['total', 'subtotal', 'cash', 'write_off', 'unit_price', 'amount', 'deductions'];
 
     private const VALUES = [
         'quotation' => 'Penawaran', 'active' => 'Berjalan', 'completed' => 'Selesai', 'completed_with_note' => 'Selesai dengan catatan',

@@ -8,6 +8,7 @@ import {
     FileText,
     FolderKanban,
     FolderPlus,
+    HandCoins,
     History,
     House,
     PackageMinus,
@@ -34,6 +35,7 @@ import { index as companiesIndex } from '@/routes/companies';
 import { index as documentsIndex } from '@/routes/documents';
 import { index as importsIndex } from '@/routes/imports';
 import { index as invoicesIndex } from '@/routes/invoices';
+import { index as openingReceivablesIndex } from '@/routes/opening-receivables';
 import { index as productsIndex } from '@/routes/products';
 import { projectProfit, receivables, sales, stockValue } from '@/routes/reports';
 import { index as projectsIndex } from '@/routes/projects';
@@ -129,6 +131,16 @@ export const mainNav: NavEntry[] = [
         activePrefix: '/invoices',
         requiresCompany: true,
         keywords: ['faktur', 'invoice', 'piutang', 'pembayaran'],
+    },
+    // Piutang awal (S-77, billing.manage): balances owed before this app, right after Tagihan (BR-76–BR-79).
+    {
+        title: 'Piutang awal',
+        href: openingReceivablesIndex(),
+        icon: HandCoins,
+        activePrefix: '/opening-receivables',
+        capability: 'billing.manage',
+        requiresCompany: true,
+        keywords: ['saldo awal', 'piutang lama', 'tunggakan', 'pelunasan'],
     },
     // Pembelian (S-41, purchases.manage): after Tagihan, before Stok (docs/05-FLOWS.md §1).
     {

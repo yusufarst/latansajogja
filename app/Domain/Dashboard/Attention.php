@@ -27,8 +27,12 @@ final class Attention
     public static function lines(array $companyIds, array $blocked): array
     {
         $receivable = Figures::receivable($companyIds);
-        $overdueCount = array_sum(array_column($receivable, 'overdue_count'));
-        $overdueAmount = array_sum(array_column($receivable, 'overdue'));
+        // JOGJA-GAP-010: the *Terlambat* total includes the opening receivables, but the line *tagihan terlambat* links to the
+        // invoice list, which never shows them: it keeps the invoices, and the opening ones get their own line below.
+        $openingOverdueCount = array_sum(array_column($receivable, 'opening_overdue_count'));
+        $openingOverdueAmount = array_sum(array_column($receivable, 'opening_overdue'));
+        $overdueCount = array_sum(array_column($receivable, 'overdue_count')) - $openingOverdueCount;
+        $overdueAmount = array_sum(array_column($receivable, 'overdue')) - $openingOverdueAmount;
         $unbilled = Figures::unbilled($companyIds);
         $unbilledCount = array_sum(array_column($unbilled, 'count'));
         $unbilledAmount = array_sum(array_column($unbilled, 'amount'));
@@ -39,6 +43,10 @@ final class Attention
         if ($overdueCount > 0) {
             $lines[] = ['key' => 'overdue', 'text' => "{$overdueCount} tagihan terlambat", 'count' => $overdueCount, 'amount' => $overdueAmount,
                 'href' => route('invoices.index', ['overdue' => 'terlambat'], false)];
+        }
+        if ($openingOverdueCount > 0) {
+            $lines[] = ['key' => 'opening_overdue', 'text' => "{$openingOverdueCount} piutang awal terlambat", 'count' => $openingOverdueCount, 'amount' => $openingOverdueAmount,
+                'href' => route('opening-receivables.index', ['overdue' => 'terlambat'], false)];
         }
         if ($unbilledCount > 0) {
             $lines[] = ['key' => 'ready_to_bill', 'text' => "{$unbilledCount} tagihan siap ditagihkan", 'count' => $unbilledCount, 'amount' => $unbilledAmount,

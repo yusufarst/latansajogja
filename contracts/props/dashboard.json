@@ -234,7 +234,10 @@
                                 "type": "string"
                             },
                             "href": {
-                                "type": "string"
+                                "type": [
+                                    "null",
+                                    "string"
+                                ]
                             },
                             "id": {
                                 "type": "integer"
@@ -243,7 +246,10 @@
                                 "type": "string"
                             },
                             "project_number": {
-                                "type": "string"
+                                "type": [
+                                    "null",
+                                    "string"
+                                ]
                             },
                             "reason": {
                                 "type": "null"

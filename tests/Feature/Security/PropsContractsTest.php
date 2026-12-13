@@ -2,11 +2,13 @@
 
 use App\Backup\Volume;
 use App\Enums\Role;
+use App\Models\Client;
 use App\Models\User;
 use Database\Seeders\DemoSeeder;
 use Database\Seeders\ShowcaseSeeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\Support\DeliveryScenario;
 use Tests\Support\PropsContracts;
 
@@ -42,6 +44,13 @@ test('T-CAP-03 the committed page props contracts match what every page sends, p
     $this->actingAs($scenario->owner)->post("/projects/{$scenario->project->id}/deliveries", $scenario->payload([
         ['project_item_id' => $scenario->printerItem->id, 'quantity' => '1', 'source' => 'direct'],
     ]))->assertSessionHasNoErrors();
+
+    // No seeder records an opening receivable: one, made through its own route, opens S-77's detail (JOGJA-GAP-010).
+    $this->actingAs($owner)->post('/opening-receivables', [
+        'client_uuid' => (string) Str::uuid(), 'company_id' => $owner->companyIds()[0],
+        'client_id' => Client::query()->where('is_active', true)->orderBy('id')->value('id'),
+        'legacy_reference' => 'SALDO-CONTOH-1', 'effective_date' => '2026-01-02', 'amount' => 1_250_000, 'due_date' => '2026-02-01',
+    ])->assertSessionHasNoErrors();
 
     $contracts = PropsContracts::build($this, base_path(), ['owner' => $owner, 'admin' => $admin], $mustChange);
     $generated = array_map(PropsContracts::json(...), $contracts);

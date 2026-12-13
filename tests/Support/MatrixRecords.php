@@ -13,6 +13,8 @@ use App\Models\DeliveryReturn;
 use App\Models\Document;
 use App\Models\ImportPreview;
 use App\Models\Invoice;
+use App\Models\OpeningReceivable;
+use App\Models\OpeningReceivableCollection;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Project;
@@ -137,6 +139,20 @@ final class MatrixRecords
                 ]);
                 $cost->save();
                 $records['{cost}'] = $cost->id;
+
+                // S-77: an opening receivable and a collection on it.
+                $opening = (new OpeningReceivable)->forceFill([
+                    'company_id' => $company->id, 'client_id' => $client->id, 'number' => 'PA-'.$company->code.'-2026-9001', 'effective_date' => '2026-01-31',
+                    'amount' => 1000, 'status' => 'active', 'client_uuid' => (string) Str::uuid(),
+                ]);
+                $opening->save();
+                $collection = (new OpeningReceivableCollection)->forceFill([
+                    'company_id' => $company->id, 'opening_receivable_id' => $opening->id, 'received_date' => '2026-06-01', 'cash_amount' => 100,
+                    'deduction_amount' => 0, 'method' => 'tunai', 'status' => 'active', 'client_uuid' => (string) Str::uuid(),
+                ]);
+                $collection->save();
+                $records['{openingReceivable}'] = $opening->id;
+                $records['{openingCollection}'] = $collection->id;
             }
 
             return $records;
