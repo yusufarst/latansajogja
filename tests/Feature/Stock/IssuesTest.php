@@ -349,7 +349,7 @@ test('DEF-009: a project with a posted issue keeps its company instead of failin
     bk([['product_id' => $this->paper->id, 'quantity' => '3']], ['reason' => 'project', 'project_id' => $this->project->id])->assertSessionHasNoErrors();
 
     $this->patch("/projects/{$this->project->id}", ['company_id' => $other->id, 'client_id' => $this->project->client_id,
-        'title' => $this->project->title, 'channel' => 'reguler', 'version' => $this->project->version])
+        'title' => $this->project->title, 'channel' => 'reguler', 'version' => $this->project->fresh()->version])
         ->assertSessionHasErrors(['company_id' => __('actions.A-PRJ-03.disabled_reason')]);
     expect($this->project->fresh()->company_id)->toBe($this->company->id);
 })->group('T-PRJ-02');
