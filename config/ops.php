@@ -20,6 +20,22 @@ return [
     */
     'lock_file' => env('OPS_LOCK_FILE') ?: storage_path('framework/ops.lock'),
 
+    /*
+    | `ops:smoke` (docs/07 §5, G-07, G-08): the authenticated smoke the Coolify scheduled task `smoke` runs while Basic Auth
+    | restricts the apps. The two credentials are `username:password`, set only by the owner on `latansajogja-ops` in
+    | Coolify; never in GitHub or a file. SMOKE_CONNECT_TO (host:port, normally coolify-proxy:443) reaches the proxy
+    | instead of the public DNS name, with the real host, SNI and certificate.
+    */
+    'smoke' => [
+        'app_url' => env('SMOKE_APP_URL') ?: env('APP_URL'),
+        'basic_auth' => env('SMOKE_BASIC_AUTH'),
+        'sibling_url' => env('SMOKE_SIBLING_URL') ?: 'https://kasir.latansajogja.co.id/up',
+        'sibling_basic_auth' => env('SMOKE_SIBLING_BASIC_AUTH'),
+        'connect_to' => env('SMOKE_CONNECT_TO'),
+        'timeout' => env('SMOKE_TIMEOUT', 10),
+        'wait' => env('SMOKE_WAIT', 0),
+    ],
+
     /* The key of the PostgreSQL advisory lock that goes with it (one job at a time inside this app). */
     'advisory_key' => 'latansajogja:ops',
 
