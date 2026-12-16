@@ -350,7 +350,7 @@ test('T-OPS-04 under Basic Auth smoke.yml checks only the edge, reports G-07 and
         ->toContain('if: ${{ steps.release.outputs.released == \'true\' && steps.access.outputs.app != \'true\' }}')
         ->toContain('if: ${{ steps.release.outputs.released == \'true\' && steps.access.outputs.app == \'true\' }}')
         ->toContain('NOT VERIFIED: G-07 application checks')->toContain('NOT VERIFIED: G-08 baseline')
-        ->toContain('php artisan ops:smoke')->toContain('restriction holds: $path refuses an anonymous request')
+        ->toContain('the ops:smoke command')->toContain('restriction holds: $path refuses an anonymous request')
         ->toContain('HTTP redirects to HTTPS')->toContain('TLS certificate trusted for $host')
         ->and(substr_count($smoke, 'TLS certificate valid for at least 14 days'))->toBe(2)
         ->and(substr_count($smoke, 'HTTP redirects to HTTPS'))->toBe(2);

@@ -162,7 +162,8 @@ class OpsSmoke extends Command
             $deadline = time() + $config['wait'];
             while (true) {
                 $response = $get('/version');
-                $got = $response?->status() === 200 ? (string) $response->json('version') : '';
+                $version = $response?->status() === 200 ? $response->json('version') : null;
+                $got = is_string($version) ? $version : '';
                 if ($got === $config['version'] || time() >= $deadline) {
                     break;
                 }

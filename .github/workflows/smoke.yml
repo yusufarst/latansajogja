@@ -7,7 +7,7 @@
 # cannot see behind it and holds no credential to try. It then checks only the edge (HTTP to HTTPS, a trusted certificate
 # valid for 14 days, the restriction answering 401 with a Basic challenge) and reports G-07 and G-08 as NOT VERIFIED: a 401
 # never passes an application check. The application checks then run on the server, authenticated, as the Coolify
-# scheduled task `smoke` of latansajogja-ops (`php artisan ops:smoke`, docs/07 §5). Without Basic Auth every check below
+# scheduled task `smoke` of latansajogja-ops (the ops:smoke command, docs/07 §5). Without Basic Auth every check below
 # runs as before. It runs when a release pull request
 # lands on main (deploy/** changed: Coolify deploys that commit through its GitHub App source, COMMON-STANDARD §12.4), or by
 # hand, and waits until /version returns the released SHA (15 minutes at most; run it again by hand when the deployment was
@@ -125,7 +125,7 @@ jobs:
             check "restriction holds: $path refuses an anonymous request (got $code)" '[ "$code" = 401 ]'
           done
 
-          echo "::warning::NOT VERIFIED: G-07 application checks (/version, /up, sign-in page, HSTS, cookie flags, redirects, no debug output). Basic Auth restricts the app; run the Coolify scheduled task smoke of latansajogja-ops (php artisan ops:smoke, docs/07 §5). G-07 passes only on that run."
+          echo "::warning::NOT VERIFIED: G-07 application checks (/version, /up, sign-in page, HSTS, cookie flags, redirects, no debug output). Basic Auth restricts the app; run the Coolify scheduled task smoke of latansajogja-ops (the ops:smoke command, docs/07 §5). G-07 passes only on that run."
           echo "G-07: NOT VERIFIED from GitHub (Basic Auth); edge checks $([ $fail = 0 ] && echo passed || echo FAILED)" >> "$GITHUB_STEP_SUMMARY"
           exit $fail
 
