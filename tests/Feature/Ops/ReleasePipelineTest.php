@@ -340,3 +340,29 @@ test('T-OPS-04 smoke.yml is read-only: it holds no secret, posts nothing, and ch
     }
     expect($smoke)->toContain('SIBLING_UP: https://kasir.latansajogja.co.id/up')->toContain('APP_URL: https://app.latansajogja.co.id');
 })->group('T-OPS-04');
+
+test('T-OPS-04 under Basic Auth smoke.yml checks only the edge, reports G-07 and G-08 as not verified, and never passes an app check on 401', function () {
+    $smoke = opsPipelineFile('.github/workflows/smoke.yml');
+
+    // The restriction is a 401 with a Basic challenge; the app checks and the version wait then do not run, and no step
+    // treats a 401 as a passed application check.
+    expect($smoke)->toContain('[ "$code" = 401 ] && grep -qi \'^www-authenticate: basic\'')
+        ->toContain('if: ${{ steps.release.outputs.released == \'true\' && steps.access.outputs.app != \'true\' }}')
+        ->toContain('if: ${{ steps.release.outputs.released == \'true\' && steps.access.outputs.app == \'true\' }}')
+        ->toContain('NOT VERIFIED: G-07 application checks')->toContain('NOT VERIFIED: G-08 baseline')
+        ->toContain('php artisan ops:smoke')->toContain('restriction holds: $path refuses an anonymous request')
+        ->toContain('HTTP redirects to HTTPS')->toContain('TLS certificate trusted for $host')
+        ->and(substr_count($smoke, 'TLS certificate valid for at least 14 days'))->toBe(2)
+        ->and(substr_count($smoke, 'HTTP redirects to HTTPS'))->toBe(2);
+    // The application checks themselves stay as they were for an unrestricted site (go-live path unchanged).
+    expect($smoke)->toContain('check "/up 200 (got $up)" \'[ "$up" = 200 ]\'')->toContain('[ "$login" = 200 ]')
+        ->toContain('[ "$code" = 200 ] || { echo "::error::Kasir Latansa /up answered $code"; exit 1; }');
+    // No credential reaches GitHub: no workflow names a smoke credential or a secret.
+    foreach (glob(base_path('.github/workflows/*.yml')) as $workflow) {
+        expect(file_get_contents($workflow))->not->toContain('SMOKE_BASIC_AUTH')->not->toContain('SMOKE_SIBLING_BASIC_AUTH');
+    }
+    expect($smoke)->not->toContain('secrets.')->not->toContain('--user')->not->toContain(' -u ');
+    // The worker's variables exist only as empty placeholders.
+    $example = file_get_contents(base_path('.env.example'));
+    expect($example)->toMatch('/^SMOKE_BASIC_AUTH=$/m')->toMatch('/^SMOKE_SIBLING_BASIC_AUTH=$/m');
+})->group('T-OPS-04');

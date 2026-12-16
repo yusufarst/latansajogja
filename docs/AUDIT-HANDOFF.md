@@ -60,6 +60,7 @@ Each pull request was squash-merged only after `gate` passed on its exact head. 
 | Deployment deviation (COMMON-STANDARD §12.4) | No deploy workflow or Coolify token in GitHub; migration releases held by the owner's label | [#51](https://github.com/yusufarst/latansajogja/pull/51) (`5704e69`) | T-DP-04, T-OPS-01, T-OPS-04 |
 | JOGJA-DEF-008, GAP-036 (and the GAP-035 test) | Main menu per role (seven groups); forged forwarded addresses ignored; passkeys proven off | [#52](https://github.com/yusufarst/latansajogja/pull/52) (`0d6b19f`) | T-UI-02, T-SEC-05, T-AUTH-02 |
 | LJ-018 (found by the regression) | A parallel replay of an opening receivable returns the recorded one instead of a duplicate error | [#53](https://github.com/yusufarst/latansajogja/pull/53) | T-OAR-01 (`tests/Concurrency/ParallelOpeningReceivablesTest.php`) |
+| LJ-019 (issue #54, after the handoff) | Authenticated post-deployment smoke on the ops worker while Basic Auth restricts the apps; `smoke.yml` reports G-07 and G-08 as not verified instead of failing on 401 | issue #54 pull request | T-OPS-04 (`tests/Feature/Ops/OpsSmokeTest.php`, `ReleasePipelineTest.php`) |
 
 ## 3. Built as a documented default, awaiting a professional decision
 

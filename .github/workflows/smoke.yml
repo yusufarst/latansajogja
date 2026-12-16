@@ -1,7 +1,14 @@
 # Production smoke after a deployment (T-OPS-04; docs/07-DEPLOYMENT.md §2, §5; docs/06-TEST-SECURITY.md G-07, G-08).
 #
 # Read-only: it only reads public pages and headers of the live app and its sibling. It never signs in, never posts, never
-# runs a seeder, a destructive test or a financial transaction, and holds no secret. It runs when a release pull request
+# runs a seeder, a destructive test or a financial transaction, and holds no secret.
+#
+# While Coolify HTTP Basic Auth restricts an app before the owner's acceptance (COMMON-STANDARD §0.2 item 3), this workflow
+# cannot see behind it and holds no credential to try. It then checks only the edge (HTTP to HTTPS, a trusted certificate
+# valid for 14 days, the restriction answering 401 with a Basic challenge) and reports G-07 and G-08 as NOT VERIFIED: a 401
+# never passes an application check. The application checks then run on the server, authenticated, as the Coolify
+# scheduled task `smoke` of latansajogja-ops (`php artisan ops:smoke`, docs/07 §5). Without Basic Auth every check below
+# runs as before. It runs when a release pull request
 # lands on main (deploy/** changed: Coolify deploys that commit through its GitHub App source, COMMON-STANDARD §12.4), or by
 # hand, and waits until /version returns the released SHA (15 minutes at most; run it again by hand when the deployment was
 # started later). The post-deployment `app:integrity` result is read from the Coolify deployment log by the operator
@@ -53,15 +60,37 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Released: $version"
 
-      - name: Sibling baseline (G-08)
+      - name: Basic Auth restriction (pre-acceptance)
+        id: access
         if: ${{ steps.release.outputs.released == 'true' }}
         run: |
+          # A Basic challenge on /up means the app is restricted before acceptance; anything else runs every check below.
+          restricted() {
+            code=$(curl -s -o /dev/null -D "$2" -w '%{http_code}' --max-time 15 "$1")
+            [ "$code" = 401 ] && grep -qi '^www-authenticate: basic' "$2"
+          }
+          if restricted "$APP_URL/up" app-edge.txt; then app=true; else app=false; fi
+          if restricted "$SIBLING_UP" sibling-edge.txt; then sibling=true; else sibling=false; fi
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+          echo "sibling=$sibling" >> "$GITHUB_OUTPUT"
+          echo "Basic Auth restricts this app: $app; Kasir Latansa: $sibling"
+
+      - name: Sibling baseline (G-08)
+        if: ${{ steps.release.outputs.released == 'true' }}
+        env:
+          SIBLING_RESTRICTED: ${{ steps.access.outputs.sibling }}
+        run: |
+          if [ "$SIBLING_RESTRICTED" = true ]; then
+            echo "::warning::NOT VERIFIED: G-08 baseline. Basic Auth restricts Kasir Latansa (401 is never a pass); run the Coolify scheduled task smoke of latansajogja-ops (docs/07 §5)."
+            echo "G-08 baseline: NOT VERIFIED from GitHub (Kasir Latansa restricted by Basic Auth)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$SIBLING_UP")
           echo "Kasir Latansa /up: $code"
           [ "$code" = 200 ] || { echo "::error::Kasir Latansa /up answered $code"; exit 1; }
 
       - name: Wait for /version to return the released SHA
-        if: ${{ steps.release.outputs.released == 'true' }}
+        if: ${{ steps.release.outputs.released == 'true' && steps.access.outputs.app != 'true' }}
         env:
           VERSION: ${{ steps.release.outputs.version }}
         run: |
@@ -73,8 +102,35 @@ jobs:
           done
           echo "::error::/version did not return $VERSION within 15 minutes"; exit 1
 
+      - name: Edge checks while restricted (G-07 not verifiable from GitHub)
+        if: ${{ steps.release.outputs.released == 'true' && steps.access.outputs.app == 'true' }}
+        run: |
+          set -u
+          fail=0
+          check() { if eval "$2"; then echo "PASS $1"; else echo "::error::FAIL $1"; fail=1; fi; }
+          host=${APP_URL#https://}
+
+          redirect=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 15 "http://$host/")
+          check "HTTP redirects to HTTPS (got $redirect)" 'echo "$redirect" | grep -qE "^30[178] https://$host/"'
+
+          expiry=$(echo | openssl s_client -servername "$host" -connect "$host:443" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)
+          days=-1
+          [ -n "$expiry" ] && days=$(( ( $(date -d "$expiry" +%s) - $(date +%s) ) / 86400 ))
+          check "TLS certificate valid for at least 14 days (got $days)" '[ "$days" -ge 14 ]'
+          check "TLS certificate trusted for $host" 'curl -s -o /dev/null --max-time 15 "https://$host/up"'
+
+          # The restriction must hold on every application path; these 401s prove the restriction, never an app check.
+          for path in /up /version /login /; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$APP_URL$path")
+            check "restriction holds: $path refuses an anonymous request (got $code)" '[ "$code" = 401 ]'
+          done
+
+          echo "::warning::NOT VERIFIED: G-07 application checks (/version, /up, sign-in page, HSTS, cookie flags, redirects, no debug output). Basic Auth restricts the app; run the Coolify scheduled task smoke of latansajogja-ops (php artisan ops:smoke, docs/07 §5). G-07 passes only on that run."
+          echo "G-07: NOT VERIFIED from GitHub (Basic Auth); edge checks $([ $fail = 0 ] && echo passed || echo FAILED)" >> "$GITHUB_STEP_SUMMARY"
+          exit $fail
+
       - name: App checks (G-07)
-        if: ${{ steps.release.outputs.released == 'true' }}
+        if: ${{ steps.release.outputs.released == 'true' && steps.access.outputs.app != 'true' }}
         run: |
           set -u
           fail=0
@@ -108,7 +164,7 @@ jobs:
           exit $fail
 
       - name: Sibling still healthy (G-08)
-        if: ${{ always() && steps.release.outputs.released == 'true' }}
+        if: ${{ always() && steps.release.outputs.released == 'true' && steps.access.outputs.sibling != 'true' }}
         run: |
           code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$SIBLING_UP")
           echo "Kasir Latansa /up: $code"
