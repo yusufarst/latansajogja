@@ -104,7 +104,7 @@ test('T-DP-04 the image smoke compares rows and files across a redeploy and acro
     expect($migration)->toContain('create table smoke_additive')->toContain('add column smoke_note')
         ->not->toMatch('/\b(drop|truncate|delete\s+from|alter\s+column|rename)\b/i');
     // Nothing removes volumes, tears the stack down or prunes (the runner is discarded) and no workflow or helper resets a database.
-    foreach (['docker/smoke/compose.yaml', 'docker/release/classify.sh', ...array_map(fn (string $path) => str_replace(base_path().'/', '', $path), opsPipelineWorkflows())] as $path) {
+    foreach (['docker/smoke/compose.yaml', 'docker/release/classify.sh', 'docker/release/revision.sh', ...array_map(fn (string $path) => str_replace(base_path().'/', '', $path), opsPipelineWorkflows())] as $path) {
         expect(opsPipelineCode($path))->not->toMatch('/compose\s+down|down\s+-v|volume\s+(rm|prune)|system\s+prune|migrate:fresh|migrate:reset|migrate:rollback|db:wipe/', $path);
     }
     $smoke = opsPipelineCode('docker/smoke/image-smoke.sh');
@@ -156,6 +156,61 @@ test('T-OPS-01 release.yml: the pull request path is read-only and builds and sm
     expect($release)->toContain('deploy/Dockerfile|deploy/ops/Dockerfile')->toContain('context=gate')->toContain('docker/release/classify.sh')
         ->toContain('release/next')->toContain('--name "$ARTIFACT"');
     expect(strpos($release, 'docker push'))->toBeLessThan(strpos($release, 'context=gate'));
+})->group('T-OPS-01');
+
+test('T-OPS-01 the revision label is read from the indented image configuration that buildx prints (LJ-022)', function () {
+    $sha = 'c0ffee0000000000000000000000000000000001';
+    $other = 'feed000000000000000000000000000000000002';
+    // `docker buildx imagetools inspect <ref> --format '{{json .Image}}'` prints indented JSON: "key": "value", one per line.
+    // The history repeats the LABEL instruction as text; only .config.Labels counts.
+    $indented = <<<JSON
+    {
+      "created": "2026-01-01T00:00:00Z",
+      "architecture": "amd64",
+      "os": "linux",
+      "config": {
+        "User": "www-data",
+        "Labels": {
+          "org.opencontainers.image.revision": "{$sha}",
+          "org.opencontainers.image.source": "https://github.com/example/app"
+        }
+      },
+      "history": [
+        {
+          "created_by": "LABEL org.opencontainers.image.revision={$other}"
+        }
+      ]
+    }
+    JSON;
+    // The script parses with jq (installed on the CI runner and on GitHub's runners); without jq it reads no revision (fails closed).
+    expect((new Process(['jq', '--version']))->run())->toBe(0, 'jq is required to read the revision label');
+    $read = function (string $input): array {
+        $process = new Process(['bash', base_path('docker/release/revision.sh')]);
+        $process->setInput($input);
+        $process->run();
+
+        return [$process->getExitCode(), trim($process->getOutput())];
+    };
+
+    // The pattern the workflows used never matched this output (no space after the colon), so the approval always failed.
+    expect(preg_match('/"org.opencontainers.image.revision":"([0-9a-f]{40})"/', $indented))->toBe(0);
+    expect($read($indented))->toBe([0, $sha]);
+    expect($read((string) json_encode(json_decode($indented, true))))->toBe([0, $sha]);
+
+    // Anything but a full lowercase SHA in .config.Labels reads as no revision: absent, short, upper case, a command, not JSON.
+    $withLabel = fn (?string $value) => (string) json_encode(['config' => ['Labels' => $value === null ? new stdClass : ['org.opencontainers.image.revision' => $value]], 'history' => [['created_by' => "LABEL org.opencontainers.image.revision={$other}"]]], JSON_PRETTY_PRINT);
+    $marker = sys_get_temp_dir().'/latansajogja-revision-'.getmypid();
+    foreach ([$withLabel(null), $withLabel(substr($sha, 0, 12)), $withLabel(strtoupper($sha)), $withLabel('$(touch '.$marker.')'), 'not json', ''] as $input) {
+        expect($read($input))->toBe([1, '']);
+    }
+    expect(file_exists($marker))->toBeFalse();
+
+    // Every workflow that reads the label of a pinned image goes through the script, and none keeps the old pattern.
+    foreach (['release.yml', 'release-approval.yml', 'smoke.yml'] as $name) {
+        $text = opsPipelineFile(".github/workflows/{$name}");
+        expect($text)->toContain("--format '{{json .Image}}'")->toContain('docker/release/revision.sh')
+            ->not->toContain('"org.opencontainers.image.revision":"');
+    }
 })->group('T-OPS-01');
 
 test('T-OPS-01 the release is classified by its changed paths and counts the migrations it adds', function () {

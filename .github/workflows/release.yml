@@ -192,7 +192,7 @@ jobs:
           zeros=$(printf '0%.0s' $(seq 1 64))
           if [ -n "$current" ] && [ "${current##*@sha256:}" != "$zeros" ]; then
             prev=$(docker buildx imagetools inspect "$current" --format '{{json .Image}}' 2>/dev/null \
-              | sed -nE 's/.*"org.opencontainers.image.revision":"([0-9a-f]{40})".*/\1/p' || true)
+              | docker/release/revision.sh || true)
           fi
           if [ -n "$prev" ] && git cat-file -e "$prev^{commit}" 2>/dev/null; then
             range="$prev..$GITHUB_SHA"; since="since \`${prev:0:12}\` (production)"
