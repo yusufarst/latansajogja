@@ -118,6 +118,7 @@ gitleaks git --redact .
 | Later slices | S16 labels, S17 supplier payments and other costs, S18 reports, imports and activity log: 16 actions and 4 pages listed in `tests/contract-pending.json` | Product backlog (*should*, after R1) | Not built; absent from the UI, never placeholders |
 | `posted_at` in showcase data | Stock records show the seed date instead of the story date (a database trigger requires `now()`) | — | Accepted limitation of synthetic data |
 | Real devices | Scanner, thermal printer and phones (HW checklist, [06 §4](06-TEST-SECURITY.md#4-hardware-checklist-real-devices-before-go-live)) | Owner, before go-live | Not verified |
+| LJ-023 | The *Proyek baru* menu item or button (opens S-21) cannot be clicked on the dashboard after the production restore; reported by the owner on 2026-12-17, not investigated. Owner's instruction: backlog for Antigravity, no frontend fix now | Antigravity | Open |
 
 ## 9. One writer at a time
 
