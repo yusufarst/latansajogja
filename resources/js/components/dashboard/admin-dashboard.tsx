@@ -12,6 +12,7 @@ import { openNewProject } from '@/hooks/use-new-project';
 import AppLayout from '@/layouts/app-layout';
 import { ageLabel } from '@/lib/dashboard';
 import { formatDate, todayWib } from '@/lib/format';
+import { canStartProject, newProjectBlockedReason } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import type { AdminDashboardProps, QueueGroup, QueueGroupKey } from '@/types/dashboard';
 
@@ -202,29 +203,54 @@ function MoneyPanel({ money }: { money: NonNullable<AdminDashboardProps['money']
  */
 export function AdminDashboard(props: AdminDashboardProps) {
     const { queue, running, running_count, running_href, money, can_create, empty, scope } = props;
-    const { companies } = usePage().props;
+    const { auth, companies } = usePage().props;
     const wide = useMediaQuery('(min-width: 768px)');
     const navigating = useNavigating();
     const slow = useAfter(navigating);
     const { failed, retry } = useLoadFailure();
     const [nowMs] = useState(() => Date.now());
     const [today] = useState(() => todayWib());
+    const canCreate = can_create && canStartProject(auth, companies);
+    const showsCreate = auth.capabilities.includes('projects.manage');
+    const blockedReason = canCreate || !showsCreate ? null : newProjectBlockedReason(auth);
     const scopeText = scope.all
         ? companies.length > 1
             ? `Semua perusahaan (${companies.length})`
             : (companies[0]?.legal_name ?? 'Perusahaan Anda')
         : (scope.company?.name ?? '');
-    const newProject = can_create && (
-        <Button
-            type="button"
-            className="min-h-11 w-full md:min-h-9 md:w-auto"
-            onClick={openNewProject}
-            data-test="dashboard-new-project"
-        >
-            <Plus aria-hidden="true" />
-            Proyek baru
-        </Button>
-    );
+    const newProject = showsCreate ? (
+        canCreate ? (
+            <Button
+                type="button"
+                className="min-h-11 w-full md:min-h-9 md:w-auto"
+                onClick={openNewProject}
+                data-test="dashboard-new-project"
+            >
+                <Plus aria-hidden="true" />
+                Proyek baru
+            </Button>
+        ) : (
+            <div className="grid justify-items-end gap-1">
+                <Button
+                    type="button"
+                    className="min-h-11 w-full md:min-h-9 md:w-auto"
+                    disabled
+                    aria-describedby="admin-new-project-reason"
+                    data-test="dashboard-new-project"
+                >
+                    <Plus aria-hidden="true" />
+                    Proyek baru
+                </Button>
+                <p
+                    id="admin-new-project-reason"
+                    className="text-right text-xs text-muted-foreground"
+                    data-test="dashboard-new-project-reason"
+                >
+                    {blockedReason}
+                </p>
+            </div>
+        )
+    ) : undefined;
     // The strip's five groups always list; the other groups only appear while they have rows.
     const stripKeys = new Set(queue.strip.map((item) => item.key));
     const groups = queue.groups.filter((group) => stripKeys.has(group.key) || group.count > 0);
@@ -246,16 +272,42 @@ export function AdminDashboard(props: AdminDashboardProps) {
                         Belum ada proyek
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                        {can_create
+                        {canCreate
                             ? 'Mulai dari proyek pertama. Pekerjaan yang menunggu muncul di sini.'
                             : 'Pekerjaan yang menunggu muncul di sini setelah ada proyek.'}
                     </p>
-                    {can_create && (
-                        <Button type="button" className="min-h-11 md:min-h-9" onClick={openNewProject}>
-                            <Plus aria-hidden="true" />
-                            Proyek baru
-                        </Button>
-                    )}
+                    {showsCreate &&
+                        (canCreate ? (
+                            <Button
+                                type="button"
+                                className="min-h-11 md:min-h-9"
+                                onClick={openNewProject}
+                                data-test="empty-new-project"
+                            >
+                                <Plus aria-hidden="true" />
+                                Proyek baru
+                            </Button>
+                        ) : (
+                            <div className="grid justify-items-start gap-2">
+                                <Button
+                                    type="button"
+                                    className="min-h-11 md:min-h-9"
+                                    disabled
+                                    aria-describedby="admin-empty-new-reason"
+                                    data-test="empty-new-project"
+                                >
+                                    <Plus aria-hidden="true" />
+                                    Proyek baru
+                                </Button>
+                                <p
+                                    id="admin-empty-new-reason"
+                                    className="text-sm text-muted-foreground"
+                                    data-test="empty-new-project-reason"
+                                >
+                                    {blockedReason}
+                                </p>
+                            </div>
+                        ))}
                 </section>
             ) : (
                 <div

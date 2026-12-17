@@ -12,6 +12,7 @@ import {
     destroy as uploadDestroy,
     store as uploadStore,
 } from '@/routes/backups/uploads';
+import { store as confirmPasswordStore } from '@/routes/password/confirm';
 
 /*
 | The same-origin JSON calls of S-76 (contracts/actions.json A-BAK-01 … A-BAK-15). Every call that the contract guards with a
@@ -116,7 +117,7 @@ export type RecoverySummary = {
 
 /** Fortify's own confirmation: it sets the session time the 5-minute window of the contract counts from. */
 export async function confirmPassword(password: string): Promise<JsonResult<unknown>> {
-    return requestJson<unknown>('/user/confirm-password', { method: 'POST', body: { password } });
+    return requestJson<unknown>(confirmPasswordStore.url(), { method: 'POST', body: { password } });
 }
 
 /** One chunk as the raw body with its own SHA-256: the server compares it before it keeps anything (A-BAK-10). */

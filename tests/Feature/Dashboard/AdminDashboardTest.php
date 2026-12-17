@@ -184,3 +184,26 @@ test('T-DASH-01 an admin whose company has no project sees the empty state with 
     $this->actingAs($admin);
     $this->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page->where('composition', 'admin')->where('empty', true)->where('can_create', true)->where('queue.total', 0)->where('running', []));
 })->group('T-DASH-01');
+
+test('T-DASH-01 an admin whose scoped companies are all inactive receives can_create false (LJ-023)', function () {
+    $inactive = Company::factory()->create([
+        'code' => 'C098',
+        'legal_name' => 'CV Nonaktif Contoh',
+        'is_active' => false,
+    ]);
+    $admin = User::factory()->admin($inactive)->create();
+    $this->actingAs($admin);
+    $this->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('composition', 'admin')
+        ->where('can_create', false));
+
+    $active = Company::factory()->create([
+        'code' => 'C097',
+        'legal_name' => 'CV Aktif Contoh',
+        'is_active' => true,
+    ]);
+    $admin->companies()->attach($active);
+    $this->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('composition', 'admin')
+        ->where('can_create', true));
+})->group('T-DASH-01');

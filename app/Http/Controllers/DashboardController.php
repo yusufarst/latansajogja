@@ -146,7 +146,9 @@ class DashboardController extends Controller
             'running_count' => $open->filter(fn ($e) => $e['project']->status->value === 'active')->count(),
             'running_href' => route('projects.index', ['status' => 'berjalan'], false),
             'money' => $money,
-            'can_create' => $user->hasCapability(Capability::ProjectsManage),
+            'can_create' => $user->hasCapability(Capability::ProjectsManage)
+                && $companyIds !== []
+                && Company::query()->whereIn('id', $companyIds)->where('is_active', true)->exists(),
             'empty' => $open->isEmpty() && ! Project::query()->whereIn('company_id', $companyIds)->exists(),
         ];
     }

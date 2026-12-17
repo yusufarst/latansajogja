@@ -399,6 +399,23 @@ function DeliveryFormBody({
         }
     };
 
+    const saveDisabled = !ready || processing !== null || (delivery !== null && !dirty);
+    const saveDraftRef = useLatest(() => submit(false));
+    useEffect(() => {
+        if (saveDisabled) {
+            return;
+        }
+        const listener = (event: KeyboardEvent) => {
+            if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 's') {
+                event.preventDefault();
+                saveDraftRef.current();
+            }
+        };
+        window.document.addEventListener('keydown', listener);
+
+        return () => window.document.removeEventListener('keydown', listener);
+    }, [saveDisabled, saveDraftRef]);
+
     const discard = () => {
         setValues(baseline);
         setRestored(false);
@@ -434,9 +451,9 @@ function DeliveryFormBody({
                     type="button"
                     variant={canFinalize ? 'outline' : 'default'}
                     className="min-h-11 md:min-h-9"
-                    disabled={!ready || processing !== null || (delivery !== null && !dirty)}
+                    disabled={saveDisabled}
                     aria-describedby={ready ? undefined : 'delivery-disabled-reason'}
-                    aria-keyshortcuts="Control+Enter"
+                    aria-keyshortcuts="Control+Enter Control+s"
                     data-action={saveAction}
                     data-test="delivery-save"
                     onClick={() => submit(false)}

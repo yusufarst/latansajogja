@@ -34,6 +34,11 @@ export function useSearchOpen(): boolean {
 /** Commits (a visit that is not a GET) now in flight: search never opens over one (A-SRCH-01 precondition). */
 let commits = 0;
 
+/** Whether any non-GET Inertia visit is currently in flight. */
+export function hasCommitInFlight(): boolean {
+    return commits > 0;
+}
+
 /** Counts the commits in flight; mounted once by the dialog host. */
 export function useCommitTracker(): void {
     useEffect(() => {

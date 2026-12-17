@@ -82,3 +82,18 @@ test('T-CAP-01 Pengguna is reachable only by the owner, from the account menu, b
         ->and($page['endpoints'][0]['middleware'])->toContain('password.confirm')
         ->and($page['status'])->toBe('implemented');
 })->group('T-CAP-01');
+
+test('T-CAP-01 Laporan, Riwayat aktivitas, and Wayfinder camelCase report routes are resolved in the matrix', function () {
+    $matrix = capabilityMatrix();
+    $pages = collect($matrix['pages'])->keyBy('id');
+    $actions = collect($matrix['actions'])->keyBy('id');
+
+    expect($pages['S-60']['menu'])->toHaveCount(4)
+        ->and($pages['S-60']['frontend'])->toContain('resources/js/pages/reports/show.tsx')
+        ->and($pages['S-74']['menu'])->not->toBe([])
+        ->and($pages['S-74']['frontend'])->toContain('resources/js/pages/settings/activity.tsx')
+        ->and($actions['A-RPT-03']['frontend'])->toContain('resources/js/lib/navigation.ts')
+        ->and($actions['A-RPT-05']['frontend'])->toContain('resources/js/lib/navigation.ts')
+        ->and($actions['A-AUD-01']['frontend'])->toContain('resources/js/lib/navigation.ts')
+        ->and($actions['A-AUD-01']['frontend'])->toContain('resources/js/pages/settings/activity.tsx');
+})->group('T-CAP-01');

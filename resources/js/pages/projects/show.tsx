@@ -28,6 +28,7 @@ import AppLayout from '@/layouts/app-layout';
 import { actions } from '@/lib/actions';
 import { formatRupiah } from '@/lib/format';
 import { newUuid } from '@/lib/uuid';
+import { index as projectsIndex } from '@/routes/projects';
 import type { NextStepButton, ProjectShowProps } from '@/types/project';
 
 /** What a stage with nothing to show says: the plain fact, never a fabricated record. */
@@ -207,7 +208,7 @@ export default function ProjectShow({
             title={project.title}
             topBarTitle={viewed && stage ? `${viewed.label} · ${project.number}` : project.number}
             topBar="back"
-            backHref="/projects"
+            backHref={projectsIndex()}
             hideBottomBar={
                 (grid && availability['A-PRJ-04'].enabled) ||
                 // The sticky bar of *Finalkan terpilih* takes the bottom of a phone.
@@ -219,7 +220,7 @@ export default function ProjectShow({
             }
             context={
                 <>
-                    <Link href="/projects" className="underline-offset-4 hover:underline focus-visible:underline">
+                    <Link href={projectsIndex()} className="underline-offset-4 hover:underline focus-visible:underline">
                         Proyek
                     </Link>{' '}
                     › <span data-test="project-number">{project.number}</span>

@@ -124,11 +124,11 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 41 pag
 | S-53 | Barang & Jasa | GET /products<br>GET /products/{product} | authenticated | yes | Sidebar › Data › Barang & Jasa | products/index, products/show | implemented |
 | S-54 | Impor data | GET /imports | data.import | when toggle.import is on | Sidebar › Data › Impor data | imports/index | implemented |
 | S-55 | Cetak label | GET /labels | inventory.manage | yes | in-page link | labels/create | implemented |
-| S-60 | Laporan | GET /reports/{report} | reports.view | when toggle.reports is on | in-page link | — | implemented |
+| S-60 | Laporan | GET /reports/{report} | reports.view | when toggle.reports is on | Sidebar › Laporan › Piutang<br>Sidebar › Laporan › Penjualan & uang masuk<br>Sidebar › Laporan › Laba proyek<br>Sidebar › Laporan › Nilai stok | reports/show | implemented |
 | S-70 | Perusahaan | GET /settings/companies<br>GET /settings/companies/{company} | companies.manage | no | Account menu › Perusahaan | settings/companies/index, settings/companies/show | implemented |
 | S-72 | Pengguna | GET /settings/users | users.manage | no | Account menu › Pengguna | settings/users | implemented |
 | S-73 | Profil & keamanan | GET /settings/profile<br>GET /settings/password<br>GET /settings/two-factor | authenticated | yes | Account menu › Profil & keamanan | settings/profile, settings/password, settings/two-factor | implemented |
-| S-74 | Riwayat aktivitas | GET /settings/activity | audit.view | no | in-page link | settings/activity | implemented |
+| S-74 | Riwayat aktivitas | GET /settings/activity | audit.view | no | Account menu › Riwayat aktivitas | settings/activity | implemented |
 | S-75 | Perangkat ini | GET /device | authenticated | yes | Account menu › Perangkat ini | device | implemented |
 | S-76 | Backup & Pemulihan | GET /settings/backups | backups.manage | no | Account menu › Backup & Pemulihan | settings/backups | implemented |
 | S-77 | Piutang awal | GET /opening-receivables<br>GET /opening-receivables/{openingReceivable} | billing.manage | yes | Sidebar › Tagihan › Piutang awal | opening-receivables/index, opening-receivables/show | implemented |

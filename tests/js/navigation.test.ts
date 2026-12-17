@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { accountNav, mainNav, visibleEntries } from '@/lib/navigation';
+import {
+    accountNav,
+    canStartProject,
+    hasActiveCompany,
+    mainNav,
+    newProjectBlockedReason,
+    visibleEntries,
+} from '@/lib/navigation';
 import type { Auth, ScopedCompany } from '@/types/auth';
 
 const auth = (role: 'owner' | 'admin', capabilities: string[]) => ({ user: { role }, capabilities }) as unknown as Auth;
@@ -140,5 +147,35 @@ describe('T-UI-02 the main menu per role is the one of docs/05 §1 (JOGJA-DEF-00
             'Tagihan',
             'Stok',
         ]);
+    });
+});
+
+describe('T-PRJ-01 Proyek baru requires an active company in scope (LJ-023)', () => {
+    const inactiveCompany: ScopedCompany = { ...company, is_active: false };
+
+    test('T-PRJ-01 owner with 0 companies or only inactive companies cannot start a project', () => {
+        const owner = auth('owner', ['projects.manage', 'companies.manage']);
+
+        expect(hasActiveCompany([])).toBe(false);
+        expect(hasActiveCompany([inactiveCompany])).toBe(false);
+        expect(canStartProject(owner, [])).toBe(false);
+        expect(canStartProject(owner, [inactiveCompany])).toBe(false);
+        expect(newProjectBlockedReason(owner)).toContain('Pengaturan › Perusahaan');
+    });
+
+    test('T-PRJ-01 admin with only inactive company cannot start a project and sees owner guidance', () => {
+        const admin = auth('admin', ['projects.manage']);
+
+        expect(canStartProject(admin, [inactiveCompany])).toBe(false);
+        expect(newProjectBlockedReason(admin)).toContain('Minta Owner');
+    });
+
+    test('T-PRJ-01 user with projects.manage and at least one active company can start a project', () => {
+        const admin = auth('admin', ['projects.manage']);
+        const readOnlyAdmin = auth('admin', ['inventory.manage']);
+
+        expect(hasActiveCompany([inactiveCompany, company])).toBe(true);
+        expect(canStartProject(admin, [inactiveCompany, company])).toBe(true);
+        expect(canStartProject(readOnlyAdmin, [company])).toBe(false);
     });
 });
