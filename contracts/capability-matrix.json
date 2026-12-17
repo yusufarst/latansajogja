@@ -64,9 +64,6 @@
             "A-MD-11",
             "A-PRJ-16",
             "A-DOC-04",
-            "A-RPT-03",
-            "A-RPT-05",
-            "A-AUD-01",
             "A-BAK-05"
         ]
     },
@@ -2071,8 +2068,35 @@
                 "admin": "when toggle.reports is on"
             },
             "note": "project-profit needs reports.profit; stock-value also needs purchases.manage",
-            "menu": [],
-            "frontend": [],
+            "menu": [
+                {
+                    "menu": "Sidebar › Laporan",
+                    "title": "Piutang",
+                    "capability": "reports.view",
+                    "phone_bottom_bar": false
+                },
+                {
+                    "menu": "Sidebar › Laporan",
+                    "title": "Penjualan & uang masuk",
+                    "capability": "reports.view",
+                    "phone_bottom_bar": false
+                },
+                {
+                    "menu": "Sidebar › Laporan",
+                    "title": "Laba proyek",
+                    "capability": "reports.profit",
+                    "phone_bottom_bar": false
+                },
+                {
+                    "menu": "Sidebar › Laporan",
+                    "title": "Nilai stok",
+                    "capability": "purchases.manage",
+                    "phone_bottom_bar": false
+                }
+            ],
+            "frontend": [
+                "resources/js/pages/reports/show.tsx"
+            ],
             "endpoints": [
                 {
                     "method": "GET",
@@ -2348,7 +2372,14 @@
                 "admin": "no"
             },
             "note": null,
-            "menu": [],
+            "menu": [
+                {
+                    "menu": "Account menu",
+                    "title": "Riwayat aktivitas",
+                    "capability": "audit.view",
+                    "phone_bottom_bar": false
+                }
+            ],
             "frontend": [
                 "resources/js/pages/settings/activity.tsx"
             ],
@@ -3154,7 +3185,8 @@
             "recovery": "—",
             "handler": "Fortify RecoveryCodeController@index",
             "frontend": [
-                "resources/js/components/two-factor-recovery-codes.tsx"
+                "resources/js/components/two-factor-recovery-codes.tsx",
+                "resources/js/hooks/use-two-factor-auth.ts"
             ],
             "endpoints": [
                 {
@@ -6142,7 +6174,8 @@
                 "T-PRJ-01": [
                     "tests/Feature/Projects/ProjectsTest.php",
                     "tests/e2e/journeys.spec.ts",
-                    "tests/e2e/projects.spec.ts"
+                    "tests/e2e/projects.spec.ts",
+                    "tests/js/navigation.test.ts"
                 ]
             },
             "guard_tests": [
@@ -6221,7 +6254,8 @@
                 "T-PRJ-01": [
                     "tests/Feature/Projects/ProjectsTest.php",
                     "tests/e2e/journeys.spec.ts",
-                    "tests/e2e/projects.spec.ts"
+                    "tests/e2e/projects.spec.ts",
+                    "tests/js/navigation.test.ts"
                 ]
             },
             "guard_tests": [
@@ -7195,7 +7229,9 @@
             "frontend": [
                 "resources/js/components/projects/project-dialog.tsx",
                 "resources/js/lib/navigation.ts",
-                "resources/js/pages/projects/index.tsx"
+                "resources/js/pages/documents/show.tsx",
+                "resources/js/pages/projects/index.tsx",
+                "resources/js/pages/projects/show.tsx"
             ],
             "endpoints": [
                 {
@@ -12734,6 +12770,7 @@
             "recovery": "Print again; nothing is stored.",
             "handler": "LabelPrintController",
             "frontend": [
+                "resources/js/lib/labels.ts",
                 "resources/js/pages/labels/create.tsx"
             ],
             "endpoints": [
@@ -12799,6 +12836,7 @@
             "recovery": "—",
             "handler": "LabelController@create",
             "frontend": [
+                "resources/js/lib/labels.ts",
                 "resources/js/pages/products/index.tsx",
                 "resources/js/pages/stock/index.tsx",
                 "resources/js/pages/stock/receipts/create.tsx",
@@ -13183,7 +13221,9 @@
             "failure": "Gagal memuat data. Coba lagi.",
             "recovery": "Retry.",
             "handler": "Reports\\ProjectProfitReportController",
-            "frontend": [],
+            "frontend": [
+                "resources/js/lib/navigation.ts"
+            ],
             "endpoints": [
                 {
                     "method": "GET",
@@ -13316,7 +13356,9 @@
             "failure": "Gagal memuat data. Coba lagi.",
             "recovery": "Retry.",
             "handler": "Reports\\StockValueReportController",
-            "frontend": [],
+            "frontend": [
+                "resources/js/lib/navigation.ts"
+            ],
             "endpoints": [
                 {
                     "method": "GET",
@@ -13464,7 +13506,10 @@
             "failure": "Gagal memuat data. Coba lagi.",
             "recovery": "Retry.",
             "handler": "Settings\\ActivityController",
-            "frontend": [],
+            "frontend": [
+                "resources/js/lib/navigation.ts",
+                "resources/js/pages/settings/activity.tsx"
+            ],
             "endpoints": [
                 {
                     "method": "GET",
@@ -13621,7 +13666,8 @@
             "recovery": "—",
             "handler": "DeviceTestLabelController",
             "frontend": [
-                "resources/js/components/device/device-settings-form.tsx"
+                "resources/js/components/device/device-settings-form.tsx",
+                "resources/js/lib/labels.ts"
             ],
             "endpoints": [
                 {
