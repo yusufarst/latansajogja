@@ -19,6 +19,7 @@ use App\Ops\Integrity;
 use App\Ops\OperationsBusy;
 use App\Ops\OperationsLease;
 use App\Ops\OperationsLock;
+use App\Ops\SystemRuns;
 use App\Support\Activity;
 use App\Support\DataProtection;
 use Illuminate\Database\Connection;
@@ -399,14 +400,14 @@ final class RecoveryRunner
         if ($restored->getSchemaBuilder()->hasTable('ops_requests')) {
             $closed += $restored->table('ops_requests')->whereIn('status', ['queued', 'running'])->update([
                 'status' => 'failed',
-                'message' => "Ditutup saat pemulihan {$id}: baris ini ikut tersalin dari cadangan; prosesnya tidak berjalan di database ini.",
+                'message' => SystemRuns::CARRIED_OVER_PREFIX."{$id}: baris ini ikut tersalin dari cadangan; prosesnya tidak berjalan di database ini.",
                 'finished_at' => now(),
             ]);
         }
         if ($restored->getSchemaBuilder()->hasTable('system_runs')) {
             $restored->table('system_runs')->whereNull('finished_at')->update([
                 'ok' => false,
-                'message' => "Ditutup saat pemulihan {$id}: baris ini ikut tersalin dari cadangan.",
+                'message' => SystemRuns::CARRIED_OVER_PREFIX."{$id}: baris ini ikut tersalin dari cadangan.",
                 'finished_at' => now(),
             ]);
         }

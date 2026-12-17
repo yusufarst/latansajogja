@@ -153,6 +153,7 @@ test('T-BAK-04 a package made under the lock carries its own running backup row;
     // The restored database knows no finished backup run, yet the verified packages are on the volume: no
     // *Belum ada cadangan dalam 26 jam terakhir* while one of them is newer than 26 hours.
     expect(DB::table('system_runs')->where('task', 'backup')->whereNotNull('finished_at')->where('ok', true)->count())->toBe(0)
+        ->and(BackupHealth::failedBackupRun())->toBeNull()
         ->and(array_column(BackupHealth::reasons(), 'key'))->not->toContain('backup_missing');
     $this->travel(27)->hours();
     expect(array_column(BackupHealth::reasons(), 'key'))->toContain('backup_missing');

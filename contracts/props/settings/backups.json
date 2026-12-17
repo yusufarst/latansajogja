@@ -96,7 +96,23 @@
                     ]
                 },
                 "lastBackup": {
-                    "type": "null"
+                    "type": "object",
+                    "properties": {
+                        "finishedAt": {
+                            "type": "string"
+                        },
+                        "message": {
+                            "type": "string"
+                        },
+                        "ok": {
+                            "type": "boolean"
+                        }
+                    },
+                    "required": [
+                        "finishedAt",
+                        "message",
+                        "ok"
+                    ]
                 },
                 "limits": {
                     "type": "object",

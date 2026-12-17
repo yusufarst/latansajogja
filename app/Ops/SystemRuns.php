@@ -29,6 +29,9 @@ final class SystemRuns
 
     public const OFFSITE_COPY = 'offsite_copy';
 
+    /** Prefix written on carried-over rows closed in a restored database so health checks do not treat them as real failures. */
+    public const CARRIED_OVER_PREFIX = 'Ditutup saat pemulihan ';
+
     /** Indonesian names for the owner's list. */
     public const LABELS = [
         self::PRUNE => 'Pembersihan berkas',
@@ -66,6 +69,12 @@ final class SystemRuns
     public static function record(string $task, bool $ok, ?string $message = null): void
     {
         self::finish(self::start($task), $ok, $message);
+    }
+
+    /** Whether a `system_runs` row was closed only because it was carried over from a restored backup dump. */
+    public static function isCarriedOver(object $run): bool
+    {
+        return str_starts_with((string) ($run->message ?? ''), self::CARRIED_OVER_PREFIX);
     }
 
     /** A failure message safe to store and show: the exception class and its first line, never a trace. */

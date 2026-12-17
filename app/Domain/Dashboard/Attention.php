@@ -91,7 +91,7 @@ final class Attention
         }
 
         foreach ([SystemRuns::MIGRATE, SystemRuns::INTEGRITY, SystemRuns::PRUNE, SystemRuns::OFFSITE_COPY] as $task) {
-            if (isset($latest[$task]) && ! $latest[$task]->ok) {
+            if (isset($latest[$task]) && ! $latest[$task]->ok && ! SystemRuns::isCarriedOver($latest[$task])) {
                 $lines[] = ['key' => "run_failed_{$task}", 'text' => SystemRuns::LABELS[$task].' terakhir gagal', 'count' => 1, 'amount' => null, 'href' => null];
             }
         }

@@ -64,7 +64,7 @@ final class BackupHealth
         }
 
         $offsite = $latest[SystemRuns::OFFSITE_COPY] ?? null;
-        if ($offsite !== null && ! $offsite->ok) {
+        if ($offsite !== null && ! $offsite->ok && ! SystemRuns::isCarriedOver($offsite)) {
             $out[] = ['key' => 'run_failed_'.SystemRuns::OFFSITE_COPY, 'level' => 'attention', 'text' => SystemRuns::LABELS[SystemRuns::OFFSITE_COPY].' terakhir gagal', 'production_only' => false];
         }
 
@@ -79,7 +79,7 @@ final class BackupHealth
     public static function failedBackupRun(): ?object
     {
         $run = SystemRuns::latest()[SystemRuns::BACKUP] ?? null;
-        if ($run === null || $run->ok) {
+        if ($run === null || $run->ok || SystemRuns::isCarriedOver($run)) {
             return null;
         }
         $package = Schema::hasTable('backup_packages') ? BackupCatalog::newest() : null;
