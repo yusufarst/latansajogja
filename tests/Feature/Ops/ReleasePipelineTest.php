@@ -85,7 +85,8 @@ test('T-OPS-01 the image smoke runs the real roles, the web and the ops containe
         ->toContain("OPS_CONTAINER: 'true'")->toContain('DB_MIGRATOR_USERNAME: latansajogja_migrator')->toContain('127.0.0.1:8080:8080');
     // Only the ops service carries the ops flag and the migration login.
     [$web, $ops] = explode('  ops:', $compose, 2);
-    expect($web)->not->toContain('OPS_CONTAINER')->not->toContain('MIGRATOR');
+    expect($web)->not->toContain('OPS_CONTAINER')->not->toContain('MIGRATOR')
+        ->and($ops)->toContain('OPS_LOCK_FILE: /tmp/latansajogja-ops.lock');
 
     expect($script)->toContain('database/sql/roles.sql')->toContain('SCHEMA_BEHIND')->toContain('app:migrate --release=')->toContain('app:integrity')
         ->toContain('/version')->toContain('Nothing to migrate')->toContain('docker/smoke/next.Dockerfile')
@@ -126,10 +127,14 @@ test('T-OPS-01 no workflow uses pull_request_target, a self-hosted runner or an 
         }
         // Every checkout leaves no token in the repository's git config.
         expect(substr_count($text, 'actions/checkout@'))->toBe(substr_count($text, 'persist-credentials: false'), $name);
-        // Default permissions are read-only, and every job stays inside 15 minutes (the e2e legs of ci.yml are 20).
+        // Default permissions are read-only, and every job stays inside 15 minutes (the e2e legs of ci.yml are 20; the manual soak job is 25).
         expect($text)->toMatch('/^permissions:\n  contents: read\n/m', $name);
         preg_match_all('/timeout-minutes:\s*(\d+)/', $text, $minutes);
-        $limit = $name === 'ci.yml' ? 20 : 15;
+        $limit = match ($name) {
+            'ci.yml' => 20,
+            'e2e-soak.yml' => 25,
+            default => 15,
+        };
         foreach ($minutes[1] as $value) {
             expect((int) $value)->toBeLessThanOrEqual($limit, $name);
         }
@@ -354,12 +359,28 @@ test('T-DP-04 merging the release pull request is the only path to production: G
         $text = (string) file_get_contents($file);
         expect($text)->not->toMatch('/coolify[_-]?(token|url|api)|COOLIFY_|\$\{\{\s*secrets\.|environment:\s*production|\/api\/v1\/deploy/i', basename($file));
     }
-    // Only ci.yml runs artisan (against its own disposable databases); no release workflow reaches production with it.
+    // Only ci.yml and e2e-soak.yml run artisan (against their own disposable databases); no release workflow reaches production with it.
     foreach (opsPipelineWorkflows() as $file) {
-        if (basename($file) !== 'ci.yml') {
+        if (! in_array(basename($file), ['ci.yml', 'e2e-soak.yml'], true)) {
             expect(str_contains((string) file_get_contents($file), 'artisan'))->toBeFalse(basename($file));
         }
     }
+})->group('T-DP-04');
+
+test('T-DP-04 e2e-soak.yml runs on workflow_dispatch only against disposable databases with setup separated via --no-deps', function () {
+    $soak = opsPipelineFile('.github/workflows/e2e-soak.yml');
+
+    expect($soak)->toContain('workflow_dispatch:')
+        ->not->toContain('push:')
+        ->not->toContain('pull_request:')
+        ->not->toContain('schedule:')
+        ->not->toContain(': write')
+        ->toContain("DB_DISPOSABLE: 'true'")
+        ->toContain('--project=setup')
+        ->toContain('--no-deps')
+        ->toContain('--grep "T-UI-04 J2 and J3 with the keyboard only"')
+        ->toContain('--repeat-each=')
+        ->toContain('tests/e2e/accessibility.spec.ts');
 })->group('T-DP-04');
 
 test('T-DP-04 a release with migrations keeps the gate pending until the owner labels this release, re-checked when a label changes', function () {

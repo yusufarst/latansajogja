@@ -28,6 +28,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import AppLayout from '@/layouts/app-layout';
 import { actions } from '@/lib/actions';
 import { fillCopy } from '@/lib/copy';
+import { findActiveTabFormSubmit } from '@/lib/shortcuts';
 import { index, show } from '@/routes/companies';
 
 type ShowProps = {
@@ -106,31 +107,12 @@ export default function CompanyShow(props: ShowProps) {
             if (!(scope instanceof HTMLElement)) {
                 return;
             }
-            const findSubmitButton = (candidate: HTMLFormElement): HTMLButtonElement | null => {
-                const inside = candidate.querySelector<HTMLButtonElement>('button[type="submit"]');
-                if (inside) {
-                    return inside;
-                }
-                if (!candidate.id) {
-                    return null;
-                }
-
-                return scope.querySelector<HTMLButtonElement>(`button[type="submit"][form="${candidate.id}"]`);
-            };
-            const form = Array.from(scope.querySelectorAll('form')).find((candidate) => {
-                if (candidate.closest('[hidden]') !== null) {
-                    return false;
-                }
-                const button = findSubmitButton(candidate);
-
-                return button !== null && !button.disabled;
-            });
-            if (!form) {
+            const target = findActiveTabFormSubmit<HTMLFormElement>(scope);
+            if (!target) {
                 return;
             }
-            const submitButton = findSubmitButton(form);
             event.preventDefault();
-            form.requestSubmit(submitButton);
+            target.form.requestSubmit(target.submitButton instanceof HTMLElement ? target.submitButton : null);
         };
 
         window.document.addEventListener('keydown', listener);

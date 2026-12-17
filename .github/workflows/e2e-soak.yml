@@ -1,0 +1,116 @@
+# Manual 50x soak verification for JOGJA-F17-005 (T-UI-04 J2 and J3 keyboard-only E2E).
+# Triggered only by workflow_dispatch against a synthetic PostgreSQL 18 database seeded by DemoSeeder.
+name: e2e-soak
+
+on:
+  workflow_dispatch:
+    inputs:
+      repeat_each:
+        description: 'Number of J2/J3 keyboard-only iterations (1-50)'
+        required: false
+        default: '50'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-soak-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PHP_VERSION: '8.4'
+  NODE_VERSION: '24'
+  DB_DISPOSABLE: 'true'
+
+jobs:
+  soak:
+    name: e2e-soak (desktop J2/J3)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: latansajogja
+          POSTGRES_PASSWORD: ci-only-synthetic
+          POSTGRES_DB: latansajogja
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U latansajogja" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DEMO_PASSWORD: e2e-${{ github.run_id }}-soak-synthetic
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: pdo_pgsql, pgsql, gd, exif, intl, zip, bcmath
+          coverage: none
+          tools: composer:v2
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install
+        run: |
+          composer install --no-interaction --no-progress --prefer-dist
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: App with synthetic data
+        run: |
+          cp .env.example .env
+          sed -i -e 's/^APP_ENV=.*/APP_ENV=local/' -e 's/^APP_URL=.*/APP_URL=http:\/\/127.0.0.1:8000/' \
+            -e 's/^SESSION_SECURE_COOKIE=.*/SESSION_SECURE_COOKIE=false/' -e 's/^DB_USERNAME=.*/DB_USERNAME=latansajogja/' \
+            -e 's/^DB_PASSWORD=.*/DB_PASSWORD=ci-only-synthetic/' -e 's/^LOG_CHANNEL=.*/LOG_CHANNEL=single/' .env
+          php artisan key:generate --no-interaction
+          npm run build
+          php artisan migrate --force --no-interaction
+          php artisan db:seed --class=DemoSeeder --force --no-interaction
+
+      - name: Validate repeat_each input
+        id: config
+        env:
+          RAW_REPEAT: ${{ inputs.repeat_each }}
+        run: |
+          repeat="${RAW_REPEAT:-50}"
+          if ! [[ "$repeat" =~ ^[0-9]+$ ]] || [ "$repeat" -lt 1 ] || [ "$repeat" -gt 50 ]; then
+            echo "::error::repeat_each must be an integer between 1 and 50"
+            exit 1
+          fi
+          echo "repeat=$repeat" >> "$GITHUB_OUTPUT"
+
+      - name: Playwright auth setup (single sign-in)
+        run: npx playwright test --trace off --project=setup
+        env:
+          CI: 'true'
+
+      - name: Playwright keyboard J2/J3 soak
+        run: |
+          npx playwright test tests/e2e/accessibility.spec.ts \
+            --no-deps \
+            --trace off \
+            --project=desktop \
+            --grep "T-UI-04 J2 and J3 with the keyboard only" \
+            --repeat-each="${{ steps.config.outputs.repeat }}"
+        env:
+          CI: 'true'
+
+      - name: Soak report (synthetic data)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-soak-report-${{ github.run_id }}
+          path: reports/playwright
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: App log on failure
+        if: ${{ failure() }}
+        run: tail -n 200 storage/logs/laravel.log || true

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page, TestInfo } from '@playwright/test';
-import { expectNoAxeViolations, hidScan, snap } from './support';
+import { actions } from '../../resources/js/lib/actions';
+import { demo, expectNoAxeViolations, hidScan, snap } from './support';
 
 /** Focus outside any input, so a burst routes to the screen's scan field (IS-17). */
 async function blurAll(page: Page): Promise<void> {
@@ -169,6 +170,121 @@ test.describe('T-PRJ-01 Semua proyek and Proyek baru', () => {
                 .getByRole('link', { name: 'Proyek' })
                 .click();
             await expect(page).toHaveURL(/\/projects$/);
+        }
+    });
+
+    test('T-PRJ-01 an admin with only inactive companies sees disabled Proyek baru with reason and no no-op dialog (LJ-023)', async ({
+        page,
+        browser,
+    }, testInfo) => {
+        test.setTimeout(90_000);
+        const tag = testInfo.project.name === 'phone' ? 'P' : 'D';
+        const code = `N${tag}${String(Date.now()).slice(-4)}`;
+
+        await page.goto('/settings/companies');
+        if (page.url().endsWith('/user/confirm-password')) {
+            await page.getByLabel('Kata sandi', { exact: true }).fill(demo.password);
+            await page.getByRole('button', { name: 'Konfirmasi' }).click();
+        }
+        await expect(page).toHaveURL(/\/settings\/companies$/);
+
+        await page.locator('[data-test="add-company"]').click();
+        const companyDialog = page.getByRole('dialog');
+        await companyDialog.locator('#create-company-name').fill(`PT Uji Nonaktif ${code}`);
+        await companyDialog.locator('#create-company-code').fill(code);
+        await companyDialog.locator('[data-action="A-CO-01"]').click();
+        await expect(page).toHaveURL(/\/settings\/companies\/\d+$/);
+        const companyUrl = page.url();
+
+        await page.goto('/settings/users');
+        if (page.url().endsWith('/user/confirm-password')) {
+            await page.getByLabel('Kata sandi', { exact: true }).fill(demo.password);
+            await page.getByRole('button', { name: 'Konfirmasi' }).click();
+        }
+        await expect(page).toHaveURL(/\/settings\/users$/);
+
+        const email = `lj023-${testInfo.project.name}-${Date.now()}@example.test`;
+        await page.locator('[data-test="add-user"]').click();
+        const userDialog = page.getByRole('dialog');
+        await userDialog.getByLabel('Nama').fill(`Admin Nonaktif ${code}`);
+        await userDialog.getByLabel('Email').fill(email);
+        await userDialog.locator(`[data-test="company-${code}"]`).click();
+        await userDialog.locator('[data-action="A-USR-01"]').click();
+        const temporary = ((await page.locator('[data-test="temporary-password"]').textContent()) ?? '').trim();
+        expect(temporary).toMatch(/^[A-Za-z0-9]{14}$/);
+
+        await page.goto(companyUrl);
+        await page.locator('[data-action="A-CO-09"]').click();
+        const confirmDialog = page.getByRole('dialog');
+        const confirmButton = confirmDialog.getByRole('button', { name: actions['A-CO-09'].label });
+        await confirmButton.click();
+        await expect(page.getByText('Nonaktif', { exact: true })).toBeVisible();
+
+        const use = testInfo.project.use;
+        const context = await browser.newContext({
+            storageState: { cookies: [], origins: [] },
+            baseURL: use.baseURL,
+            viewport: use.viewport,
+            isMobile: use.isMobile,
+            hasTouch: use.hasTouch,
+            locale: 'id-ID',
+            timezoneId: 'Asia/Jakarta',
+            reducedMotion: 'reduce',
+        });
+
+        try {
+            const adminPage = await context.newPage();
+            await adminPage.goto('/login');
+            await adminPage.getByLabel('Email').fill(email);
+            await adminPage.getByLabel('Kata sandi', { exact: true }).fill(temporary);
+            await adminPage.getByRole('button', { name: 'Masuk' }).click();
+            await expect(adminPage).toHaveURL(/\/account\/password\/new$/);
+
+            await adminPage.getByLabel('Kata sandi baru', { exact: true }).fill(`${demo.password}-baru`);
+            await adminPage.getByLabel('Ulangi kata sandi baru').fill(`${demo.password}-baru`);
+            await adminPage.getByRole('button', { name: actions['A-AUTH-04'].label }).click();
+            await expect(adminPage).toHaveURL(/\/dashboard$/);
+
+            const emptyButton = adminPage.locator('[data-test="empty-new-project"]');
+            await expect(emptyButton).toBeDisabled();
+            await expect(emptyButton).toHaveAttribute('aria-describedby', 'admin-empty-new-reason');
+            await expect(adminPage.locator('[data-test="empty-new-project-reason"]')).toContainText(
+                'Minta Owner mengaktifkan perusahaan.',
+            );
+            await emptyButton.click({ force: true });
+            await expect(adminPage.getByRole('dialog')).toHaveCount(0);
+            await expectNoAxeViolations(adminPage);
+
+            if (testInfo.project.name === 'phone') {
+                const menuButton = adminPage
+                    .getByRole('navigation', { name: 'Navigasi bawah' })
+                    .getByRole('button', { name: 'Menu' });
+                await menuButton.click();
+                await expect(adminPage.locator('[data-test="nav-new-project"]:visible')).toBeDisabled();
+                await expect(adminPage.locator('[data-test="nav-new-project-reason"]:visible')).toContainText(
+                    'Minta Owner mengaktifkan perusahaan.',
+                );
+                await adminPage.keyboard.press('Escape');
+                await expect(adminPage.getByRole('dialog')).toHaveCount(0);
+            } else {
+                await expect(adminPage.locator('[data-test="nav-new-project"]:visible')).toBeDisabled();
+                await expect(adminPage.locator('[data-test="nav-new-project-reason"]:visible')).toContainText(
+                    'Minta Owner mengaktifkan perusahaan.',
+                );
+            }
+
+            await adminPage.goto('/projects');
+            const projectsButton = adminPage.locator('[data-test="add-project"]');
+            await expect(projectsButton).toBeDisabled();
+            await expect(projectsButton).toHaveAttribute('aria-describedby', 'projects-new-disabled-reason');
+            await expect(adminPage.locator('[data-test="new-project-blocked-reason"]')).toContainText(
+                'Minta Owner mengaktifkan perusahaan.',
+            );
+            await projectsButton.click({ force: true });
+            await expect(adminPage.getByRole('dialog')).toHaveCount(0);
+            await expectNoAxeViolations(adminPage);
+        } finally {
+            await context.close();
         }
     });
 

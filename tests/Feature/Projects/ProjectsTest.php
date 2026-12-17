@@ -231,3 +231,18 @@ test('the workspace shows the next step with a button only where the user may ac
     expect($page['nextStep']['button'])->toBe(['label' => 'Isi barang', 'href' => "/projects/{$empty->id}/items"])
         ->and($page['stage'])->toBe('items');
 })->group('T-PRJ-04');
+
+test('T-PRJ-01 when no active company exists the Owner dashboard and projects index receive empty active companies (LJ-023)', function () {
+    Company::query()->update(['is_active' => false]);
+    $owner = User::factory()->owner()->create();
+    $this->actingAs($owner);
+
+    $this->get('/dashboard')->assertOk()->assertInertia(fn ($page) => $page
+        ->where('composition', 'owner')
+        ->where('empty', true)
+        ->where('companies', fn ($companies) => collect($companies)->every(fn ($c) => $c['is_active'] === false)));
+
+    $this->get('/projects')->assertOk()->assertInertia(fn ($page) => $page
+        ->where('canManage', true)
+        ->where('companies', fn ($companies) => collect($companies)->every(fn ($c) => $c['is_active'] === false)));
+})->group('T-PRJ-01');
