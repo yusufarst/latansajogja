@@ -1,5 +1,6 @@
 <?php
 
+use App\Backup\BackupHealth;
 use App\Backup\BackupService;
 use App\Backup\Faults;
 use App\Backup\OpsQueue;
@@ -117,6 +118,39 @@ test('T-BAK-04 a recovery restores an older package in isolation, switches it in
 
     // The staging folder and the isolated files folder are gone; the extracted files are in place.
     expect(is_dir($state['staging']))->toBeFalse();
+})->group('T-BAK-04');
+
+test('T-BAK-04 a package made under the lock carries its own running backup row; the recovery closes it in the copy, so the lock, the queue and the backup health read free afterwards (LJ-024)', function () {
+    // The way production makes a package: backup:run takes the lock, so the dump holds the backup's own `running` row and
+    // a `system_runs` row that is not finished yet. (Package names carry the second: wait past package A's.)
+    $this->travel(2)->seconds();
+    $package = app(BackupService::class)->run('manual');
+    $made = DB::table('ops_requests')->where('kind', 'backup')->sole();
+    expect($made->status)->toBe('done');
+    activityAfterPackage();
+
+    $accepted = $this->world->accept(Volume::packagePath($package->file_name));
+    expect(BackupWorld::runRecovery($accepted))->toBe(0)
+        ->and(RecoveryControl::find($accepted['id'])->state()['status'])->toBe('awaiting_close');
+
+    // The restored database holds the backup's row as the dump saw it, closed with the reason, not `running`.
+    $carried = DB::table('ops_requests')->where('id', $made->id)->sole();
+    expect($carried->kind)->toBe('backup')->and($carried->status)->toBe('failed')
+        ->and($carried->message)->toContain('Ditutup saat pemulihan '.$accepted['id'])->and($carried->finished_at)->not->toBeNull()
+        ->and(DB::table('ops_requests')->whereIn('status', ['queued', 'running'])->count())->toBe(0);
+
+    // The operator's check reads FREE, and the owner's next request is accepted, not *Proses lain sedang berjalan*.
+    Artisan::call('ops:lock', ['--status' => true]);
+    expect(trim(Artisan::output()))->toBe('FREE');
+    app(RecoveryRunner::class)->close($accepted['id'], $this->data['owner']->id);
+    expect(OpsQueue::enqueue('backup', ['kind' => 'manual'], $this->data['owner']->id, (string) Str::uuid())->status)->toBe('queued');
+
+    // The restored database knows no finished backup run, yet the verified packages are on the volume: no
+    // *Belum ada cadangan dalam 26 jam terakhir* while one of them is newer than 26 hours.
+    expect(DB::table('system_runs')->where('task', 'backup')->whereNotNull('finished_at')->where('ok', true)->count())->toBe(0)
+        ->and(array_column(BackupHealth::reasons(), 'key'))->not->toContain('backup_missing');
+    $this->travel(27)->hours();
+    expect(array_column(BackupHealth::reasons(), 'key'))->toContain('backup_missing');
 })->group('T-BAK-04');
 
 test('T-BAK-04 after a recovery from a stale package no document number and no product code is issued twice', function () {

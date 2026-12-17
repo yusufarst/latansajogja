@@ -18,12 +18,16 @@ use Illuminate\Support\Facades\Schema;
  * shared with Kasir Latansa's ops worker, the PostgreSQL advisory lock and the `ops_requests` row), prints
  * `LOCK_ACQUIRED`, and holds them until `--ttl` seconds pass, the process gets SIGTERM or SIGINT, or another invocation
  * runs `ops:lock --release`. A crashed holder frees everything with its process. A busy lock prints `LOCK_BUSY` and exits
- * 75, so a script can wait and retry. `--status` prints `FREE` or `HELD …` (exit 0 or 75).
+ * 75, so a script can wait and retry. `--status` prints `FREE`, `HELD …` when a process holds the lock, or `STALE …` when a
+ * `running` row is left that no process holds (a job that died, or a restored database that carried over the row of the
+ * backup it was made by); both answer exit 75. `--clear-stale` closes such rows the safe way
+ * ({@see OperationsLock::clearStale()}): only when it gets the lock file and the advisory lock itself, so never while a
+ * job of either app runs.
  *
  * Only the ops container runs it. `--release` ends this command's own kind of lock (`deploy`), never a backup, migration
  * or recovery.
  */
-#[Signature('ops:lock {--ttl=1800 : Seconds to hold the lock at most} {--wait=0 : Seconds to wait for a busy lock} {--release : Release a lock held by another ops:lock} {--status : Print whether the lock is held}')]
+#[Signature('ops:lock {--ttl=1800 : Seconds to hold the lock at most} {--wait=0 : Seconds to wait for a busy lock} {--release : Release a lock held by another ops:lock} {--status : Print whether the lock is held} {--clear-stale : Close running rows that no process holds}')]
 #[Description('Hold the operations lock for a deployment until released or the time-to-live ends')]
 class OpsLock extends Command
 {
@@ -46,6 +50,17 @@ class OpsLock extends Command
         }
         if ($this->option('release')) {
             return $this->releaseOther();
+        }
+        if ($this->option('clear-stale')) {
+            try {
+                $this->line('CLEARED '.$lock->clearStale());
+            } catch (OperationsBusy $e) {
+                $this->line('LOCK_BUSY '.$e->getMessage());
+
+                return self::BUSY;
+            }
+
+            return self::SUCCESS;
         }
 
         $ttl = max(1, min(7200, (int) $this->option('ttl')));
@@ -97,6 +112,11 @@ class OpsLock extends Command
             $this->line('FREE');
 
             return self::SUCCESS;
+        }
+        if (! OperationsLock::advisoryHeld()) {
+            $this->line("STALE kind={$row->kind} since={$row->started_at} (no process holds the lock; ops:lock --clear-stale closes it)");
+
+            return self::BUSY;
         }
         $this->line("HELD kind={$row->kind} since={$row->started_at}");
 

@@ -3,10 +3,13 @@
 namespace App\Console\Commands;
 
 use App\Backup\OpsQueue;
+use App\Ops\OperationsBusy;
+use App\Ops\OperationsLock;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Symfony\Component\Process\Process;
 use Throwable;
 
@@ -15,6 +18,10 @@ use Throwable;
  * minute, each run in its own process so a failing job cannot take the worker down, and touches a heartbeat file the
  * container's health check reads. The web container never runs it, and `schedule:run` itself only fires the jobs
  * when `OPS_CONTAINER` is set. Queued owner requests (`ops_requests`, S20) join this loop with the backup module.
+ *
+ * A `running` request row that no process holds (a job that died, or a restored database that carried over the row of
+ * the backup it was made by) is closed at start and checked once a minute ({@see OperationsLock::clearStale()}), so it
+ * cannot keep the owner's *Proses lain sedang berjalan* up until the next scheduled job.
  *
  * SIGTERM and SIGINT end it between ticks, after the schedule run in flight has finished.
  */
@@ -36,6 +43,8 @@ class OpsWork extends Command
         $this->heartbeat();
 
         if ($this->option('once')) {
+            $this->clearStale();
+
             return $this->call('schedule:run');
         }
 
@@ -52,6 +61,7 @@ class OpsWork extends Command
         // A recovery whose process died is rolled back or forward before anything else runs (docs/10 §9).
         (new Process([PHP_BINARY, 'artisan', 'recovery:resume', '--no-interaction'], base_path(), null, null, 7200))
             ->run(fn (string $type, string $buffer) => $this->output->write($buffer));
+        $this->clearStale();
         $minute = null;
         $running = null;
         $request = null;
@@ -64,6 +74,7 @@ class OpsWork extends Command
             $now = now()->format('Y-m-d H:i');
             if ($now !== $minute && ($running === null || ! $running->isRunning())) {
                 $minute = $now;
+                $this->clearStale();
                 $running = new Process([PHP_BINARY, 'artisan', 'schedule:run', '--no-interaction'], base_path(), null, null, 3600);
                 $running->start(fn (string $type, string $buffer) => $this->output->write($buffer));
             }
@@ -93,6 +104,25 @@ class OpsWork extends Command
         $process->start(fn (string $type, string $buffer) => $this->output->write($buffer));
 
         return $process;
+    }
+
+    /** Closes `running` rows no process holds; a job that holds the lock (of this app or the sibling) leaves them alone. */
+    private function clearStale(): void
+    {
+        try {
+            if (! Schema::hasTable('ops_requests') || ! DB::table('ops_requests')->where('status', 'running')->exists()) {
+                return;
+            }
+            $closed = app(OperationsLock::class)->clearStale();
+            if ($closed > 0) {
+                $this->warn("Closed {$closed} running request(s) that no process held.");
+            }
+        } catch (OperationsBusy) {
+            // A job holds the lock: its row is real.
+        } catch (Throwable) {
+            // The database may be mid-swap (a recovery's cutover): look again on the next tick.
+            DB::purge();
+        }
     }
 
     private function heartbeat(): void

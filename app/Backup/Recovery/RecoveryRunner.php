@@ -245,6 +245,7 @@ final class RecoveryRunner
         $this->enter($control, $lease, 'numbering');
         $plan = RecoveryNumbering::plan($restored, DB::connection(), Volume::filesRoot(), $restoreFiles);
         RecoveryNumbering::applyToRestored($restored, $plan, $id);
+        self::closeCarriedOverRequests($restored, $id);
         $control->update(['numbering' => $plan, 'guard' => ['target' => $plan['guard_target'], 'applied' => false]]);
         if ($plan['locked']) {
             $control->update(['warnings' => [...($state['warnings'] ?? []), 'Penomoran terkunci: '.$plan['reason']]]);
@@ -384,6 +385,25 @@ final class RecoveryRunner
             $this->applyGrants($names['restore']);
         }
         Faults::check('recovery.restore_db.done');
+    }
+
+    /**
+     * A package is made under the operations lock, so its dump holds the `running` row of the backup that made it. No
+     * process belongs to that row, or to any `queued` one, in the restored database: left open they would read *Proses lain sedang berjalan* and *Cadangan sedang
+     * berjalan* after the switch, and a `queued` one would run again (LJ-024). They are closed in the copy, before the
+     * switch, with a message that says why; the count of rows is unchanged, so the manifest check above still holds.
+     */
+    public static function closeCarriedOverRequests(Connection $restored, string $id): int
+    {
+        if (! $restored->getSchemaBuilder()->hasTable('ops_requests')) {
+            return 0;
+        }
+
+        return $restored->table('ops_requests')->whereIn('status', ['queued', 'running'])->update([
+            'status' => 'failed',
+            'message' => "Ditutup saat pemulihan {$id}: baris ini ikut tersalin dari cadangan; prosesnya tidak berjalan di database ini.",
+            'finished_at' => now(),
+        ]);
     }
 
     /** The grants of database/sql/roles.sql that the owner role itself can give, for the restored database. */

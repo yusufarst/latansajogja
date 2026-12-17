@@ -180,3 +180,67 @@ test('T-DP-03 ops:lock and ops:work refuse outside the ops container', function 
     $this->artisan('ops:work', ['--once' => true])->expectsOutputToContain('runs only in the ops container')->assertExitCode(1);
     expect(DB::table('ops_requests')->count())->toBe(0);
 })->group('T-DP-03');
+
+test('T-DP-03 a running row that no process holds reads STALE, and ops:lock --clear-stale closes it only while no job holds the lock (LJ-024)', function () {
+    config(['ops.container' => true]);
+    // What a restored database carries over: the row of the backup that made the package, with no process behind it.
+    $id = DB::table('ops_requests')->insertGetId(['kind' => 'backup', 'status' => 'running', 'started_at' => now()]);
+    $status = fn () => DB::table('ops_requests')->where('id', $id)->value('status');
+
+    $this->artisan('ops:lock', ['--status' => true])->expectsOutputToContain('STALE kind=backup')->assertExitCode(75);
+
+    // A job of this app in another container holds the advisory lock: the row is real, HELD, and nothing is closed.
+    opsOtherSessionHolds();
+    try {
+        $this->artisan('ops:lock', ['--status' => true])->expectsOutputToContain('HELD kind=backup')->assertExitCode(75);
+        $this->artisan('ops:lock', ['--clear-stale' => true])->expectsOutput('LOCK_BUSY Proses lain sedang berjalan.')->assertExitCode(75);
+        expect($status())->toBe('running');
+    } finally {
+        opsOtherSessionLetsGo();
+    }
+
+    // A job of the sibling app holds the lock file: nothing is closed either, and the advisory lock is not left taken.
+    $other = fopen(config('ops.lock_file'), 'c');
+    expect(flock($other, LOCK_EX | LOCK_NB))->toBeTrue();
+    try {
+        $this->artisan('ops:lock', ['--clear-stale' => true])->expectsOutput('LOCK_BUSY Proses lain sedang berjalan.')->assertExitCode(75);
+        expect($status())->toBe('running')->and(OperationsLock::advisoryHeld())->toBeFalse();
+    } finally {
+        flock($other, LOCK_UN);
+        fclose($other);
+    }
+
+    // Free: the row is closed as failed with the reason, both locks are given back, and the lock reads FREE.
+    $this->artisan('ops:lock', ['--clear-stale' => true])->expectsOutput('CLEARED 1')->assertExitCode(0);
+    $row = DB::table('ops_requests')->where('id', $id)->first();
+    expect($row->status)->toBe('failed')->and($row->message)->toBe(OperationsLock::STALE_MESSAGE)->and($row->finished_at)->not->toBeNull()
+        ->and(OperationsLock::advisoryHeld())->toBeFalse()->and(DB::table('ops_requests')->count())->toBe(1);
+    $this->artisan('ops:lock', ['--status' => true])->expectsOutput('FREE')->assertExitCode(0);
+    $this->artisan('ops:lock', ['--clear-stale' => true])->expectsOutput('CLEARED 0')->assertExitCode(0);
+
+    // A job of this process holds the lock: --clear-stale is refused like any other request.
+    $lease = app(OperationsLock::class)->acquire('migrate');
+    try {
+        expect(OperationsLock::advisoryHeld())->toBeTrue()
+            ->and(fn () => app(OperationsLock::class)->clearStale())->toThrow(OperationsBusy::class);
+        expect(DB::table('ops_requests')->where('status', 'running')->pluck('kind')->all())->toBe(['migrate']);
+    } finally {
+        $lease->release();
+    }
+})->group('T-DP-03');
+
+test('T-DP-03 ops:work closes a running row that no process holds when it starts, and leaves the row of a job that holds the lock (LJ-024)', function () {
+    config(['ops.container' => true]);
+    $id = DB::table('ops_requests')->insertGetId(['kind' => 'backup', 'status' => 'running', 'started_at' => now()]);
+
+    opsOtherSessionHolds();
+    try {
+        $this->artisan('ops:work', ['--once' => true])->assertExitCode(0);
+        expect(DB::table('ops_requests')->where('id', $id)->value('status'))->toBe('running');
+    } finally {
+        opsOtherSessionLetsGo();
+    }
+
+    $this->artisan('ops:work', ['--once' => true])->expectsOutputToContain('Closed 1 running request(s) that no process held.')->assertExitCode(0);
+    expect(DB::table('ops_requests')->where('id', $id)->value('status'))->toBe('failed');
+})->group('T-DP-03');
