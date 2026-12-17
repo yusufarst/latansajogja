@@ -244,3 +244,32 @@ test('T-DP-03 ops:work closes a running row that no process holds when it starts
     $this->artisan('ops:work', ['--once' => true])->expectsOutputToContain('Closed 1 running request(s) that no process held.')->assertExitCode(0);
     expect(DB::table('ops_requests')->where('id', $id)->value('status'))->toBe('failed');
 })->group('T-DP-03');
+
+test('T-DP-03 ops:lock --status checks the file and advisory locks before ops_requests and never calls a file-held row stale', function () {
+    config(['ops.container' => true]);
+
+    // A process holds the shared lock file with no `ops_requests` row: status is HELD, not FREE.
+    $other = fopen(config('ops.lock_file'), 'c');
+    expect(flock($other, LOCK_EX | LOCK_NB))->toBeTrue();
+    try {
+        $this->artisan('ops:lock', ['--status' => true])->expectsOutput('HELD kind=unknown (file)')->assertExitCode(75);
+
+        // Even with a leftover running row, a held lock file must report HELD and never advise --clear-stale.
+        $id = DB::table('ops_requests')->insertGetId(['kind' => 'backup', 'status' => 'running', 'started_at' => now()]);
+        $this->artisan('ops:lock', ['--status' => true])->expectsOutputToContain('HELD kind=backup')->assertExitCode(75);
+        DB::table('ops_requests')->where('id', $id)->delete();
+    } finally {
+        flock($other, LOCK_UN);
+        fclose($other);
+    }
+
+    // Another session holds the advisory lock with no `ops_requests` row (e.g. initial migration or post-cutover recovery): HELD, not FREE.
+    opsOtherSessionHolds();
+    try {
+        $this->artisan('ops:lock', ['--status' => true])->expectsOutput('HELD kind=unknown (database)')->assertExitCode(75);
+    } finally {
+        opsOtherSessionLetsGo();
+    }
+
+    $this->artisan('ops:lock', ['--status' => true])->expectsOutput('FREE')->assertExitCode(0);
+})->group('T-DP-03');

@@ -40,6 +40,11 @@ class OpsWork extends Command
 
             return self::FAILURE;
         }
+        if (app()->isProduction() && config('ops.lock_file_configured') !== true) {
+            $this->error('Refused: OPS_LOCK_FILE must be set in production so the operations lock is shared with Kasir Latansa.');
+
+            return self::FAILURE;
+        }
         $this->heartbeat();
 
         if ($this->option('once')) {

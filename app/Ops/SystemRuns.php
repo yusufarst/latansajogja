@@ -23,6 +23,10 @@ final class SystemRuns
     /** Written by the backup module (S20). */
     public const BACKUP = 'backup';
 
+    public const RETENTION = 'retention';
+
+    public const BACKUP_SKIPPED = 'backup_skipped';
+
     public const OFFSITE_COPY = 'offsite_copy';
 
     /** Indonesian names for the owner's list. */
@@ -31,6 +35,8 @@ final class SystemRuns
         self::MIGRATE => 'Migrasi database',
         self::INTEGRITY => 'Pemeriksaan integritas',
         self::BACKUP => 'Cadangan',
+        self::RETENTION => 'Pemangkasan retensi cadangan',
+        self::BACKUP_SKIPPED => 'Cadangan dilewati',
         self::OFFSITE_COPY => 'Salinan eksternal otomatis',
     ];
 

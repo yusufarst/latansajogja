@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Ops\SystemRuns;
 use App\Support\Copy;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
@@ -43,7 +44,7 @@ final class BackupPage
             'recipient' => self::recipient(),
             'packages' => self::packages(),
             'running' => self::running(),
-            'lastBackup' => self::lastRun(SystemRuns::BACKUP),
+            'lastBackup' => self::lastBackup(),
             'offsite' => ['configured' => Offsite::configured(), 'last' => self::lastRun(SystemRuns::OFFSITE_COPY)],
             'externalCopy' => self::externalCopy(),
             'disk' => self::disk(),
@@ -120,6 +121,36 @@ final class BackupPage
             'progress' => $payload['progress'] ?? null,
             'startedAt' => $row->started_at,
             'recovery' => $payload['recovery'] ?? null,
+        ];
+    }
+
+    /** @return array{ok: bool, finishedAt: string|null, message: string|null}|null */
+    private static function lastBackup(): ?array
+    {
+        $failed = BackupHealth::failedBackupRun();
+        if ($failed !== null) {
+            return [
+                'ok' => false,
+                'finishedAt' => $failed->finished_at === null ? null : (string) $failed->finished_at,
+                'message' => $failed->message,
+            ];
+        }
+
+        $at = BackupHealth::lastBackup();
+        if ($at === null) {
+            return null;
+        }
+
+        $run = SystemRuns::latest()[SystemRuns::BACKUP] ?? null;
+        $package = Schema::hasTable('backup_packages') ? BackupCatalog::newest() : null;
+        $message = $package !== null && ($run === null || ! $run->ok || $package->created_at->gte(Carbon::parse($run->finished_at)))
+            ? $package->file_name
+            : $run?->message;
+
+        return [
+            'ok' => true,
+            'finishedAt' => $at->toIso8601String(),
+            'message' => $message,
         ];
     }
 

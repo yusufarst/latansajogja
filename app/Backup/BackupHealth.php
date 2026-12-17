@@ -26,11 +26,14 @@ final class BackupHealth
         $latest = SystemRuns::latest();
         $hours = (int) config('ops.attention_backup_hours');
 
+        if (config('ops.container') === true && app()->isProduction() && config('ops.lock_file_configured') !== true) {
+            $out[] = ['key' => 'ops_lock_unshared', 'level' => 'attention', 'text' => 'Kunci operasi tidak dibagi dengan Kasir', 'production_only' => true];
+        }
         // The recovery key blocks every backup until it exists (docs/10 §6), in every environment.
         if (Schema::hasTable('backup_recipients') && BackupRecipient::active() === null) {
             $out[] = ['key' => 'backup_no_key', 'level' => 'attention', 'text' => 'Belum ada kunci pemulihan. Tanpa kunci tidak ada cadangan yang dibuat.', 'production_only' => false];
         }
-        if (isset($latest[SystemRuns::BACKUP]) && ! $latest[SystemRuns::BACKUP]->ok) {
+        if (self::failedBackupRun() !== null) {
             $out[] = ['key' => 'backup_failed', 'level' => 'failed', 'text' => 'Cadangan terakhir gagal', 'production_only' => false];
         } else {
             $last = self::lastBackup();
@@ -56,7 +59,7 @@ final class BackupHealth
             if ($status === 'attention') {
                 $out[] = ['key' => 'recovery_attention', 'level' => 'failed', 'text' => 'Pemulihan perlu tindakan operator', 'production_only' => false];
             } elseif ($status === 'awaiting_close') {
-                $out[] = ['key' => 'recovery_awaiting_close', 'level' => 'attention', 'text' => 'Pemulihan menunggu penutupan', 'production_only' => false];
+                $out[] = ['key' => 'recovery_awaiting_close', 'level' => 'attention', 'text' => 'Pemulihan menunggu penutupan: backup terjadwal ditangguhkan', 'production_only' => false];
             }
         }
 
@@ -69,11 +72,30 @@ final class BackupHealth
     }
 
     /**
+     * The newest failed `backup` run when it is not superseded by a newer verified package on the volume.
+     *
+     * @return object{task: string, ok: bool, finished_at: string, message: string|null}|null
+     */
+    public static function failedBackupRun(): ?object
+    {
+        $run = SystemRuns::latest()[SystemRuns::BACKUP] ?? null;
+        if ($run === null || $run->ok) {
+            return null;
+        }
+        $package = Schema::hasTable('backup_packages') ? BackupCatalog::newest() : null;
+        if ($package !== null && $package->created_at->gt(Carbon::parse($run->finished_at))) {
+            return null;
+        }
+
+        return $run;
+    }
+
+    /**
      * The newest backup that exists (docs/10 §8.2: *no verified package newer than 26 hours*): the newest successful run,
      * or the newest verified package still on the volume, whichever is later. After a restore the database knows no run
      * of the package it came from (the run finished after its own dump), but the package is in the catalog (LJ-024).
      */
-    private static function lastBackup(): ?CarbonInterface
+    public static function lastBackup(): ?CarbonInterface
     {
         $run = SystemRuns::lastSuccess(SystemRuns::BACKUP);
         $package = Schema::hasTable('backup_packages') ? BackupCatalog::newest()?->created_at : null;

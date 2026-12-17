@@ -6,6 +6,7 @@ use App\Models\Invoice;
 use App\Support\Activity;
 use App\Support\Copy;
 use App\Support\Tx;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -27,25 +28,29 @@ class InvoiceTaxNumberController extends Controller
         }
         $number = $digits === '' ? null : $digits;
 
-        $saved = Tx::run(function () use ($invoice, $number, $request): Invoice {
-            /** @var Invoice $locked */
-            $locked = Invoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
-            if ($locked->status !== 'final' || (int) $locked->ppn <= 0) {
-                throw ValidationException::withMessages(['tax_invoice_number' => Copy::action('A-INV-07', 'disabled_reason')]);
-            }
-            if ($number !== null && Invoice::query()->where('company_id', $locked->company_id)->where('status', '<>', 'void')
-                ->where('tax_invoice_number', $number)->whereKeyNot($locked->id)->exists()) {
-                throw ValidationException::withMessages(['tax_invoice_number' => __('billing.tax_invoice_taken')]);
-            }
-            $before = $locked->tax_invoice_number;
-            if ($before !== $number) {
-                $locked->forceFill(['tax_invoice_number' => $number, 'updated_by' => $request->user()->id])->save();
-                Activity::log('A-INV-07', $locked, ['tax_invoice_number' => [$before, $number]],
-                    companyId: $locked->company_id, projectId: $locked->project_id, userId: $request->user()->id);
-            }
+        try {
+            $saved = Tx::run(function () use ($invoice, $number, $request): Invoice {
+                /** @var Invoice $locked */
+                $locked = Invoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+                if ($locked->status !== 'final' || (int) $locked->ppn <= 0) {
+                    throw ValidationException::withMessages(['tax_invoice_number' => Copy::action('A-INV-07', 'disabled_reason')]);
+                }
+                if ($number !== null && Invoice::query()->where('company_id', $locked->company_id)->where('status', '<>', 'void')
+                    ->where('tax_invoice_number', $number)->whereKeyNot($locked->id)->exists()) {
+                    throw ValidationException::withMessages(['tax_invoice_number' => __('billing.tax_invoice_taken')]);
+                }
+                $before = $locked->tax_invoice_number;
+                if ($before !== $number) {
+                    $locked->forceFill(['tax_invoice_number' => $number, 'updated_by' => $request->user()->id])->save();
+                    Activity::log('A-INV-07', $locked, ['tax_invoice_number' => [$before, $number]],
+                        companyId: $locked->company_id, projectId: $locked->project_id, userId: $request->user()->id);
+                }
 
-            return $locked;
-        });
+                return $locked;
+            });
+        } catch (UniqueConstraintViolationException) {
+            throw ValidationException::withMessages(['tax_invoice_number' => __('billing.tax_invoice_taken')]);
+        }
         Inertia::flash('toast', ['type' => 'success', 'message' => Copy::action('A-INV-07', 'success')]);
 
         return $request->boolean('from_list') ? redirect()->back(303) : redirect()->route('projects.billing', $saved->project_id, 303);

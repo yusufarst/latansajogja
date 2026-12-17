@@ -114,3 +114,25 @@ test('a pack that asks for the Faktur pajak upload lists every final invoice wit
     saveTaxNumber($invoice, '0100002612345678')->assertSessionHasNoErrors();
     expect(collect(PackCompleteness::missing($this->s->project->fresh()))->pluck('key')->all())->not->toContain($key);
 })->group('T-INV-04');
+
+test('a unique constraint race on NSFP returns HTTP 422 instead of HTTP 500', function () {
+    BillingActions::prepare($this->s, 'exclusive');
+    $this->actingAs($this->s->owner);
+    $first = BillingActions::final(['kind' => 'termin', 'termin_percent' => '50']);
+    $second = BillingActions::final(['kind' => 'termin', 'termin_percent' => '50']);
+
+    // Simulate another transaction claiming the same NSFP after the exists() check passes but before $locked->save().
+    $injected = false;
+    Invoice::saving(function (Invoice $model) use ($first, $second, &$injected): void {
+        if (! $injected && $model->id === $second->id && $model->tax_invoice_number === '0100002612345678') {
+            $injected = true;
+            DB::table('invoices')->where('id', $first->id)->update(['tax_invoice_number' => '0100002612345678']);
+        }
+    });
+
+    $this->postJson("/invoices/{$second->id}/tax-invoice", ['tax_invoice_number' => '0100002612345678'])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['tax_invoice_number' => 'Nomor faktur pajak ini sudah dipakai tagihan lain perusahaan ini.']);
+
+    expect($second->fresh()->tax_invoice_number)->toBeNull();
+})->group('T-INV-04');

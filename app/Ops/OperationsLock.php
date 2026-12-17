@@ -167,6 +167,29 @@ final class OperationsLock
         return self::$heldBy !== null;
     }
 
+    /**
+     * Whether another open handle holds the shared lock file right now, checked with a non-blocking `flock` that is
+     * released immediately.
+     */
+    public static function fileHeld(): bool
+    {
+        $path = (string) config('ops.lock_file');
+        if ($path === '' || ! is_file($path)) {
+            return false;
+        }
+        $file = @fopen($path, 'c');
+        if ($file === false) {
+            return true;
+        }
+        $acquired = flock($file, LOCK_EX | LOCK_NB);
+        if ($acquired) {
+            flock($file, LOCK_UN);
+        }
+        fclose($file);
+
+        return ! $acquired;
+    }
+
     /** @return resource */
     private function openLockFile()
     {

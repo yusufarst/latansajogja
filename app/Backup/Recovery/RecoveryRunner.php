@@ -395,15 +395,23 @@ final class RecoveryRunner
      */
     public static function closeCarriedOverRequests(Connection $restored, string $id): int
     {
-        if (! $restored->getSchemaBuilder()->hasTable('ops_requests')) {
-            return 0;
+        $closed = 0;
+        if ($restored->getSchemaBuilder()->hasTable('ops_requests')) {
+            $closed += $restored->table('ops_requests')->whereIn('status', ['queued', 'running'])->update([
+                'status' => 'failed',
+                'message' => "Ditutup saat pemulihan {$id}: baris ini ikut tersalin dari cadangan; prosesnya tidak berjalan di database ini.",
+                'finished_at' => now(),
+            ]);
+        }
+        if ($restored->getSchemaBuilder()->hasTable('system_runs')) {
+            $restored->table('system_runs')->whereNull('finished_at')->update([
+                'ok' => false,
+                'message' => "Ditutup saat pemulihan {$id}: baris ini ikut tersalin dari cadangan.",
+                'finished_at' => now(),
+            ]);
         }
 
-        return $restored->table('ops_requests')->whereIn('status', ['queued', 'running'])->update([
-            'status' => 'failed',
-            'message' => "Ditutup saat pemulihan {$id}: baris ini ikut tersalin dari cadangan; prosesnya tidak berjalan di database ini.",
-            'finished_at' => now(),
-        ]);
+        return $closed;
     }
 
     /** The grants of database/sql/roles.sql that the owner role itself can give, for the restored database. */

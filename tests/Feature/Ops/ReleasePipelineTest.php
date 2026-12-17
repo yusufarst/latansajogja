@@ -382,6 +382,50 @@ test('T-DP-04 a release with migrations keeps the gate pending until the owner l
         ->toContain('post pending');
 })->group('T-DP-04');
 
+test('T-OPS-01 release-approval.yml verifies via the issue timeline that the repository owner applied the approval label', function () {
+    $approval = opsPipelineFile('.github/workflows/release-approval.yml');
+    $code = opsPipelineCode('.github/workflows/release-approval.yml');
+
+    expect($approval)->toContain('issues: read')
+        ->and($code)->toContain('OWNER: ${{ github.repository_owner }}')
+        ->toContain('issues/$NUMBER/timeline')
+        ->toContain('"$approver" = "$OWNER"');
+
+    // Verify the exact jq timeline filter rejects a label applied by a collaborator and accepts only the owner as final actor.
+    expect(preg_match("/jq -r --arg label \"\\\$approval\" '([^']+)'/", $code, $match))->toBe(1);
+    $filter = $match[1];
+    $runFilter = function (array $pages, string $label) use ($filter): string {
+        $process = new Process(['jq', '-r', '--arg', 'label', $label, $filter]);
+        $process->setInput((string) json_encode($pages, JSON_THROW_ON_ERROR));
+        $process->mustRun();
+
+        return trim($process->getOutput());
+    };
+    $label = 'migration-approved-c0ffee000000';
+
+    // Collaborator labeled it: must NOT match owner.
+    expect($runFilter([[['event' => 'labeled', 'label' => ['name' => $label], 'actor' => ['login' => 'collaborator']]]], $label))
+        ->toBe('collaborator');
+    // Owner labeled it: matches owner.
+    expect($runFilter([[['event' => 'labeled', 'label' => ['name' => $label], 'actor' => ['login' => 'yusufarst']]]], $label))
+        ->toBe('yusufarst');
+    // Collaborator labeled it, owner unlabeled and re-labeled on page 2: final actor is owner.
+    expect($runFilter([
+        [
+            ['event' => 'labeled', 'label' => ['name' => $label], 'actor' => ['login' => 'collaborator']],
+            ['event' => 'unlabeled', 'label' => ['name' => $label], 'actor' => ['login' => 'yusufarst']],
+        ],
+        [
+            ['event' => 'labeled', 'label' => ['name' => $label], 'actor' => ['login' => 'yusufarst']],
+        ],
+    ], $label))->toBe('yusufarst');
+    // Owner labeled it, then someone unlabeled it: returns empty string so gate stays pending.
+    expect($runFilter([[
+        ['event' => 'labeled', 'label' => ['name' => $label], 'actor' => ['login' => 'yusufarst']],
+        ['event' => 'unlabeled', 'label' => ['name' => $label], 'actor' => ['login' => 'collaborator']],
+    ]], $label))->toBe('');
+})->group('T-OPS-01');
+
 test('T-OPS-04 smoke.yml is read-only: it holds no secret, posts nothing, and checks the live app as the gate lists', function () {
     $smoke = opsPipelineFile('.github/workflows/smoke.yml');
 

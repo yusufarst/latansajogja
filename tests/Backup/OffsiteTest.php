@@ -1,5 +1,6 @@
 <?php
 
+use App\Backup\BackupCatalog;
 use App\Backup\Faults;
 use App\Backup\Offsite;
 use App\Backup\PackageBuilder;
@@ -65,6 +66,12 @@ test('T-OPS-03 with a remote the newest verified package is copied encrypted, it
         ->and(hash_file('sha256', $this->remoteDir.'/'.$package->file_name))->toBe($package->sha256)
         ->and((int) filesize($this->remoteDir.'/'.$package->file_name))->toBe((int) $package->size_bytes)
         ->and($package->fresh()->offsite_at)->not->toBeNull();
+    // Sidecar records offsite_at so sync() restores it after a database swap.
+    $offsiteAt = $package->fresh()->offsite_at;
+    DB::table('backup_packages')->where('id', $package->id)->delete();
+    BackupCatalog::sync();
+    expect(BackupPackage::query()->where('file_name', $package->file_name)->firstOrFail()->offsite_at?->utc()->format('Y-m-d\TH:i:s\Z'))
+        ->toBe($offsiteAt?->utc()->format('Y-m-d\TH:i:s\Z'));
     $run = DB::table('system_runs')->where('task', 'offsite_copy')->first();
     expect($run->ok)->toBeTrue()->and($run->message)->toBe($package->file_name);
     // What is at the remote is the age file: no plaintext of the data, no manifest in the clear.

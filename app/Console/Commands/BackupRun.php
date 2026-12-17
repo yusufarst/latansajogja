@@ -34,7 +34,8 @@ class BackupRun extends Command
             return self::FAILURE;
         }
         if ($recovery->isOpen()) {
-            $this->warn('A recovery is open: no backup is made now.');
+            SystemRuns::record(SystemRuns::BACKUP_SKIPPED, true, 'Pemulihan menunggu penutupan: backup terjadwal ditangguhkan.');
+            $this->warn('Pemulihan menunggu penutupan: backup terjadwal ditangguhkan.');
 
             return self::SUCCESS;
         }
@@ -55,7 +56,7 @@ class BackupRun extends Command
         try {
             $package = $service->run($kind);
         } catch (OperationsBusy $e) {
-            SystemRuns::record(SystemRuns::BACKUP, false, $e->getMessage());
+            SystemRuns::record(SystemRuns::BACKUP_SKIPPED, false, $e->getMessage());
             $this->warn($e->getMessage());
 
             return 75;

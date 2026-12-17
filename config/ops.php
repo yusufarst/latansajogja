@@ -19,6 +19,7 @@ return [
     | Latansa and kept private. Without OPS_LOCK_FILE the lock stays inside this container's own storage.
     */
     'lock_file' => env('OPS_LOCK_FILE') ?: storage_path('framework/ops.lock'),
+    'lock_file_configured' => trim((string) env('OPS_LOCK_FILE', '')) !== '',
 
     /*
     | `ops:smoke` (docs/07 §5, G-07, G-08): the authenticated smoke the Coolify scheduled task `smoke` runs while Basic Auth

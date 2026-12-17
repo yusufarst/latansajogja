@@ -1,5 +1,6 @@
 <?php
 
+use App\Backup\BackupHealth;
 use Carbon\CarbonImmutable;
 
 /*
@@ -33,4 +34,24 @@ test('T-DP-03 the ops container image runs ops:work with a heartbeat health chec
 
     expect($ops)->toContain('CMD ["php", "artisan", "ops:work"]')->toContain('STOPSIGNAL SIGTERM')->toContain('HEALTHCHECK')->toContain('ops-heartbeat');
     expect($web)->not->toContain('ops:work')->not->toContain('OPS_CONTAINER');
+})->group('T-DP-03');
+
+test('T-DP-03 ops:work fails closed in production when OPS_LOCK_FILE is unset and BackupHealth flags the unshared lock', function () {
+    config(['ops.container' => true, 'ops.lock_file_configured' => false]);
+    app()['env'] = 'production';
+
+    try {
+        $this->artisan('ops:work', ['--once' => true])
+            ->expectsOutputToContain('OPS_LOCK_FILE')
+            ->assertExitCode(1);
+
+        $reasons = collect(BackupHealth::summary()['reasons'])->keyBy('key');
+        expect($reasons->has('ops_lock_unshared'))->toBeTrue()
+            ->and($reasons['ops_lock_unshared']['text'])->toBe('Kunci operasi tidak dibagi dengan Kasir');
+
+        config(['ops.lock_file_configured' => true]);
+        expect(collect(BackupHealth::summary()['reasons'])->pluck('key')->all())->not->toContain('ops_lock_unshared');
+    } finally {
+        app()['env'] = 'testing';
+    }
 })->group('T-DP-03');
