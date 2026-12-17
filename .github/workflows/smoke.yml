@@ -54,7 +54,7 @@ jobs:
             echo "released=false" >> "$GITHUB_OUTPUT"; exit 0
           fi
           version=$(docker buildx imagetools inspect "$ref" --format '{{json .Image}}' \
-            | sed -nE 's/.*"org.opencontainers.image.revision":"([0-9a-f]{40})".*/\1/p')
+            | docker/release/revision.sh || true)
           [ -n "$version" ] || { echo "::error::cannot read the revision label of the pinned image (is the GHCR package public? docs/07 GH-3)"; exit 1; }
           echo "released=true" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"

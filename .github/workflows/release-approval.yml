@@ -60,8 +60,7 @@ jobs:
           refuse() { post failure "$1"; echo "::error::$1"; exit 1; }
           pin() { git show "$1:$2" 2> /dev/null | sed -nE 's/^FROM[[:space:]]+([^[:space:]]+).*/\1/p' | head -1; }
           revision() {
-            docker buildx imagetools inspect "$1" --format '{{json .Image}}' \
-              | sed -nE 's/.*"org.opencontainers.image.revision":"([0-9a-f]{40})".*/\1/p'
+            docker buildx imagetools inspect "$1" --format '{{json .Image}}' | docker/release/revision.sh
           }
 
           # The release commit is the released main commit plus the two pins, both on one digest of this image.

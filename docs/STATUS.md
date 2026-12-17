@@ -2,7 +2,7 @@
 
 Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-17 (advisori keamanan guzzle 2026-12-17, LJ-021; symfony LJ-020 tergabung di #56)
+**Terakhir diperbarui:** 2026-12-17 (LJ-022: `release-approval.yml` tidak bisa membaca label revisi image; LJ-021 guzzle tergabung di #57)
 
 Status bukti selalu disebut terpisah:
 - **lokal**: hanya di sesi cloud;
@@ -42,7 +42,8 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 | Regresi terintegrasi dan serah audit | LJ-018 (ditemukan regresi) | **merged** ([#53](https://github.com/yusufarst/latansajogja/pull/53), squash `f661623`, 2026-12-13; `gate` hijau pada head `83b93b1`) | Regresi `main` `0d6b19f`: 1066 tes PHP lulus (Unit, Feature, Backup, Concurrency), Vitest 278, pemeriksaan statis bersih. Perbaikan LJ-018 dengan tes deterministik. Dokumen [AUDIT-HANDOFF](AUDIT-HANDOFF.md) untuk tinjauan kedua independen: peta ID audit → PR → tes, keputusan default yang menunggu konsultan pajak, hal yang tidak dibangun, dan tindakan pemilik |
 | Smoke pra-penerimaan terautentikasi | issue #54, LJ-019 | **merged** ([#55](https://github.com/yusufarst/latansajogja/pull/55), squash `1d9349b`, 2026-12-16; `gate` hijau pada head `ddf26d4`) | T-OPS-04: `ops:smoke` di worker dengan dua kredensial terpisah dari Coolify, validasi `username:password`, timeout terbatas, 401 tidak pernah lulus; `smoke.yml` melaporkan G-07/G-08 *NOT VERIFIED* selama Basic Auth |
 | Advisori keamanan symfony 2026-12-16 | LJ-020 | **merged** ([#56](https://github.com/yusufarst/latansajogja/pull/56), squash `e2579bd`, 2026-12-17, atas otorisasi pemilik; `gate` hijau pada head `c31b3c6`) | `composer audit` melaporkan 34 advisori (14 *high*) untuk tujuh paket symfony: error-handler, http-foundation, http-kernel, mailer, mime, routing dan serializer. Ketujuhnya dinaikkan ke v8.2.2 lewat `composer update` presisi; tidak ada paket lain yang berubah dan tidak ada pengecualian audit |
-| Advisori keamanan guzzle 2026-12-17 | LJ-021 | **di-push**, [#57](https://github.com/yusufarst/latansajogja/pull/57); menunggu `gate` | `composer audit` melaporkan PKSA-m2sm-vwsc-j9wy (GHSA-jxpx-53gf-mvvw, *high*) untuk guzzlehttp/guzzle 8.6.5. Dinaikkan ke 8.8.1, dengan guzzlehttp/psr7 3.6.1 → 3.6.2 yang diwajibkan guzzle 8.8.1, lewat `composer update` presisi; tidak ada paket lain yang berubah dan tidak ada pengecualian audit |
+| Advisori keamanan guzzle 2026-12-17 | LJ-021 | **merged** ([#57](https://github.com/yusufarst/latansajogja/pull/57), squash `c163a0f`, 2026-12-17; `gate` hijau pada head `8438ced`) | `composer audit` melaporkan PKSA-m2sm-vwsc-j9wy (GHSA-jxpx-53gf-mvvw, *high*) untuk guzzlehttp/guzzle 8.6.5. Dinaikkan ke 8.8.1, dengan guzzlehttp/psr7 3.6.1 → 3.6.2 yang diwajibkan guzzle 8.8.1, lewat `composer update` presisi; tidak ada paket lain yang berubah dan tidak ada pengecualian audit |
+| Persetujuan migrasi pertama ditolak skrip | LJ-022 | **di-push**, pull request baru; menunggu `gate` | Setelah pemilik memasang `migration-approved-c163a0fbf929`, `release-approval.yml` gagal dengan *the pinned image was not built from c163a0fbf929* walaupun image-nya benar. Label revisi kini dibaca dengan `jq` lewat `docker/release/revision.sh` di `release-approval.yml`, `release.yml` dan `smoke.yml`; tes T-OPS-01 baru |
 
 Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis subtotal untuk BR-61/BR-90 bersama Q-04. Satu tafsiran untuk dikonfirmasi koordinator: SPP hanya diminta untuk tagihan final yang masih punya sisa (S-28 memang tidak bisa membuatnya bila sisa nol).
 
@@ -101,7 +102,7 @@ Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis sub
 
 ## 4. Tugas sekarang dan berikutnya
 
-- **Sekarang:** batch remediasi 1–13, regresi terintegrasi, serah audit ([#53](https://github.com/yusufarst/latansajogja/pull/53)) dan smoke pra-penerimaan terautentikasi ([#55](https://github.com/yusufarst/latansajogja/pull/55), squash `1d9349b`, issue #54) sudah merged, CI `main` hijau. Paket symfony terpatch (LJ-020, [#56](https://github.com/yusufarst/latansajogja/pull/56), squash `e2579bd`) juga sudah merged; PR rilis #22 diperbarui menjadi `Release e2579bd5f8da` dengan daftar migrasi yang sama. Sedang dikerjakan: LJ-021, guzzle terpatch untuk advisori 2026-12-17; setelah tergabung, PR #22 diperbarui lagi oleh `release.yml`. PR #22 tetap terkunci.
+- **Sekarang:** batch remediasi 1–13, regresi terintegrasi, serah audit ([#53](https://github.com/yusufarst/latansajogja/pull/53)) dan smoke pra-penerimaan terautentikasi ([#55](https://github.com/yusufarst/latansajogja/pull/55), squash `1d9349b`, issue #54) sudah merged, CI `main` hijau. Paket symfony terpatch (LJ-020, [#56](https://github.com/yusufarst/latansajogja/pull/56), squash `e2579bd`) juga sudah merged; PR rilis #22 diperbarui menjadi `Release e2579bd5f8da` dengan daftar migrasi yang sama. Guzzle terpatch (LJ-021, [#57](https://github.com/yusufarst/latansajogja/pull/57), squash `c163a0f`) juga merged; PR #22 menjadi `Release c163a0fbf929` dengan catatan migrasi dari tinjauan independen. Sedang dikerjakan: LJ-022, skrip persetujuan migrasi yang tidak bisa membaca label revisi image. Setelah tergabung, `release.yml` membangkitkan PR #22 dengan SHA dan image baru, sehingga pemilik perlu memasang label untuk SHA baru itu. PR #22 tetap terkunci.
 - **Berikutnya:** batch 6 (sepuluh kebutuhan wajib), 7 (sisa P1/P2); lalu regresi, verifikasi ulang independen dan Backend Completeness Gate. Rilis tetap butuh otorisasi pemilik terpisah, Kasir Latansa lebih dulu.
 
 ## 5. Fungsi terbaru
@@ -392,16 +393,27 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 
 ## 11. Isu, bug, dan hambatan
 
+### LJ-022 — Persetujuan migrasi ditolak: label revisi image tidak terbaca
+
+| Kolom | Isi |
+| --- | --- |
+| Tingkat | Tinggi untuk rilis pertama (persetujuan migrasi pemilik tidak pernah bisa lulus, jadi PR rilis terblokir; tidak ada risiko data, tidak menyentuh production) |
+| Status | **FIXING** (pull request baru; menunggu `gate`) |
+| Gejala | Pemilik memasang `migration-approved-c163a0fbf929` di PR #22. Run `release-approval` 50002466931 gagal: *the pinned image was not built from c163a0fbf929*. Ditemukan koordinator |
+| Akar masalah | **Terverifikasi dengan output asli.** Image-nya benar: `docker buildx imagetools inspect ghcr.io/yusufarst/latansajogja@sha256:b9f4e26a…6928 --format '{{json .Image}}'` memuat `.config.Labels["org.opencontainers.image.revision"]` = `c163a0fbf929ed0c4d270303baad230cd5d8e213`. Tetapi output itu JSON berindentasi (`"key": "value"`, dengan spasi setelah titik dua), sedangkan pola `sed` di skrip mensyaratkan `":"` tanpa spasi, sehingga hasilnya selalu kosong. Pola yang sama ada di `release.yml` (pendeteksi rilis production sebelumnya) dan `smoke.yml` (versi yang dirilis). Ketiganya belum pernah berjalan dengan image sungguhan karena belum pernah ada label atau rilis. Bukan masalah build/push (bukan pola KSR-18) |
+| Solusi | `docker/release/revision.sh` membaca label dengan `jq` dari `.config.Labels` (bukan teks, sehingga history yang mengulang instruksi `LABEL` diabaikan), menerima hanya SHA 40 karakter heksadesimal kecil dan tidak mengevaluasi input. Dipakai oleh ketiga workflow. Tidak ada build ulang yang diperlukan oleh perbaikannya; namun merge ke `main` menjalankan `release.yml`, sehingga PR #22 dibangkitkan ulang dengan SHA dan image baru (migrasi sama) dan pemilik memasang label untuk SHA baru |
+| Verifikasi | Lokal: skrip baru membaca `c163a0fbf929…` dari output asli image rilis, sedangkan pola lama kosong. Tes T-OPS-01 baru (`ReleasePipelineTest.php`): JSON berindentasi dan ringkas terbaca; label tidak ada, pendek, huruf besar, perintah shell atau bukan JSON terbaca sebagai tidak ada revisi tanpa mengeksekusi apa pun; ketiga workflow memakai skrip dan tidak lagi memuat pola lama. Mutasi: workflow lama → tes gagal; parser lama → tes gagal. CI: menyusul |
+
 ### LJ-021 — Advisori keamanan guzzle 2026-12-17
 
 | Kolom | Isi |
 | --- | --- |
 | Tingkat | Tinggi (advisori *high*; langkah *Audits* di `gate` merah untuk setiap pull request; image di PR rilis #22 masih memuat guzzle 8.6.5; belum ada yang berjalan di production dan tidak menyentuh data) |
-| Status | **FIXING** ([#57](https://github.com/yusufarst/latansajogja/pull/57); menunggu `gate`) |
+| Status | **SOLVED** (tergabung di [#57](https://github.com/yusufarst/latansajogja/pull/57), squash `c163a0f`; terverifikasi CI) |
 | Gejala | Dilaporkan koordinator 2026-12-17 (advisori yang sama sudah memblokir `main` Kasir Latansa): `composer audit --locked` di `main` `e2579bd` keluar dengan kode 1, *Found 1 security vulnerability advisory affecting 1 package* |
 | Akar masalah | Advisori baru PKSA-m2sm-vwsc-j9wy (GHSA-jxpx-53gf-mvvw, tanpa CVE, *Proxy request header used as the HTTP proxy on CLI application servers*), dipublikasikan 2026-12-17 00:48 UTC untuk guzzlehttp/guzzle `>=7.0.0,<7.19.1` atau `>=8.0.0,<8.8.1`; Jogja terkunci di 8.6.5 |
 | Solusi | `composer update guzzlehttp/guzzle guzzlehttp/psr7` (tanpa `-W`): guzzle 8.8.1, dan psr7 3.6.2 karena guzzle 8.8.1 mensyaratkan `guzzlehttp/psr7 ^3.6.2`. Diff `composer.lock` hanya dua versi itu; `composer.json` dan `content-hash` tidak berubah. **Tidak ada pengecualian audit** dan langkah *Audits* tidak diubah |
-| Verifikasi | Lokal: `composer audit --locked` → *No security vulnerability advisories found* (exit 0); bukti suite dan pemeriksaan statis di pull request. CI: menyusul |
+| Verifikasi | Lokal: `composer audit --locked` → *No security vulnerability advisories found* (exit 0); `npm audit` 0 kerentanan; suite Pest penuh 1087 lulus, 0 gagal; Vitest 278; pemeriksaan statis dan Gitleaks bersih. CI: `gate` hijau pada head `8438ced` (run 49958892818, termasuk *Audits*); lalu `ci` dan `release` pada `main` `c163a0f` hijau (run 49960643369, 49960643304). PR rilis #22 dibangkitkan ulang sebagai `Release c163a0fbf929` (image `sha256:b9f4e26a…6928`); daftar migrasi tidak berubah (24, hash `956d4466…3862`) |
 
 ### LJ-020 — Advisori keamanan symfony 2026-12-16 pada tujuh paket
 
