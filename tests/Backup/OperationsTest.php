@@ -13,6 +13,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\Support\BackupFixtures;
 use Tests\Support\BackupWorld;
 
 /*
@@ -160,12 +161,13 @@ test('T-BAK-06 ops:request and backup:run refuse outside the ops container', fun
 })->group('T-BAK-06');
 
 test('T-BAK-06 the scheduled backup records a busy lock and a missing key in system_runs; the retry only runs when today\'s backup is missing', function () {
-    // The 02:30 run while a migration runs: it exits 75 and the failure is recorded, nothing is made.
+    // The 02:30 run while a migration runs: it exits 75 and records backup_skipped (not a failed backup), nothing is made.
     $lease = app(OperationsLock::class)->acquire('migrate');
     $exit = Artisan::call('backup:run', ['--scheduled' => true]);
     $lease->release();
     expect($exit)->toBe(75)->and(BackupPackage::query()->count())->toBe(0)
-        ->and(DB::table('system_runs')->where('task', 'backup')->latest('id')->value('ok'))->toBeFalse();
+        ->and(DB::table('system_runs')->where('task', SystemRuns::BACKUP_SKIPPED)->latest('id')->value('ok'))->toBeFalse()
+        ->and(DB::table('system_runs')->where('task', SystemRuns::BACKUP)->count())->toBe(0);
 
     // The retry at 03:30 makes it, and the one at 05:30 finds today's package and does nothing more.
     expect(Artisan::call('backup:run', ['--scheduled' => true, '--if-missing' => true]))->toBe(0)->and(BackupPackage::query()->count())->toBe(1);
@@ -193,4 +195,17 @@ test('T-BAK-06 the retry counts a run since the latest 02:00 WIB, also between m
     expect(Artisan::call('backup:run', ['--scheduled' => true, '--if-missing' => true]))->toBe(1)
         ->and(Artisan::output())->toContain('Belum ada kunci pemulihan')
         ->and(BackupPackage::query()->count())->toBe(0);
+})->group('T-BAK-06');
+
+test('T-BAK-06 scheduled backup while a recovery is awaiting close records backup_skipped with the deferral notice', function () {
+    BackupFixtures::recovery('20260602020000', 'awaiting_close');
+
+    expect(Artisan::call('backup:run', ['--scheduled' => true]))->toBe(0)
+        ->and(Artisan::output())->toContain('Pemulihan menunggu penutupan: backup terjadwal ditangguhkan')
+        ->and(BackupPackage::query()->count())->toBe(0)
+        ->and(DB::table('system_runs')->where('task', SystemRuns::BACKUP)->count())->toBe(0);
+
+    $skipped = DB::table('system_runs')->where('task', SystemRuns::BACKUP_SKIPPED)->sole();
+    expect($skipped->ok)->toBeTrue()
+        ->and($skipped->message)->toContain('Pemulihan menunggu penutupan: backup terjadwal ditangguhkan');
 })->group('T-BAK-06');

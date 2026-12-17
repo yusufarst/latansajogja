@@ -5,6 +5,7 @@ use App\Backup\Volume;
 use App\Domain\Dashboard\Attention;
 use App\Models\Company;
 use App\Models\User;
+use App\Ops\SystemRuns;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\BackupFixtures;
@@ -80,7 +81,7 @@ test('T-BAK-01 a low backup disk is a line in production and a recovery that nee
     BackupFixtures::recovery('20260601020000', 'attention');
     expect(s76Lines()['recovery_attention'])->toMatchArray(['text' => 'Pemulihan perlu tindakan operator', 'href' => '/settings/backups']);
     BackupFixtures::recovery('20260602020000', 'awaiting_close');
-    expect(s76Lines()['recovery_awaiting_close'])->toMatchArray(['text' => 'Pemulihan menunggu penutupan', 'href' => '/settings/backups']);
+    expect(s76Lines()['recovery_awaiting_close'])->toMatchArray(['text' => 'Pemulihan menunggu penutupan: backup terjadwal ditangguhkan', 'href' => '/settings/backups']);
     // A finished or failed one is not a line.
     BackupFixtures::recovery('20260603020000', 'closed');
     BackupFixtures::recovery('20260604020000', 'failed');
@@ -130,4 +131,45 @@ test('T-BAK-01 the Beranda of the Owner shows these lines as links and the S15 l
     expect($lines->keys()->all())->toBe(['backup_failed', 'run_failed_prune', 'external_copy_never'])
         ->and($lines['backup_failed']['href'])->toBeNull()->and($lines['run_failed_prune']['href'])->toBeNull()
         ->and($lines['external_copy_never']['href'])->toBe('/settings/backups');
+})->group('T-BAK-01');
+
+test('T-BAK-01 retention or skipped failures do not mark backup failed and an older failed run is superseded by a newer verified package', function () {
+    app()['env'] = 'production';
+    BackupFixtures::recipient();
+
+    // A failed backup run older than the newest verified package does not raise backup_failed on health, Beranda or lastBackup.
+    s76Run(SystemRuns::BACKUP, false, now()->subHours(5)->toDateTimeString());
+    $package = BackupFixtures::package('daily', now()->subHours(2));
+    s76Run(SystemRuns::RETENTION, false, now()->subHour()->toDateTimeString());
+    s76Run(SystemRuns::BACKUP_SKIPPED, false, now()->subMinutes(30)->toDateTimeString());
+
+    $health = BackupHealth::summary();
+    expect($health['level'])->toBe('attention')
+        ->and(array_column($health['reasons'], 'key'))->toBe(['external_copy_never'])
+        ->and(s76Lines())->not->toHaveKey('backup_failed');
+
+    $this->actingAs($this->owner)->get('/settings/backups')->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('health.level', 'attention')
+            ->where('lastBackup.ok', true)
+            ->where('lastBackup.finishedAt', $package->created_at->toIso8601String())
+            ->where('lastBackup.message', $package->file_name));
+})->group('T-BAK-01');
+
+test('T-BAK-01 after recovery with no finished backup run the lastBackup card matches the newest verified package', function () {
+    app()['env'] = 'production';
+    BackupFixtures::recipient();
+    $package = BackupFixtures::package('daily', now()->subHours(3));
+    BackupFixtures::recovery('20260602020000', 'awaiting_close');
+
+    $health = BackupHealth::summary();
+    $reasons = collect($health['reasons'])->keyBy('key');
+    expect($reasons->has('recovery_awaiting_close'))->toBeTrue()
+        ->and($reasons['recovery_awaiting_close']['text'])->toBe('Pemulihan menunggu penutupan: backup terjadwal ditangguhkan');
+
+    $this->actingAs($this->owner)->get('/settings/backups')->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('lastBackup.ok', true)
+            ->where('lastBackup.finishedAt', $package->created_at->toIso8601String())
+            ->where('lastBackup.message', $package->file_name));
 })->group('T-BAK-01');

@@ -1,5 +1,6 @@
 <?php
 
+use App\Backup\BackupCatalog;
 use App\Backup\BackupHealth;
 use App\Backup\BackupService;
 use App\Backup\Faults;
@@ -133,11 +134,15 @@ test('T-BAK-04 a package made under the lock carries its own running backup row;
     expect(BackupWorld::runRecovery($accepted))->toBe(0)
         ->and(RecoveryControl::find($accepted['id'])->state()['status'])->toBe('awaiting_close');
 
-    // The restored database holds the backup's row as the dump saw it, closed with the reason, not `running`.
+    // The restored database holds the backup's row as the dump saw it, closed with the reason, not `running`, and
+    // carried-over unfinished system_runs are closed as failed so none stay with finished_at = null.
     $carried = DB::table('ops_requests')->where('id', $made->id)->sole();
     expect($carried->kind)->toBe('backup')->and($carried->status)->toBe('failed')
         ->and($carried->message)->toContain('Ditutup saat pemulihan '.$accepted['id'])->and($carried->finished_at)->not->toBeNull()
-        ->and(DB::table('ops_requests')->whereIn('status', ['queued', 'running'])->count())->toBe(0);
+        ->and(DB::table('ops_requests')->whereIn('status', ['queued', 'running'])->count())->toBe(0)
+        ->and(DB::table('system_runs')->whereNull('finished_at')->count())->toBe(0);
+    $carriedRun = DB::table('system_runs')->where('task', 'backup')->sole();
+    expect($carriedRun->ok)->toBeFalse()->and($carriedRun->message)->toContain('Ditutup saat pemulihan');
 
     // The operator's check reads FREE, and the owner's next request is accepted, not *Proses lain sedang berjalan*.
     Artisan::call('ops:lock', ['--status' => true]);
@@ -148,6 +153,7 @@ test('T-BAK-04 a package made under the lock carries its own running backup row;
     // The restored database knows no finished backup run, yet the verified packages are on the volume: no
     // *Belum ada cadangan dalam 26 jam terakhir* while one of them is newer than 26 hours.
     expect(DB::table('system_runs')->where('task', 'backup')->whereNotNull('finished_at')->where('ok', true)->count())->toBe(0)
+        ->and(BackupHealth::failedBackupRun())->toBeNull()
         ->and(array_column(BackupHealth::reasons(), 'key'))->not->toContain('backup_missing');
     $this->travel(27)->hours();
     expect(array_column(BackupHealth::reasons(), 'key'))->toContain('backup_missing');
@@ -445,4 +451,58 @@ test('T-BAK-04 a recovery that the disk cannot hold is refused when it is accept
     }
     Volume::fake(null);
     expect(glob(Volume::recovery().'/[0-9]*'))->toBe([])->and(DB::table('ops_requests')->where('kind', 'recovery')->count())->toBe(0);
+})->group('T-BAK-04');
+
+test('T-DP-03 during post-cutover guard phase when ops_requests has no running row, ops:lock --status does not read FREE', function () {
+    config(['ops.container' => true]);
+    activityAfterPackage();
+    $accepted = $this->world->accept(Volume::packagePath($this->packageA->file_name));
+
+    $seen = [];
+    Faults::arm('recovery.guard.applied', function () use (&$seen) {
+        $seen['exit'] = Artisan::call('ops:lock', ['--status' => true]);
+        $seen['output'] = trim(Artisan::output());
+    });
+
+    expect(BackupWorld::runRecovery($accepted))->toBe(0)
+        ->and($seen['exit'])->toBe(75)
+        ->and($seen['output'])->not->toBe('FREE')
+        ->and($seen['output'])->toContain('HELD kind=unknown');
+})->group('T-DP-03');
+
+test('T-BAK-04 external copy confirmation and off-site timestamp survive a recovery through atomic 0600 sidecars', function () {
+    $this->travel(2)->seconds();
+    $packageB = (new PackageBuilder)->build('manual', $this->data['owner']->id);
+    $owner = $this->data['owner'];
+
+    // Confirm external copy of both package A (created before B, present in A's own dump as none) and package B (made after A).
+    foreach ([$this->packageA, $packageB] as $pkg) {
+        $this->actingAs($owner)->postJson("/settings/backups/{$pkg->id}/copy", [
+            'state' => 'matched',
+            'method' => 'file',
+            'sha256' => $pkg->sha256,
+            'size' => $pkg->size_bytes,
+        ])->assertOk();
+        $this->actingAs($owner)->postJson("/settings/backups/{$pkg->id}/copy/confirm")->assertOk();
+    }
+    expect(substr(sprintf('%o', fileperms(BackupCatalog::sidecarPath($packageB->file_name))), -4))->toBe('0600');
+
+    // Restore package A (whose dump had no row for B and had copy_state = 'none' for A).
+    $accepted = $this->world->accept(Volume::packagePath($this->packageA->file_name));
+    expect(BackupWorld::runRecovery($accepted))->toBe(0);
+
+    $restoredA = BackupPackage::query()->where('file_name', $this->packageA->file_name)->firstOrFail();
+    $restoredB = BackupPackage::query()->where('file_name', $packageB->file_name)->firstOrFail();
+    expect($restoredA->copy_state)->toBe('confirmed')->and($restoredA->copy_confirmed_at)->not->toBeNull()
+        ->and($restoredB->copy_state)->toBe('confirmed')->and($restoredB->copy_matched_at)->not->toBeNull()
+        ->and($restoredB->copy_confirmed_at)->not->toBeNull()
+        ->and(BackupHealth::externalCopy()['state'])->toBe('ok');
+
+    // A sidecar with a lower copy state must never downgrade an existing higher row in sync().
+    $sidecarPath = BackupCatalog::sidecarPath($packageB->file_name);
+    $sidecar = json_decode((string) file_get_contents($sidecarPath), true, 8, JSON_THROW_ON_ERROR);
+    $sidecar['copy_state'] = 'none';
+    file_put_contents($sidecarPath, json_encode($sidecar, JSON_THROW_ON_ERROR));
+    BackupCatalog::sync();
+    expect($restoredB->fresh()->copy_state)->toBe('confirmed');
 })->group('T-BAK-04');

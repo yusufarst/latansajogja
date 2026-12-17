@@ -36,6 +36,7 @@ jobs:
     permissions:
       contents: read
       checks: read
+      issues: read
       pull-requests: read
       statuses: write
     steps:
@@ -50,6 +51,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           NUMBER: ${{ github.event.pull_request.number }}
+          OWNER: ${{ github.repository_owner }}
         run: |
           set -euo pipefail
           post() {
@@ -100,7 +102,10 @@ jobs:
             exit 0
           fi
           approval="migration-approved-${version:0:12}"
-          if gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/labels" --jq '.[].name' | grep -qxF "$approval"; then
+          approver=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues/$NUMBER/timeline?per_page=100" \
+            | jq -r --arg label "$approval" '[.[][] | select((.event == "labeled" or .event == "unlabeled") and .label.name == $label)] | last // {} | if .event == "labeled" then (.actor.login // "") else "" end')
+          if gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/labels" --jq '.[].name' | grep -qxF "$approval" \
+            && [ -n "$approver" ] && [ "$approver" = "$OWNER" ]; then
             post success "$migrations migration(s) approved by the owner's label $approval"
           else
             post pending "$migrations migration(s): waiting for the owner's label $approval"

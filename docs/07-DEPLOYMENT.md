@@ -124,6 +124,7 @@ Rotation: the database password and bucket keys after staff changes or any suspi
 3. Before merging, the operator checks:
    - the Coolify deployment queue is idle;
    - no operation is running: *Backup & Pemulihan* shows none, and `php artisan ops:lock --status` in `latansajogja-ops` prints `FREE` (`STALE …` is a row no process holds: `php artisan ops:lock --clear-stale` closes it, refused while any job holds the lock) (a backup, migration, drill or recovery would be stopped by the replacement of the ops container; [10 §10](10-DATA-PROTECTION.md#10-operations-lock));
+     - **Prerequisite sequence while production still runs a pre-`c0b589d` image (such as `c2fff3e`, which has no `--clear-stale`) and PR `#61` is pending:** never run manual `UPDATE` SQL on `ops_requests`. Instead: (1) close any `awaiting_close` recovery in *Backup & Pemulihan* (S-76 / `A-BAK-15`; closing takes no operations lock); (2) wait for the next scheduled backup (`02:30` WIB) or run an authorized locked job (`backup:run` / `app:prune`) so lock acquisition closes any stale row safely; (3) re-verify immediately before merge that `php artisan ops:lock --status` prints `FREE`; (4) merge PR `#61` only upon the owner's authorization; (5) after deployment, `ops:work` clears any remaining stale `running` rows automatically at start-up and each minute;
    - Kasir Latansa answers on its `/up` (G-08 baseline);
    - a verified backup package is less than 26 hours old.
 

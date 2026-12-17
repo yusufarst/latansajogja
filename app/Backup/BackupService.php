@@ -60,8 +60,9 @@ final class BackupService
         // After a verified package only: retention, then the optional off-site copy. Neither may fail the backup.
         try {
             Retention::prune();
+            SystemRuns::record(SystemRuns::RETENTION, true);
         } catch (Throwable $e) {
-            SystemRuns::record(SystemRuns::BACKUP, false, 'Pemangkasan retensi gagal: '.self::reason($e));
+            SystemRuns::record(SystemRuns::RETENTION, false, 'Pemangkasan retensi gagal: '.self::reason($e));
         }
         Offsite::run();
 

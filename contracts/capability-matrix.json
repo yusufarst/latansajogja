@@ -10108,6 +10108,7 @@
             ],
             "tests": {
                 "T-INV-04": [
+                    "tests/Concurrency/ParallelBillingTest.php",
                     "tests/Feature/Billing/TaxInvoiceNumberTest.php"
                 ]
             },

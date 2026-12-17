@@ -105,20 +105,35 @@ class OpsLock extends Command
 
     private function status(): int
     {
+        $fileHeld = OperationsLock::fileHeld();
+        $advisoryHeld = OperationsLock::advisoryHeld();
         $row = Schema::hasTable('ops_requests')
             ? DB::table('ops_requests')->where('status', 'running')->first(['kind', 'release', 'started_at'])
             : null;
+
         if ($row === null) {
+            if ($fileHeld) {
+                $this->line('HELD kind=unknown (file)');
+
+                return self::BUSY;
+            }
+            if ($advisoryHeld) {
+                $this->line('HELD kind=unknown (database)');
+
+                return self::BUSY;
+            }
             $this->line('FREE');
 
             return self::SUCCESS;
         }
-        if (! OperationsLock::advisoryHeld()) {
-            $this->line("STALE kind={$row->kind} since={$row->started_at} (no process holds the lock; ops:lock --clear-stale closes it)");
+
+        if ($fileHeld || $advisoryHeld) {
+            $this->line("HELD kind={$row->kind} since={$row->started_at}");
 
             return self::BUSY;
         }
-        $this->line("HELD kind={$row->kind} since={$row->started_at}");
+
+        $this->line("STALE kind={$row->kind} since={$row->started_at} (no process holds the lock; ops:lock --clear-stale closes it)");
 
         return self::BUSY;
     }

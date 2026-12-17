@@ -81,17 +81,17 @@ final class Attention
         $hours = (int) config('ops.attention_backup_hours');
         $lines = [];
 
-        if (isset($latest[SystemRuns::BACKUP]) && ! $latest[SystemRuns::BACKUP]->ok) {
+        if (BackupHealth::failedBackupRun() !== null) {
             $lines[] = ['key' => 'backup_failed', 'text' => 'Cadangan terakhir gagal', 'count' => 1, 'amount' => null, 'href' => null];
         } elseif (app()->isProduction()) {
-            $last = SystemRuns::lastSuccess(SystemRuns::BACKUP);
+            $last = BackupHealth::lastBackup();
             if ($last === null || $last->lt(now()->subHours($hours))) {
                 $lines[] = ['key' => 'backup_missing', 'text' => "Belum ada cadangan dalam {$hours} jam terakhir", 'count' => 1, 'amount' => null, 'href' => null];
             }
         }
 
         foreach ([SystemRuns::MIGRATE, SystemRuns::INTEGRITY, SystemRuns::PRUNE, SystemRuns::OFFSITE_COPY] as $task) {
-            if (isset($latest[$task]) && ! $latest[$task]->ok) {
+            if (isset($latest[$task]) && ! $latest[$task]->ok && ! SystemRuns::isCarriedOver($latest[$task])) {
                 $lines[] = ['key' => "run_failed_{$task}", 'text' => SystemRuns::LABELS[$task].' terakhir gagal', 'count' => 1, 'amount' => null, 'href' => null];
             }
         }

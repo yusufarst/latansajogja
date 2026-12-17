@@ -7,9 +7,11 @@ use App\Domain\Billing\InvoiceWriter;
 use App\Domain\Billing\Payments;
 use App\Domain\Documents\DocumentDrafts;
 use App\Domain\Documents\FinalizeDocument;
+use App\Http\Controllers\InvoiceTaxNumberController;
 use App\Models\Invoice;
 use App\Models\Payment;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -140,3 +142,26 @@ test('a payment and the voiding of its Invoice in parallel: an invoice is never 
     expect($active === 0 || $status === 'final')->toBeTrue()
         ->and($status === 'void' ? $active : 0)->toBe(0);
 })->group('T-DOC-05');
+
+test('two parallel requests saving the same NSFP on different invoices let one succeed and reject the other with a validation error (JOGJA-F17-007)', function () {
+    $first = finalInvoice($this->s, '50');
+    $second = finalInvoice($this->s, '50');
+    $save = function (Invoice $target): bool {
+        $request = Request::create("/invoices/{$target->id}/tax-invoice", 'POST', ['tax_invoice_number' => '0100002612345678']);
+        $request->setUserResolver(fn () => $this->s->owner);
+        app(InvoiceTaxNumberController::class)($request, $target);
+
+        return true;
+    };
+
+    $outcome = ParallelRunner::run([
+        'a' => fn () => $save($first),
+        'b' => fn () => $save($second),
+    ]);
+    $ok = array_values(array_filter($outcome, fn ($o) => $o['ok']));
+    $refused = array_values(array_filter($outcome, fn ($o) => ! $o['ok']));
+
+    expect($ok)->toHaveCount(1)->and($refused)->toHaveCount(1)
+        ->and($refused[0]['errors']['tax_invoice_number'][0] ?? null)->toBe('Nomor faktur pajak ini sudah dipakai tagihan lain perusahaan ini.')
+        ->and(Invoice::query()->where('tax_invoice_number', '0100002612345678')->count())->toBe(1);
+})->group('T-INV-04');

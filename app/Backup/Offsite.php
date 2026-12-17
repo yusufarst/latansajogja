@@ -67,6 +67,7 @@ final class Offsite
         try {
             self::upload($package);
             $package->forceFill(['offsite_at' => now()])->save();
+            BackupCatalog::writeSidecar($package);
             self::mirror();
             SystemRuns::finish($run, true, $package->file_name);
         } catch (Throwable $e) {

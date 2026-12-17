@@ -63,6 +63,7 @@ services:
     environment:
       <<: *app
       OPS_CONTAINER: 'true' # set only on this resource (docs/07 §3 step 6)
+      OPS_LOCK_FILE: /tmp/latansajogja-ops.lock
       DB_MIGRATOR_USERNAME: latansajogja_migrator
       DB_MIGRATOR_PASSWORD: smoke-only
 

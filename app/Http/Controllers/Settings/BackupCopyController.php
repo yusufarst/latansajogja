@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Backup\BackupCatalog;
 use App\Backup\Refusal;
 use App\Http\Controllers\Controller;
 use App\Models\BackupPackage;
@@ -57,6 +58,7 @@ class BackupCopyController extends Controller
         });
         [$package, $before] = $result;
         if ($before !== $package->copy_state) {
+            BackupCatalog::writeSidecar($package);
             Activity::log('A-BAK-06', $package, ['copy_state' => [$before, $package->copy_state]], $data['method']);
         }
 
@@ -65,17 +67,20 @@ class BackupCopyController extends Controller
 
     public function confirm(Request $request, int $backup): JsonResponse
     {
-        $package = DB::transaction(function () use ($backup, $request) {
+        [$package, $changed] = DB::transaction(function () use ($backup, $request) {
             $package = BackupPackage::query()->whereNull('removed_at')->where('state', 'verified')->lockForUpdate()->find($backup) ?? abort(404);
             if ($package->copy_state === 'confirmed') {
-                return $package;
+                return [$package, false];
             }
             abort_if($package->copy_state !== 'matched', 409, (string) __('actions.A-BAK-07.disabled_reason'));
             $package->forceFill(['copy_state' => 'confirmed', 'copy_confirmed_at' => now(), 'copy_confirmed_by' => $request->user()->id])->save();
             Activity::log('A-BAK-07', $package, ['copy_state' => ['matched', 'confirmed']], $package->file_name);
 
-            return $package;
+            return [$package, true];
         });
+        if ($changed) {
+            BackupCatalog::writeSidecar($package);
+        }
 
         return response()->json(['copyState' => $package->copy_state, 'message' => Copy::action('A-BAK-07', 'success')]);
     }

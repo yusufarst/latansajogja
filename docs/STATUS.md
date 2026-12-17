@@ -2,20 +2,27 @@
 
 Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-17 (LJ-024: kunci operasi tertahan `running` setelah pemulihan; LJ-022 tergabung di #58)
+**Terakhir diperbarui:** 2026-12-17 (konsolidasi status rilis `c2fff3e`, commit `main` `c0b589d` (#59/#60), PR rilis `#61` terbuka, dan prasyarat aman merge `#61`)
 
 Status bukti selalu disebut terpisah:
 - **lokal**: hanya di sesi cloud;
 - **di-push**: ada di cabang GitHub;
 - **tergabung**: sudah masuk `main`;
 - **terverifikasi CI**: `gate` hijau;
-- **terverifikasi production**.
+- **terverifikasi production**: laporan pemilik/operator; **belum diverifikasi secara independen**.
 
-Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisnis nyata, identitas server, kredensial, isi backup atau kunci pemulihan.
+Dokumen publik ini tidak memuat data bisnis nyata, identitas server, kredensial, isi backup atau kunci pemulihan.
 
 ## 1. Status eksekusi
 
-**REMEDIASI BACKEND (directive pemilik 2026-12-12 "backend completeness first").** Urutan baru (COMMON-STANDARD 1.9.0 §0.2 butir 2): rekonsiliasi audit → backend kedua aplikasi lengkap → regresi → verifikasi ulang independen → Backend Completeness Gate → deploy Kasir lalu Jogja (otorisasi terpisah) → overhaul Antigravity → penerimaan dan go-live. Audit independen fase 2 (baseline `e38d74f`) menyatakan backend Jogja **belum lengkap** dan gerbangnya **TIDAK LULUS**: 61 temuan terbuka untuk Jogja termasuk temuan bersama (12 P0, 13 P1), ditambah sepuluh kebutuhan wajib yang sebelumnya dijadwalkan untuk rilis berikutnya dan kini ditarik ke cakupan sebelum gate. Status per ID opak ada di dasbor gabungan [AUDIT-REMEDIATION](https://github.com/yusufarst/kasir-latansa/blob/main/docs/AUDIT-REMEDIATION.md); detail temuan rahasia dan disimpan di luar Git. Penulis implementasi tunggal repo ini sejak 2026-12-13: sesi cloud akun pemilik (takeover diotorisasi pemilik 2026-12-13, `TAKEOVER_AUTHORIZED latansajogja`); penulis sebelumnya ("Sesi 2 — Latansa Jogja") berstatus RELEASED dengan checkpoint di cabang `handoff-jogja-2026-12-13`. Sesi lain hanya membaca. Production **NO-GO**; PR rilis [#22](https://github.com/yusufarst/latansajogja/pull/22) tidak di-merge.
+**REMEDIASI BACKEND & KESIAPAN RILIS (directive pemilik 2026-12-12).** Urutan kerja: rekonsiliasi audit → remediasi lengkap → regresi → verifikasi ulang independen → Backend Completeness Gate → deployment terpisah atas otorisasi pemilik → tinjauan ulang dan penerimaan → go-live.
+
+Status konsisten saat ini:
+- **Rilis production terakhir yang dilaporkan pemilik:** `c2fff3ecf7ef` ([#58](https://github.com/yusufarst/latansajogja/pull/58), melalui commit rilis `415e3c9`, menggabungkan PR rilis `#22`). Catatan: keadaan runtime production adalah klaim pemilik/repo dan **belum diverifikasi secara independen**.
+- **Commit `main` terbaru:** `c0b589d` ([#59](https://github.com/yusufarst/latansajogja/pull/59) mendokumentasikan temuan `LJ-023`, dan [#60](https://github.com/yusufarst/latansajogja/pull/60) memperbaiki `LJ-024` pada kode). Perubahan `#59` dan `#60` baru ada di `main` dan belum dideploy ke production.
+- **Pull request rilis terbuka:** [#61](https://github.com/yusufarst/latansajogja/pull/61) (`release/next`) terbuka dan **tidak boleh di-merge** tanpa otorisasi eksplisit pemilik (lihat urutan prasyarat aman pada §15 dan [07-DEPLOYMENT §5](07-DEPLOYMENT.md#5-release-procedure)).
+- **Status gerbang:** `G-07` s.d. `G-11` tetap berstatus belum diverifikasi secara independen di production; **production go-live: NO-GO** sampai remediasi selesai, verifikasi independen lulus, dan otorisasi pemilik diberikan.
+- **Audit & cakupan:** Status per ID opak ada di dasbor gabungan [AUDIT-REMEDIATION](https://github.com/yusufarst/kasir-latansa/blob/main/docs/AUDIT-REMEDIATION.md); detail temuan rahasia dan disimpan di luar Git. Penulis implementasi hanya berjalan pada branch terisolasi masing-masing repositori atas otorisasi pemilik. Sesi lain hanya membaca.
 
 **Kemajuan remediasi (ID opak saja):**
 
@@ -44,11 +51,11 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 | Advisori keamanan symfony 2026-12-16 | LJ-020 | **merged** ([#56](https://github.com/yusufarst/latansajogja/pull/56), squash `e2579bd`, 2026-12-17, atas otorisasi pemilik; `gate` hijau pada head `c31b3c6`) | `composer audit` melaporkan 34 advisori (14 *high*) untuk tujuh paket symfony: error-handler, http-foundation, http-kernel, mailer, mime, routing dan serializer. Ketujuhnya dinaikkan ke v8.2.2 lewat `composer update` presisi; tidak ada paket lain yang berubah dan tidak ada pengecualian audit |
 | Advisori keamanan guzzle 2026-12-17 | LJ-021 | **merged** ([#57](https://github.com/yusufarst/latansajogja/pull/57), squash `c163a0f`, 2026-12-17; `gate` hijau pada head `8438ced`) | `composer audit` melaporkan PKSA-m2sm-vwsc-j9wy (GHSA-jxpx-53gf-mvvw, *high*) untuk guzzlehttp/guzzle 8.6.5. Dinaikkan ke 8.8.1, dengan guzzlehttp/psr7 3.6.1 → 3.6.2 yang diwajibkan guzzle 8.8.1, lewat `composer update` presisi; tidak ada paket lain yang berubah dan tidak ada pengecualian audit |
 | Persetujuan migrasi pertama ditolak skrip | LJ-022 | **merged** ([#58](https://github.com/yusufarst/latansajogja/pull/58), squash `c2fff3e`, 2026-12-17; `gate` hijau pada head `738fb3e`) | Setelah pemilik memasang `migration-approved-c163a0fbf929`, `release-approval.yml` gagal dengan *the pinned image was not built from c163a0fbf929* walaupun image-nya benar. Label revisi kini dibaca dengan `jq` lewat `docker/release/revision.sh` di `release-approval.yml`, `release.yml` dan `smoke.yml`; tes T-OPS-01 baru |
-| Kunci operasi macet setelah pemulihan | LJ-024 | **di-push**, pull request ini; menunggu `gate` | Dump paket cadangan selalu memuat baris `running` milik backup yang membuatnya; pemulihan kini menutup baris itu di salinan sebelum peralihan. `ops:lock --status` membedakan `HELD` dan `STALE`; `ops:lock --clear-stale` dan `ops:work` menutup baris basi hanya jika kunci berkas dan kunci advisori bisa diambil sendiri. Banner *Belum ada cadangan dalam 26 jam* juga membaca paket terverifikasi di katalog. Tes T-BAK-04 dan T-DP-03 baru |
+| Kunci operasi macet setelah pemulihan | LJ-024 | **merged** ([#60](https://github.com/yusufarst/latansajogja/pull/60), squash `c0b589d`, 2026-12-17; `gate` hijau) | Dump paket cadangan selalu memuat baris `running` milik backup yang membuatnya; pemulihan kini menutup baris itu di salinan sebelum peralihan. `ops:lock --status` membedakan `HELD` dan `STALE`; `ops:lock --clear-stale` dan `ops:work` menutup baris basi hanya jika kunci berkas dan kunci advisori bisa diambil sendiri. Banner *Belum ada cadangan dalam 26 jam* juga membaca paket terverifikasi di katalog. Tes T-BAK-04 dan T-DP-03 baru |
 
 Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis subtotal untuk BR-61/BR-90 bersama Q-04. Satu tafsiran untuk dikonfirmasi koordinator: SPP hanya diminta untuk tagihan final yang masih punya sisa (S-28 memang tidak bisa membuatnya bila sisa nol).
 
-**Fase 1 — persiapan infrastruktur (otorisasi pemilik 2026-12-11), dikoordinasi dari repo Kasir Latansa ([STATUS Kasir §3c](https://github.com/yusufarst/kasir-latansa/blob/main/docs/STATUS.md)).** Urutan deployment-first: Kasir dipasang dan diverifikasi lebih dulu, lalu Jogja. Concurrent builds = 1 dan firewall VPS (hanya 22/80/443) sudah diterapkan. Resource Jogja belum dibuat. PR rilis [#22](https://github.com/yusufarst/latansajogja/pull/22) **tidak** di-merge, tanpa migrasi atau deployment. INF-01 (server Coolify terjangkau) dan INF-02 (DNS `app` di Cloudflare) sudah SOLVED, begitu pula INF-03; INF-04 (smoke terautentikasi Kasir) VERIFYING, sama dengan STATUS Kasir. Keputusan pemilik sebelum rilis pertama Jogja: `deploy.yml` (token Coolify di GitHub) didaftarkan sebagai pengecualian atau diganti pemicu GitHub App. Anggaran: 3 GB RAM (limit yang ditegakkan 2.304 MB) dan 40 GB penyimpanan (reservasi, tidak ditegakkan).
+**Riwayat Fase 1 — persiapan infrastruktur (otorisasi pemilik 2026-12-11), dikoordinasi dari repo Kasir Latansa ([STATUS Kasir §3c](https://github.com/yusufarst/kasir-latansa/blob/main/docs/STATUS.md)).** Urutan deployment-first: Kasir dipasang dan diverifikasi lebih dulu, lalu Jogja. Concurrent builds = 1 dan firewall VPS (hanya 22/80/443) sudah diterapkan. Rilis pertama Jogja kemudian dijalankan pemilik sampai rilis `c2fff3ecf7ef` (`415e3c9`, menggabungkan PR `#22`). PR rilis berikutnya yang aktif adalah [#61](https://github.com/yusufarst/latansajogja/pull/61) dan **tidak** di-merge tanpa otorisasi pemilik. INF-01 s.d. INF-03 berstatus SOLVED; smoke terautentikasi di server tetap mengikuti [07-DEPLOYMENT §5](07-DEPLOYMENT.md#5-release-procedure). Anggaran: 3 GB RAM (limit yang ditegakkan 2.304 MB) dan 40 GB penyimpanan (reservasi, tidak ditegakkan).
 
 **Riwayat, tidak berlaku lagi sejak audit fase 2 (2026-12-12):** "BACKEND COMPLETE — READY FOR ANTIGRAVITY FRONTEND OVERHAUL" (reset pemilik 2026-12-11). Pemilik menyatakan **visual DITOLAK** untuk kedua aplikasi Latansa dan **production NO-GO**. Persetujuan visual dan hasil tinjauan visual otomatis sebelumnya tidak berlaku lagi. Backend, kontrak dan CI tetap dipakai. Sesi cloud akun Aurra Beauty melanjutkan **khusus backend** atas otorisasi pemilik (BACKEND ONLY, 2026-12-11; checkpoint di [issue #18](https://github.com/yusufarst/latansajogja/issues/18)); akun yusufarst standby. Lingkupnya: perbaikan backend, cakupan fungsi, kontrak data dashboard, rentang tanggal kustom, keandalan preview, data demo sintetis yang kaya, dan dokumen serah terima untuk perombakan frontend (mode terang) oleh Antigravity. Tidak ada redesain estetika di sini. Pull request rilis [#22](https://github.com/yusufarst/latansajogja/pull/22) tetap terbuka dan **tidak di-merge**; tidak ada deployment dan tidak ada perubahan server. Target berhenti: **BACKEND COMPLETE — READY FOR ANTIGRAVITY FRONTEND OVERHAUL**.
 
@@ -56,7 +63,7 @@ Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis sub
 - **Risiko korektnes setara Kasir** **tergabung** ([#26](https://github.com/yusufarst/latansajogja/pull/26), `f98c771`, `gate` hijau pada run pertama, run 48704679229): kedua hipotesis diperiksa dengan tes deterministik dan **keduanya terbukti** di Jogja dalam bentuk masing-masing, lalu diperbaiki. Pagar tulis setelah drain pemulihan (LJ-016) dan ID baris tidak dipakai ulang setelah pemulihan (LJ-017).
 - **Keandalan preview Codespaces** **tergabung** ([#27](https://github.com/yusufarst/latansajogja/pull/27), `e9c9413`; `gate` dan job `preview` hijau, run 48741456346 dan 48741456157): sinkron `.env` dengan database preview, URL publik Codespace dihitung ulang setiap start, server terlepas dari terminal dengan 4 worker, `demo:totp` untuk kode 2FA demo, dan workflow `preview-smoke` yang membangun devcontainer nyata di CI dan memeriksa login, 2FA, redirect dan aset pada alamat publik. Run pertama `checks` merah karena batas waktu workflow 30 menit melanggar T-OPS-01 (maks 15); diturunkan ke 15 (job cukup ±2 menit). Temuan reload tak terduga (REV-10) di [PREVIEW-GUIDE §4](PREVIEW-GUIDE.md).
 - **Data demo sintetis kaya** **tergabung** ([#28](https://github.com/yusufarst/latansajogja/pull/28), `f7f9201`, `gate` dan `preview` hijau): `ShowcaseSeeder` di atas `DemoSeeder` untuk preview, membangun empat perusahaan, ±25 klien, ±70 produk dengan foto buatan kode sendiri, dan ±50 proyek selama 12 bulan di semua status dan semua bucket aging piutang. Semua dibuat lewat route aplikasi sendiri (validasi, kunci, idempotensi dan penomoran asli). Tidak pernah dipakai di production; menolak database yang tidak disposable (T-DEMO-01).
-- **Matriks kapabilitas backend dan dokumen serah terima** (pull request ini, `s21-capability-matrix`):
+- **Matriks kapabilitas backend dan dokumen serah terima** (`s21-capability-matrix`, tergabung di `main`):
   - [BACKEND-CAPABILITY-MATRIX](BACKEND-CAPABILITY-MATRIX.md) dan registri `contracts/capability-matrix.json`, dibuat dan diperiksa oleh T-CAP-01. Isinya 40 halaman dan 146 aksi: 121 terimplementasi, 16 untuk slice berikutnya, 1 sebagian, 8 khusus browser, **0 hilang**. Setiap aksi yang terimplementasi dirujuk oleh frontend, kecuali 4 yang URL-nya dikirim server lewat props;
   - temuan **Pengguna**: berfungsi (khusus owner, di menu akun, di balik konfirmasi kata sandi 15 menit). Layar kosong di preview kemungkinan besar akibat cacat alamat preview yang diperbaiki di #27; bukan cacat backend;
   - [ANTIGRAVITY-FRONTEND-HANDOFF](ANTIGRAVITY-FRONTEND-HANDOFF.md) (mulai di sini), [ARCHITECTURE-DATA-MAP](ARCHITECTURE-DATA-MAP.md) (11 diagram Mermaid, divalidasi render), [OWNER-VISUAL-REJECTION](OWNER-VISUAL-REJECTION.md) (REV-01…14, tujuh keputusan, disposisi dan bukti).
@@ -89,22 +96,22 @@ Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis sub
 
 | Kelompok | Slice |
 | --- | --- |
-| Tergabung dan terverifikasi CI | S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15, S20 |
-| Sedang dikerjakan | S21 Backend handoff (reset pemilik 2026-12-11): kontrak dashboard dan rentang tanggal, preview, data demo, matriks kapabilitas, dokumen serah terima |
-| Pull request terbuka | Pull request rilis #22 (production NO-GO; **tidak di-merge** oleh agen) |
-| Butuh pemilik | S19 Rilis (keputusan go-live, penyiapan server, otorisasi rilis) |
+| Tergabung dan terverifikasi CI | S1–S15, S20, S21, dan remediasi `#34`–`#60` (termasuk LJ-020, LJ-021, LJ-022, LJ-024) |
+| Sedang dikerjakan | Remediasi audit lanjutan pada branch slice terisolasi |
+| Pull request rilis terbuka | Pull request rilis [#61](https://github.com/yusufarst/latansajogja/pull/61) (go-live NO-GO; **tidak di-merge** tanpa otorisasi pemilik) |
+| Butuh pemilik | Verifikasi prasyarat sebelum merge `#61`, keputusan go-live, serta keputusan fitur yang menunggu konfirmasi pemilik |
 | *Should* (setelah R1) | S16, S17, S18 |
 
 ## 3. Kemajuan nyata
 
-**100% coding R1** (16 dari 16 slice tergabung, `gate` hijau), tetapi **visual DITOLAK** pemilik pada 2026-12-11, sehingga R1 belum bisa dirilis.
-- Backend handoff S21 **selesai**: kontrak dashboard dan rentang tanggal (#25), pagar pemulihan (#26), preview (#27), data demo (#28), matriks kapabilitas dan dokumen serah terima (pull request ini).
-- Belum termasuk perombakan frontend (Antigravity), penerimaan visual pemilik, S19 *Rilis* dan verifikasi production.
+**100% coding R1** dan batch remediasi `#34`–`#60` sudah tergabung ke `main` dengan `gate` hijau. Rilis `c2fff3ecf7ef` (`415e3c9`) dilaporkan pemilik berjalan di production (belum diverifikasi independen), sementara `#59` dan `#60` (`c0b589d`) baru berada di `main` dan menunggu rilis `#61`.
+- Backend handoff S21 **selesai**: kontrak dashboard dan rentang tanggal (#25), pagar pemulihan (#26), preview (#27), data demo (#28), matriks kapabilitas dan dokumen serah terima (`s21-capability-matrix`, tergabung).
+- Belum selesai menuju go-live: remediasi terbuka, penerimaan visual/operasional pemilik, verifikasi independen `G-07` s.d. `G-11` di production, dan otorisasi go-live.
 
 ## 4. Tugas sekarang dan berikutnya
 
-- **Sekarang:** batch remediasi 1–13, regresi terintegrasi, serah audit ([#53](https://github.com/yusufarst/latansajogja/pull/53)) dan smoke pra-penerimaan terautentikasi ([#55](https://github.com/yusufarst/latansajogja/pull/55), squash `1d9349b`, issue #54) sudah merged, CI `main` hijau. Paket symfony terpatch (LJ-020, [#56](https://github.com/yusufarst/latansajogja/pull/56), squash `e2579bd`) juga sudah merged; PR rilis #22 diperbarui menjadi `Release e2579bd5f8da` dengan daftar migrasi yang sama. Guzzle terpatch (LJ-021, [#57](https://github.com/yusufarst/latansajogja/pull/57), squash `c163a0f`) juga merged; PR #22 menjadi `Release c163a0fbf929` dengan catatan migrasi dari tinjauan independen. LJ-022 (skrip persetujuan migrasi) juga merged ([#58](https://github.com/yusufarst/latansajogja/pull/58), squash `c2fff3e`); rilis `c2fff3ecf7ef` sudah dijalankan pemilik. Sedang dikerjakan: LJ-024, kunci operasi yang tertahan `HELD kind=backup` setelah pemulihan production. Perbaikan kode lewat pull request ini; pemulihan production hanya berupa rekomendasi untuk pemilik, tidak dijalankan agen.
-- **Berikutnya:** batch 6 (sepuluh kebutuhan wajib), 7 (sisa P1/P2); lalu regresi, verifikasi ulang independen dan Backend Completeness Gate. Rilis tetap butuh otorisasi pemilik terpisah, Kasir Latansa lebih dulu.
+- **Sekarang:** batch remediasi 1–13, serah audit ([#53](https://github.com/yusufarst/latansajogja/pull/53)), smoke pra-penerimaan terautentikasi ([#55](https://github.com/yusufarst/latansajogja/pull/55)), patch symfony ([#56](https://github.com/yusufarst/latansajogja/pull/56)), guzzle ([#57](https://github.com/yusufarst/latansajogja/pull/57)), skrip persetujuan migrasi ([#58](https://github.com/yusufarst/latansajogja/pull/58), `c2fff3e` — dilaporkan pemilik berjalan di production lewat `415e3c9`), catatan `LJ-023` ([#59](https://github.com/yusufarst/latansajogja/pull/59)), dan perbaikan `LJ-024` ([#60](https://github.com/yusufarst/latansajogja/pull/60), `c0b589d`) semuanya sudah merged ke `main`.
+- **Berikutnya:** remediasi temuan lanjutan di branch slice, verifikasi prasyarat merge PR `#61` (lihat §15), lalu verifikasi independen `G-07`–`G-11` sebelum keputusan go-live pemilik.
 
 ## 5. Fungsi terbaru
 
@@ -148,7 +155,7 @@ Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis sub
   - *Hitung stok*: semua barang atau barang terpilih. Scan menambah hitungan, dan jumlah total bisa diketik. Hitungan tersimpan per barang dan dikirim ulang bila koneksi putus;
   - *Tinjau selisih* lalu *Posting penyesuaian*. Selisih hanya bisa diposting oleh pemegang hak penyesuaian stok; transaksi yang terjadi selama penghitungan tetap dihitung benar;
   - pintasan *Keluarkan barang* dan *Hitung stok* di halaman *Stok*.
-- **S13 (pull request ini):**
+- **S13 (tergabung, [#17](https://github.com/yusufarst/latansajogja/pull/17)):**
   - *Beranda* Admin: antrean *Pekerjaan* (terlambat dibayar, siap ditagihkan, dokumen kurang data, barang belum diterima, pengiriman belum dikonfirmasi, draf lama, hitung stok menunggu posting) dan *Proyek berjalan*;
   - *Beranda* Owner: empat angka (proyek berjalan, nilai ditagih, uang masuk, piutang) per bulan, kuartal atau tahun beserta pembandingnya, *Perlu perhatian*, grafik *Ditagih vs uang masuk*, proyek yang perlu ditindaklanjuti, tahap proyek dan aktivitas terbaru. Admin melihat angka uang hanya bila punya hak laporan;
   - pemilih perusahaan: Beranda, daftar dan pencarian bisa dipersempit ke satu PT/CV;
@@ -303,7 +310,7 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
   - Owner dan Admin Operasional, 27 halaman (semua menu, tahap proyek, editor dokumen, stok, pembelian, master data, pengaturan, Perangkat, Backup & Pemulihan) di lebar 360, 390, 820 dan 1440 px. Chromium dijalankan dengan `--lang=id-ID` dan zona waktu Asia/Jakarta: 204 halaman 200, dan 12 halaman 403 yang memang diharapkan (Admin pada *Perusahaan*, *Pengguna* dan *Backup & Pemulihan*);
   - pemindaian otomatis luapan horizontal dan teks terpotong di setiap tangkapan, lalu pemeriksaan mata. Sisa tanda dari pemindaian hanya elemen khusus pembaca layar (tautan lewati, label pencarian, tabel grafik, *Tahap x dari 5*);
   - **UX-07 selesai:** dengan locale `id-ID`, kolom tanggal tampil DD/MM/YYYY;
-  - temuan yang diperbaiki di pull request ini, masing-masing dengan tes yang gagal sebelum perbaikan dan lulus sesudahnya:
+  - temuan yang diperbaiki pada cabang tinjauan visual akhir (`fix-final-visual`), masing-masing dengan tes yang gagal sebelum perbaikan dan lulus sesudahnya:
     - **UX-12:** label *Belum dikonfirmasi* di strip hitungan Admin terpotong di ponsel 390 px. Sekarang, di bawah 640 px, label 11 px dengan jarak huruf rapat dan sel tanpa padding samping, tetap satu baris berisi lima hitungan. T-DASH-01 memeriksa 390 dan 360 px setelah font Inter termuat. Run CI pertama menunjukkan bahwa ukuran 11 px dengan padding saja belum cukup di 360 px: kata *dikonfirmasi* 63,6 px, sedangkan ruang isinya 61 px. Kini 60,3 px dalam ruang 65 px;
     - **UX-13:** di *Daftar dokumen* ponsel, nomor dokumen final tidak punya titik patah dan mendorong tanggal keluar dari baris (360 dan 390 px). Sekarang tanggal pindah ke bawah nomor bila tidak muat. Daftar proyek, tagihan, pembelian dan biaya diberi pengaman yang sama (T-LIST-01 memeriksa 360 px);
     - **UX-14:** riwayat cadangan di ponsel: ukuran paket turun ke bawah nomor baris. Sekarang nomor berada di kolom tetap dan semua isi baris sejajar di kolom kedua (T-BAK-01);
@@ -320,9 +327,9 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 | Serah audit independen | [AUDIT-HANDOFF](AUDIT-HANDOFF.md) (peta ID audit → PR → tes, regresi terintegrasi, keputusan default, tindakan pemilik) |
 | Pull request S8–S12 | [#11](https://github.com/yusufarst/latansajogja/pull/11) · [#12](https://github.com/yusufarst/latansajogja/pull/12) · [#13](https://github.com/yusufarst/latansajogja/pull/13) · [#14](https://github.com/yusufarst/latansajogja/pull/14) · [#15](https://github.com/yusufarst/latansajogja/pull/15) · [#16](https://github.com/yusufarst/latansajogja/pull/16) |
 | Pull request S13–S20 | [#17](https://github.com/yusufarst/latansajogja/pull/17) · [#19](https://github.com/yusufarst/latansajogja/pull/19) · [#20](https://github.com/yusufarst/latansajogja/pull/20) · [#21](https://github.com/yusufarst/latansajogja/pull/21) · [#23](https://github.com/yusufarst/latansajogja/pull/23) · [#24](https://github.com/yusufarst/latansajogja/pull/24) |
-| Pull request S21 (backend handoff) | [#25](https://github.com/yusufarst/latansajogja/pull/25) · [#26](https://github.com/yusufarst/latansajogja/pull/26) · [#27](https://github.com/yusufarst/latansajogja/pull/27) · [#28](https://github.com/yusufarst/latansajogja/pull/28) · pull request ini |
-| Pull request rilis | [#22](https://github.com/yusufarst/latansajogja/pull/22) (terbuka, **tidak di-merge**; production NO-GO) |
-| Commit `main` terakhir | `f7f9201` (#28); SHA akhir setelah pull request ini ada di checkpoint issue #18 |
+| Pull request S21 (backend handoff) | [#25](https://github.com/yusufarst/latansajogja/pull/25) · [#26](https://github.com/yusufarst/latansajogja/pull/26) · [#27](https://github.com/yusufarst/latansajogja/pull/27) · [#28](https://github.com/yusufarst/latansajogja/pull/28) · `s21-capability-matrix` (tergabung) |
+| Pull request rilis | [#61](https://github.com/yusufarst/latansajogja/pull/61) (terbuka, **tidak di-merge** tanpa otorisasi pemilik; go-live NO-GO); [#22](https://github.com/yusufarst/latansajogja/pull/22) sudah di-merge (`415e3c9`, `c2fff3ecf7ef`) |
+| Commit `main` terakhir | `c0b589d` (#60, LJ-024); diikuti remediasi lanjutan pada branch slice |
 | CI `main` | hijau pada setiap penggabungan S21 (run per pull request di §10) |
 | Checkpoint | [issue #18](https://github.com/yusufarst/latansajogja/issues/18) |
 
@@ -382,13 +389,13 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
   - Diulang setelah container dimulai ulang, pada isi commit `b04f226`: Pint, ESLint, `tsc`, Prettier, `contracts:check` dan build lulus; Vitest 252, Pest 800 (14.062 asersi) dan Concurrency 25 lulus; spesifikasi `backups` 8 tes lulus di ponsel dan di desktop pada database yang baru di-seed. Pada database yang sudah dipakai beberapa run (tiap run memakai dua dari delapan paket sampel), dua tes gagal karena paket sampel habis; kini pesannya jelas (seed ulang), bukan menunggu batas waktu;
   - Tiga masalah ditemukan dan diperbaiki (LJ-011 sampai LJ-013); satu tes yang rapuh terhadap detik yang sama dibuat deterministik. Database templat tes (`lj_s20_gold_*`) kini dihapus sendiri saat prosesnya selesai, dan sisa proses yang mati dibersihkan pada run berikutnya.
 - S20: `gate` [#23](https://github.com/yusufarst/latansajogja/pull/23) hijau pada run 48659465665 (`checks` termasuk suite Backup dengan `age`, `rclone`, `jq` dan klien PostgreSQL 18 asli; empat job e2e; `secrets`). CI `main` setelah penggabungan hijau (run 48662160648); image rilis dengan S20 lulus build dan image smoke (run 48662160652).
-- Tinjauan visual akhir: `gate` pull request ini hijau pada `bc64ced` (run 48666525875: `checks`, empat job e2e, `secrets`). Run pertama merah karena LJ-015 dan karena strip Admin masih terpotong di Chromium CI pada 360 px; keduanya diperbaiki (UX-12 kini memberi ruang 7%).
+- Tinjauan visual akhir: `gate` PR [#24](https://github.com/yusufarst/latansajogja/pull/24) hijau pada `bc64ced` (run 48666525875: `checks`, empat job e2e, `secrets`). Run pertama merah karena LJ-015 dan karena strip Admin masih terpotong di Chromium CI pada 360 px; keduanya diperbaiki (UX-12 kini memberi ruang 7%).
 - **S21 backend handoff** (semua bukti terverifikasi CI kecuali disebut lain):
   - #25: `gate` hijau pada run pertama; T-DASH-02 (11 tes) dan skema `contracts/dashboard.schema.json` diperiksa terhadap props nyata;
   - #26: `gate` hijau pada run pertama (run 48704679229); tes pagar dan ID gagal tanpa perbaikan, lulus dengan perbaikan;
   - #27: `gate` hijau (run 48741456346); job `preview` membangun devcontainer nyata dan uji asap 16 pemeriksaan lulus (run 48741456157);
   - #28: `gate` hijau pada run pertama (run 48743694247) dan job `preview` memuat data showcase di devcontainer nyata (run 48743694223); T-DEMO-01, seed ±38 detik, sapuan 2.236 GET tanpa 5xx (lokal);
-  - pull request ini: T-CAP-01 (4 tes); suite Pest penuh lokal 842 lulus, 0 gagal (1 *risky* lama di RouteInventoryTest); 11 diagram Mermaid dirender tanpa galat (lokal).
+  - `s21-capability-matrix` (tergabung): T-CAP-01 (4 tes); suite Pest penuh lokal 842 lulus, 0 gagal (1 *risky* lama di RouteInventoryTest); 11 diagram Mermaid dirender tanpa galat (lokal).
 - Tinjauan visual akhir, lokal (cabang `fix-final-visual` di atas `0d2442e`): Prettier, ESLint, `tsc` dan `contracts:check` lulus; Vitest 252 lulus; E2E `home-lists`, `stock` dan `backups` di ponsel dan desktop: 45 lulus, 1 dilewati sesuai rencana. Satu kegagalan muncul hanya saat dipaksa dua worker pada data bersama, dan lulus dengan konfigurasi `workers: 1` (11 lulus). Tiap tes baru gagal pada kode lama: strip Admin pada 390 px, tanggal dokumen pada 360 px, dan ukuran cadangan di ponsel.
 - Pengaman data: T-DP-01 dan T-DP-02 lulus di lokal (4 tes) dan di `gate` #10. Uji CLI sungguhan pada database percobaan juga lulus.
 
@@ -399,11 +406,11 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 | Kolom | Isi |
 | --- | --- |
 | Tingkat | Tinggi (pemilik tidak bisa membuat cadangan atau permintaan operasi lain setelah pemulihan; tidak ada data bisnis yang rusak) |
-| Status | **FIXING** (pull request ini; menunggu `gate`). Production: belum diubah; langkah pemulihan aman diberikan ke pemilik sebagai rekomendasi |
+| Status | **SOLVED di `main`** (tergabung di [#60](https://github.com/yusufarst/latansajogja/pull/60), squash `c0b589d`; `gate` hijau; menunggu rilis `#61` untuk production). Production: belum menjalankan image `c0b589d`; prasyarat aman sebelum merge `#61` dicatat pada §15 dan [07-DEPLOYMENT §5](07-DEPLOYMENT.md#5-release-procedure) |
 | Gejala | Dilaporkan koordinator 2026-12-17 setelah pemilik memulihkan production dari cadangan: `ops:lock --status` = `HELD kind=backup` sejak waktu paket dibuat; S-76 menampilkan *Cadangan sedang berjalan* (tahap *Membuat*) dan *Proses lain sedang berjalan.*; banner *Belum ada cadangan dalam 26 jam terakhir* walaupun dua paket *Terverifikasi* ada |
 | Akar masalah | **Terverifikasi di kode dan tes.** `BackupService::run` mengambil kunci operasi lebih dulu, sehingga `pg_dump` di dalam paket selalu memuat baris `ops_requests` `running` milik backup itu sendiri (dan baris `system_runs` yang belum selesai). `RecoveryRunner` me-restore dump itu apa adanya dan tidak menutup baris tersebut. Setelah peralihan: `ops:lock --status` hanya membaca baris `running` (bukan kunci berkas atau advisori), `OpsQueue::enqueue` menolak (`OPS_BUSY`) dan `BackupPage` menampilkan backup berjalan. Penyembuhan diri hanya terjadi saat job berikutnya mengambil kunci, padahal backup terjadwal dilewati selama pemulihan belum ditutup. Banner 26 jam hanya membaca `system_runs`, yang di database hasil restore tidak punya run sukses. Tes lama tidak menangkapnya karena paket tes dibuat tanpa kunci |
 | Solusi | Pemulihan menutup baris `queued`/`running` di salinan sebelum peralihan, dengan alasan. `OperationsLock::clearStale()` menutup baris `running` hanya bila kunci berkas dan kunci advisori bisa diambil tanpa menunggu (jadi baris job yang benar-benar berjalan, di Jogja maupun Kasir, tidak pernah tersentuh); dipakai `ops:lock --clear-stale` dan `ops:work` (saat mulai dan tiap menit selama ada baris `running`). `ops:lock --status` membedakan `HELD` dan `STALE` lewat `pg_locks` tanpa mengambil kunci. Banner 26 jam membaca run sukses terbaru atau paket terverifikasi terbaru di katalog (sesuai docs/10 §8.2). Tanpa migrasi, tanpa perubahan data |
-| Verifikasi | Lokal: tes baru T-BAK-04 (paket dibuat lewat `BackupService::run` seperti production, lalu dipulihkan: baris tertutup, `--status` = `FREE`, permintaan berikutnya diterima, banner 26 jam tidak muncul dan muncul lagi setelah 27 jam) dan dua tes T-DP-03 (`STALE`/`HELD`, `--clear-stale` ditolak saat kunci advisori atau berkas dipegang, `ops:work --once`). Mutasi: tanpa penutupan di salinan → baris tetap `running`; tanpa perubahan banner → `backup_missing` muncul. Suite penuh dan CI: menyusul |
+| Verifikasi | Lokal dan CI: tes baru T-BAK-04 (paket dibuat lewat `BackupService::run`, lalu dipulihkan: baris tertutup, `--status` = `FREE`, permintaan berikutnya diterima, banner 26 jam tidak muncul dan muncul lagi setelah 27 jam) dan dua tes T-DP-03 (`STALE`/`HELD`, `--clear-stale` ditolak saat kunci advisori atau berkas dipegang, `ops:work --once`). `gate` [#60](https://github.com/yusufarst/latansajogja/pull/60) hijau |
 
 ### LJ-022 — Persetujuan migrasi ditolak: label revisi image tidak terbaca
 
@@ -646,19 +653,23 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 - **Biaya tambahan: Rp0.** GitHub Actions berjalan di runner GitHub; tidak ada layanan berbayar; `age`, klien PostgreSQL dan codebase-memory-mcp gratis.
 - **Backend: siap untuk perombakan frontend** (BACKEND COMPLETE — READY FOR ANTIGRAVITY FRONTEND OVERHAUL); T-DP, T-BAK, T-CAP-01 dan seluruh `gate` lulus di CI. Ini **bukan** otorisasi rilis.
 - **Visual: DITOLAK** pemilik (2026-12-11). Status sebelumnya *CODING SELESAI — SIAP DEPLOYMENT* sudah tidak berlaku.
-- **Production: NO-GO.** Menunggu perombakan frontend dan penerimaan visual pemilik, lalu prasyarat pemilik di §12: S19, kunci pemulihan, HW-08, Kasir Latansa lebih dulu, dan otorisasi rilis terpisah. Batasan yang diketahui:
-  - kontainer ops asli dengan penjadwalnya, hak akses database di production dan latihan pemulihan G-10 baru bisa diverifikasi setelah server disiapkan;
-  - 3-2-1 belum dipenuhi sampai salinan eksternal di lokasi lain terverifikasi;
-  - deployment lewat sumber GitHub App Coolify belum disiapkan (S19); deploy otomatis tetap mati sampai pemilik menyalakannya.
+- **Production go-live: NO-GO.** Rilis `c2fff3ecf7ef` (`415e3c9`, menggabungkan PR `#22`) dilaporkan pemilik berjalan di production (klaim pemilik/repo, **belum diverifikasi independen**), sementara `#59` dan `#60` (`c0b589d`) baru berada di `main`. Status gerbang `G-07` s.d. `G-11` tetap belum diverifikasi independen; penerimaan akhir dan go-live menunggu penyelesaian remediasi, pemenuhan prasyarat pemilik di §12, serta otorisasi eksplisit pemilik:
+  - verifikasi independen atas kontainer ops dengan penjadwalnya, hak akses database di production, dan latihan pemulihan G-10;
+  - verifikasi 3-2-1 hingga salinan eksternal di lokasi lain terkonfirmasi;
+  - penyelesaian smoke terautentikasi dan tinjauan akhir sebelum go-live.
 
 ## 15. Artefak rilis
 
-- **Pull request rilis [#22](https://github.com/yusufarst/latansajogja/pull/22)** (`release/next`, kini *Release 0d6b19f01e20*, diperbarui otomatis oleh `release.yml` run 49157246340 setelah batch 13 tergabung; **tidak** di-merge):
-  - image `ghcr.io/yusufarst/latansajogja@sha256:296c15e00a1424049bac2e50f3893021fdbc60ab934b009f3d4623771c36a872` dari `0d6b19f`, lulus build dan image smoke; versi `/version` = `0d6b19f01e20d118a1d3d3ef6583e4d6a5dc21a2`;
-  - klasifikasi: butuh otorisasi pemilik terpisah; 24 migrasi tertunda, dengan catatan migrasi di PR;
-  - status `gate` PR rilis **pending**: *waiting for the owner's label migration-approved-0d6b19f01e20*. Ini bukti jalur batch 12: merge (= deploy) tertahan sampai pemilik memasang label itu; agen tidak pernah memasangnya (Q-24).
-- Image sebelumnya: `sha256:54913a83…` dari `0d2442e` (17 migrasi), `sha256:58d0224c…` dari `a578483` (sebelum S20), dan `sha256:1d3b2b4a…` dari `51da5aa` yang tidak pernah dipin (LJ-010).
-- Pull request rilis hanya di-merge atas otorisasi pemilik, dan Kasir Latansa rilis lebih dulu.
+- **Pull request rilis aktif [#61](https://github.com/yusufarst/latansajogja/pull/61)** (`release/next`, terbuka dan **tidak** di-merge tanpa otorisasi pemilik):
+  - Memuat commit `main` terkini di atas rilis `c2fff3ecf7ef` (`#59` dan `#60`);
+  - **Urutan aman prasyarat merge PR `#61` (sementara image production masih `c2fff3e` tanpa `--clear-stale`):**
+    1. Tutup pemulihan yang masih berstatus `awaiting_close` di *Backup & Pemulihan* (S-76 / `A-BAK-15`; penutupan tidak memerlukan kunci operasi).
+    2. Tunggu backup terjadwal berikutnya (`02:30` WIB) atau jalankan job berkunci yang sah hingga selesai sukses (pada `c2fff3e`, job berkunci berikutnya membersihkan baris basi secara aman tanpa SQL manual).
+    3. Pastikan kembali sesaat sebelum merge bahwa `php artisan ops:lock --status` di `latansajogja-ops` mencetak `FREE`.
+    4. Baru merge PR `#61` atas otorisasi eksplisit pemilik.
+    5. Setelah deploy selesai, `ops:work` pada image baru otomatis menutup sisa baris `running` basi saat startup dan setiap menit.
+- **Rilis sebelumnya:** PR rilis [#22](https://github.com/yusufarst/latansajogja/pull/22) telah di-merge (`415e3c9`, *Release c2fff3ecf7ef*). Image terdahulu yang pernah tercatat: `sha256:296c15e0…` (`0d6b19f`), `sha256:54913a83…` (`0d2442e`), `sha256:58d0224c…` (`a578483`), dan `sha256:1d3b2b4a…` (`51da5aa`, tidak pernah dipin, LJ-010).
+- Pull request rilis hanya di-merge atas otorisasi pemilik.
 
 ## Riwayat terselesaikan
 
