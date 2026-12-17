@@ -113,3 +113,58 @@ export function isEditableTarget(target: EventTarget | null): boolean {
 export function canOpenShortcutHelp(context: ShortcutHelpContext): boolean {
     return context.shortcutWidth && !context.dialogOpen && !context.commitInFlight && !context.editableTarget;
 }
+
+export type SubmitButtonLike = {
+    disabled?: boolean;
+};
+
+export type FormScopeElementLike = {
+    id?: string;
+    closest(selector: string): unknown;
+    querySelector(selector: string): unknown;
+};
+
+export type FormSearchScopeLike<TForm extends FormScopeElementLike = FormScopeElementLike> = {
+    querySelectorAll(selector: string): Iterable<TForm>;
+    querySelector(selector: string): unknown;
+};
+
+const isEnabledSubmitButton = (button: unknown): button is SubmitButtonLike =>
+    typeof button === 'object' && button !== null && (button as { disabled?: unknown }).disabled !== true;
+
+/**
+ * Finds the first visible form inside `scope` (open dialog or `#konten`) whose inside or `form="..."`-linked
+ * submit button is enabled, returning both so Ctrl+S submits without bypassing normal form validation.
+ */
+export function findActiveTabFormSubmit<TForm extends FormScopeElementLike>(
+    scope: FormSearchScopeLike<TForm> | null,
+): { form: TForm; submitButton: SubmitButtonLike } | null {
+    if (scope === null) {
+        return null;
+    }
+
+    const findSubmitButton = (candidate: TForm): unknown => {
+        const inside = candidate.querySelector('button[type="submit"]');
+        if (inside !== null && inside !== undefined) {
+            return inside;
+        }
+        if (!candidate.id) {
+            return null;
+        }
+
+        return scope.querySelector(`button[type="submit"][form="${candidate.id}"]`);
+    };
+
+    for (const candidate of scope.querySelectorAll('form')) {
+        const hidden = candidate.closest('[hidden]');
+        if (hidden !== null && hidden !== undefined) {
+            continue;
+        }
+        const submitButton = findSubmitButton(candidate);
+        if (isEnabledSubmitButton(submitButton)) {
+            return { form: candidate, submitButton };
+        }
+    }
+
+    return null;
+}
