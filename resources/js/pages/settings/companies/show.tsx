@@ -1,7 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { usePage } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import CompanyActivationController from '@/actions/App/Http/Controllers/Settings/CompanyActivationController';
 import { BankAccountsTab } from '@/components/companies/bank-accounts-tab';
 import { ConfirmDialog } from '@/components/companies/confirm-dialog';
@@ -94,6 +94,47 @@ export default function CompanyShow(props: ShowProps) {
 
     const deactivate = availability['A-CO-09'];
     const activate = availability['A-CO-12'];
+
+    useEffect(() => {
+        const listener = (event: KeyboardEvent) => {
+            if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 's') {
+                return;
+            }
+            const scope =
+                window.document.querySelector('[role="dialog"][data-state="open"]') ??
+                window.document.getElementById('konten');
+            if (!(scope instanceof HTMLElement)) {
+                return;
+            }
+            const form = Array.from(scope.querySelectorAll('form')).find((candidate) => {
+                if (candidate.closest('[hidden]') !== null) {
+                    return false;
+                }
+                const insideButton = candidate.querySelector<HTMLButtonElement>('button[type="submit"]');
+                const linkedButton = candidate.id
+                    ? scope.querySelector<HTMLButtonElement>(`button[type="submit"][form="${candidate.id}"]`)
+                    : null;
+                const button = insideButton ?? linkedButton;
+
+                return button !== null && !button.disabled;
+            });
+            if (!form) {
+                return;
+            }
+            const insideButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+            const submitButton =
+                insideButton ??
+                (form.id
+                    ? scope.querySelector<HTMLButtonElement>(`button[type="submit"][form="${form.id}"]`)
+                    : null);
+            event.preventDefault();
+            form.requestSubmit(submitButton);
+        };
+
+        window.document.addEventListener('keydown', listener);
+
+        return () => window.document.removeEventListener('keydown', listener);
+    }, []);
 
     const panel = (slug: TabSlug) => {
         switch (slug) {

@@ -403,10 +403,13 @@ export async function tabTo(
 ): Promise<void> {
     const max = options.max ?? 90;
     const stops: string[] = [];
-    await expect(target).toBeVisible();
-    const handle = await target.first().elementHandle();
+    await expect(target.first()).toBeVisible();
     for (let step = 0; step < max; step += 1) {
-        if (await handle!.evaluate((el) => el === document.activeElement)) {
+        const isFocused = await target
+            .first()
+            .evaluate((el) => el === document.activeElement)
+            .catch(() => false);
+        if (isFocused) {
             return;
         }
         await page.keyboard.press(options.back ? 'Shift+Tab' : 'Tab');

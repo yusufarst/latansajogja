@@ -9,6 +9,7 @@ import { CompanyBadge } from '@/components/projects/badges';
 import { useListLoad } from '@/hooks/use-list-load';
 import AppLayout from '@/layouts/app-layout';
 import { cn } from '@/lib/utils';
+import { index as activityIndex } from '@/routes/activity';
 import type { OwnerActivityEntry, OwnerActivityProps } from '@/types/activity';
 
 const defaults = { user: '', company: '', action: '', from: '', to: '' };
@@ -55,7 +56,7 @@ export default function ActivityIndex({
         from: filters.from,
         to: filters.to,
     };
-    const query = useListQuery('/settings/activity', current, defaults);
+    const query = useListQuery(activityIndex.url(), current, defaults);
     const activeFilters = Object.values(current).filter((value) => value !== '').length;
 
     return (

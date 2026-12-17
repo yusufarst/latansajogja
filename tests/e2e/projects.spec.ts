@@ -162,6 +162,14 @@ test.describe('T-PRJ-01 Semua proyek and Proyek baru', () => {
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toHaveCount(0);
         await expect(page).toHaveURL(/\/dashboard$/);
+        if (test.info().project.name === 'phone') {
+            await expect.poll(() => page.evaluate(() => document.body.style.pointerEvents)).not.toBe('none');
+            await page
+                .getByRole('navigation', { name: 'Navigasi bawah' })
+                .getByRole('link', { name: 'Proyek' })
+                .click();
+            await expect(page).toHaveURL(/\/projects$/);
+        }
     });
 
     test('T-PRJ-01 Duplikat proyek copies the items into a new project with a new number', async ({

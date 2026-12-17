@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { JSHandle, Page } from '@playwright/test';
-import { CLIENT, COMPANY, UNIT, unique } from './project-flows';
+import { addGridItem, CLIENT, COMPANY, UNIT, unique } from './project-flows';
 import { demo, expectNoAxeViolations, humanType, settleAnimations } from './support';
 import {
     disturbVisits,
@@ -99,13 +99,32 @@ test.describe('T-UI-04 axe on the key pages', () => {
     });
 });
 
+async function draftProjectWithItem(page: Page, title: string, code: string): Promise<number> {
+    await page.goto('/projects');
+    await page.locator('[data-test="add-project"]').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('PT/CV').click();
+    await page.getByRole('option', { name: new RegExp(`^${COMPANY}`) }).click();
+    await dialog.getByLabel('Klien').fill(CLIENT);
+    await dialog.getByRole('button', { name: new RegExp(CLIENT) }).first().click();
+    await dialog.getByLabel('Unit (opsional)').click();
+    await page.getByRole('option', { name: UNIT }).click();
+    await dialog.getByLabel('Nama pekerjaan').fill(title);
+    await dialog.getByRole('button', { name: 'Buat proyek' }).click();
+    await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
+    const id = Number(/projects\/(\d+)\//.exec(page.url())![1]);
+    await addGridItem(page, code, 0, 1);
+    await page.getByRole('button', { name: 'Simpan' }).click();
+    await expect(page.getByText('Tersimpan.')).toBeVisible();
+
+    return id;
+}
+
 test.describe('T-UI-04 J2 and J3 with the keyboard only', () => {
     // A phone is operated by touch and the Tab key has no part in it; the keyboard path is the desktop project's.
     test.beforeEach(({ page }) => {
         test.skip(isPhone(page), 'keyboard-only: proven in the desktop project');
     });
-    test.describe.configure({ mode: 'serial' });
-    let projectId = 0;
 
     test('T-UI-04 J2 a job is started and its items entered with the keyboard only', async ({ page }, testInfo) => {
         test.setTimeout(120_000);
@@ -121,12 +140,14 @@ test.describe('T-UI-04 J2 and J3 with the keyboard only', () => {
         await page.keyboard.press('Enter');
         const dialog = page.getByRole('dialog', { name: 'Buat proyek' });
         await expect(dialog).toBeVisible();
-        expect(await focusIsInside(dialog)).toBe(true);
+        await expect.poll(() => focusIsInside(dialog)).toBe(true);
 
         // PT/CV: Enter opens the list, the first letters pick the option, Enter chooses it.
         await tabTo(page, dialog.getByLabel('PT/CV'));
         await page.keyboard.press('Enter');
-        await expect(page.getByRole('listbox')).toBeVisible();
+        const companyListbox = page.getByRole('listbox');
+        await expect(companyListbox).toBeVisible();
+        await expect.poll(() => focusIsInside(companyListbox)).toBe(true);
         await page.keyboard.type(COMPANY, { delay: 60 });
         await expect(page.getByRole('option', { name: new RegExp(`^${COMPANY}`) })).toBeFocused();
         await page.keyboard.press('Enter');
@@ -140,7 +161,9 @@ test.describe('T-UI-04 J2 and J3 with the keyboard only', () => {
         // Unit: the same select, by keyboard (the unit's address is the Penawaran's client address).
         await tabTo(page, dialog.getByLabel('Unit (opsional)'));
         await page.keyboard.press('Enter');
-        await expect(page.getByRole('listbox')).toBeVisible();
+        const unitListbox = page.getByRole('listbox');
+        await expect(unitListbox).toBeVisible();
+        await expect.poll(() => focusIsInside(unitListbox)).toBe(true);
         await page.keyboard.type(UNIT.slice(0, 9), { delay: 60 });
         await expect(page.getByRole('option', { name: UNIT })).toBeFocused();
         await page.keyboard.press('Enter');
@@ -150,13 +173,14 @@ test.describe('T-UI-04 J2 and J3 with the keyboard only', () => {
         await tabTo(page, dialog.getByRole('button', { name: 'Buat proyek' }));
         await page.keyboard.press('Enter');
         await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
-        projectId = Number(/projects\/(\d+)\//.exec(page.url())![1]);
         await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
 
         // The items: the scan field is reached with Tab, a typed code and Enter add the line, a second one adds 1.
-        await tabTo(page, page.locator('#grid-scan'));
+        const scan = page.locator('#grid-scan');
+        await tabTo(page, scan);
         for (const quantity of [1, 2]) {
-            await page.waitForTimeout(450);
+            await expect(scan).toHaveValue('');
+            await expect(scan).toBeFocused();
             await humanType(page, item.code);
             await page.keyboard.press('Enter');
             await expect(page.getByLabel('Qty baris 1', { exact: true })).toHaveValue(String(quantity));
@@ -169,9 +193,10 @@ test.describe('T-UI-04 J2 and J3 with the keyboard only', () => {
 
     test('T-UI-04 J3 the Penawaran is created, finalized and its PDF downloaded with the keyboard only', async ({
         page,
-    }) => {
+    }, testInfo) => {
         test.setTimeout(120_000);
-        expect(projectId, 'J2 makes the project this journey reads').toBeGreaterThan(0);
+        const item = s14Product(testInfo, 'shared');
+        const projectId = await draftProjectWithItem(page, unique(testInfo, 'Papan ketik J3'), item.code);
         await page.goto(`/projects/${projectId}/items`);
         await expect(page.locator('[data-test="next-step-text"]')).toHaveText('Buat penawaran');
         await tabTo(page, page.locator('[data-test="next-step-button"]'));
@@ -183,7 +208,7 @@ test.describe('T-UI-04 J2 and J3 with the keyboard only', () => {
         await page.keyboard.press('Enter');
         const dialog = page.getByRole('dialog');
         await expect(dialog).toContainText('Finalkan Penawaran?');
-        expect(await focusIsInside(dialog)).toBe(true);
+        await expect.poll(() => focusIsInside(dialog)).toBe(true);
         await tabTo(page, dialog.getByRole('button', { name: 'Finalkan Penawaran' }));
         await page.keyboard.press('Enter');
         await expect(page.locator('[data-test="document-status"]')).toHaveText('Final');
@@ -280,7 +305,7 @@ test.describe('T-UI-04 dialogs and sheets', () => {
             const dialog = page.getByRole('dialog', { name: 'Buat proyek' });
             await expect(dialog).toBeVisible();
             // The focus moved into the dialog and cannot leave it by Tab or Shift+Tab.
-            expect(await focusIsInside(dialog)).toBe(true);
+            await expect.poll(() => focusIsInside(dialog)).toBe(true);
             const seen: string[] = [];
             for (let step = 0; step < 14; step += 1) {
                 await page.keyboard.press(step % 5 === 4 ? 'Shift+Tab' : 'Tab');
@@ -321,7 +346,7 @@ test.describe('T-UI-04 dialogs and sheets', () => {
         }
         const search = page.getByRole('dialog', { name: 'Pencarian cepat' });
         await expect(search).toBeVisible();
-        expect(await focusIsInside(search)).toBe(true);
+        await expect.poll(() => focusIsInside(search)).toBe(true);
         await page.keyboard.press('Escape');
         await expect(search).toHaveCount(0);
         await expect(notes).toHaveValue('Hati-hati pecah belah');
@@ -338,10 +363,11 @@ test.describe('T-UI-04 dialogs and sheets', () => {
             await page.keyboard.press('Enter');
             const sheet = page.getByRole('dialog');
             await expect(sheet).toContainText('Pilih dokumen');
-            expect(await focusIsInside(sheet)).toBe(true);
+            await expect.poll(() => focusIsInside(sheet)).toBe(true);
             for (let step = 0; step < 12; step += 1) {
                 await page.keyboard.press('Tab');
-                expect(await focusIsInside(sheet), `Tab ${step + 1} stays in the sheet`).toBe(true);
+                const message = `Tab ${step + 1} stays in the sheet`;
+                await expect.poll(() => focusIsInside(sheet), { message }).toBe(true);
             }
             if (how === 'Escape') {
                 await page.keyboard.press('Escape');
@@ -367,7 +393,7 @@ test.describe('T-UI-04 dialogs and sheets', () => {
         await menu.click();
         const drawer = page.locator('[data-sidebar="sidebar"]:visible').first();
         await expect(drawer).toBeVisible();
-        expect(await focusIsInside(page.getByRole('dialog'))).toBe(true);
+        await expect.poll(() => focusIsInside(page.getByRole('dialog'))).toBe(true);
         await page.keyboard.press('Escape');
         await expect(drawer).toHaveCount(0);
         await expect(menu).toBeFocused();
@@ -379,7 +405,7 @@ test.describe('T-UI-04 dialogs and sheets', () => {
             await row.getByRole('button').click();
             const sheet = page.locator('[data-test="item-sheet"]');
             await expect(sheet).toBeVisible();
-            expect(await focusIsInside(sheet)).toBe(true);
+            await expect.poll(() => focusIsInside(sheet)).toBe(true);
             const name = `Nama diubah lewat ${how}`;
             await sheet.getByLabel('Nama').fill(name);
             if (how === 'Escape') {

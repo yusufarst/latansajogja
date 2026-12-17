@@ -1,6 +1,8 @@
 import type { LabelPaper } from '@/lib/device-settings';
 import { printDocument } from '@/lib/print-frame';
 import type { PrintEnv, PrintOutcome } from '@/lib/print-frame';
+import { testLabel } from '@/routes/device';
+import { create as labelsCreate, print as labelsPrint } from '@/routes/labels';
 
 /**
  * S-55 *Cetak label* (BR-107, BR-108, IS-21): what the screen decides on its own (which barcode a product gets, how many
@@ -147,21 +149,23 @@ export function labelDisabledReason(lines: CountedLine[], limits: LabelLimits = 
 export function printUrl(layout: Layout, start: number, lines: CountedLine[]): string {
     const items = lines.map((line) => `${line.product.id}:${labelCount(line.quantity) ?? 1}`).join(',');
 
-    return `/labels/print?layout=${layout}${layout === 'a4' ? `&start=${start}` : ''}&items=${items}`;
+    return `${labelsPrint.url()}?layout=${layout}${layout === 'a4' ? `&start=${start}` : ''}&items=${items}`;
 }
 
 /** A-DEV-03: the sample labels on the paper being tried. */
 export function testLabelUrl(paper: LabelPaper): string {
-    return `/device/test-label?layout=${layoutOf(paper)}`;
+    return testLabel.url({ query: { layout: layoutOf(paper) } });
 }
 
 /** A-LBL-02: S-55 with products (1 label each), or with the quantities of a receipt. */
 export function labelsUrl(source: { products: number[] } | { receipt: number } | null = null): string {
     if (source === null) {
-        return '/labels';
+        return labelsCreate.url();
     }
 
-    return 'receipt' in source ? `/labels?receipt=${source.receipt}` : `/labels?products=${source.products.join(',')}`;
+    return 'receipt' in source
+        ? labelsCreate.url({ query: { receipt: source.receipt } })
+        : `${labelsCreate.url()}?products=${source.products.join(',')}`;
 }
 
 /**

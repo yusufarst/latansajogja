@@ -17,6 +17,8 @@ import { openNewProject } from '@/hooks/use-new-project';
 import AppLayout from '@/layouts/app-layout';
 import { ageLabel, share } from '@/lib/dashboard';
 import { formatDate } from '@/lib/format';
+import { canStartProject, newProjectBlockedReason } from '@/lib/navigation';
+import { index as companiesIndex } from '@/routes/companies';
 import type { OwnerDashboardProps } from '@/types/dashboard';
 
 /** *Perlu perhatian*: the lines that need a decision, each opening the list behind it. */
@@ -290,7 +292,9 @@ function Checklist({ companies }: { companies: OwnerDashboardProps['checklist'] 
 /** The owner has no project yet: one sentence and the one action. */
 function NoProjects() {
     const { auth, companies } = usePage().props;
-    const canCreate = auth.capabilities.includes('projects.manage') && companies.length > 0;
+    const canCreate = canStartProject(auth, companies);
+    const showsCreate = auth.capabilities.includes('projects.manage');
+    const canManageCompanies = auth.capabilities.includes('companies.manage');
 
     return (
         <section
@@ -304,7 +308,7 @@ function NoProjects() {
             <p className="text-sm text-muted-foreground">
                 Angka, grafik dan daftar kerja muncul di sini setelah proyek pertama dibuat.
             </p>
-            {canCreate && (
+            {canCreate ? (
                 <Button
                     type="button"
                     className="min-h-11 md:min-h-9"
@@ -313,6 +317,36 @@ function NoProjects() {
                 >
                     Proyek baru
                 </Button>
+            ) : (
+                showsCreate && (
+                    <div className="grid justify-items-start gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                                type="button"
+                                className="min-h-11 md:min-h-9"
+                                disabled
+                                aria-describedby="owner-empty-new-reason"
+                                data-test="empty-new-project"
+                            >
+                                Proyek baru
+                            </Button>
+                            {canManageCompanies && (
+                                <Button asChild variant="outline" className="min-h-11 md:min-h-9">
+                                    <Link href={companiesIndex()} data-test="empty-create-company">
+                                        Buat perusahaan
+                                    </Link>
+                                </Button>
+                            )}
+                        </div>
+                        <p
+                            id="owner-empty-new-reason"
+                            className="text-sm text-muted-foreground"
+                            data-test="empty-new-project-reason"
+                        >
+                            {newProjectBlockedReason(auth)}
+                        </p>
+                    </div>
+                )
             )}
         </section>
     );

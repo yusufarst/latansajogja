@@ -79,4 +79,25 @@ test.describe('T-UI-01 the application shell', () => {
         await expectNoAxeViolations(page);
         await snap(page, testInfo, 's-73-profil');
     });
+
+    test('T-UI-04 ? shows the keyboard shortcut help dialog on desktop and ignores text inputs', async ({
+        page,
+    }, testInfo) => {
+        test.skip(testInfo.project.name === 'phone', 'keyboard shortcut help is desktop-only');
+        await page.goto('/projects');
+        const search = page.getByRole('searchbox').first();
+        await expect(search).toBeVisible();
+        await search.click();
+        await page.keyboard.press('?');
+        await expect(page.locator('[data-test="shortcut-help-dialog"]')).toHaveCount(0);
+
+        await search.evaluate((el) => (el as HTMLElement).blur());
+        await page.keyboard.press('?');
+        const dialog = page.locator('[data-test="shortcut-help-dialog"]');
+        await expect(dialog).toBeVisible();
+        await expect(dialog).toContainText('Pintasan papan ketik');
+        await expect(dialog).toContainText('Ctrl+S');
+        await page.keyboard.press('Escape');
+        await expect(dialog).toHaveCount(0);
+    });
 });

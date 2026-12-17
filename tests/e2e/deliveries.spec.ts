@@ -121,7 +121,11 @@ test.describe('T-DLV-01 Surat Jalan', () => {
         await expect(quantityInput(page, 1)).toHaveValue('2');
         await expect(page.getByRole('button', { name: 'Simpan draf' })).toBeDisabled();
         await quantityInput(page, 1).fill('1');
-        await page.getByRole('button', { name: 'Simpan draf' }).click();
+        if (testInfo.project.name === 'desktop') {
+            await page.keyboard.press('Control+s');
+        } else {
+            await page.getByRole('button', { name: 'Simpan draf' }).click();
+        }
         await expect(page.getByText('Tersimpan.')).toBeVisible();
         await expect(quantityInput(page, 1)).toHaveValue('1');
         await expect(page.getByRole('link', { name: 'Buka Surat Jalan' })).toBeVisible();

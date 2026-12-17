@@ -8,6 +8,7 @@ import { BottomBar } from '@/components/shell/bottom-bar';
 import { PageHeader } from '@/components/shell/page-header';
 import { PhoneTopBar } from '@/components/shell/phone-top-bar';
 import { SearchHost } from '@/components/shell/search-host';
+import { ShortcutHelpDialog } from '@/components/shell/shortcut-help-dialog';
 import type { TopBarMode } from '@/components/shell/phone-top-bar';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -74,6 +75,7 @@ export default function AppLayout({
             {!hideBottomBar && <BottomBar />}
             <NewProjectHost />
             <SearchHost />
+            <ShortcutHelpDialog />
         </SidebarProvider>
     );
 }

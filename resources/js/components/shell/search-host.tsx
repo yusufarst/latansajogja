@@ -14,7 +14,16 @@ import { requestOpenSearch, setSearchOpen, useCommitTracker, useSearchOpen } fro
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { requestJson } from '@/lib/api';
 import { activeCompany, switcherLabel } from '@/lib/company-filter';
-import { accountNav, hrefUrl, mainNav, quickActions, visibleEntries, withoutCompany } from '@/lib/navigation';
+import {
+    accountNav,
+    canStartProject,
+    hrefUrl,
+    mainNav,
+    newProjectBlockedReason,
+    quickActions,
+    visibleEntries,
+    withoutCompany,
+} from '@/lib/navigation';
 import {
     defaultActive,
     exactProduct,
@@ -71,15 +80,21 @@ function useQuickTargets(): { navigation: QuickItem[]; actions: QuickItem[] } {
                     icon: entry.icon,
                 })),
             ],
-            actions: visibleEntries(quickActions, auth, companies).map((entry) => ({
-                key: `action-${entry.title}`,
-                title: entry.title,
-                hint: entry.hint,
-                keywords: entry.keywords,
-                href: entry.href === undefined ? undefined : hrefUrl(entry.href),
-                command: entry.command,
-                icon: entry.icon,
-            })),
+            actions: visibleEntries(quickActions, auth, companies).map((entry) => {
+                const blocked = entry.command === 'new-project' && !canStartProject(auth, companies);
+
+                return {
+                    key: `action-${entry.title}`,
+                    title: entry.title,
+                    hint: blocked ? 'Nonaktif' : entry.hint,
+                    keywords: entry.keywords,
+                    href: entry.href === undefined ? undefined : hrefUrl(entry.href),
+                    command: entry.command,
+                    disabled: blocked,
+                    reason: blocked ? newProjectBlockedReason(auth) : undefined,
+                    icon: entry.icon,
+                };
+            }),
         }),
         [auth, companies],
     );
@@ -226,12 +241,18 @@ function Row({
                 role="option"
                 id={id}
                 aria-selected={active}
-                className={base}
-                onClick={onOpen}
+                aria-disabled={row.target.disabled || undefined}
+                className={cn(base, row.target.disabled && 'cursor-not-allowed opacity-60')}
+                onClick={row.target.disabled ? undefined : onOpen}
                 data-test="search-target"
             >
                 <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span className="min-w-0 flex-1 break-words">{row.target.title}</span>
+                <span className="grid min-w-0 flex-1">
+                    <span className="break-words">{row.target.title}</span>
+                    {row.target.reason && (
+                        <span className="text-xs break-words text-muted-foreground">{row.target.reason}</span>
+                    )}
+                </span>
                 {row.target.hint && <span className="shrink-0 text-xs text-muted-foreground">{row.target.hint}</span>}
             </div>
         );
@@ -305,6 +326,9 @@ function SearchDialogBody() {
 
     const open = (row: FlatResult | undefined) => {
         if (!row) {
+            return;
+        }
+        if (row.kind === 'target' && row.target.disabled) {
             return;
         }
         const href = hrefOf(row);

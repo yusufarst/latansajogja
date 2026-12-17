@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/sidebar';
 import { openNewProject } from '@/hooks/use-new-project';
 import { requestOpenSearch } from '@/hooks/use-search-dialog';
-import { mainNav, visibleEntries } from '@/lib/navigation';
+import { canStartProject, mainNav, newProjectBlockedReason, visibleEntries } from '@/lib/navigation';
 import type { NavEntry } from '@/lib/navigation';
 import { dashboard } from '@/routes';
 
@@ -86,19 +86,38 @@ export function AppSidebar() {
                         <SidebarMenu>
                             {group.entries.map((entry) => {
                                 if (entry.command === 'new-project') {
+                                    const canCreate = canStartProject(props.auth, props.companies);
+                                    const blockedReason = canCreate ? undefined : newProjectBlockedReason(props.auth);
+
                                     return (
                                         <SidebarMenuItem key={entry.title}>
                                             <SidebarMenuButton
-                                                tooltip={entry.title}
+                                                tooltip={blockedReason ?? entry.title}
+                                                disabled={!canCreate}
+                                                aria-disabled={!canCreate || undefined}
+                                                aria-describedby={blockedReason ? 'nav-new-project-reason' : undefined}
                                                 data-test="nav-new-project"
                                                 onClick={() => {
+                                                    if (!canCreate) {
+                                                        return;
+                                                    }
                                                     setOpenMobile(false);
-                                                    openNewProject();
+                                                    // Wait for the mobile drawer Sheet to release focus and body pointer-events before opening Dialog.
+                                                    window.setTimeout(openNewProject, 0);
                                                 }}
                                             >
                                                 <entry.icon aria-hidden="true" />
                                                 <span>{entry.title}</span>
                                             </SidebarMenuButton>
+                                            {blockedReason && (
+                                                <p
+                                                    id="nav-new-project-reason"
+                                                    className="px-2 py-1 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden"
+                                                    data-test="nav-new-project-reason"
+                                                >
+                                                    {blockedReason}
+                                                </p>
+                                            )}
                                         </SidebarMenuItem>
                                     );
                                 }

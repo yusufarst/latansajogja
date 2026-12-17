@@ -30,7 +30,9 @@ import AppLayout from '@/layouts/app-layout';
 import { listCompanySelectVisible } from '@/lib/company-filter';
 import { formatRupiah } from '@/lib/format';
 import { rowNumber } from '@/lib/list-query';
+import { canStartProject, newProjectBlockedReason } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
+import { index as companiesIndex } from '@/routes/companies';
 import type { ProjectFilters, ProjectRow } from '@/types/project';
 
 const defaults = { q: '', status: 'aktif', company: '', client: '' };
@@ -52,7 +54,7 @@ export default function ProjectsIndex({
     statuses: Record<string, string>;
     canManage: boolean;
 }) {
-    const { companies, companyFilter } = usePage().props;
+    const { auth, companies, companyFilter } = usePage().props;
     const table = useMediaQuery('(min-width: 1024px)');
     const full = useMediaQuery('(min-width: 1440px)');
     const { navigating, slow, failed, retry } = useListLoad();
@@ -70,8 +72,19 @@ export default function ProjectsIndex({
         Number(current.status !== defaults.status) + Number(current.company !== '') + Number(current.client !== '');
     // The company switcher narrows every list; a list keeps its own select only while it is on all companies (A-DASH-02).
     const showCompany = listCompanySelectVisible(companies, companyFilter, filters.company);
-    const canCreate = canManage && companies.length > 0;
+    const canCreate = canManage && canStartProject(auth, companies);
+    const blocked = canManage && !canCreate;
+    const blockedReason = blocked ? newProjectBlockedReason(auth) : null;
+    const canManageCompanies = auth.capabilities.includes('companies.manage');
     const nothingYet = projects.meta.total === 0 && filters.q === '' && !query.hasFilters;
+
+    const createCompanyLink = canManageCompanies && (
+        <Button asChild variant="outline" className="min-h-11 md:min-h-9">
+            <Link href={companiesIndex()} data-test="projects-create-company">
+                Buat perusahaan
+            </Link>
+        </Button>
+    );
 
     // One control per action: with nothing yet, the one action sits in the empty state instead of the header.
     const newButton = canCreate ? (
@@ -79,10 +92,49 @@ export default function ProjectsIndex({
             <Plus aria-hidden="true" />
             Proyek baru
         </Button>
+    ) : blocked ? (
+        <Button
+            type="button"
+            className="min-h-11 md:min-h-9"
+            disabled
+            aria-describedby="projects-new-disabled-reason"
+            data-test="add-project"
+        >
+            <Plus aria-hidden="true" />
+            Proyek baru
+        </Button>
     ) : undefined;
+
+    const emptyAction = blocked ? (
+        <div className="grid justify-items-start gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+                {newButton}
+                {createCompanyLink}
+            </div>
+            <p
+                id="projects-new-disabled-reason"
+                className="text-sm text-muted-foreground"
+                data-test="new-project-blocked-reason"
+            >
+                {blockedReason}
+            </p>
+        </div>
+    ) : (
+        newButton
+    );
 
     return (
         <AppLayout title="Semua proyek" topBar="wordmark" context="Proyek" actions={nothingYet ? undefined : newButton}>
+            {!nothingYet && blocked && (
+                <div
+                    id="projects-new-disabled-reason"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
+                    data-test="new-project-blocked-reason"
+                >
+                    <span>{blockedReason}</span>
+                    {createCompanyLink}
+                </div>
+            )}
             <ListToolbar
                 activeFilters={activeFilters}
                 search={
@@ -152,7 +204,7 @@ export default function ProjectsIndex({
                 ) : projects.meta.total === 0 ? (
                     <ListEmpty
                         emptyText="Belum ada proyek."
-                        emptyAction={newButton}
+                        emptyAction={emptyAction}
                         query={filters.q}
                         hasFilters={query.hasFilters}
                         onClearSearch={() => search.applyNow('')}

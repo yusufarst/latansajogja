@@ -137,6 +137,21 @@ final class CapabilityMatrix
             }
         }
 
+        $frontend = $this->pageFiles($endpoints);
+        if ($p['id'] === 'S-60') {
+            $reportEndpoints = [];
+            foreach ($this->nav as $navKey => $entries) {
+                if (str_starts_with($navKey, 'GET /reports/')) {
+                    foreach ($entries as $entry) {
+                        $menu[] = $entry;
+                    }
+                    [$navMethod, $navUri] = explode(' ', $navKey, 2);
+                    $reportEndpoints[] = $this->endpoint($navMethod, $navUri);
+                }
+            }
+            $frontend = $this->pageFiles($reportEndpoints);
+        }
+
         return [
             'id' => $p['id'],
             'screen' => $p['screen'],
@@ -145,7 +160,7 @@ final class CapabilityMatrix
             'access' => $this->access($p['permission']),
             'note' => $p['note'] ?? null,
             'menu' => $menu,
-            'frontend' => $this->pageFiles($endpoints),
+            'frontend' => $frontend,
             'endpoints' => $endpoints,
             'status' => $endpoints === [] && $p['type'] === 'Dialog' ? 'dialog (no route)' : $this->status($endpoints, false),
         ];
@@ -602,13 +617,18 @@ final class CapabilityMatrix
             foreach ($c[1] as $controller) {
                 $this->imports['controller:'.$controller][] = $rel;
             }
-            preg_match_all("#import \\{([^}]+)\\} from '@/routes((?:/[\\w-]+)*)'#", $src, $routes, PREG_SET_ORDER);
+            preg_match_all("#import\\s*\\{([^}]+)\\}\\s*from\\s*'@/routes((?:/[\\w-]+)*)'#s", $src, $routes, PREG_SET_ORDER);
             foreach ($routes as $imp) {
                 $prefix = trim(str_replace('/', '.', $imp[2]), '.');
                 foreach (array_map('trim', explode(',', $imp[1])) as $part) {
                     $export = trim((string) preg_split('/\s+as\s+/', $part)[0]);
                     if ($export !== '') {
-                        $this->imports['route:'.($prefix === '' ? '' : $prefix.'.').$export][] = $rel;
+                        $base = $prefix === '' ? '' : $prefix.'.';
+                        $this->imports['route:'.$base.$export][] = $rel;
+                        $kebab = self::kebab($export);
+                        if ($kebab !== $export) {
+                            $this->imports['route:'.$base.$kebab][] = $rel;
+                        }
                     }
                 }
             }
@@ -619,12 +639,24 @@ final class CapabilityMatrix
     {
         $src = (string) file_get_contents($file);
         $routes = [];
-        preg_match_all("/^import \\{([^}]+)\\} from '@\\/routes((?:\\/[\\w-]+)*)';/m", $src, $imports, PREG_SET_ORDER);
+        preg_match_all("/^import\\s*\\{([^}]+)\\}\\s*from\\s*'@\\/routes((?:\\/[\\w-]+)*)';/ms", $src, $imports, PREG_SET_ORDER);
         foreach ($imports as $imp) {
             $prefix = trim(str_replace('/', '.', $imp[2]), '.');
+            $base = $prefix === '' ? '' : $prefix.'.';
             foreach (array_map('trim', explode(',', $imp[1])) as $part) {
-                [$export, $alias] = array_pad(preg_split('/\s+as\s+/', $part), 2, null);
-                $routes[$alias ?? $export] = ($prefix === '' ? '' : $prefix.'.').$export;
+                $part = trim($part);
+                if ($part === '') {
+                    continue;
+                }
+                [$export, $alias] = array_pad(array_map('trim', preg_split('/\s+as\s+/', $part) ?: []), 2, null);
+                if ($export === null || $export === '') {
+                    continue;
+                }
+                $key = $alias !== null && $alias !== '' ? $alias : $export;
+                $kebab = self::kebab($export);
+                $routes[$key] = Route::getRoutes()->getByName($base.$kebab) !== null
+                    ? $base.$kebab
+                    : $base.$export;
             }
         }
         $menus = ['mainNav' => 'Sidebar', 'accountNav' => 'Account menu', 'quickActions' => 'Quick actions'];
@@ -637,7 +669,7 @@ final class CapabilityMatrix
                     continue;
                 }
                 $title = $t[1] !== '' ? $t[1] : collect($this->actions['actions'])->firstWhere('id', $t[2])['label'];
-                if (! preg_match('/href: (\w+)\(\)/', $entry, $h) || ! isset($routes[$h[1]])) {
+                if (! preg_match('/href:\s*(\w+)\(\)/', $entry, $h) || ! isset($routes[$h[1]])) {
                     continue;
                 }
                 $named = Route::getRoutes()->getByName($routes[$h[1]]);
@@ -654,6 +686,11 @@ final class CapabilityMatrix
                 ];
             }
         }
+    }
+
+    private static function kebab(string $value): string
+    {
+        return strtolower((string) preg_replace('/(?<!^)[A-Z]/', '-$0', $value));
     }
 
     private static function normal(string $uri): string
@@ -709,7 +746,9 @@ final class CapabilityMatrix
                 implode('<br>', array_map(fn ($e) => $e['method'].' '.$e['uri'], $p['endpoints'])),
                 $p['permission'], $p['access']['admin'],
                 $menu === [] ? 'in-page link' : implode('<br>', $menu),
-                implode(', ', array_unique(array_merge(...array_map(fn ($e) => $e['inertia'], $p['endpoints'])))) ?: '—',
+                implode(', ', array_unique(array_merge(...array_map(fn ($e) => $e['inertia'], $p['endpoints']))))
+                    ?: implode(', ', array_map(fn (string $f): string => (string) preg_replace('#^resources/js/pages/|\.tsx$#', '', $f), $p['frontend']))
+                    ?: '—',
                 $p['status'],
             ])).' |';
         }

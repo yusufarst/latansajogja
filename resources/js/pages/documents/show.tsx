@@ -29,6 +29,7 @@ import { actions } from '@/lib/actions';
 import { fillCopy } from '@/lib/copy';
 import { newUuid } from '@/lib/uuid';
 import { cn } from '@/lib/utils';
+import { index as projectsIndex } from '@/routes/projects';
 import type { DocumentShowProps } from '@/types/document';
 
 type Dialog = 'finalize' | 'delete' | 'revise' | 'void' | null;
@@ -249,7 +250,7 @@ function Editor(props: DocumentShowProps) {
                     {document.type === 'PO' ? 'Kembali ke pembelian' : 'Kembali ke proyek'}
                 </Link>
             ) : (
-                <Link href="/projects" className="underline-offset-4 hover:underline focus-visible:underline">
+                <Link href={projectsIndex()} className="underline-offset-4 hover:underline focus-visible:underline">
                     Proyek
                 </Link>
             )}
@@ -288,7 +289,7 @@ function Editor(props: DocumentShowProps) {
             title={title}
             topBarTitle={title}
             topBar="back"
-            backHref={back?.href ?? '/projects'}
+            backHref={back?.href ?? projectsIndex()}
             hideBottomBar={Boolean(barVisible)}
             context={context}
             actions={

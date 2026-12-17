@@ -19,6 +19,9 @@ export type QuickTarget = {
     href?: string;
     /** An action that opens a dialog over the page instead of a route. */
     command?: 'new-project';
+    /** Disabled quick action (e.g. *Proyek baru* without an active company) and why. */
+    disabled?: boolean;
+    reason?: string;
     capability?: string;
     requiresCompany?: boolean;
 };

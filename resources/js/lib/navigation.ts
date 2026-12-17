@@ -29,6 +29,7 @@ import {
 import type { Auth, ScopedCompany } from '@/types/auth';
 import { actions } from '@/lib/actions';
 import { dashboard, device } from '@/routes';
+import { index as activityIndex } from '@/routes/activity';
 import { index as backupsIndex } from '@/routes/backups';
 import { index as clientsIndex } from '@/routes/clients';
 import { index as companiesIndex } from '@/routes/companies';
@@ -297,7 +298,7 @@ export const accountNav: AccountEntry[] = [
     },
     {
         title: 'Riwayat aktivitas',
-        href: '/settings/activity',
+        href: activityIndex(),
         icon: History,
         activePrefix: '/settings/activity',
         capability: 'audit.view',
@@ -370,6 +371,23 @@ export const quickActions: QuickAction[] = [
 /** An admin with no company in scope: only Profil & keamanan and Keluar work (permissions.json, CompanyScope). */
 export function withoutCompany(auth: Auth, companies: ScopedCompany[]): boolean {
     return auth.user.role !== 'owner' && companies.length === 0;
+}
+
+/** Whether the user has at least one active company in scope. */
+export function hasActiveCompany(companies: ScopedCompany[]): boolean {
+    return companies.some((company) => company.is_active !== false);
+}
+
+/** Whether the user may start a new project (S-21, A-PRJ-01): requires `projects.manage` and an active company. */
+export function canStartProject(auth: Auth, companies: ScopedCompany[]): boolean {
+    return auth.capabilities.includes('projects.manage') && hasActiveCompany(companies);
+}
+
+/** Why *Proyek baru* is blocked when no active company is in scope. */
+export function newProjectBlockedReason(auth: Auth): string {
+    return auth.capabilities.includes('companies.manage')
+        ? 'Belum ada PT/CV aktif. Buat atau aktifkan perusahaan di Pengaturan › Perusahaan.'
+        : 'Belum ada PT/CV aktif. Minta Owner mengaktifkan perusahaan.';
 }
 
 /** Entries the signed-in user may see: by capability, and without company-bound entries when no company is in scope. */
