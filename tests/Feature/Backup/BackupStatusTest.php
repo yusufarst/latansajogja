@@ -93,13 +93,17 @@ test('T-BAK-01 the health of S-76 is Sehat, Perlu perhatian or Gagal with the re
     expect($health())->toMatchArray(['level' => 'attention', 'label' => 'Perlu perhatian'])->and($health()['reasons'][0]['key'])->toBe('backup_no_key');
 
     BackupFixtures::recipient();
-    BackupFixtures::package('daily', now()->subHours(2));
+    BackupFixtures::package('daily', now()->subHours(30));
     expect($health())->toBe(['level' => 'healthy', 'label' => 'Sehat', 'reasons' => []]);
 
     // Production adds what is expected there: a backup in 26 hours and an external copy.
     app()['env'] = 'production';
     $keys = array_column($health()['reasons'], 'key');
     expect($keys)->toBe(['backup_missing', 'external_copy_never'])->and($health()['level'])->toBe('attention');
+    // docs/10 §8.2: a verified package newer than 26 hours is a backup, with or without a run on record (a restored
+    // database knows no finished run of the package it came from, LJ-024); so is a successful run.
+    BackupFixtures::package('daily', now()->subHours(2));
+    expect(array_column($health()['reasons'], 'key'))->toBe(['external_copy_never']);
     s76Run('backup', true, now()->subHours(3)->toDateTimeString());
     expect(array_column($health()['reasons'], 'key'))->toBe(['external_copy_never']);
 

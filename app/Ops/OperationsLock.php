@@ -21,10 +21,14 @@ use Throwable;
  *     first two layers carry the exclusion until then.
  *
  * Because the advisory lock is held, a `running` row found at the start belongs to a process that died, and is closed as
- * `failed`. A process holds at most one lease; a nested request in the same process is refused like any other.
+ * `failed`; {@see self::clearStale()} does the same without starting a job (a restored database carries the row of the
+ * backup it was made by). A process holds at most one lease; a nested request in the same process is refused like any other.
  */
 final class OperationsLock
 {
+    /** The message of a `running` row closed because no process held it. */
+    public const STALE_MESSAGE = 'Terhenti: prosesnya berakhir sebelum selesai.';
+
     private static ?string $heldBy = null;
 
     /**
@@ -102,6 +106,61 @@ final class OperationsLock
         return $result;
     }
 
+    /**
+     * Closes `running` rows that no process holds (docs/10 §10): a job that died, or a row that a restored database carried
+     * over from the backup it was made by. It takes the lock file and the advisory lock the way a job does, refused without
+     * waiting, so a row of a job that really runs, here or in the sibling app, is never touched; it closes the rows as
+     * `failed`, gives both locks back and returns how many it closed. Both locks are held for that one update only; a job
+     * that starts in that moment is refused like any job that finds the lock busy.
+     *
+     * @throws OperationsBusy
+     */
+    public function clearStale(): int
+    {
+        if (self::$heldBy !== null) {
+            throw new OperationsBusy('process');
+        }
+        $file = $this->openLockFile();
+        if (! flock($file, LOCK_EX | LOCK_NB)) {
+            fclose($file);
+            throw new OperationsBusy('file');
+        }
+        $key = (string) config('ops.advisory_key');
+        try {
+            if (! (bool) DB::selectOne('select pg_try_advisory_lock(hashtextextended(?, 0)) as ok', [$key])->ok) {
+                throw new OperationsBusy('database');
+            }
+        } catch (Throwable $e) {
+            $this->giveUp($file);
+            throw $e;
+        }
+        try {
+            return Schema::hasTable('ops_requests') ? $this->closeStale() : 0;
+        } finally {
+            $this->unlockAdvisory($key);
+            $this->giveUp($file);
+        }
+    }
+
+    /**
+     * Whether a process holds this app's advisory lock now, read from `pg_locks` without taking it (so a job that starts at
+     * the same moment is never refused because of the look). A `running` row while this is false belongs to no process.
+     */
+    public static function advisoryHeld(): bool
+    {
+        return (bool) DB::selectOne(
+            "with k as (select hashtextextended(?, 0) as v)
+             select exists (
+                 select 1 from pg_locks l, k
+                 where l.locktype = 'advisory' and l.granted and l.objsubid = 1
+                   and l.database = (select oid from pg_database where datname = current_database())
+                   and l.classid::text::bigint = ((k.v >> 32) & 4294967295)
+                   and l.objid::text::bigint = (k.v & 4294967295)
+             ) as held",
+            [(string) config('ops.advisory_key')],
+        )->held;
+    }
+
     /** True while this process holds a lease. */
     public static function held(): bool
     {
@@ -140,6 +199,16 @@ final class OperationsLock
         }
     }
 
+    /** Only with both locks held: every `running` row belongs to a process that is gone. */
+    private function closeStale(): int
+    {
+        return DB::table('ops_requests')->where('status', 'running')->update([
+            'status' => 'failed',
+            'message' => self::STALE_MESSAGE,
+            'finished_at' => now(),
+        ]);
+    }
+
     /** @param  array<string, mixed>  $context */
     private function recordRunning(string $kind, array $context): ?int
     {
@@ -149,11 +218,7 @@ final class OperationsLock
         try {
             return DB::transaction(function () use ($kind, $context): int {
                 // The advisory lock is ours, so a row still `running` was left by a process that died.
-                DB::table('ops_requests')->where('status', 'running')->update([
-                    'status' => 'failed',
-                    'message' => 'Terhenti: prosesnya berakhir sebelum selesai.',
-                    'finished_at' => now(),
-                ]);
+                $this->closeStale();
 
                 if (isset($context['request_id'])) {
                     $promoted = DB::update(

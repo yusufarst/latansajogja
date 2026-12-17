@@ -123,7 +123,7 @@ Rotation: the database password and bucket keys after staff changes or any suspi
 2. The owner authorizes the release, either by merging it or by telling the execution agent to merge that pull request. The first release waits for Q-20: Kasir Latansa released first and passing its stability and resource checks; no calendar date.
 3. Before merging, the operator checks:
    - the Coolify deployment queue is idle;
-   - no operation is running: *Backup & Pemulihan* shows none, and `php artisan ops:lock --status` in `latansajogja-ops` prints `FREE` (a backup, migration, drill or recovery would be stopped by the replacement of the ops container; [10 §10](10-DATA-PROTECTION.md#10-operations-lock));
+   - no operation is running: *Backup & Pemulihan* shows none, and `php artisan ops:lock --status` in `latansajogja-ops` prints `FREE` (`STALE …` is a row no process holds: `php artisan ops:lock --clear-stale` closes it, refused while any job holds the lock) (a backup, migration, drill or recovery would be stopped by the replacement of the ops container; [10 §10](10-DATA-PROTECTION.md#10-operations-lock));
    - Kasir Latansa answers on its `/up` (G-08 baseline);
    - a verified backup package is less than 26 hours old.
 

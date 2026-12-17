@@ -5,6 +5,7 @@ namespace App\Backup;
 use App\Models\BackupPackage;
 use App\Models\BackupRecipient;
 use App\Ops\SystemRuns;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
 
@@ -32,7 +33,7 @@ final class BackupHealth
         if (isset($latest[SystemRuns::BACKUP]) && ! $latest[SystemRuns::BACKUP]->ok) {
             $out[] = ['key' => 'backup_failed', 'level' => 'failed', 'text' => 'Cadangan terakhir gagal', 'production_only' => false];
         } else {
-            $last = SystemRuns::lastSuccess(SystemRuns::BACKUP);
+            $last = self::lastBackup();
             if ($last === null || $last->lt(now()->subHours($hours))) {
                 $out[] = ['key' => 'backup_missing', 'level' => 'attention', 'text' => "Belum ada cadangan dalam {$hours} jam terakhir", 'production_only' => true];
             }
@@ -65,6 +66,22 @@ final class BackupHealth
         }
 
         return $out;
+    }
+
+    /**
+     * The newest backup that exists (docs/10 §8.2: *no verified package newer than 26 hours*): the newest successful run,
+     * or the newest verified package still on the volume, whichever is later. After a restore the database knows no run
+     * of the package it came from (the run finished after its own dump), but the package is in the catalog (LJ-024).
+     */
+    private static function lastBackup(): ?CarbonInterface
+    {
+        $run = SystemRuns::lastSuccess(SystemRuns::BACKUP);
+        $package = Schema::hasTable('backup_packages') ? BackupCatalog::newest()?->created_at : null;
+        if ($run === null || $package === null) {
+            return $run ?? $package;
+        }
+
+        return $package->gt($run) ? $package : $run;
     }
 
     /**
