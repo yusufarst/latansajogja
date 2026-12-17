@@ -2,7 +2,7 @@
 
 Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-12 (directive pemilik "backend completeness first"; COMMON-STANDARD 1.9.0; remediasi audit dimulai)
+**Terakhir diperbarui:** 2026-12-17 (advisori keamanan symfony 2026-12-16, LJ-020; sebelumnya directive pemilik "backend completeness first" 2026-12-12)
 
 Status bukti selalu disebut terpisah:
 - **lokal**: hanya di sesi cloud;
@@ -40,7 +40,8 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 | 12 — jalur deployment sesuai COMMON-STANDARD §12.4 | penyimpangan `deploy.yml` | **merged** ([#51](https://github.com/yusufarst/latansajogja/pull/51), squash `5704e69`, 2026-12-13; `gate` hijau pada head `5f7f96d`) | T-DP-04 (tidak ada `deploy.yml`, `coolify.sh`, token Coolify atau secret deployment di GitHub; merge pull request rilis = deploy lewat sumber GitHub App Coolify, deploy otomatis tetap mati sampai pemilik menyalakannya saat go-live; rilis bermigrasi menahan status `gate` *pending* sampai label pemilik `migration-approved-<sha12>`, dicek ulang oleh `release-approval.yml` tanpa secret), T-OPS-01, T-OPS-04 (`smoke.yml` berjalan pada commit `deploy/**` yang di-merge). Sebelum merge, operator memastikan `ops:lock --status` = `FREE` |
 | 13 — menu per peran dan proxy tepercaya | JOGJA-DEF-008, JOGJA-GAP-036 | **merged** ([#52](https://github.com/yusufarst/latansajogja/pull/52), squash `0d6b19f`, 2026-12-13; `gate` hijau pada head `2c1d6ba`) | T-UI-02 (menu utama per peran sama dengan docs/05 §1: *Tagihan* menjadi grup *Semua tagihan* dan *Piutang awal*, sehingga menu Owner kembali tujuh grup; urutan, kapabilitas tiap entri dan bilah bawah ponsel dikunci tes), T-SEC-05 (tanpa `TRUSTED_PROXIES`, header X-Forwarded-For palsu tidak mengubah alamat klien dan tidak bisa dipakai menghindari batas percobaan masuk; hanya proxy dalam jaringan yang dikonfigurasi yang diteruskan), T-AUTH-02 (fitur passkey dan rutenya tetap mati di R1, JOGJA-GAP-035 dari batch 11a kini punya tes) |
 | Regresi terintegrasi dan serah audit | LJ-018 (ditemukan regresi) | **merged** ([#53](https://github.com/yusufarst/latansajogja/pull/53), squash `f661623`, 2026-12-13; `gate` hijau pada head `83b93b1`) | Regresi `main` `0d6b19f`: 1066 tes PHP lulus (Unit, Feature, Backup, Concurrency), Vitest 278, pemeriksaan statis bersih. Perbaikan LJ-018 dengan tes deterministik. Dokumen [AUDIT-HANDOFF](AUDIT-HANDOFF.md) untuk tinjauan kedua independen: peta ID audit → PR → tes, keputusan default yang menunggu konsultan pajak, hal yang tidak dibangun, dan tindakan pemilik |
-| Smoke pra-penerimaan terautentikasi | issue #54, LJ-019 | **pushed**, [#55](https://github.com/yusufarst/latansajogja/pull/55); menunggu `gate` | T-OPS-04: `ops:smoke` di worker dengan dua kredensial terpisah dari Coolify, validasi `username:password`, timeout terbatas, 401 tidak pernah lulus; `smoke.yml` melaporkan G-07/G-08 *NOT VERIFIED* selama Basic Auth |
+| Smoke pra-penerimaan terautentikasi | issue #54, LJ-019 | **merged** ([#55](https://github.com/yusufarst/latansajogja/pull/55), squash `1d9349b`, 2026-12-16; `gate` hijau pada head `ddf26d4`) | T-OPS-04: `ops:smoke` di worker dengan dua kredensial terpisah dari Coolify, validasi `username:password`, timeout terbatas, 401 tidak pernah lulus; `smoke.yml` melaporkan G-07/G-08 *NOT VERIFIED* selama Basic Auth |
+| Advisori keamanan symfony 2026-12-16 | LJ-020 | **di-push**, pull request baru; menunggu `gate`. **Tidak di-merge** sampai pemilik mengotorisasi | `composer audit` melaporkan 34 advisori (14 *high*) untuk tujuh paket symfony: error-handler, http-foundation, http-kernel, mailer, mime, routing dan serializer. Ketujuhnya dinaikkan ke v8.2.2 lewat `composer update` presisi; tidak ada paket lain yang berubah dan tidak ada pengecualian audit |
 
 Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis subtotal untuk BR-61/BR-90 bersama Q-04. Satu tafsiran untuk dikonfirmasi koordinator: SPP hanya diminta untuk tagihan final yang masih punya sisa (S-28 memang tidak bisa membuatnya bila sisa nol).
 
@@ -99,7 +100,7 @@ Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis sub
 
 ## 4. Tugas sekarang dan berikutnya
 
-- **Sekarang:** batch remediasi 1–13, regresi terintegrasi dan serah audit ([#53](https://github.com/yusufarst/latansajogja/pull/53), squash `f661623`) sudah merged, CI `main` hijau. Sedang dikerjakan: issue [#54](https://github.com/yusufarst/latansajogja/issues/54) (LJ-019), smoke pasca-deploy terautentikasi di worker selama Basic Auth pra-penerimaan, yang menjadi syarat sebelum instalasi pra-penerimaan Jogja dilanjutkan. Setelah tergabung, PR rilis #22 diperbarui otomatis oleh `release.yml` dan diperiksa ulang. PR #22 tetap terkunci.
+- **Sekarang:** batch remediasi 1–13, regresi terintegrasi, serah audit ([#53](https://github.com/yusufarst/latansajogja/pull/53)) dan smoke pra-penerimaan terautentikasi ([#55](https://github.com/yusufarst/latansajogja/pull/55), squash `1d9349b`, issue #54) sudah merged, CI `main` hijau. Sedang dikerjakan: LJ-020, paket symfony terpatch untuk advisori 2026-12-16. Pull request-nya menunggu otorisasi pemilik untuk merge; setelah tergabung, PR rilis #22 diperbarui otomatis oleh `release.yml` dengan image baru. PR #22 tetap terkunci.
 - **Berikutnya:** batch 6 (sepuluh kebutuhan wajib), 7 (sisa P1/P2); lalu regresi, verifikasi ulang independen dan Backend Completeness Gate. Rilis tetap butuh otorisasi pemilik terpisah, Kasir Latansa lebih dulu.
 
 ## 5. Fungsi terbaru
@@ -390,16 +391,27 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 
 ## 11. Isu, bug, dan hambatan
 
+### LJ-020 — Advisori keamanan symfony 2026-12-16 pada tujuh paket
+
+| Kolom | Isi |
+| --- | --- |
+| Tingkat | Tinggi (34 advisori, 14 berderajat *high*, pada paket yang menangani setiap request, sesi dan email; langkah *Audits* di `gate` akan merah untuk setiap pull request; image di PR rilis #22 masih memuat versi rentan; belum ada yang berjalan di production dan tidak menyentuh data) |
+| Status | **FIXING** (pull request baru; menunggu `gate`, lalu otorisasi pemilik untuk merge) |
+| Gejala | Dilaporkan koordinator 2026-12-16 setelah run CI `main` `1d9349b` yang masih hijau: `composer audit --locked` di `main` keluar dengan kode 1, *Found 34 security vulnerability advisories affecting 7 packages* |
+| Akar masalah | Advisori baru yang dipublikasikan untuk symfony/error-handler, http-foundation, http-kernel, mailer, mime dan routing v8.2.1 serta serializer v8.2.0; semua rentang terdampak berakhir di `>=8.2.0,<8.2.2`. Daftar koordinator menyebut symfony/console, tetapi audit tidak melaporkan advisori untuk console; serializer terdampak |
+| Solusi | `composer update` presisi untuk ketujuh paket itu saja (tanpa `-W`): semuanya ke v8.2.2. Diff `composer.lock` hanya tujuh versi itu; `content-hash` tidak berubah karena `composer.json` tetap. **Tidak ada pengecualian audit** dan langkah *Audits* tidak diubah |
+| Verifikasi | Lokal: `composer audit --locked` → *No security vulnerability advisories found* (exit 0); `npm audit --audit-level=high` → 0 kerentanan; suite Pest penuh (Unit, Feature, Backup, Concurrency) dan pemeriksaan statis di bagian bukti pull request. CI: menyusul |
+
 ### LJ-019 — Smoke pasca-deploy tidak bisa memverifikasi aplikasi selama Basic Auth pra-penerimaan
 
 | Kolom | Isi |
 | --- | --- |
 | Tingkat | Tinggi untuk instalasi pra-penerimaan (G-07/G-08 tidak pernah bisa lulus; tidak ada risiko data) |
-| Status | **VERIFYING** (diperbaiki di [#55](https://github.com/yusufarst/latansajogja/pull/55) untuk issue [#54](https://github.com/yusufarst/latansajogja/issues/54); menunggu `gate` CI) |
+| Status | **VERIFYING** (tergabung di [#55](https://github.com/yusufarst/latansajogja/pull/55), squash `1d9349b`, untuk issue [#54](https://github.com/yusufarst/latansajogja/issues/54); terverifikasi CI; menunggu run di server) |
 | Gejala | Ditemukan koordinator (issue #54): `smoke.yml` memeriksa `app.latansajogja.co.id` dan `kasir.latansajogja.co.id/up` dengan `curl` publik tanpa kredensial, padahal keduanya dilindungi Basic Auth Coolify selama pra-penerimaan, sehingga setiap pemeriksaan mendapat 401 |
 | Akar masalah | Celah desain: jalur smoke hanya untuk situs tanpa restriksi. Kasir Latansa sudah memakai pola smoke terautentikasi di worker (`SMOKE_BASIC_AUTH`, COMMON-STANDARD §0.2 butir 3); Jogja belum |
 | Solusi | Perintah baru `php artisan ops:smoke`, dijalankan sebagai task terjadwal Coolify `smoke` di `latansajogja-ops` lewat `coolify-proxy:443`. Kredensialnya `SMOKE_BASIC_AUTH` untuk aplikasi ini dan `SMOKE_SIBLING_BASIC_AUTH` untuk `/up` Kasir, hanya diisi pemilik di Coolify; tiap request hanya membawa kredensial aplikasinya sendiri. Format `username:password` divalidasi sebelum ada request (exit 2, nilai tidak pernah ditampilkan), timeout per request dibatasi (1–30 detik), 401 tidak pernah lulus, dan kredensial tidak pernah tercetak. `smoke.yml` mengenali restriksi (401 dengan tantangan Basic): ia memeriksa sisi luar saja dan melaporkan G-07/G-08 *NOT VERIFIED*; tanpa Basic Auth semua pemeriksaan berjalan seperti sebelumnya. [07 §5](07-DEPLOYMENT.md#5-release-procedure) |
-| Verifikasi | Lokal: `OpsSmokeTest.php` 20 lulus (format kredensial, 401 dengan dan tanpa kredensial, sibling 401, versi/debug/cookie salah, timeout nyata dengan soket yang tidak pernah menjawab selesai di bawah 20 detik, batas konfigurasi, hanya di container ops); T-OPS-04 22 lulus. Mutasi: tanpa validasi kredensial 5 tes gagal; tanpa batas timeout tes timeout gagal (23 detik). CI: menyusul. Produksi: run task `smoke` oleh koordinator setelah pemilik mengisi kedua kredensial |
+| Verifikasi | Lokal: `OpsSmokeTest.php` 20 lulus (format kredensial, 401 dengan dan tanpa kredensial, sibling 401, versi/debug/cookie salah, timeout nyata dengan soket yang tidak pernah menjawab selesai di bawah 20 detik, batas konfigurasi, hanya di container ops); T-OPS-04 22 lulus. Mutasi: tanpa validasi kredensial 5 tes gagal; tanpa batas timeout tes timeout gagal (23 detik). CI: `gate` hijau pada head `ddf26d4`, lalu `ci` dan `release` pada `main` `1d9349b` hijau (run 49751544028, 49751543994); image rilis menolak kredensial cacat dengan exit 2 tanpa menampilkan nilainya. Produksi: run task `smoke` oleh koordinator setelah pemilik mengisi kedua kredensial |
 
 ### LJ-018 — Pengulangan paralel piutang awal sesekali ditolak sebagai referensi ganda
 
