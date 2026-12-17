@@ -2,7 +2,7 @@
 
 Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-17 (advisori keamanan symfony 2026-12-16, LJ-020; sebelumnya directive pemilik "backend completeness first" 2026-12-12)
+**Terakhir diperbarui:** 2026-12-17 (advisori keamanan guzzle 2026-12-17, LJ-021; symfony LJ-020 tergabung di #56)
 
 Status bukti selalu disebut terpisah:
 - **lokal**: hanya di sesi cloud;
@@ -41,7 +41,8 @@ Belum ada yang berjalan di production. Dokumen publik ini tidak memuat data bisn
 | 13 — menu per peran dan proxy tepercaya | JOGJA-DEF-008, JOGJA-GAP-036 | **merged** ([#52](https://github.com/yusufarst/latansajogja/pull/52), squash `0d6b19f`, 2026-12-13; `gate` hijau pada head `2c1d6ba`) | T-UI-02 (menu utama per peran sama dengan docs/05 §1: *Tagihan* menjadi grup *Semua tagihan* dan *Piutang awal*, sehingga menu Owner kembali tujuh grup; urutan, kapabilitas tiap entri dan bilah bawah ponsel dikunci tes), T-SEC-05 (tanpa `TRUSTED_PROXIES`, header X-Forwarded-For palsu tidak mengubah alamat klien dan tidak bisa dipakai menghindari batas percobaan masuk; hanya proxy dalam jaringan yang dikonfigurasi yang diteruskan), T-AUTH-02 (fitur passkey dan rutenya tetap mati di R1, JOGJA-GAP-035 dari batch 11a kini punya tes) |
 | Regresi terintegrasi dan serah audit | LJ-018 (ditemukan regresi) | **merged** ([#53](https://github.com/yusufarst/latansajogja/pull/53), squash `f661623`, 2026-12-13; `gate` hijau pada head `83b93b1`) | Regresi `main` `0d6b19f`: 1066 tes PHP lulus (Unit, Feature, Backup, Concurrency), Vitest 278, pemeriksaan statis bersih. Perbaikan LJ-018 dengan tes deterministik. Dokumen [AUDIT-HANDOFF](AUDIT-HANDOFF.md) untuk tinjauan kedua independen: peta ID audit → PR → tes, keputusan default yang menunggu konsultan pajak, hal yang tidak dibangun, dan tindakan pemilik |
 | Smoke pra-penerimaan terautentikasi | issue #54, LJ-019 | **merged** ([#55](https://github.com/yusufarst/latansajogja/pull/55), squash `1d9349b`, 2026-12-16; `gate` hijau pada head `ddf26d4`) | T-OPS-04: `ops:smoke` di worker dengan dua kredensial terpisah dari Coolify, validasi `username:password`, timeout terbatas, 401 tidak pernah lulus; `smoke.yml` melaporkan G-07/G-08 *NOT VERIFIED* selama Basic Auth |
-| Advisori keamanan symfony 2026-12-16 | LJ-020 | **di-push**, [#56](https://github.com/yusufarst/latansajogja/pull/56); menunggu `gate`. **Tidak di-merge** sampai pemilik mengotorisasi | `composer audit` melaporkan 34 advisori (14 *high*) untuk tujuh paket symfony: error-handler, http-foundation, http-kernel, mailer, mime, routing dan serializer. Ketujuhnya dinaikkan ke v8.2.2 lewat `composer update` presisi; tidak ada paket lain yang berubah dan tidak ada pengecualian audit |
+| Advisori keamanan symfony 2026-12-16 | LJ-020 | **merged** ([#56](https://github.com/yusufarst/latansajogja/pull/56), squash `e2579bd`, 2026-12-17, atas otorisasi pemilik; `gate` hijau pada head `c31b3c6`) | `composer audit` melaporkan 34 advisori (14 *high*) untuk tujuh paket symfony: error-handler, http-foundation, http-kernel, mailer, mime, routing dan serializer. Ketujuhnya dinaikkan ke v8.2.2 lewat `composer update` presisi; tidak ada paket lain yang berubah dan tidak ada pengecualian audit |
+| Advisori keamanan guzzle 2026-12-17 | LJ-021 | **di-push**, [#57](https://github.com/yusufarst/latansajogja/pull/57); menunggu `gate` | `composer audit` melaporkan PKSA-m2sm-vwsc-j9wy (GHSA-jxpx-53gf-mvvw, *high*) untuk guzzlehttp/guzzle 8.6.5. Dinaikkan ke 8.8.1, dengan guzzlehttp/psr7 3.6.1 → 3.6.2 yang diwajibkan guzzle 8.8.1, lewat `composer update` presisi; tidak ada paket lain yang berubah dan tidak ada pengecualian audit |
 
 Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis subtotal untuk BR-61/BR-90 bersama Q-04. Satu tafsiran untuk dikonfirmasi koordinator: SPP hanya diminta untuk tagihan final yang masih punya sisa (S-28 memang tidak bisa membuatnya bila sisa nol).
 
@@ -100,7 +101,7 @@ Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis sub
 
 ## 4. Tugas sekarang dan berikutnya
 
-- **Sekarang:** batch remediasi 1–13, regresi terintegrasi, serah audit ([#53](https://github.com/yusufarst/latansajogja/pull/53)) dan smoke pra-penerimaan terautentikasi ([#55](https://github.com/yusufarst/latansajogja/pull/55), squash `1d9349b`, issue #54) sudah merged, CI `main` hijau. Sedang dikerjakan: LJ-020, paket symfony terpatch untuk advisori 2026-12-16. Pull request-nya menunggu otorisasi pemilik untuk merge; setelah tergabung, PR rilis #22 diperbarui otomatis oleh `release.yml` dengan image baru. PR #22 tetap terkunci.
+- **Sekarang:** batch remediasi 1–13, regresi terintegrasi, serah audit ([#53](https://github.com/yusufarst/latansajogja/pull/53)) dan smoke pra-penerimaan terautentikasi ([#55](https://github.com/yusufarst/latansajogja/pull/55), squash `1d9349b`, issue #54) sudah merged, CI `main` hijau. Paket symfony terpatch (LJ-020, [#56](https://github.com/yusufarst/latansajogja/pull/56), squash `e2579bd`) juga sudah merged; PR rilis #22 diperbarui menjadi `Release e2579bd5f8da` dengan daftar migrasi yang sama. Sedang dikerjakan: LJ-021, guzzle terpatch untuk advisori 2026-12-17; setelah tergabung, PR #22 diperbarui lagi oleh `release.yml`. PR #22 tetap terkunci.
 - **Berikutnya:** batch 6 (sepuluh kebutuhan wajib), 7 (sisa P1/P2); lalu regresi, verifikasi ulang independen dan Backend Completeness Gate. Rilis tetap butuh otorisasi pemilik terpisah, Kasir Latansa lebih dulu.
 
 ## 5. Fungsi terbaru
@@ -391,16 +392,27 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 
 ## 11. Isu, bug, dan hambatan
 
+### LJ-021 — Advisori keamanan guzzle 2026-12-17
+
+| Kolom | Isi |
+| --- | --- |
+| Tingkat | Tinggi (advisori *high*; langkah *Audits* di `gate` merah untuk setiap pull request; image di PR rilis #22 masih memuat guzzle 8.6.5; belum ada yang berjalan di production dan tidak menyentuh data) |
+| Status | **FIXING** ([#57](https://github.com/yusufarst/latansajogja/pull/57); menunggu `gate`) |
+| Gejala | Dilaporkan koordinator 2026-12-17 (advisori yang sama sudah memblokir `main` Kasir Latansa): `composer audit --locked` di `main` `e2579bd` keluar dengan kode 1, *Found 1 security vulnerability advisory affecting 1 package* |
+| Akar masalah | Advisori baru PKSA-m2sm-vwsc-j9wy (GHSA-jxpx-53gf-mvvw, tanpa CVE, *Proxy request header used as the HTTP proxy on CLI application servers*), dipublikasikan 2026-12-17 00:48 UTC untuk guzzlehttp/guzzle `>=7.0.0,<7.19.1` atau `>=8.0.0,<8.8.1`; Jogja terkunci di 8.6.5 |
+| Solusi | `composer update guzzlehttp/guzzle guzzlehttp/psr7` (tanpa `-W`): guzzle 8.8.1, dan psr7 3.6.2 karena guzzle 8.8.1 mensyaratkan `guzzlehttp/psr7 ^3.6.2`. Diff `composer.lock` hanya dua versi itu; `composer.json` dan `content-hash` tidak berubah. **Tidak ada pengecualian audit** dan langkah *Audits* tidak diubah |
+| Verifikasi | Lokal: `composer audit --locked` → *No security vulnerability advisories found* (exit 0); bukti suite dan pemeriksaan statis di pull request. CI: menyusul |
+
 ### LJ-020 — Advisori keamanan symfony 2026-12-16 pada tujuh paket
 
 | Kolom | Isi |
 | --- | --- |
 | Tingkat | Tinggi (34 advisori, 14 berderajat *high*, pada paket yang menangani setiap request, sesi dan email; langkah *Audits* di `gate` akan merah untuk setiap pull request; image di PR rilis #22 masih memuat versi rentan; belum ada yang berjalan di production dan tidak menyentuh data) |
-| Status | **FIXING** ([#56](https://github.com/yusufarst/latansajogja/pull/56); menunggu `gate`, lalu otorisasi pemilik untuk merge) |
+| Status | **SOLVED** (tergabung di [#56](https://github.com/yusufarst/latansajogja/pull/56), squash `e2579bd`, atas otorisasi pemilik; terverifikasi CI) |
 | Gejala | Dilaporkan koordinator 2026-12-16 setelah run CI `main` `1d9349b` yang masih hijau: `composer audit --locked` di `main` keluar dengan kode 1, *Found 34 security vulnerability advisories affecting 7 packages* |
 | Akar masalah | Advisori baru yang dipublikasikan untuk symfony/error-handler, http-foundation, http-kernel, mailer, mime dan routing v8.2.1 serta serializer v8.2.0; semua rentang terdampak berakhir di `>=8.2.0,<8.2.2`. Daftar koordinator menyebut symfony/console, tetapi audit tidak melaporkan advisori untuk console; serializer terdampak |
 | Solusi | `composer update` presisi untuk ketujuh paket itu saja (tanpa `-W`): semuanya ke v8.2.2. Diff `composer.lock` hanya tujuh versi itu; `content-hash` tidak berubah karena `composer.json` tetap. **Tidak ada pengecualian audit** dan langkah *Audits* tidak diubah |
-| Verifikasi | Lokal: `composer audit --locked` → *No security vulnerability advisories found* (exit 0); `npm audit --audit-level=high` → 0 kerentanan; suite Pest penuh (Unit, Feature, Backup, Concurrency) dan pemeriksaan statis di bagian bukti pull request. CI: menyusul |
+| Verifikasi | Lokal: `composer audit --locked` → *No security vulnerability advisories found* (exit 0); `npm audit --audit-level=high` → 0 kerentanan; suite Pest penuh (Unit, Feature, Backup, Concurrency) 1087 lulus, 0 gagal; Vitest 278; pemeriksaan statis dan Gitleaks bersih. CI: `gate` hijau pada head `c31b3c6` (run 49938857679, termasuk *Audits*); lalu `ci` dan `release` pada `main` `e2579bd` hijau (run 49941386003). PR rilis #22 dibangkitkan ulang sebagai `Release e2579bd5f8da` (image `sha256:69a5aa5f…56f6`); daftar migrasi tidak berubah (24, hash `956d4466…3862`) |
 
 ### LJ-019 — Smoke pasca-deploy tidak bisa memverifikasi aplikasi selama Basic Auth pra-penerimaan
 
