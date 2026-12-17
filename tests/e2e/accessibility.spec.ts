@@ -106,7 +106,8 @@ async function draftProjectWithItem(page: Page, title: string, code: string): Pr
     await dialog.getByLabel('PT/CV').click();
     await page.getByRole('option', { name: new RegExp(`^${COMPANY}`) }).click();
     await dialog.getByLabel('Klien').fill(CLIENT);
-    await dialog.getByRole('button', { name: new RegExp(CLIENT) }).first().click();
+    const clientResult = dialog.getByRole('button', { name: new RegExp(CLIENT) }).first();
+    await clientResult.click();
     await dialog.getByLabel('Unit (opsional)').click();
     await page.getByRole('option', { name: UNIT }).click();
     await dialog.getByLabel('Nama pekerjaan').fill(title);

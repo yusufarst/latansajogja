@@ -106,27 +106,29 @@ export default function CompanyShow(props: ShowProps) {
             if (!(scope instanceof HTMLElement)) {
                 return;
             }
+            const findSubmitButton = (candidate: HTMLFormElement): HTMLButtonElement | null => {
+                const inside = candidate.querySelector<HTMLButtonElement>('button[type="submit"]');
+                if (inside) {
+                    return inside;
+                }
+                if (!candidate.id) {
+                    return null;
+                }
+
+                return scope.querySelector<HTMLButtonElement>(`button[type="submit"][form="${candidate.id}"]`);
+            };
             const form = Array.from(scope.querySelectorAll('form')).find((candidate) => {
                 if (candidate.closest('[hidden]') !== null) {
                     return false;
                 }
-                const insideButton = candidate.querySelector<HTMLButtonElement>('button[type="submit"]');
-                const linkedButton = candidate.id
-                    ? scope.querySelector<HTMLButtonElement>(`button[type="submit"][form="${candidate.id}"]`)
-                    : null;
-                const button = insideButton ?? linkedButton;
+                const button = findSubmitButton(candidate);
 
                 return button !== null && !button.disabled;
             });
             if (!form) {
                 return;
             }
-            const insideButton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
-            const submitButton =
-                insideButton ??
-                (form.id
-                    ? scope.querySelector<HTMLButtonElement>(`button[type="submit"][form="${form.id}"]`)
-                    : null);
+            const submitButton = findSubmitButton(form);
             event.preventDefault();
             form.requestSubmit(submitButton);
         };
