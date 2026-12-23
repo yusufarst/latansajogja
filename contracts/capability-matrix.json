@@ -2407,6 +2407,7 @@
                     "idempotency": [],
                     "tables": [
                         "activity_log",
+                        "attachments",
                         "companies",
                         "documents",
                         "projects",
@@ -7388,6 +7389,7 @@
             ],
             "tests": {
                 "T-AUD-01": [
+                    "tests/Feature/Attachments/PurchaseFilesTest.php",
                     "tests/Feature/Audit/ActivityLogTest.php",
                     "tests/Feature/Audit/OwnerActivityTest.php",
                     "tests/Feature/Projects/ProjectActivityTest.php"
@@ -8108,6 +8110,7 @@
             ],
             "tests": {
                 "T-DOC-04": [
+                    "tests/Feature/Attachments/PurchaseFilesTest.php",
                     "tests/Feature/Documents/DocumentZipTest.php",
                     "tests/Feature/Documents/DocumentsTest.php",
                     "tests/e2e/documents-pack.spec.ts",
@@ -8138,7 +8141,7 @@
             "enabled_when": "At least one final document.",
             "disabled_reason": "Belum ada dokumen final.",
             "validation": "—",
-            "effect": "Builds a ZIP of the latest final, non-voided version of each document plus required uploads; streamed and deleted afterwards.",
+            "effect": "Builds a ZIP of the latest final, non-voided version of each document plus required uploads, never the file of a supplier payment or a project cost (VR-03); streamed and deleted afterwards.",
             "success": "{nomor proyek} - Paket dokumen.zip downloaded.",
             "failure": "Gagal menyiapkan ZIP. Coba lagi.",
             "recovery": "Retry.",
@@ -8196,6 +8199,7 @@
             ],
             "tests": {
                 "T-DOC-04": [
+                    "tests/Feature/Attachments/PurchaseFilesTest.php",
                     "tests/Feature/Documents/DocumentZipTest.php",
                     "tests/Feature/Documents/DocumentsTest.php",
                     "tests/e2e/documents-pack.spec.ts",
@@ -8579,7 +8583,7 @@
             "precondition": "Project not Batal.",
             "enabled_when": "File chosen.",
             "disabled_reason": "—",
-            "validation": "Kind from the upload list; PDF, JPG, PNG or WebP up to 10 MB as received (photos are shrunk in the browser first, COMMON-STANDARD §3.7); content sniffed; images re-encoded without location metadata; optional number and date for client documents.",
+            "validation": "Kind from the upload list; PDF, JPG, PNG or WebP up to 10 MB as received (photos are shrunk in the browser first, COMMON-STANDARD §3.7); content sniffed; images re-encoded without location metadata; optional number and date for client documents (Pesanan klien, HPS), not stored for other kinds.",
             "effect": "Stores privately; satisfies pack upload requirements; when started from a dialog the file is attached without leaving it.",
             "success": "{nama file} diunggah.",
             "failure": "File tidak didukung atau lebih dari 10 MB.",
@@ -8633,6 +8637,7 @@
             "tests": {
                 "T-ATT-01": [
                     "tests/Feature/Attachments/AttachmentsTest.php",
+                    "tests/Feature/Attachments/PurchaseFilesTest.php",
                     "tests/e2e/documents-pack.spec.ts",
                     "tests/e2e/purchases.spec.ts",
                     "tests/js/upload.test.ts"
@@ -8657,13 +8662,13 @@
             },
             "password_confirmation": null,
             "confirmation": "none",
-            "precondition": "Attachment company in scope.",
+            "precondition": "Attachment company in scope; the file of a supplier payment or a project cost also needs purchases.manage (VR-03).",
             "enabled_when": "Always.",
             "disabled_reason": "—",
             "validation": "—",
             "effect": "Streams the file with Content-Disposition and no-store caching.",
             "success": "File opens or downloads.",
-            "failure": "404 when out of scope.",
+            "failure": "404 when out of scope or not permitted.",
             "recovery": "—",
             "handler": "AttachmentController@show",
             "frontend": [
@@ -8703,6 +8708,7 @@
             "tests": {
                 "T-ATT-01": [
                     "tests/Feature/Attachments/AttachmentsTest.php",
+                    "tests/Feature/Attachments/PurchaseFilesTest.php",
                     "tests/e2e/documents-pack.spec.ts",
                     "tests/e2e/purchases.spec.ts",
                     "tests/js/upload.test.ts"
@@ -8727,7 +8733,7 @@
             },
             "password_confirmation": null,
             "confirmation": "Hapus {nama file}? File tidak bisa dipulihkan dari aplikasi. Button: Hapus unggahan",
-            "precondition": "Attachment exists.",
+            "precondition": "Attachment exists and the user may view it (A-DOC-15).",
             "enabled_when": "Not the proof of an active payment or delivery receipt.",
             "disabled_reason": "File ini menjadi bukti {pembayaran/penerimaan}. Batalkan catatannya terlebih dahulu.",
             "validation": "—",
@@ -8784,6 +8790,7 @@
             "tests": {
                 "T-ATT-01": [
                     "tests/Feature/Attachments/AttachmentsTest.php",
+                    "tests/Feature/Attachments/PurchaseFilesTest.php",
                     "tests/e2e/documents-pack.spec.ts",
                     "tests/e2e/purchases.spec.ts",
                     "tests/js/upload.test.ts"
@@ -13534,6 +13541,7 @@
                     "idempotency": [],
                     "tables": [
                         "activity_log",
+                        "attachments",
                         "companies",
                         "documents",
                         "projects",
@@ -13545,6 +13553,7 @@
             "idempotency": [],
             "tables": [
                 "activity_log",
+                "attachments",
                 "companies",
                 "documents",
                 "projects",
@@ -13553,6 +13562,7 @@
             ],
             "tests": {
                 "T-AUD-01": [
+                    "tests/Feature/Attachments/PurchaseFilesTest.php",
                     "tests/Feature/Audit/ActivityLogTest.php",
                     "tests/Feature/Audit/OwnerActivityTest.php",
                     "tests/Feature/Projects/ProjectActivityTest.php"

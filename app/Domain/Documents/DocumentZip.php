@@ -46,7 +46,8 @@ final class DocumentZip
         $kinds = is_array($project->pack) ? DocumentPack::shape($project->pack)['uploads'] : [];
         $projectKinds = array_values(array_filter($kinds, fn (string $kind) => array_key_exists($kind, Attachment::PROJECT_KINDS)));
         $companyKinds = array_values(array_filter($kinds, fn (string $kind) => array_key_exists($kind, Attachment::COMPANY_KINDS)));
-        $attachments = Attachment::query()->where('company_id', $project->company_id)->where(function ($q) use ($project, $projectKinds, $companyKinds) {
+        // The package goes to the client: internal purchase evidence never enters it, whoever downloads (VR-03).
+        $attachments = Attachment::query()->clientFacing()->where('company_id', $project->company_id)->where(function ($q) use ($project, $projectKinds, $companyKinds) {
             $q->where(fn ($p) => $p->where('project_id', $project->id)->whereIn('kind', $projectKinds))
                 ->orWhere(fn ($c) => $c->whereNull('project_id')->whereIn('kind', $companyKinds));
         })->orderBy('id')->get();

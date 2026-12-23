@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\Capability;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +20,7 @@ use Illuminate\Support\Facades\DB;
  * @property string $mime
  * @property int $size_bytes
  * @property string $sha256
+ * @property bool|null $is_internal Only on rows read through {@see scopeWithInternal()}.
  */
 class Attachment extends Model
 {
@@ -39,11 +42,52 @@ class Attachment extends Model
     /** Kinds that carry the client's document number and date. */
     public const REFERENCED_KINDS = ['pesanan_klien', 'hps'];
 
+    /**
+     * Internal purchase evidence (VR-03): the proof of a supplier payment (BR-81) or of an other project cost (BR-82). A
+     * deleted cost (A-PUR-09) leaves its file without a link; it stays recognisable because only a cost proof is a
+     * *Dokumen lain* with a reference date (A-DOC-14 stores one for {@see REFERENCED_KINDS} only).
+     */
+    private const INTERNAL = <<<'SQL'
+        (exists (select 1 from purchase_payments ip where ip.proof_attachment_id = attachments.id)
+            or exists (select 1 from project_costs ic where ic.proof_attachment_id = attachments.id)
+            or (attachments.kind = 'lainnya' and attachments.project_id is not null and attachments.reference_date is not null))
+        SQL;
+
     protected $guarded = ['id', 'created_at'];
 
     protected function casts(): array
     {
-        return ['size_bytes' => 'integer', 'reference_date' => 'date:Y-m-d'];
+        return ['size_bytes' => 'integer', 'reference_date' => 'date:Y-m-d', 'is_internal' => 'boolean'];
+    }
+
+    /**
+     * The files this user may open: inside the company scope, and internal purchase evidence only with `purchases.manage`
+     * (VR-03), like the PO documents.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeVisibleTo(Builder $query, User $user): void
+    {
+        $query->whereIn('attachments.company_id', $user->companyIds());
+        if (! $user->hasCapability(Capability::PurchasesManage)) {
+            $query->whereRaw('not '.self::INTERNAL);
+        }
+    }
+
+    /**
+     * The files that may go to the client (the pack, its counts and its ZIP): never internal purchase evidence, whoever asks.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeClientFacing(Builder $query): void
+    {
+        $query->whereRaw('not '.self::INTERNAL);
+    }
+
+    /** @param  Builder<self>  $query */
+    public function scopeWithInternal(Builder $query): void
+    {
+        $query->select('attachments.*')->selectRaw(self::INTERNAL.' as is_internal');
     }
 
     public function kindLabel(): string
@@ -95,13 +139,13 @@ class Attachment extends Model
         return $this->belongsTo(Company::class);
     }
 
-    /** Company documents bind inside the user's company scope (SC-04). */
+    /** Files bind inside what the user may open (SC-04, VR-03): anything else is a 404, for viewing and for deleting. */
     public function resolveRouteBinding($value, $field = null): ?self
     {
         $user = auth()->user();
 
         return $user instanceof User
-            ? self::query()->whereIn('company_id', $user->companyIds())->where($field ?? 'id', $value)->first()
+            ? self::query()->visibleTo($user)->where($field ?? 'id', $value)->first()
             : null;
     }
 }
