@@ -76,7 +76,7 @@ test('T-DASH-01 the queue puts each project in the group of the rule that matche
     $groups = queueGroups();
     expect(array_keys($groups))->toBe(array_keys(WorkQueue::GROUPS))
         ->and($groups['overdue']['count'])->toBe(1)->and($groups['overdue']['rows'][0]['project_id'])->toBe($this->late->project->id)
-        ->and($groups['overdue']['rows'][0]['detail'])->toBe('Rp 5.000.000 · lewat 40 hari')->and($groups['overdue']['rows'][0]['step'])->toBe('Catat pembayaran, terlambat 40 hari')
+        ->and($groups['overdue']['rows'][0]['detail'])->toBe('lewat 40 hari')->and($groups['overdue']['rows'][0]['step'])->toBe('Catat pembayaran, terlambat 40 hari')
         ->and($groups['ready_to_bill']['count'])->toBe(1)->and($groups['ready_to_bill']['rows'][0]['project_id'])->toBe($this->ready->project->id)
         ->and($groups['unconfirmed']['count'])->toBe(1)->and($groups['unconfirmed']['rows'][0]['project_id'])->toBe($this->unconfirmed->project->id)
         ->and($groups['stale_drafts']['count'])->toBe(1)->and($groups['stale_drafts']['rows'][0]['project_id'])->toBe($this->stale->project->id)
@@ -113,6 +113,13 @@ test('T-DASH-01 money figures and project values show only with reports.view', f
     $this->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page->where('composition', 'admin')
         ->where('money.receivable', 5_000_000)->where('money.overdue', 5_000_000)->where('money.unbilled', 5_000_000)
         ->has('running.0.value')->missing('figures')->missing('chart'));
+    expect(queueGroups()['overdue']['rows'][0]['detail'])->toBe('Rp 5.000.000 · lewat 40 hari');
+})->group('T-DASH-01');
+
+test('T-DASH-01 without reports.view the whole page carries no money, the late projects of the queue included', function () {
+    $this->actingAs($this->admin);
+    $props = json_encode($this->get('/dashboard')->assertOk()->viewData('page')['props'], JSON_UNESCAPED_UNICODE);
+    expect($props)->toContain('lewat 40 hari')->not->toContain('Rp ')->not->toContain('5.000.000')->not->toContain('5000000');
 })->group('T-DASH-01');
 
 test('T-DASH-01 the queue covers only the companies of the admin and follows the company filter', function () {

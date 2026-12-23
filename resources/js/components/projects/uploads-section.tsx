@@ -212,6 +212,11 @@ export function UploadsSection({
                                                 .filter(Boolean)
                                                 .join(' · ')}
                                         </span>
+                                        {item.internal && (
+                                            <span className="text-sm text-muted-foreground" data-test="upload-internal">
+                                                Bukti pembelian internal, tidak masuk ZIP.
+                                            </span>
+                                        )}
                                         {blocked && item.proof_of && (
                                             <span
                                                 id={`upload-${item.id}-reason`}

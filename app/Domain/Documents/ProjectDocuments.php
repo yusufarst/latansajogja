@@ -159,8 +159,7 @@ final class ProjectDocuments
             'facts' => self::factsView($project, $facts, $user),
             'pack' => self::packView($project, $current, $saved, $purchases),
             'uploads' => [
-                'attachments' => Attachment::query()->where('project_id', $project->id)->with('uploader:id,name')
-                    ->orderByDesc('created_at')->orderByDesc('id')->get()->map(fn (Attachment $a) => AttachmentController::present($a))->values()->all(),
+                'attachments' => AttachmentController::listFor($project, $user),
                 'kinds' => Attachment::PROJECT_KINDS,
                 'referenced_kinds' => Attachment::REFERENCED_KINDS,
                 'required' => $requiredUploads,
@@ -524,7 +523,8 @@ final class ProjectDocuments
 
     /**
      * The uploads the pack requires, each with how many files exist: project kinds from this project, company kinds
-     * from the issuing company (uploaded once in Pengaturan and reused by every pack, docs/09 §1).
+     * from the issuing company (uploaded once in Pengaturan and reused by every pack, docs/09 §1). Internal purchase
+     * evidence never counts: it is not part of the pack.
      *
      * @param  list<string>  $kinds
      * @return list<array{kind: string, label: string, scope: string, count: int}>
@@ -535,7 +535,7 @@ final class ProjectDocuments
         $out = [];
         foreach ($kinds as $kind) {
             $company = array_key_exists($kind, Attachment::COMPANY_KINDS);
-            $count = Attachment::query()->where('company_id', $project->company_id)->where('kind', $kind)
+            $count = Attachment::query()->clientFacing()->where('company_id', $project->company_id)->where('kind', $kind)
                 ->when($company, fn ($q) => $q->whereNull('project_id'), fn ($q) => $q->where('project_id', $project->id))->count();
             $out[] = ['kind' => $kind, 'label' => $labels[$kind], 'scope' => $company ? 'company' : 'project', 'count' => $count];
         }

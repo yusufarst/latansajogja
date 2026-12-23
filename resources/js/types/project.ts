@@ -177,8 +177,10 @@ export type UploadItem = {
     uploaded_by_name: string | null;
     /** Same-origin URL that streams the file (A-DOC-15). */
     url: string;
-    /** `pembayaran` or `penerimaan` when the upload is the proof of an active record; it then cannot be deleted. */
+    /** `pembayaran`, `penerimaan` or `biaya` when the upload is the proof of an active record; it then cannot be deleted. */
     proof_of: string | null;
+    /** The proof of a supplier payment or a project cost: sent only with `purchases.manage`, never part of the ZIP. */
+    internal: boolean;
 };
 
 export type UploadsView = {

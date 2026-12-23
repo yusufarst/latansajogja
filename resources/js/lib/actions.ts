@@ -1019,7 +1019,7 @@ export const actions = {
         "confirmation": null,
         "disabled_reason": null,
         "success": "File opens or downloads.",
-        "failure": "404 when out of scope."
+        "failure": "404 when out of scope or not permitted."
     },
     "A-DOC-16": {
         "label": "Hapus unggahan",

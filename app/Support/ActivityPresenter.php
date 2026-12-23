@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Domain\Documents\DocumentType;
 use App\Enums\Capability;
 use App\Models\ActivityLog;
+use App\Models\Attachment;
 use App\Models\Document;
 use App\Models\Purchase;
 use App\Models\User;
@@ -15,7 +16,8 @@ use Illuminate\Support\Str;
  * as before and after in words. Labels come from the generated action catalogue; the log itself is never altered.
  *
  * Purchase prices are shown only with `purchases.manage` (VR-03): for any other viewer the entries of a purchase or its PO
- * keep who, when and what, without their amounts.
+ * keep who, when and what, without their amounts. The upload and deletion entries of the proof of a supplier payment or a
+ * project cost keep who, when and the kind, without the file name and hash.
  */
 final class ActivityPresenter
 {
@@ -38,7 +40,10 @@ final class ActivityPresenter
         'deductions' => 'Potongan', 'received_date' => 'Tanggal diterima', 'overpayment' => 'Lebih bayar',
     ];
 
-    private const MONEY = ['total', 'subtotal', 'cash', 'write_off', 'unit_price', 'amount', 'deductions'];
+    private const MONEY = ['total', 'subtotal', 'cash', 'write_off', 'unit_price', 'amount', 'deductions', 'overpayment'];
+
+    /** What identifies a file in the upload entries (A-DOC-14, A-DOC-16). */
+    private const FILE = ['file', 'sha256'];
 
     private const VALUES = [
         'quotation' => 'Penawaran', 'active' => 'Berjalan', 'completed' => 'Selesai', 'completed_with_note' => 'Selesai dengan catatan',
@@ -51,10 +56,14 @@ final class ActivityPresenter
     /** @return array{id: int, at: string, user_name: string|null, action: string, label: string, reason: string|null, changes: list<array{key: string, label: string, before: string, after: string}>} */
     public static function present(ActivityLog $entry, ?User $viewer = null): array
     {
-        $hideMoney = $viewer !== null && ! $viewer->hasCapability(Capability::PurchasesManage) && self::purchaseFacing($entry);
+        $limited = $viewer !== null && ! $viewer->hasCapability(Capability::PurchasesManage);
+        $hidden = [
+            ...($limited && self::purchaseFacing($entry) ? self::MONEY : []),
+            ...($limited && self::internalFile($entry) ? self::FILE : []),
+        ];
         $changes = [];
         foreach ((array) ($entry->changes ?? []) as $key => $value) {
-            if ($hideMoney && in_array((string) $key, self::MONEY, true)) {
+            if (in_array((string) $key, $hidden, true)) {
                 continue;
             }
             [$before, $after] = is_array($value) && array_is_list($value) && count($value) === 2 ? $value : [null, $value];
@@ -86,6 +95,20 @@ final class ActivityPresenter
 
         return $entry->subject_type === (new Document)->getMorphClass() && $entry->subject_id !== null
             && Document::query()->whereKey($entry->subject_id)->where('source_type', 'purchase')->exists();
+    }
+
+    /**
+     * An entry about the file of a supplier payment or a project cost. The row of a deleted file is gone, so a deleted
+     * *Dokumen lain* counts as one: only that kind can lose its link and be deleted.
+     */
+    private static function internalFile(ActivityLog $entry): bool
+    {
+        if ($entry->subject_type !== (new Attachment)->getMorphClass() || $entry->subject_id === null) {
+            return false;
+        }
+        $attachment = Attachment::query()->withInternal()->whereKey($entry->subject_id)->first();
+
+        return $attachment !== null ? (bool) $attachment->is_internal : in_array('lainnya', (array) ($entry->changes['kind'] ?? []), true);
     }
 
     /** @param  array<string, mixed>  $changes */

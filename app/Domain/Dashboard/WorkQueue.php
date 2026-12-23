@@ -79,7 +79,10 @@ final class WorkQueue
         // Overdue first by days late, then every group by the age of the project's last change (oldest first).
         usort($byGroup['overdue'], fn ($a, $b) => ($b['state']->overdueDays <=> $a['state']->overdueDays) ?: $a['project']->id <=> $b['project']->id);
 
-        $overdueAmounts = self::overdueAmounts(array_map(fn ($e) => $e['project']->id, $byGroup['overdue']), BusinessDate::today());
+        // docs/04 §8.2: without `reports.view` the page carries no money, so the amounts are not even read.
+        $overdueAmounts = $user->hasCapability(Capability::ReportsView)
+            ? self::overdueAmounts(array_map(fn ($e) => $e['project']->id, $byGroup['overdue']), BusinessDate::today())
+            : null;
         $groups = [];
         foreach (self::GROUPS as $key => $meta) {
             $rows = match ($key) {
@@ -199,11 +202,11 @@ final class WorkQueue
 
     /**
      * @param  array{project: Project, state: ProjectState, step: NextStepResult}  $entry
-     * @param  array<int, int>  $overdueAmounts
+     * @param  array<int, int>|null  $overdueAmounts  Null for a user without `reports.view`.
      * @param  array<int, true>  $stale
      * @return array<string, mixed>
      */
-    private static function projectRow(string $group, array $entry, User $user, array $overdueAmounts, array $stale): array
+    private static function projectRow(string $group, array $entry, User $user, ?array $overdueAmounts, array $stale): array
     {
         /** @var Project $project */
         $project = $entry['project'];
@@ -212,7 +215,8 @@ final class WorkQueue
         // A step whose target is a command (a POST) is never run from a row: the row opens the project.
         $button = $button !== null && ($button['method'] ?? 'get') === 'get' ? ['label' => $button['label'], 'href' => $button['href']] : null;
         $detail = match ($group) {
-            'overdue' => 'Rp '.BillingFigures::plain($overdueAmounts[$project->id] ?? 0).' · lewat '.($entry['state']->overdueDays ?? 0).' hari',
+            'overdue' => ($overdueAmounts === null ? '' : 'Rp '.BillingFigures::plain($overdueAmounts[$project->id] ?? 0).' · ')
+                .'lewat '.($entry['state']->overdueDays ?? 0).' hari',
             default => $project->title,
         };
 
