@@ -54,6 +54,7 @@ Status konsisten saat ini:
 | Kunci operasi macet setelah pemulihan | LJ-024 | **merged** ([#60](https://github.com/yusufarst/latansajogja/pull/60), squash `c0b589d`, 2026-12-17; `gate` hijau) | Dump paket cadangan selalu memuat baris `running` milik backup yang membuatnya; pemulihan kini menutup baris itu di salinan sebelum peralihan. `ops:lock --status` membedakan `HELD` dan `STALE`; `ops:lock --clear-stale` dan `ops:work` menutup baris basi hanya jika kunci berkas dan kunci advisori bisa diambil sendiri. Banner *Belum ada cadangan dalam 26 jam* juga membaca paket terverifikasi di katalog. Tes T-BAK-04 dan T-DP-03 baru |
 | S22 — penguatan ops lock, cadangan, approval rilis, dan NSFP | JOGJA-F17-001, JOGJA-F17-002, JOGJA-F17-003, JOGJA-F17-007, JOGJA-F17-008, JOGJA-F17-009, JOGJA-F17-010, JOGJA-F17-011, JOGJA-F17-102 | **merged** ([#62](https://github.com/yusufarst/latansajogja/pull/62), squash `10f441a`, 2026-12-17; `gate` hijau pada run `50101555604`) | Penguatan kunci `ops:lock`/`ops:work`, pemisahan status `system_runs` dan sidecar paket atomik, pemeriksaan aktor label approval rilis, penanganan bentrokan NSFP 422, serta pemutakhiran kontrak `T-BAK-04`, `T-CAP-01`, `T-CAP-03` |
 | S23 — perbaikan Proyek baru, stabilitas E2E, Wayfinder, matriks kapabilitas, dan pintasan | LJ-023, JOGJA-F17-005, JOGJA-F17-301, JOGJA-F17-302, JOGJA-F17-303 | **lokal** pada cabang `s23-lj023-frontend-e2e` (menunggu peninjauan & CI) | Predikat perusahaan aktif untuk *Proyek baru* (frontend + `can_create` admin) & perbaikan balapan drawer ponsel, stabilitas uji papan ketik `T-UI-04` J2/J3, penggantian rute literal ke Wayfinder, deteksi `CapabilityMatrix` camelCase & `S-60`, serta dialog `?` dan `Ctrl+S` pada S-33/S-70 |
+| Pembaruan dependensi Composer 2026-12-23 | LJ-025 | **di-push** pada cabang `fix-composer-refresh` (menunggu tinjauan dan otorisasi pemilik) | `composer audit` melaporkan tiga advisori untuk tiga paket. laravel/fortify 1.44.0 → 1.45.0, league/commonmark 2.10.11 → 2.11.1 dan openspout/openspout 5.16.0 → 5.16.2 lewat `composer update` presisi; tidak ada paket lain yang berubah dan tidak ada pengecualian audit |
 
 Keputusan default yang menunggu konfirmasi pemilik (MISSING-DECISION): basis subtotal untuk BR-61/BR-90 bersama Q-04. Satu tafsiran untuk dikonfirmasi koordinator: SPP hanya diminta untuk tagihan final yang masih punya sisa (S-28 memang tidak bisa membuatnya bila sisa nol).
 
@@ -402,6 +403,17 @@ Arahan pemilik tentang kesetiaan desain dan kualitas UX/UI premium. Sumber acuan
 - Pengaman data: T-DP-01 dan T-DP-02 lulus di lokal (4 tes) dan di `gate` #10. Uji CLI sungguhan pada database percobaan juga lulus.
 
 ## 11. Isu, bug, dan hambatan
+
+### LJ-025 — Advisori keamanan Composer 2026-12-23 pada tiga paket
+
+| Kolom | Isi |
+| --- | --- |
+| Tingkat | Tinggi (satu advisori *high*, satu *medium*, satu *low*; langkah *Audits* di `gate` merah untuk setiap pull request baru; tidak menyentuh data) |
+| Status | **VERIFYING** (di-push; menunggu `gate`, tinjauan dan otorisasi pemilik; belum tergabung dan belum di production) |
+| Gejala | `composer audit --locked` di `main` `c0b1e64` keluar dengan kode 1: tiga advisori untuk tiga paket |
+| Akar masalah | Advisori yang terbit setelah `gate` terakhir: laravel/fortify `<1.45.0` (GHSA-j2hx-42rj-gx4f, *low*), league/commonmark `<2.11.1` (GHSA-3jp3-hwvj-8g9p, *medium*), openspout/openspout `<=5.16.0` (GHSA-84qc-g7hh-cwgg, *high*) |
+| Solusi | `composer update laravel/fortify league/commonmark openspout/openspout` (tanpa `-W`): 1.45.0, 2.11.1 dan 5.16.2. `composer.json` dan `content-hash` tidak berubah. **Tidak ada pengecualian audit** dan langkah *Audits* tidak diubah. Advisori Fortify berlaku untuk kolasi basis data yang mengabaikan karakter tertentu; pencocokan email di PostgreSQL di sini persis, jadi pembatas masuk aplikasi tidak perlu diubah |
+| Verifikasi | Lokal: `composer audit --locked` → *No security vulnerability advisories found* (exit 0); `npm audit` 0 kerentanan; suite Pest penuh 1106 lulus, 0 gagal. CI: hasil `gate` dicatat di pull request |
 
 ### LJ-024 — Kunci operasi tertahan `running` setelah pemulihan dari cadangan
 
