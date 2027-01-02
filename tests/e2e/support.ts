@@ -52,7 +52,7 @@ export async function signIn(page: Page, email: string = demo.email): Promise<vo
         await page.getByLabel('Kode autentikator').pressSequentially(demoTotp(await freshTotpStep()));
         await page.getByRole('button', { name: 'Verifikasi' }).click();
     }
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page).toHaveURL(/\/dashboard(?:#beranda)?$/);
 }
 
 /**
@@ -69,7 +69,16 @@ export async function expectNoAxeViolations(page: Page): Promise<void> {
 
 /** Saves a screenshot for the CI screenshot pack (synthetic data only). */
 export async function snap(page: Page, testInfo: TestInfo, name: string): Promise<void> {
-    await page.screenshot({ path: `reports/screenshots/${testInfo.project.name}-${name}.png`, fullPage: true });
+    // Keep passwords, OTPs and private key material out of CI artifacts.
+    await page.screenshot({
+        mask: [
+            page.locator(
+                'input[type=password],input[name=code],[data-test=recovery-key],dialog code,[data-test=temporary-password],#recovery-codes, #security .qr',
+            ),
+        ],
+        path: `reports/screenshots/${testInfo.project.name}-${name}.png`,
+        fullPage: true,
+    });
 }
 
 /** IS-20: sends a code the way a HID scanner does (one burst, Enter suffix); `gapMs` types it slower instead. */

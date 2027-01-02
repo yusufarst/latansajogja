@@ -6,8 +6,8 @@ import type { Locator, Page } from '@playwright/test';
  * Pin the route, mode and visibility so a different overlay cannot satisfy these tests.
  */
 export async function expectProjectWizard(page: Page): Promise<Locator> {
-    await expect(page).toHaveURL(/\/projects\?create=1$/);
-    const form = page.locator('main [data-test="project-dialog"][data-mode="create"]');
+    await expect(page).toHaveURL(/#baru$/);
+    const form = page.locator('main #setup');
     await expect(form).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Buat proyek', level: 1 })).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -15,7 +15,7 @@ export async function expectProjectWizard(page: Page): Promise<Locator> {
 }
 
 export async function openProjectWizard(page: Page): Promise<Locator> {
-    const trigger = page.locator('[data-test="add-project"]:visible');
+    const trigger = page.locator('a[href="#baru"]:visible');
     await expect(trigger).toHaveAccessibleName('Buat proyek');
     await expect(trigger).toBeInViewport();
     await trigger.click();

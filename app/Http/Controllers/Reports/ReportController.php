@@ -8,7 +8,11 @@ use App\Domain\Reports\ReportQuery;
 use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Models\Company;
+use App\Support\DirectReports;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
 /**
  * The screens of S-60 *Laporan* (A-RPT-01, A-RPT-02, A-RPT-03, A-RPT-05). Every report is built by {@see ReportKind::build()}
@@ -17,6 +21,15 @@ use Illuminate\Http\Request;
  */
 abstract class ReportController extends Controller
 {
+    protected function show(Request $request, ReportKind $kind): Response|JsonResponse
+    {
+        if ($request->header('X-Jogja-Form') === '1' && $request->expectsJson() && ! $request->hasHeader('X-Inertia')) {
+            return DirectReports::response($request, $kind);
+        }
+
+        return Inertia::render('reports/show', $this->props($request, $kind));
+    }
+
     /** The props of `reports/show` for a report; the controllers render the page with them. @return array<string, mixed> */
     protected function props(Request $request, ReportKind $kind): array
     {

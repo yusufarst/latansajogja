@@ -37,7 +37,7 @@ final class ReceivablesReport
             $client['total'] += $remaining;
             $clients[$row->client_id] = $client;
             $table[] = [
-                'company' => $row->company_code, 'number' => $row->number, 'client' => $row->client_name,
+                'client_id' => (int) $row->client_id, 'company' => $row->company_code, 'number' => $row->number, 'client' => $row->client_name,
                 'project' => $row->project_number, 'billed_date' => $row->billed_date, 'due_date' => $row->due_date,
                 'days_past_due' => max(0, Figures::daysPastDue($row->due_date, $query->asOf)), 'bucket' => Figures::AGING[$bucket],
                 'total' => (int) $row->total, 'settled' => (int) $row->settled, 'remaining' => $remaining,

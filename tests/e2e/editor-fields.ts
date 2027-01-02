@@ -2,23 +2,24 @@ import { expect, type Page } from '@playwright/test';
 
 /** Interact with the readiness control before looking for missing rows. */
 export async function openChecks(page: Page) {
-    const launch = page.locator('[data-test="inspect-fields"]');
+    const launch = page.locator('[data-act=ready]:visible');
     await expect(launch).toHaveAccessibleName('Cek isian');
     await launch.click();
-    const checks = page.locator('[data-test="readiness"]');
+    const checks = page.locator('dialog[open]');
     await expect(checks).toBeVisible();
-    await expect(checks.locator('[data-test="readiness-item"]').first()).toBeVisible();
+    await expect(checks.locator('dd, li .grow').first()).toBeVisible();
     return checks;
 }
 
 export async function closeChecks(page: Page) {
     await page.keyboard.press('Escape');
-    await expect(page.locator('[data-test="readiness"]')).toBeHidden();
+    await expect(page.locator('dialog[open]')).toBeHidden();
 }
 
 export async function expectCompleteDraft(page: Page) {
     const checks = await openChecks(page);
-    await expect(checks.locator('[data-test="readiness-item"][data-ok="false"]')).toHaveCount(0);
+    await expect(checks).toContainText('Isian lengkap');
+    await expect(checks.locator('[data-act=go-gap]')).toHaveCount(0);
     await closeChecks(page);
 }
 

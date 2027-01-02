@@ -1,22 +1,14 @@
-import inertia from '@inertiajs/vite';
 import { wayfinder } from '@laravel/vite-plugin-wayfinder';
-import tailwindcss from '@tailwindcss/vite';
-import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.tsx'],
-            refresh: true,
+            input: ['resources/js/direct.ts'],
+            refresh: ['resources/views/**', 'resources/jogja/**', 'public/jogja/**'],
         }),
-        inertia(),
-        react(),
-        tailwindcss(),
-        wayfinder({
-            formVariants: true,
-        }),
+        wayfinder({ formVariants: true }),
     ],
     server: {
         watch: {

@@ -61,16 +61,21 @@ final class DocumentProfiles
     {
         abort_unless($user->isOwner() && in_array($company->id, $user->companyIds(), true), 403);
         $input = Validator::make($data, [
-            'purpose' => ['required', Rule::in(['series', 'template'])],
+            'purpose' => ['required', Rule::in(['series', 'template', 'library'])],
             'type' => ['required', Rule::in([...array_diff(DocumentType::BUILT, ['LKW']), '*'])],
             'version' => ['required', 'integer', 'min:0'],
             'settings' => ['required', 'array'],
         ])->validate();
-        $purpose = $input['purpose'];
+        $purpose = $input['purpose'] === 'library' ? 'template' : $input['purpose'];
         $type = $input['type'];
-        $settings = $purpose === 'series'
-            ? CompanySeries::settings($input['settings'], $type)
-            : self::template($input['settings'], $type);
+        $settings = match ($input['purpose']) {
+            'series' => CompanySeries::settings($input['settings'], $type),
+            'library' => self::library($input['settings'], $type),
+            default => self::template($input['settings'], $type, $company->id),
+        };
+        if (isset($settings['signer']) && ! $company->signatories()->whereKey($settings['signer'])->where('is_active', true)->exists()) {
+            throw ValidationException::withMessages(['signer' => 'Pilih penanda tangan yang aktif di perusahaan ini.']);
+        }
         Tx::run(static function () use ($company, $user, $input, $type, $purpose, $settings): void {
             $locked = Company::query()->whereKey($company->id)->lock('for no key update')->firstOrFail();
             if (! $locked->is_active) {
@@ -108,7 +113,31 @@ final class DocumentProfiles
         return app(DocumentRenderer::class)->render($snapshot, true, DocumentPdf::images($document, $snapshot))->bytes;
     }
 
-    private static function template(array $settings, string $type): array
+    private static function library(array $settings, string $type): array
+    {
+        if ($type !== '*') {
+            throw ValidationException::withMessages(['type' => 'Pilih pengaturan perusahaan.']);
+        }
+        $data = Validator::make($settings, [
+            'categories' => ['required', 'array', 'max:50'],
+            'categories.*' => ['required', 'string', 'max:56', 'distinct:ignore_case'],
+            'variables' => ['present', 'array', 'list', 'max:40'],
+            'variables.*' => ['array:key,name,type'],
+            'variables.*.key' => ['required', 'string', 'distinct', 'regex:/^[a-z][a-z0-9_]{1,25}$/', Rule::notIn(['constructor', 'prototype', 'proyek', 'perusahaan', 'klien', 'unit', 'kontak', 'tanggal', 'pesanan', 'total', 'tahun'])],
+            'variables.*.name' => ['required', 'string', 'max:55'],
+            'variables.*.type' => ['required', Rule::in(['text', 'long', 'number', 'date'])],
+            'letter' => ['nullable', 'string', 'max:100'],
+        ])->validate();
+        foreach (array_keys($data['categories']) as $key) {
+            if (! preg_match('/^(?:bid|send|bill|cost|g[a-f0-9]{6})$/D', (string) $key)) {
+                throw ValidationException::withMessages(['categories' => 'Periksa kategori templat.']);
+            }
+        }
+
+        return $data;
+    }
+
+    private static function template(array $settings, string $type, ?int $companyId = null): array
     {
         if ($type === '*') {
             throw ValidationException::withMessages(['type' => 'Pilih satu jenis dokumen.']);
@@ -120,7 +149,15 @@ final class DocumentProfiles
             'letter' => ['nullable', 'string', 'max:130'],
             'body' => ['nullable', 'string', 'max:1400'],
             'fields' => ['present', 'array', 'list', 'max:12'],
-            'fields.*' => ['array:key,label,type,required,options'],
+            'fields.*' => ['array:key,label,type,required,options,initial'],
+            'fields.*.initial' => ['nullable', 'string', 'max:130'],
+            'signer' => ['nullable', 'integer'],
+            'category' => ['nullable', 'string', 'regex:/^(?:bid|send|bill|cost|g[a-f0-9]{6})$/D'],
+            'active' => ['sometimes', 'boolean'],
+            'optional' => ['sometimes', 'boolean'],
+            'table' => ['nullable', Rule::in(['qty', 'price', 'none'])],
+            'use' => ['nullable', Rule::in(['item', 'service', 'Reguler', 'SIPLAH', 'manual', 'all'])],
+            'depends' => ['nullable', Rule::in([...DocumentType::BUILT, 'ORDER', 'RCV'])],
             'fields.*.key' => ['required', 'string', 'distinct:ignore_case', 'regex:/^f_[a-z0-9_]{1,32}$/'],
             'fields.*.label' => ['required', 'string', 'max:72'],
             'fields.*.type' => ['required', Rule::in(['text', 'long', 'date', 'integer', 'choice'])],
@@ -136,7 +173,12 @@ final class DocumentProfiles
                 throw ValidationException::withMessages(["fields.{$i}.options" => 'Masukkan pilihan, satu per baris.']);
             }
         }
-        $tokens = ['{proyek}', '{pihak}', '{perusahaan}', '{tanggal}', ...($money ? ['{total}'] : [])];
+        $tokens = ['{proyek}', '{pihak}', '{perusahaan}', '{tanggal}', '{tahun}', '{klien}', '{unit}', '{kontak}', '{pesanan}', ...($money ? ['{total}'] : [])];
+        if ($companyId) {
+            foreach (self::latest($companyId, 'template', '*')['settings']['variables'] ?? [] as $variable) {
+                $tokens[] = '{'.$variable['key'].'}';
+            }
+        }
         if (strpbrk(str_replace($tokens, '', (string) ($config['body'] ?? '')), '{}') !== false) {
             throw ValidationException::withMessages(['body' => 'Gunakan hanya variabel yang tersedia.']);
         }

@@ -1,29 +1,20 @@
 # 04 — UI/UX (mobile-first, novice-first)
 
-## Current route map · prototype-first review
+## Current route map · direct HTML
 
-The Owner rejected the previous visual implementation. Production remains on hold until the Owner explicitly approves the rendered application. This map takes precedence over historical layouts below. The visual target is the complete Jogja entry `9ae01e5952cdaa137f80317f8417b752e55d9d91297342eb96a818f8690355e4` with its original dependencies. The twelve stylesheets retain the source order in `resources/css/native/integration/native.css`. Only static shapes from that entry appear in `workspace-symbols.blade.php`. Private branding remains a deployment input.
+The approved source is Jogja V3 (Corporate Petrol), SHA-256 `9ae01e5952cdaa137f80317f8417b752e55d9d91297342eb96a818f8690355e4`. Laravel assembles `resources/jogja/index.html` with the authorized state. The browser loads the adopted HTML, CSS and classic scripts from `public/jogja`. The typed bundle supplies isolated service utilities. Historical React layouts and standalone fixtures are outside the live rendering path. Do not ship fixture data, test identities, synthetic business workflows, raw file previews or private branding.
 
-| Application routes | Visual source within the Jogja entry | Active Inertia view or component | Service boundary |
-| --- | --- | --- | --- |
-| `/login` and two-factor challenge | authentication controls, compact tokens | `pages/auth`, `components/native/access-fields` | Laravel session and real challenge |
-| All authenticated pages | `domain.js` navigation, `foundation/native.js` shell | `app-layout`, `native/workspace`, `shell/app-sidebar`, `company-switcher`, `account-menu` | Authorized company list, current record and revalidated session history |
-| `/dashboard` and `?tab=tasks` | `features.js` home, queue, profit and charts | `pages/dashboard`, `native/period-control` | Figures, queue, recorded actors and permission-checked profit report. Deferred data has a loading state. Amounts and open tasks follow actual records |
-| `/projects` and `?create=1` | `domain.js` rows, projectList and new project | `pages/projects/index`, `new-project-host`, `project-dialog`, `project-steps` | Server search, phase counts, session pins, tax calculation, one final POST. Pagination remains available |
-| `/projects/{id}/*` | `domain.js` work, section navigation, document groups and summary | `pages/projects/show`, `workspace-tabs`, `work-panel`, `documents-stage`, `document-row`, document picker | Existing order, delivery, upload, billing, completion, purchase and activity routes retain their own permissions. Suggested papers consume no number. Full ZIP identifies its actual scope |
-| `/documents`, register and `/documents/{id}` | `domain.js` archive and editor, `workspace.js` signed records, `register.js` | `pages/documents/index` and `show`, draft and final panels | Preview uses the actual PDF. Finalization, revision, signature versions and numbering remain server transactions |
-| `/clients`, `/suppliers`, `/products`, `/imports` | `features.js` master data | section tabs and existing master list pages | Import requires a separate grant |
-| `/invoices`, `/opening-receivables`, `/purchases`, `/stock/*` | `features.js` and `stock.js` | section tabs and billing, purchase and stock pages | Real records retain their action policy, quantity and valuation rules |
-| `/reports/*` | `features.js`, `results.js` | `pages/reports/show` and native period control | Authorized report data and current export service |
-| `/settings/*`, `/device` | `office.js`, `templates.js`, `register.js` | section tabs, company studio, account and security pages | Company templates, number series and audit require actual grants. Device settings remain personal |
+For every interface change, read the latest applicable PALAPA design decisions and the active design contract first. Inspect the corresponding local PALAPA screen read-only with Playwright and compare the supplied Jogja V3 reference. Reuse its native implementation, then compare the authenticated application at matching roles, viewport, content and state. Check responsive layout, resizing, scrolling, input, focus, menus, dialogs and keyboard and touch actions. Preserve compact proportions and usable hit areas. Correct deviations before declaring the change complete.
 
-The prototype role selector, fixture storage, fake issuance and simulated backup controls never run in the application. Visual matching of an individual route must be confirmed in the rendered application. This map describes the integration points and carries no acceptance status.
-
-## HTML-first integration · 2027-01-02
-
-The Owner selected the corrected Corporate Petrol baseline `LATANSA-HTML-V3-20270102.2`, archived in the coordination workspace with `manifes-jogja.json`. It incorporates PALAPA R5 visual behavior plus OV-01 through OV-11. Apply these decisions ahead of older M1, navy and Antigravity references. Preserve the compact 232/56 px sidebar, Inter and JetBrains Mono, icons, density, field states, anchored company and account menus, native date and period controls, single project workspace, right-hand document picker, A4 stages, mobile commands and table actions.
-
-For each changed family inspect the rendered PALAPA reference, the matching frozen state and the authenticated Laravel view at comparable phone, tablet and desktop widths. Exercise the action as well as the visible state. Capture affected states and correct clipping, overlaps, wrapped commands and inaccessible controls. Keep existing Inertia form, response and policy contracts where compatible. The HTML fixture store, local authentication and issuance behavior are excluded from application assets. Automated checks provide supporting evidence. Only explicit personal approval from the Owner can lift the current production hold.
+| Screen family | Active implementation | Required service boundary |
+| --- | --- | --- |
+| Email, password, two-factor authentication | Guest Blade view and `access.js` | Laravel session, server-side verification and session renewal |
+| Shared shell and navigation | `foundation/native.js`, `runtime.js`, `start.js` and the original stylesheets | Authorized user, scoped navigation and server-provided identifiers |
+| Projects and workspace | `domain.js`, `workspace.js`, `register.js` | One persistent project per folder, authorized companies only |
+| Documents, parties and numbering | `templates.js`, `document-service.js`, `operations.js` | Supplier-side drafts, finalization, issued PDF and signed uploads |
+| Purchases, stock, delivery and billing | `features.js`, `stock.js`, `operations.js` | Authorized costs, inventory, client orders, delivery, invoices and payments |
+| Reports | `analytics.js`, `results.js` | Server-calculated project profit, authorized company scope and workbooks |
+| Administration and backups | `office.js`, `features.js`, `backup.js` | Company and staff permissions, confirmation and verified archive operations |
 
 **Current visual precedence · COMMON-STANDARD 2.2.0 §0.5**
 
@@ -43,7 +34,7 @@ This document owns Latansa Jogja's users, jobs, journeys, screen inventory, phon
 
 > Evidence note. Evidence used: the owner's original brief, the owner's recorded reviews of the legacy MultipleCorp prototypes and build (October–November 2026, read-only), the V2 master prompt and the owner's final directive (mobile first, purchasing, stock, scanners). **No real Excel template, real user observation or usability test was available.** Current-state journeys are *simulated*; step counts are design targets to verify in UAT ([06-TEST-SECURITY](06-TEST-SECURITY.md#uat-script)).
 
-**M1 implementation, 2027-01-02 WIB.** The provisional `m0-native` foundation is reusable only where compatible with §0.4 above. The compact shell, local fonts, email sign-in and Corporate Petrol identity supersede the older visual references below. The project list exposes creation to authorized users. The sidebar shows the current workspace and permitted recent projects. The active stage, *Cek kesiapan*, *Ringkasan proyek* and document field panel use one project context. Navigation preserves server scope and approval rules. Mobile PDF viewing supports fit to width and page selection.
+**Compatibility.** Older layout descriptions and component references below are retained as history. Current role, business, validation, and security rules continue to apply.
 
 ## 1. Users and their real jobs
 

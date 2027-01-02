@@ -21,7 +21,7 @@ const sha256 = (bytes: Buffer | Uint8Array) => createHash('sha256').update(bytes
 
 async function openBackups(page: Page): Promise<void> {
     await page.goto(BACKUPS);
-    await expect(page.getByRole('heading', { level: 1, name: 'Backup & Pemulihan' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Pengaturan' })).toBeVisible();
     await expect(page.locator('[data-test="backups-page"]')).toBeVisible();
 }
 
@@ -115,10 +115,10 @@ test.describe('T-BAK-01 Backup & Pemulihan page', () => {
         if (isPhone(page)) {
             await openMenu(page);
         }
-        await page.locator('[data-test="account-menu"]:visible').click();
-        await page.getByRole('menuitem', { name: 'Backup & Pemulihan' }).click();
-        await expect(page).toHaveURL(/\/settings\/backups$/);
-        await expect(page.getByRole('heading', { level: 1, name: 'Backup & Pemulihan' })).toBeVisible();
+        await page.locator('.me:visible').click();
+        await page.locator('.pop a[href="#pengaturan/cadangan"]').click();
+        await expect(page).toHaveURL(/\/settings\/backups#pengaturan\/cadangan$/);
+        await expect(page.getByRole('heading', { level: 1, name: 'Pengaturan' })).toBeVisible();
         await expect(page).toHaveTitle('Backup & Pemulihan · Latansa Jogja');
 
         // Status: without a key there is nothing to back up to, and the page says so; with one the health reads Sehat.
@@ -152,11 +152,29 @@ test.describe('T-BAK-01 Backup & Pemulihan page', () => {
         await expect(first.locator('[data-test="row-verified"]')).toHaveText('Terverifikasi');
         await expect(first.locator('[data-test="row-date"]')).toHaveText(/^\d{2}-\d{2}-\d{4} \d{2}:\d{2}:\d{2} WIB$/);
         await expect(first.locator('[data-action="A-BAK-04"]')).toHaveText('Simpan ke penyimpanan eksternal');
-        // Whatever wraps (the size on a phone) stays in the row's content column, never under its number.
-        const number = await first.locator('[data-test="list-row-number"]').boundingBox();
+        // Table rows reserve the number column. Native phone cards omit it and align with the file name.
+        const counter = first.locator('[data-test="list-row-number"]');
+        const file = first.locator('[data-test="row-file-name"]');
+        await expect(file).toBeVisible();
+        const fileBox = await file.boundingBox();
+        const rowBox = await first.boundingBox();
+        let start: number;
+        if (isPhone(page)) {
+            await expect(counter).toBeHidden();
+            expect(fileBox!.x).toBeGreaterThan(rowBox!.x);
+            start = fileBox!.x;
+        } else {
+            await expect(counter).toBeVisible();
+            const number = await counter.boundingBox();
+            start = number!.x + number!.width;
+            expect(fileBox!.x).toBeGreaterThanOrEqual(start);
+        }
         for (const part of ['row-size', 'row-verified', 'row-date']) {
-            const box = await first.locator(`[data-test="${part}"]`).boundingBox();
-            expect(box!.x, `${part} starts after the row number`).toBeGreaterThanOrEqual(number!.x + number!.width);
+            const item = first.locator(`[data-test="${part}"]`);
+            await expect(item).toBeVisible();
+            const box = await item.boundingBox();
+            expect(box!.x, `${part} starts in row content`).toBeGreaterThanOrEqual(start);
+            expect(box!.x + box!.width, `${part} fits the row`).toBeLessThanOrEqual(rowBox!.x + rowBox!.width);
         }
 
         await expectNoSidewaysScroll(page);
@@ -216,7 +234,7 @@ test.describe('T-BAK-01 Backup & Pemulihan page', () => {
         await expect(install).toBeEnabled();
         await install.click();
         const done = page
-            .locator('[data-sonner-toast]')
+            .locator('#toasts .toast')
             .filter({ hasText: replacing ? 'Kunci pemulihan diganti.' : 'Kunci pemulihan dibuat.' });
         await passGate(page, done);
         await expect(done).toBeVisible();
@@ -259,9 +277,9 @@ test.describe('T-BAK-01 who can open it', () => {
         if (isPhone(page)) {
             await openMenu(page);
         }
-        await page.locator('[data-test="account-menu"]:visible').click();
-        await expect(page.getByRole('menuitem', { name: 'Profil & keamanan' })).toBeVisible();
-        await expect(page.getByRole('menuitem', { name: 'Backup & Pemulihan' })).toHaveCount(0);
+        await page.locator('.me:visible').click();
+        await expect(page.locator('.pop a[href="#akun"]')).toBeVisible();
+        await expect(page.locator('.pop a[href="#pengaturan/cadangan"]')).toHaveCount(0);
         await page.keyboard.press('Escape');
 
         const response = await page.goto(BACKUPS);
@@ -567,7 +585,7 @@ test.describe('T-BAK-07 external copy with the File System Access API', () => {
         await dialog.locator('[data-test="save-cancel"]').click();
         await page.evaluate(() => (window as unknown as { __picker: PickerState }).__picker.release());
         await expect(message).toContainText(
-            'Penyimpanan dibatalkan. File tidak disimpan; status tetap belum tersalin.',
+            'Penyimpanan dibatalkan. File tidak disimpan. Status tetap belum tersalin.',
         );
         await expect(state).toContainText('Belum tersalin');
         expect(await pickerState(page)).toMatchObject({ picked: 2, closed: false, aborted: true });

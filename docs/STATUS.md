@@ -1,6 +1,10 @@
 # STATUS — Latansa Jogja
 
-## 2 Januari 2027 · Kandidat untuk tinjauan visual
+## 2 Januari 2027 · S27 · Kandidat HTML langsung
+
+Cabang `s27-direct-html` memakai tampilan Jogja V3 dan layanan Laravel. Pengujian melalui peramban mencakup dua perusahaan, alur penawaran dan pesanan langsung, dokumen bernomor, versi berkas bertanda tangan, pembelian, pembayaran bertahap serta laporan laba per perusahaan dan gabungan. Pengujian ini memakai data sintetis lokal. Mandat terbaru mengizinkan rilis terlindungi setelah kedua aplikasi memenuhi kebutuhan operasional dan visual serta seluruh pemeriksaan wajib lulus. Status pemasangan harus dibuktikan terpisah untuk setiap commit.
+
+## 2 Januari 2027 · Riwayat kandidat untuk tinjauan visual
 
 Acuan Jogja V3 memakai SHA-256 `9ae01e5952cdaa137f80317f8417b752e55d9d91297342eb96a818f8690355e4`. Cabang `s26-prototype-first` memakai backend hasil merge sebelumnya dan struktur tampilan dari acuan ini. Pembuatan proyek dari daftar, simpan tiga langkah, pemilihan dokumen dan pemuatan ulang draf penawaran beserta lembar PDF diuji melalui aplikasi. Pengujian menggunakan data sintetis lokal. Hasil CI sebelumnya tetap milik commit lama. Verifikasi penuh dan persetujuan visual Pemilik masih tertunda. Produksi tetap ditahan.
 

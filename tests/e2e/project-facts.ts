@@ -6,12 +6,23 @@ export async function expectProjectFact(
     field: 'project-status' | 'project-value' | 'project-client' | 'project-channel',
     expected: string | RegExp,
 ) {
-    const phone = (page.viewportSize()?.width ?? 0) < 768;
-    const trigger = page.locator(phone ? '[data-test="project-ready"]' : '[data-test="project-summary-open"]');
+    const phone = !(await page.locator('[data-pop="project-info"]:visible').count());
+    const names = {
+        'project-status': 'Status',
+        'project-value': 'Nilai proyek',
+        'project-client': 'Klien',
+        'project-channel': 'Kanal',
+    };
+    const trigger = page.locator(phone ? '[data-act=ready]:visible' : '[data-pop=project-info]:visible');
     await trigger.click();
-    const summary = page.locator('[data-test="project-header"]');
+    const summary = page.locator(phone ? 'dialog[open]' : '.project-summary:visible');
     await expect(summary).toBeVisible();
-    await expect(summary.locator(`[data-test="${field}"]`)).toHaveText(expected);
+    await expect(
+        summary
+            .locator('dt')
+            .filter({ hasText: new RegExp('^' + names[field] + '$') })
+            .locator('xpath=following-sibling::dd[1]'),
+    ).toHaveText(expected);
     await page.keyboard.press('Escape');
     await expect(summary).toBeHidden();
 }

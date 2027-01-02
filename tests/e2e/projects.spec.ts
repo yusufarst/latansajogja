@@ -1,174 +1,150 @@
+import { expect, test, type Page } from '@playwright/test';
 import { expectProjectFact } from './project-facts';
-import { chooseDay } from './calendar-action';
 import { finishNewProject, openProjectWizard } from './project-wizard';
-import { expect, test } from '@playwright/test';
-import type { Page, TestInfo } from '@playwright/test';
-import { actions } from '../../resources/js/lib/actions';
-import { demo, expectNoAxeViolations, hidScan, snap } from './support';
-
-/** Focus outside any input, so a burst routes to the screen's scan field (IS-17). */
-async function blurAll(page: Page): Promise<void> {
-    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-}
-
-/** At 360 px nothing in the page may reach past the viewport (the shell clips it, so scrollWidth alone says nothing). */
-async function expectNoHorizontalOverflow(page: Page): Promise<void> {
-    const offenders = await page.evaluate(() => {
-        const limit = window.innerWidth + 1;
-
-        return Array.from(document.querySelectorAll('#konten *'))
-            .filter((el) => {
-                const r = el.getBoundingClientRect();
-
-                return r.width > 0 && r.right > limit && !el.closest('[class*="overflow-x-auto"]');
-            })
-            .slice(0, 5)
-            .map((el) => `${el.tagName}.${String(el.className).slice(0, 80)}`);
-    });
-    expect(offenders).toEqual([]);
-}
-
-// DemoSeeder issues project numbers in the current business year.
+import {
+    act,
+    field,
+    submit,
+    dialog,
+    committed,
+    selectCompany,
+    createJob,
+    openGrid,
+    openDocument,
+    addGridItem,
+    companyName,
+    rows,
+    unique,
+    expectNoHorizontalOverflow,
+    orderJob,
+} from './project-flows';
+import { demo, hidScan, expectNoAxeViolations, snap } from './support';
 const seededYear = new Intl.DateTimeFormat('id-ID', { year: 'numeric', timeZone: 'Asia/Jakarta' }).format(new Date());
-
-const unique = (testInfo: TestInfo, label: string) => `E2E ${label} ${testInfo.project.name} ${Date.now()}`;
-
-/** Opens a seeded project from Daftar proyek by its number. */
-async function openByNumber(page: Page, number: string): Promise<void> {
-    await page.goto(`/projects?status=semua&q=${number}`);
-    await page.locator('[data-test^="project-row-"]:visible').first().locator('a[href*="/documents"]').first().click();
-    await expect(page).toHaveURL(/\/projects\/\d+\/documents$/);
-    await expect(page.locator('[data-test="project-number"]')).toHaveText(number);
-}
-
-/** S-21 from Daftar proyek: PT/CV, klien, nama pekerjaan; returns the new project's id. */
-async function createProject(page: Page, title: string, company = 'C001', client = 'SMA Contoh'): Promise<number> {
+const number = (code: string, n = '001') => code + '-' + seededYear + '-' + n;
+const noCode = (page: Page) =>
+    page
+        .locator('.top')
+        .innerText()
+        .then((s) => s.match(/C00\d-\d{4}-\d+/)?.[0] || '');
+const go = (page: Page, part: string) => page.locator(`.pj-t a[href$="/${part}"]`).first().click();
+const grid = (page: Page) => page.locator('#edit-goods');
+const edit = (page: Page, i: number, key: string) => rows(page).nth(i).locator(`[data-goods="${key}"]`);
+const createProject = (page: Page, title: string) => createJob(page, title, 'C001', 'SMA Contoh Mandiri', '');
+async function selected(page: Page, code: string) {
     await page.goto('/projects');
-    const wizard = await openProjectWizard(page);
-    await wizard.getByLabel('PT/CV').click();
-    await page.getByRole('option', { name: new RegExp(`^${company}`) }).click();
-    await wizard.getByLabel('Klien').fill(client);
-    await wizard
-        .getByRole('button', { name: new RegExp(client) })
-        .first()
-        .click();
-    await wizard.getByLabel('Nama pekerjaan').fill(title);
-    await finishNewProject(wizard);
-    await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
-    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-
-    return Number(/projects\/(\d+)\//.exec(page.url())![1]);
+    await selectCompany(page, code);
+    await page.goto('/projects');
+    await page.locator('#project-search').fill(number(code));
+    return page.locator('#records tbody tr').first();
 }
-
-/** Scans a code on the Barang & Harga screen the way the device does. */
-async function scan(page: Page, code: string): Promise<void> {
-    const desktop = (page.viewportSize()?.width ?? 0) >= 768;
-    if (desktop) {
-        await page.locator('#grid-scan').focus();
-    } else {
-        await blurAll(page);
-    }
-    await hidScan(page, code);
+async function openByNumber(page: Page, value: string) {
+    await selected(page, value.slice(0, 4));
+    await page.locator('#project-search').fill(value);
+    const row = page.locator('#records tbody tr').first();
+    await expect(row).toContainText(value);
+    await row.locator('a.nm').first().click();
+    await expect(page).toHaveURL(new RegExp('#proyek/' + value));
+    await expect.poll(() => noCode(page)).toBe(value);
 }
-
-const rows = (page: Page) => page.locator('[data-test="item-row"]');
-
-/** The name of row n: an input value in the grid (768 px and wider), text in the phone list. */
-async function expectRowName(page: Page, n: number, name: string): Promise<void> {
-    if ((page.viewportSize()?.width ?? 0) >= 768) {
-        await expect(page.getByLabel(`Nama barang atau jasa baris ${n}`, { exact: true })).toHaveValue(name);
-    } else {
-        await expect(rows(page).nth(n - 1)).toContainText(name);
-    }
+async function goods(page: Page, title: string) {
+    const id = await createProject(page, title);
+    await openGrid(page, id);
+    return id;
+}
+async function persist(page: Page) {
+    await committed(page, submit(grid(page)), /\/items$/);
+    await expect(grid(page)).toHaveCount(0);
+}
+async function two(page: Page, title: string) {
+    const id = await goods(page, title);
+    await addGridItem(page, 'P000101', 0, 2);
+    await addGridItem(page, 'P000102', 1, 4);
+    await expect(rows(page)).toHaveCount(2);
+    return id;
+}
+async function paste(page: Page, text: string) {
+    await edit(page, 0, 'name').evaluate((el, v) => {
+        const src = new DataTransfer();
+        src.setData('text/plain', v);
+        el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: src, bubbles: true, cancelable: true }));
+    }, text);
+    const dlg = dialog(page);
+    await expect(dlg).toContainText('Tempel dari Excel');
+    return dlg;
 }
 
 test.describe('T-PRJ-01 Daftar proyek and Proyek baru', () => {
     test('T-PRJ-01 Daftar proyek lists the demo projects with number, status, value and next step', async ({
         page,
     }, testInfo) => {
-        await page.goto(`/projects?q=C002-${seededYear}-001`);
-        await expect(page.getByRole('heading', { level: 1, name: 'Daftar proyek' })).toBeVisible();
-        const list = page.locator('[data-test="projects-list"]');
-        await expect(list).toContainText('Pengadaan ATK Semester Genap');
-        await expect(list).toContainText(`C002-${seededYear}-001`);
-        await expect(list).toContainText('Rp 1.855.920');
-        await expect(list).toContainText('Penawaran');
-        await expect(list).toContainText('Buat penawaran');
-        await expect(page.locator('[data-test="list-row-number"]:visible').first()).toHaveText(/^1\.?$/);
-
-        // Filters: Penawaran only hides the running project; the search finds by number.
-        await page.goto('/projects?status=berjalan&q=Jaringan Lab');
-        await expect(page.locator('[data-test="projects-list"]')).toContainText('Pemasangan Jaringan Lab Komputer');
-        await page.goto('/projects?status=berjalan&q=Pengadaan ATK');
-        await expect(page.locator('[data-test="list-no-match"]')).toBeVisible();
-        await page.goto(`/projects?q=C001-${seededYear}-002`);
-        await expect(page.locator('[data-test="projects-list"]')).toContainText('Perawatan Printer Kantor');
-        await expect(page.locator('[data-test="projects-list"]')).toContainText('Isi barang dan harga');
-        await page.goto('/projects?q=tidak-ada-proyek-ini');
-        await expect(page.locator('[data-test="list-no-match"]')).toContainText(
-            'Tidak ada hasil untuk "tidak-ada-proyek-ini"',
-        );
-
-        await page.goto('/projects');
+        const row = await selected(page, 'C002');
+        await expect(page.getByRole('heading', { name: 'Daftar proyek', level: 1 })).toBeVisible();
+        await expect(row).toContainText('Pengadaan ATK Semester Genap');
+        await expect(row).toContainText(number('C002'));
+        await expect(row).toContainText('Rp 1.855.920');
+        await expect(row).toContainText('Penawaran');
+        await expect(row.locator('a[href$="/dok/PNW"]')).toBeVisible();
+        await expect(row.locator('.no')).toHaveText('1');
         await expectNoAxeViolations(page);
         await snap(page, testInfo, 'proyek-daftar');
-        if (testInfo.project.name === 'phone') {
-            await expectNoHorizontalOverflow(page);
-        }
+        await selectCompany(page, 'C001');
+        await page.goto('/projects');
+        await page.locator('#project-search').fill(number('C001'));
+        await expect(row).toContainText('Pemasangan Jaringan Lab Komputer');
+        await expect(row).not.toContainText(number('C002'));
+        await page.locator('a[href="#proyek/tawar"]').click();
+        await expect(page.locator('#records')).not.toContainText(number('C001'));
+        await page.locator('#project-search').fill(number('C001', '002'));
+        await expect(row).toContainText('Perawatan Printer Kantor');
+        await expect(row).toContainText('Tambah barang');
+        await expectNoHorizontalOverflow(page);
     });
 
     test('T-PRJ-01 Proyek baru from Daftar proyek creates a numbered project', async ({ page }, testInfo) => {
         await page.goto('/projects');
         const wizard = await openProjectWizard(page);
-        await expect(wizard.locator('#project-step-title')).toBeVisible();
-        await expect(wizard.getByRole('button', { name: 'Lanjutkan', exact: true })).toBeDisabled();
+        await expect(wizard.locator('.stp-h h2')).toBeVisible();
         await expect(wizard.getByRole('button', { name: 'Buat proyek', exact: true })).toHaveCount(0);
-
-        await wizard.getByLabel('PT/CV').click();
-        await page.getByRole('option', { name: /^C001/ }).click();
-        await wizard.getByLabel('Klien').fill('SMA Contoh');
-        await wizard
-            .getByRole('button', { name: /SMA Contoh Mandiri/ })
-            .first()
-            .click();
-        await expect(wizard.locator('[data-test="client-picked-name"]')).toHaveText('SMA Contoh Mandiri');
+        await submit(wizard).click();
+        await expect(field(wizard, 'name')).toHaveAttribute('aria-invalid', 'true');
+        await expect(field(wizard, 'buyer')).toHaveAttribute('aria-invalid', 'true');
+        await field(wizard, 'company').selectOption({ label: companyName('C001') });
+        await field(wizard, 'buyer').fill('SMA Contoh Mandiri');
+        await expect(wizard.locator('option[value="SMA Contoh Mandiri"]')).toHaveCount(1);
+        await expect(field(wizard, 'buyer')).toHaveValue('SMA Contoh Mandiri');
         const title = unique(testInfo, 'Proyek baru');
-        await wizard.getByLabel('Nama pekerjaan').fill(title);
-        await expect(wizard.locator('#project-channel')).toHaveText('Reguler');
+        await field(wizard, 'name').fill(title);
+        await expect(field(wizard, 'channel')).toHaveValue('Reguler');
         await expectNoAxeViolations(page);
         await snap(page, testInfo, 'proyek-baru');
 
         await finishNewProject(wizard);
-        await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
-        await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-        await expect(page.locator('[data-test="project-number"]')).toHaveText(/^C001-\d{4}-\d{3}$/);
-        await expect(page.getByText(/Proyek C001-\d{4}-\d{3} dibuat\./)).toBeVisible();
+        await expect(page).toHaveURL(/\/projects\/\d+\/items#proyek\/C001-\d{4}-\d{3,}\/data\/barang$/);
+        await expect(page.locator('.top')).toContainText(title);
+        await expect(page.locator('.top')).toContainText(/C001-\d{4}-\d{3,}/);
         await expectProjectFact(page, 'project-status', 'Penawaran');
-        await page.locator('[data-test="work-panel-open"]').click();
-        const next = page.locator('[data-test="work-panel"] .wk-s').filter({ hasText: 'Langkah berikutnya' });
-        await expect(next).toContainText('Isi barang dan harga');
+        await act(page, 'ready').click();
+        await expect(dialog(page)).toContainText('Langkah berikutnya');
+        await expect(dialog(page)).toContainText('Lengkapi barang dan harga');
         await page.keyboard.press('Escape');
-        await expect(next).toHaveCount(0);
+        await expect(dialog(page)).toHaveCount(0);
+        await page.reload();
+        await expect(page.locator('.top')).toContainText(title);
     });
 
-    test('T-PRJ-01 Daftar proyek owns creation and returns to the same list after cancellation', async ({
-        page,
-    }, info) => {
+    test('T-PRJ-01 Daftar proyek owns creation and returns to the same list after cancellation', async ({ page }) => {
         await page.goto('/dashboard');
-        if (info.project.name === 'phone') {
-            await page.getByRole('button', { name: 'Buka menu', exact: true }).click();
-        }
-        const sidebar = page.locator('[data-sidebar="sidebar"]:visible');
-        await expect(sidebar.locator('[data-test="nav-new-project"]')).toHaveCount(0);
-        await sidebar.getByRole('link', { name: 'Daftar proyek', exact: true }).click();
-        await expect(page).toHaveURL(/\/projects$/);
-        await expect(page.getByRole('dialog')).toHaveCount(0);
+        if (await act(page, 'drawer').count()) await act(page, 'drawer').click();
+        const sidebar = page.locator('.side:visible').last();
+        await expect(sidebar.locator('a[href="#baru"]')).toHaveCount(0);
+        await sidebar.locator('a[href="#proyek"]').first().click();
+        await expect(page).toHaveURL(/#proyek$/);
         const wizard = await openProjectWizard(page);
         await expect(wizard.locator('#project-step-title')).toBeFocused();
-        await wizard.getByRole('button', { name: 'Batal', exact: true }).click();
+        await wizard.getByRole('link', { name: 'Batal', exact: true }).click();
         await expect(wizard).toHaveCount(0);
-        await expect(page).toHaveURL(/\/projects$/);
-        await expect(page.locator('[data-test="add-project"]:visible')).toBeFocused();
+        await expect(page).toHaveURL(/#proyek$/);
+        await expect(page.locator('a[href="#baru"]:visible')).toBeFocused();
         await expect.poll(() => page.evaluate(() => document.body.style.pointerEvents)).not.toBe('none');
     });
 
@@ -176,49 +152,47 @@ test.describe('T-PRJ-01 Daftar proyek and Proyek baru', () => {
         page,
         browser,
     }, testInfo) => {
-        test.setTimeout(90_000);
-        const tag = testInfo.project.name === 'phone' ? 'P' : 'D';
-        const code = `N${tag}${String(Date.now()).slice(-4)}`;
-
-        await page.goto('/settings/companies');
-        if (page.url().endsWith('/user/confirm-password')) {
-            await page.getByLabel('Kata sandi', { exact: true }).fill(demo.password);
-            await page.getByRole('button', { name: 'Konfirmasi' }).click();
-        }
-        await expect(page).toHaveURL(/\/settings\/companies$/);
-
-        await page.locator('[data-test="add-company"]').click();
-        const companyDialog = page.getByRole('dialog');
-        await companyDialog.locator('#create-company-name').fill(`PT Uji Nonaktif ${code}`);
-        await companyDialog.locator('#create-company-code').fill(code);
-        await companyDialog.locator('[data-action="A-CO-01"]').click();
-        await expect(page).toHaveURL(/\/settings\/companies\/\d+$/);
-        const companyUrl = page.url();
-
-        await page.goto('/settings/users');
-        if (page.url().endsWith('/user/confirm-password')) {
-            await page.getByLabel('Kata sandi', { exact: true }).fill(demo.password);
-            await page.getByRole('button', { name: 'Konfirmasi' }).click();
-        }
-        await expect(page).toHaveURL(/\/settings\/users$/);
-
-        const email = `lj023-${testInfo.project.name}-${Date.now()}@example.test`;
-        await page.locator('[data-test="add-user"]').click();
-        const userDialog = page.getByRole('dialog');
-        await userDialog.getByLabel('Nama').fill(`Admin Nonaktif ${code}`);
-        await userDialog.getByLabel('Email').fill(email);
-        await userDialog.locator(`[data-test="company-${code}"]`).click();
-        await userDialog.locator('[data-action="A-USR-01"]').click();
-        const temporary = ((await page.locator('[data-test="temporary-password"]').textContent()) ?? '').trim();
-        expect(temporary).toMatch(/^[A-Za-z0-9]{14}$/);
-
-        await page.goto(companyUrl);
-        await page.locator('[data-action="A-CO-09"]').click();
-        const confirmDialog = page.getByRole('dialog');
-        const confirmButton = confirmDialog.getByRole('button', { name: actions['A-CO-09'].label });
-        await confirmButton.click();
-        await expect(page.getByText('Nonaktif', { exact: true })).toBeVisible();
-
+        test.setTimeout(120000);
+        const code = 'N' + (testInfo.project.name === 'phone' ? 'P' : 'D') + String(Date.now()).slice(-4);
+        const name = 'PT Uji Nonaktif ' + code,
+            email = `lj023-${testInfo.project.name}-${Date.now()}@example.test`;
+        const settings = async (part: string) => {
+            await page.goto('/settings/' + part);
+            if (page.url().includes('/confirm-password')) {
+                await page.getByLabel('Kata sandi', { exact: true }).fill(demo.password);
+                await page.getByRole('button', { name: /Konfirmasi/ }).click();
+            }
+            await expect(page).toHaveURL(new RegExp('/settings/' + part + '(#|$)'));
+        };
+        await settings('companies');
+        await act(page, 'company-new').click();
+        const form = dialog(page);
+        await field(form, 'name').fill(name);
+        await field(form, 'code').fill(code);
+        await field(form, 'office').fill('Jalan Cempaka');
+        await field(form, 'signer').fill('Penanda Contoh');
+        await committed(page, submit(form), /\/settings\/companies$/);
+        await expect(page.locator('main')).toContainText(name);
+        await settings('users');
+        await act(page, 'user-edit').click();
+        await field(form, 'name').fill('Admin Nonaktif ' + code);
+        await field(form, 'email').fill(email);
+        for (const el of await form.locator('[name^=site-]').all()) await el.uncheck();
+        await form.getByLabel(name).check();
+        await submit(form).click();
+        const transient = form.locator('code');
+        await expect(transient).toBeVisible();
+        const temporary = (await transient.innerText()).trim();
+        expect(temporary.length).toBeGreaterThanOrEqual(14);
+        await page.keyboard.press('Escape');
+        await expect(form).toHaveCount(0);
+        await settings('companies');
+        const company = page.locator('main tr').filter({ hasText: name });
+        await company.locator('[data-pop=co-menu]').click();
+        await act(page, 'co-active').click();
+        await expect(form).toContainText('Nonaktifkan perusahaan');
+        await committed(page, submit(form), /\/deactivate$/);
+        await expect(page.locator('main')).toContainText('Nonaktif');
         const use = testInfo.project.use;
         const context = await browser.newContext({
             storageState: { cookies: [], origins: [] },
@@ -230,50 +204,36 @@ test.describe('T-PRJ-01 Daftar proyek and Proyek baru', () => {
             timezoneId: 'Asia/Jakarta',
             reducedMotion: 'reduce',
         });
-
         try {
-            const adminPage = await context.newPage();
-            await adminPage.goto('/login');
-            await adminPage.getByLabel('Email').fill(email);
-            await adminPage.getByLabel('Kata sandi', { exact: true }).fill(temporary);
-            await adminPage.getByRole('button', { name: 'Masuk' }).click();
-            await expect(adminPage).toHaveURL(/\/account\/password\/new$/);
-
-            await adminPage.getByLabel('Kata sandi baru', { exact: true }).fill(`${demo.password}-baru`);
-            await adminPage.getByLabel('Ulangi kata sandi baru').fill(`${demo.password}-baru`);
-            await adminPage.getByRole('button', { name: actions['A-AUTH-04'].label }).click();
-            await expect(adminPage).toHaveURL(/\/dashboard$/);
-
-            const emptyButton = adminPage.locator('[data-test="empty-new-project"]');
-            await expect(emptyButton).toBeDisabled();
-            await expect(emptyButton).toHaveAttribute('aria-describedby', 'admin-empty-new-reason');
-            await expect(adminPage.locator('[data-test="empty-new-project-reason"]')).toContainText(
-                'Minta Owner mengaktifkan perusahaan.',
-            );
-            await emptyButton.click({ force: true });
-            await expect(adminPage.getByRole('dialog')).toHaveCount(0);
-            await expectNoAxeViolations(adminPage);
-
-            // No alternate navigation command may bypass the disabled home and contextual actions.
-            if (testInfo.project.name === 'phone') {
-                await adminPage.getByRole('button', { name: 'Buka menu', exact: true }).click();
-            }
-            const menu = adminPage.locator('[data-sidebar="sidebar"]:visible');
-            await expect(menu).toBeVisible();
-            await expect(menu.locator('[data-test="nav-new-project"]')).toHaveCount(0);
-            await menu.getByRole('link', { name: 'Daftar proyek', exact: true }).click();
-            await expect(adminPage).toHaveURL(/\/projects$/);
-            const projectsButton = adminPage.locator('[data-test="add-project"]');
-            await expect(projectsButton).toBeDisabled();
-            await expect(projectsButton).toHaveAttribute('aria-describedby', 'projects-new-disabled-reason');
-            await expect(adminPage.locator('[data-test="new-project-blocked-reason"]')).toContainText(
-                'Minta Owner mengaktifkan perusahaan.',
-            );
-            await projectsButton.click({ force: true });
-            await expect(adminPage).toHaveURL(/\/projects$/);
-            await expect(adminPage.locator('[data-test="project-dialog"][data-mode="create"]')).toHaveCount(0);
-            await expect(adminPage.getByRole('dialog')).toHaveCount(0);
-            await expectNoAxeViolations(adminPage);
+            const admin = await context.newPage();
+            await admin.goto('/login');
+            await admin.getByLabel('Email').fill(email);
+            await admin.getByLabel('Kata sandi', { exact: true }).fill(temporary);
+            await admin.getByRole('button', { name: 'Masuk' }).click();
+            await expect(admin).toHaveURL(/\/account\/password\/new$/);
+            await admin.getByLabel('Kata sandi baru', { exact: true }).fill(demo.password + '-baru');
+            await admin.getByLabel('Ulangi kata sandi baru').fill(demo.password + '-baru');
+            await admin.locator('form [type=submit]').last().click();
+            await expect(admin).toHaveURL(/\/dashboard(#beranda)?$/);
+            const blocked = async () => {
+                const btn = admin.getByRole('button', { name: 'Buat proyek', exact: true }).first();
+                await expect(btn).toBeDisabled();
+                await expect(btn).toHaveAttribute('aria-describedby', 'why-disabled');
+                await expect(admin.locator('#why-disabled')).toContainText('Minta Owner mengaktifkan perusahaan');
+                await btn.click({ force: true });
+                await expect(dialog(admin)).toHaveCount(0);
+                await expect(admin.locator('#setup')).toHaveCount(0);
+                await expectNoAxeViolations(admin);
+            };
+            await blocked();
+            if (await act(admin, 'drawer').count()) await act(admin, 'drawer').click();
+            await expect(admin.locator('.side a[href="#baru"]')).toHaveCount(0);
+            await admin.locator('.side:visible a[href="#proyek"]').first().click();
+            await expect(admin).toHaveURL(/#proyek$/);
+            await blocked();
+            await admin.goto('/projects?create=1');
+            await expect(admin.locator('main')).toContainText('Belum ada perusahaan aktif');
+            await expect(admin.locator('#setup')).toHaveCount(0);
         } finally {
             await context.close();
         }
@@ -282,20 +242,23 @@ test.describe('T-PRJ-01 Daftar proyek and Proyek baru', () => {
     test('T-PRJ-01 Duplikat proyek copies the items into a new project with a new number', async ({
         page,
     }, testInfo) => {
-        await openByNumber(page, `C002-${seededYear}-001`);
-        await page.locator('[data-test="workspace-title"]').click();
-        await page.getByRole('menuitem', { name: 'Duplikat proyek' }).click();
-        const dialog = page.getByRole('dialog');
-        await expect(dialog.getByLabel('PT/CV')).toContainText('C002');
-        await expect(dialog.getByLabel('Klien')).toHaveCount(0);
-        const title = unique(testInfo, 'Salinan');
-        await dialog.getByLabel('Nama pekerjaan').fill(title);
-        await dialog.getByRole('button', { name: 'Duplikat proyek' }).click();
-        await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-        await expect(page.locator('[data-test="project-number"]')).toHaveText(/^C002-\d{4}-\d{3}$/);
-        await expect(page.locator('[data-test="project-number"]')).not.toHaveText(`C002-${seededYear}-001`);
-        await expect(page.getByText(`dibuat dari C002-${seededYear}-001.`)).toBeVisible();
+        const row = await selected(page, 'C002');
+        await row.locator('[data-pop=project-row]').click();
+        await act(page, 'duplicate').click();
+        const form = page.locator('#setup');
+        await expect(form).toBeVisible();
+        await expect(field(form, 'company').locator('option:checked')).toContainText(companyName('C002'));
+        await expect(field(form, 'buyer')).toHaveValue('Dinas Pendidikan Kota Contoh');
+        const title = unique(testInfo, 'Duplikat');
+        await field(form, 'name').fill(title);
+        await submit(form).click();
         await expect(rows(page)).toHaveCount(3);
+        await expect(edit(page, 0, 'name')).toHaveValue('Kertas A4 80 g');
+        await submit(form).click();
+        await submit(form).click();
+        await expect(page.locator('.top')).toContainText(title);
+        await expect.poll(() => noCode(page)).toMatch(/^C002-\d{4}-\d+$/);
+        expect(await noCode(page)).not.toBe(number('C002'));
         await expectProjectFact(page, 'project-value', 'Rp 1.855.920');
     });
 });
@@ -308,121 +271,104 @@ test.describe('T-PRJ-02 the project workspace', () => {
         await createProject(page, title);
         await expectProjectFact(page, 'project-client', 'SMA Contoh Mandiri');
         await expectProjectFact(page, 'project-value', 'Rp 0');
-        await expect(page.locator('.pt-s')).toContainText('C001');
-        await expect(page.locator('[data-test="work-panel"]')).toHaveCount(0);
-        const active = page.locator('.native-data-tabs [aria-current="page"]');
-        await expect(active).toContainText('Barang & harga');
-        await expect(active).toBeInViewport();
-        await page.locator('[data-test="work-panel-open"]').click();
-        const panel = page.locator('[data-test="work-panel"]');
-        await expect(panel.getByRole('heading', { name: 'Langkah berikutnya' })).toBeVisible();
-        const rail = panel.locator('[data-test="stage-rail"]');
-        await expect(rail.locator('[aria-current="step"]')).toContainText('Barang & Harga');
-        await expect(rail.locator('[data-test="stage-items"]')).toContainText('Berjalan');
-        await expect(rail.locator('[data-test="stage-order"]')).toContainText('Belum');
+        await expect(page.locator('.top')).toContainText('C001');
+        await expect(page.locator('.wp')).toHaveCount(0);
+        await expect(page.locator('.pj-t')).toContainText('Data proyek');
+        await expect(page.locator('.dl-s').first()).toBeInViewport();
+        await act(page, 'ready').click();
+        const panel = dialog(page);
+        await expect(panel).toContainText('Langkah berikutnya');
+        await expect(panel).toContainText('Lengkapi barang dan harga');
+        await expect(panel).toContainText('Penawaran & pesanan');
+        await expect(panel).toContainText('Pengiriman & serah terima');
         await page.keyboard.press('Escape');
-        await expect(rail).toBeHidden();
-
-        // Ubah data proyek: every field and the version; the title changes everywhere.
-        await page.locator('[data-test="workspace-title"]').click();
-        await page.getByRole('menuitem', { name: 'Ubah data proyek' }).click();
-        const dialog = page.getByRole('dialog');
-        await expect(dialog.getByLabel('Nama pekerjaan')).toHaveValue(title);
-        const renamed = `${title} (ubah)`;
-        await dialog.getByLabel('Nama pekerjaan').fill(renamed);
-        await dialog.locator('#project-channel').click();
-        await page.getByRole('option', { name: 'SIPLAH', exact: true }).click();
-        await dialog.getByRole('button', { name: 'Ubah data proyek' }).click();
-        await expect(page.getByText('Data proyek disimpan.')).toBeVisible();
-        await expect(page.getByRole('heading', { level: 1, name: renamed })).toBeVisible();
+        await expect(panel).toHaveCount(0);
+        await go(page, 'data');
+        await act(page, 'edit-info').click();
+        await expect(field(panel, 'name')).toHaveValue(title);
+        const renamed = title + ' Baru';
+        await field(panel, 'name').fill(renamed);
+        await field(panel, 'channel').selectOption('SIPLAH');
+        await committed(page, submit(panel), /\/projects\/\d+$/);
+        await expect(page.locator('.top')).toContainText(renamed);
         await expectProjectFact(page, 'project-channel', 'SIPLAH');
-        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await expect(panel).toHaveCount(0);
     });
 
     test('T-PRJ-02 recording and removing the client order on Penawaran & Pesanan', async ({ page }, testInfo) => {
-        test.setTimeout(60_000);
-        const id = await createProject(page, unique(testInfo, 'Pesanan'));
-        await scan(page, 'P000101');
-        await page.getByRole('button', { name: 'Simpan' }).click();
-        await expect(page.getByText('Tersimpan.')).toBeVisible();
-
-        await page.goto(`/projects/${id}/order`);
-        await expect(page.getByRole('heading', { level: 2, name: 'Penawaran & Pesanan' })).toBeVisible();
-        await expect(page.locator('[data-test="no-quotation"]')).toHaveText('Belum ada penawaran.');
+        const id = await goods(page, unique(testInfo, 'Pesanan'));
+        await addGridItem(page, 'P000101', 0, 2);
+        await persist(page);
         await expectProjectFact(page, 'project-status', 'Penawaran');
-        await snap(page, testInfo, 'proyek-pesanan');
-        if (testInfo.project.name === 'phone') {
-            await expectNoHorizontalOverflow(page);
-        }
-        await expectNoAxeViolations(page);
-
-        await page.getByRole('button', { name: 'Catat pesanan klien' }).click();
-        const dialog = page.getByRole('dialog');
-        await expect(dialog.getByRole('button', { name: 'Catat pesanan klien' })).toBeDisabled();
-        await dialog.getByLabel('Jenis').click();
-        await page.getByRole('option', { name: 'SPK' }).click();
-        await dialog.getByLabel('Nomor').fill('SPK/E2E/001');
-        const max = await dialog.getByLabel('Tanggal').and(dialog.locator('input[type="date"]')).getAttribute('max');
-        expect(max).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-        // A future date is refused beside the field.
-        await dialog.getByLabel('Tanggal').and(dialog.locator('input[type="date"]')).fill('2099-01-01');
-        await dialog.getByRole('button', { name: 'Catat pesanan klien' }).click();
-        await expect(dialog.getByText('Tanggal tidak boleh setelah hari ini.')).toBeVisible();
-        await chooseDay(dialog.getByLabel('Tanggal').and(dialog.locator('input[type="date"]')), max!);
-        await dialog.getByRole('button', { name: 'Catat pesanan klien' }).click();
-
-        await expect(page.getByText('Pesanan klien dicatat. Langkah berikutnya diperbarui.')).toBeVisible();
-        await expectProjectFact(page, 'project-status', 'Berjalan');
-        const card = page.locator('[data-test="client-order-card"]');
-        await expect(card.locator('[data-test="client-order-kind"]')).toHaveText('SPK');
-        await expect(card.locator('[data-test="client-order-number"]')).toHaveText('SPK/E2E/001');
-
-        // Batalkan pesanan klien: back to Penawaran, and the toast's Batalkan records the same order again. On a phone
-        // the success toast sits over the card for its 4 s, as it does for a person, so wait until it has gone (the pointer
-        // leaves the toast first: a hovered toast stays).
-        await page.mouse.move(0, 0);
-        await expect(page.getByText('Pesanan klien dicatat. Langkah berikutnya diperbarui.')).toBeHidden({
-            timeout: 10_000,
+        await openDocument(page, id, 'ORDER');
+        await act(page, 'record-file').click();
+        const form = dialog(page);
+        await expect(form).toContainText('Catat pesanan klien');
+        await field(form, 'kind').selectOption('SPK');
+        await submit(form).click();
+        await expect(field(form, 'no')).toHaveAttribute('aria-invalid', 'true');
+        await field(form, 'no').fill('SPK/E2E/001');
+        const date = field(form, 'date');
+        const today = await date.inputValue();
+        await date.evaluate((el) => {
+            const input = el as HTMLInputElement;
+            input.value = '2099-01-01';
+            input.dispatchEvent(new Event('change', { bubbles: true }));
         });
-        await card.getByRole('button', { name: 'Batalkan pesanan klien' }).click();
-        await expect(page.getByText('Pesanan klien dihapus.')).toBeVisible();
-        await expectProjectFact(page, 'project-status', 'Penawaran');
-        await expect(page.getByRole('button', { name: 'Catat pesanan klien' })).toBeVisible();
-        await page.getByRole('button', { name: 'Batalkan', exact: true }).click();
+        await submit(form).click();
+        await expect(form).toContainText(/tanggal|hari ini/i);
+        await expect(form).toBeVisible();
+        await date.evaluate((el, value) => {
+            const input = el as HTMLInputElement;
+            input.value = value;
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        }, today);
+        await snap(page, testInfo, 'proyek-pesanan');
+        await expectNoAxeViolations(page);
+        await committed(page, submit(form), /\/client-order$/);
         await expectProjectFact(page, 'project-status', 'Berjalan');
-        await expect(page.locator('[data-test="client-order-number"]')).toHaveText('SPK/E2E/001');
+        await go(page, 'data');
+        await expect(page.locator('main')).toContainText('SPK/E2E/001');
+        await act(page, 'order-cancel').click();
+        await expect(form).toContainText('Batalkan pesanan klien?');
+        await committed(page, submit(form), /\/client-order$/);
+        await expectProjectFact(page, 'project-status', 'Penawaran');
+        await expect(page.locator('main')).toContainText('Belum dicatat');
+        await expect(act(page, 'order-cancel')).toHaveCount(0);
+        await openDocument(page, id, 'ORDER');
+        await expect(act(page, 'record-file')).toBeVisible();
+        const ref = await orderJob(page, id);
+        await go(page, 'data');
+        await expect(page.locator('main')).toContainText(ref);
     });
 
     test('T-PRJ-02 Catat pesanan klien is disabled with its reason while the project has no items', async ({
         page,
     }) => {
-        await openByNumber(page, `C001-${seededYear}-002`);
-        await page.goto(`${new URL(page.url()).pathname.replace(/\/items$/, '')}/order`);
-        const button = page.getByRole('button', { name: 'Catat pesanan klien' });
-        await expect(button).toBeDisabled();
-        // *Buat penawaran* (A-DOC-02) carries a reason of its own, so the one beside Catat pesanan klien is named by its id.
-        await expect(page.locator('#order-record-reason')).toHaveText('Isi barang dan harga terlebih dahulu.');
+        await openByNumber(page, number('C001', '002'));
+        await page.locator('.dr[data-key=ORDER] a.nm').click();
+        await expect(page.getByRole('button', { name: 'Catat pesanan', exact: true })).toBeDisabled();
+        await expect(page.locator('main')).toContainText('Isi barang dan harga terlebih dahulu.');
+        await expect(page.locator('main a[href$="/data/barang"]')).toBeVisible();
     });
 
     test('T-PRJ-02 a project with a client order shows it, with Batalkan pesanan klien', async ({ page }, testInfo) => {
-        await openByNumber(page, `C001-${seededYear}-001`);
-        await expectProjectFact(page, 'project-status', 'Berjalan');
-        await page.goto(`${new URL(page.url()).pathname.replace(/\/(items|order)$/, '')}/order`);
-        await expect(page.locator('[data-test="client-order-number"]')).toHaveText('SPK/CONTOH/001');
-        await expect(page.getByRole('button', { name: 'Batalkan pesanan klien' })).toBeEnabled();
+        await openByNumber(page, number('C001'));
+        await go(page, 'data');
+        await expect(page.locator('main')).toContainText('SPK/CONTOH/001');
+        await expect(act(page, 'order-cancel')).toBeEnabled();
         await expectNoAxeViolations(page);
         await snap(page, testInfo, 'proyek-pesanan-dicatat');
     });
 
     test('T-PRJ-02 a stage whose page does not exist yet says so plainly', async ({ page }) => {
-        await openByNumber(page, `C001-${seededYear}-001`);
-        // The running project's current stage is Pengiriman or Tagihan; its page is not built yet.
-        const empty = page.locator('[data-test="stage-empty"]');
-        if ((await empty.count()) > 0) {
-            await expect(empty).toContainText(/Belum ada (pengiriman|tagihan)\./);
-        } else {
-            await expect(page.locator('[data-test="stage-content"]')).toBeVisible();
-        }
+        await openByNumber(page, number('C001'));
+        await go(page, 'kirim');
+        await expect(page.locator('main')).toContainText('Belum ada pengiriman');
+        await go(page, 'tagihan');
+        await expect(page.locator('main')).toContainText('Belum ada tagihan');
+        await expect(page.locator('.pj-t')).toBeVisible();
+        await expect(act(page, 'inv-new')).toBeVisible();
     });
 });
 
@@ -430,34 +376,26 @@ test.describe('T-ITEM-01 Barang & Harga totals', () => {
     test('T-ITEM-01 the saved project shows its rows and Total Rp 1.855.920; the tax mode moves the totals live', async ({
         page,
     }, testInfo) => {
-        await openByNumber(page, `C002-${seededYear}-001`);
-        await page.goto(`${new URL(page.url()).pathname.replace(/\/order$/, '').replace(/\/items$/, '')}/items`);
+        await openByNumber(page, number('C002'));
+        await go(page, 'data');
+        await act(page, 'change-goods').click();
         await expect(rows(page)).toHaveCount(3);
-        await expect(page.locator('[data-test="total-subtotal"]')).toHaveText('Rp 1.672.000');
-        await expect(page.locator('[data-test="total-dpp"]')).toHaveText('Rp 1.532.667');
-        await expect(page.locator('[data-test="total-ppn"]')).toHaveText('Rp 183.920');
-        await expect(page.locator('[data-test="total-total"]')).toHaveText('Rp 1.855.920');
-        await expect(page.getByText('DPP nilai lain (11/12)')).toBeVisible();
-        await expect(page.getByText('PPN 12%')).toBeVisible();
-        await expectNoAxeViolations(page);
+        await expect(edit(page, 0, 'name')).toHaveValue('Kertas A4 80 g');
+        await expect(edit(page, 0, 'n')).toHaveValue('10');
+        await expect(edit(page, 1, 'n')).toHaveValue('48');
+        await expect(edit(page, 2, 'n')).toHaveValue('2');
+        const total = grid(page).locator('.ig-sum');
+        for (const amount of ['Rp 1.672.000', 'Rp 1.532.667', 'Rp 183.920', 'Rp 1.855.920'])
+            await expect(total).toContainText(amount);
         await snap(page, testInfo, 'proyek-barang');
-        if (testInfo.project.name === 'phone') {
-            await expectNoHorizontalOverflow(page);
-        }
-
-        // The tax mode changes the totals before anything is saved; nothing is posted.
-        if (testInfo.project.name === 'desktop') {
-            await page.getByRole('radio', { name: 'Tanpa PPN' }).check();
-        } else {
-            await page.getByLabel('Pajak').click();
-            await page.getByRole('option', { name: 'Tanpa PPN' }).click();
-        }
-        await expect(page.locator('[data-test="total-total"]')).toHaveText('Rp 1.672.000');
-        await expect(page.locator('[data-test="total-dpp"]')).toHaveCount(0);
-        await expect(page.locator('[data-test="save-bar"]')).toContainText('Ada perubahan belum disimpan');
-        await page.locator('[data-test="discard-changes"]').click();
-        await expect(page.locator('[data-test="total-total"]')).toHaveText('Rp 1.855.920');
-        await expect(page.locator('[data-test="save-bar"]')).toHaveCount(0);
+        await expectNoAxeViolations(page);
+        await field(grid(page), 'tax').selectOption('Tanpa PPN');
+        await expect(total).toHaveText('Rp 1.672.000');
+        await expect(total).not.toContainText('DPP');
+        await field(grid(page), 'tax').selectOption('Belum termasuk PPN');
+        await expect(total).toContainText('Rp 1.855.920');
+        await expect(total).toContainText('PPN');
+        await expectNoHorizontalOverflow(page);
     });
 });
 
@@ -465,285 +403,198 @@ test.describe('T-ITEM-02 Barang & Harga editing', () => {
     test('T-ITEM-02 scanning on Barang & Harga adds a line, increments it and never submits on Enter', async ({
         page,
     }, testInfo) => {
-        test.setTimeout(60_000);
-        const id = await createProject(page, unique(testInfo, 'Pindai'));
-        await expect(page.getByLabel('Pindai atau ketik kode')).toHaveCount(1);
-        await expect(page.locator('[data-scan-field]')).toHaveCount(1);
-
-        let writes = 0;
-        page.on('request', (r) => {
-            if (r.method() !== 'GET') writes++;
+        const id = await goods(page, unique(testInfo, 'Pindai'));
+        const scan = page.getByLabel('Pindai atau ketik kode');
+        await expect(scan).toHaveCount(1);
+        await expect(scan).toBeVisible();
+        let saves = 0;
+        page.on('request', (req) => {
+            if (req.method() === 'PUT' && req.url().endsWith('/items')) saves++;
         });
-        await scan(page, 'P000101');
+        const code = async (text: string) => {
+            await scan.fill('');
+            await scan.focus();
+            await hidScan(page, text);
+        };
+        await code('P000101');
         await expect(rows(page)).toHaveCount(1);
-        await expectRowName(page, 1, 'Kertas A4 80 g');
-        // The same code again within 250 ms would be the device reading twice (IS-18); a second scan comes later.
-        await page.waitForTimeout(400);
-        await scan(page, 'P000101');
+        await expect(edit(page, 0, 'name')).toHaveValue('Kertas A4 80 g');
+        await code('P000101');
         await expect(rows(page)).toHaveCount(1);
-        if (testInfo.project.name === 'desktop') {
-            await expect(page.getByLabel('Qty baris 1')).toHaveValue('2');
-        } else {
-            await expect(rows(page).first()).toContainText('2 rim');
-        }
-        await expect(page.locator('[data-test="scan-live"]')).toContainText('Kertas A4 80 g, jumlah 2');
-        await expect(page.locator('[data-test="total-subtotal"]')).toHaveText('Rp 116.000');
-        if (testInfo.project.name === 'phone') {
-            await expectNoHorizontalOverflow(page);
-        }
-        // The scanner's Enter did not save anything.
-        await expect(page.locator('[data-test="save-bar"]')).toContainText('Ada perubahan belum disimpan');
-        expect(writes).toBe(0);
-        expect(page.url()).toMatch(new RegExp(`/projects/${id}/items$`));
-
-        // The multiplier 24* sets the quantity of the next add.
-        if (testInfo.project.name === 'desktop') {
-            await page.locator('#grid-scan').focus();
-            await page.locator('#grid-scan').pressSequentially('24*', { delay: 120 });
-            await expect(page.locator('[data-test="scan-multiplier"]')).toContainText('×24');
-            await page.waitForTimeout(400);
-            await hidScan(page, 'P000101');
-            await expect(page.getByLabel('Qty baris 1')).toHaveValue('26');
-        }
-
-        // An unknown code shows the panel and adds nothing.
-        const unknown = `ZX${testInfo.project.name.toUpperCase()}${Date.now()}`;
-        await scan(page, unknown);
-        const panel = page.locator('[data-test="unknown-code-panel"]');
+        await expect(edit(page, 0, 'n')).toHaveValue('2');
+        await expect(page.locator('#grid-live')).toContainText('Kertas A4 80 g, jumlah 2');
+        await expect(page.locator('.ig-sum')).toContainText('Rp 116.000');
+        await expect(page.locator('#grid-changed')).toBeVisible();
+        await expectNoHorizontalOverflow(page);
+        expect(saves).toBe(0);
+        await code('24*P000101');
+        await expect(edit(page, 0, 'n')).toHaveValue('26');
+        await expect(rows(page)).toHaveCount(1);
+        await expect(page.locator('.ig-sum')).toContainText('Rp 1.508.000');
+        await code('99998988988');
+        const panel = dialog(page);
         await expect(panel).toBeVisible();
-        await expect(panel).toContainText(`Kode ${unknown} tidak dikenal.`);
-        await expect(panel.getByRole('button', { name: 'Tambah barang baru' })).toBeVisible();
-        await expect(panel.getByRole('button', { name: 'Tautkan ke barang' })).toBeVisible();
-        await expect(panel.getByRole('button', { name: 'Cari manual' })).toBeVisible();
+        await expect(panel).toContainText('99998988988');
+        for (const label of ['Tambah barang baru', 'Tautkan ke barang', 'Cari manual'])
+            await expect(panel.getByRole('button', { name: label })).toBeVisible();
         await expect(rows(page)).toHaveCount(1);
-        await panel.getByRole('button', { name: 'Tutup' }).click();
+        await page.keyboard.press('Escape');
         await expect(panel).toHaveCount(0);
-
-        await page.getByRole('button', { name: 'Simpan' }).click();
-        await expect(page.getByText('Tersimpan.')).toBeVisible();
-        await expect(page.locator('[data-test="save-bar"]')).toHaveCount(0);
-        await page.reload();
+        await persist(page);
+        expect(saves).toBe(1);
+        await openGrid(page, id);
         await expect(rows(page)).toHaveCount(1);
-        await expectRowName(page, 1, 'Kertas A4 80 g');
+        await expect(edit(page, 0, 'n')).toHaveValue('26');
     });
 
     test('T-ITEM-02 typed text lists candidates with the last price and Enter adds a free-text line that is flagged', async ({
         page,
     }, testInfo) => {
-        test.setTimeout(60_000);
-        await createProject(page, unique(testInfo, 'Ketik'));
-        const field = page.getByLabel('Pindai atau ketik kode');
-        await field.fill('Pulpen');
-        const candidates = page.locator('[data-test="scan-candidates"]');
-        await expect(candidates).toContainText('Pulpen Hitam');
-        await expect(rows(page)).toHaveCount(0);
-        await candidates.getByRole('button', { name: /Pulpen Hitam/ }).click();
+        await goods(page, unique(testInfo, 'Ketik'));
+        const input = page.locator('#grid-scan'),
+            choices = page.locator('#grid-hints');
+        await input.fill('Pulpen Hit');
+        await expect(choices).toContainText('Pulpen Hitam');
+        await expect(choices).toContainText('Rp 4.000');
+        await expect(edit(page, 0, 'name')).toHaveValue('');
+        await input.press('Enter');
         await expect(rows(page)).toHaveCount(1);
-        await expectRowName(page, 1, 'Pulpen Hitam');
-
-        // Text that matches nothing becomes a free line whose unit is flagged until filled.
-        await field.fill('Ongkos kirim khusus');
-        await expect(page.locator('[data-test="scan-no-candidates"]')).toBeVisible();
-        await field.press('Enter');
+        await expect(edit(page, 0, 'name')).toHaveValue('Pulpen Hitam');
+        await input.fill('Bahan cetak khusus');
+        await expect(choices).toContainText('Tidak ada barang yang cocok');
+        await input.press('Enter');
         await expect(rows(page)).toHaveCount(2);
-        await expect(page.locator('[data-test="save-bar"]')).toBeVisible();
-        if (testInfo.project.name === 'desktop') {
-            await expect(page.getByLabel('Satuan baris 2', { exact: true })).toBeFocused();
-            await expect(page.getByLabel('Satuan baris 2', { exact: true })).toHaveAttribute('aria-invalid', 'true');
-        } else {
-            await expect(page.locator('[data-test="item-sheet"]')).toBeVisible();
-            await expect(page.locator('[data-test="item-sheet"]')).toContainText('Isi satuan.');
-            await page.locator('[data-test="sheet-done"]').click();
-        }
-        // Simpan refuses while a cell is incomplete and says where; nothing is sent.
-        await page.getByRole('button', { name: 'Simpan' }).click();
-        await expect(page.locator('[data-test="save-error"]')).toContainText('Periksa baris yang ditandai');
+        await expect(page.locator('#grid-changed')).toBeVisible();
+        await expect(edit(page, 1, 'unit')).toBeFocused();
+        await expect(edit(page, 1, 'unit')).toHaveAttribute('aria-invalid', 'true');
+        await expect(grid(page)).toContainText('Isi satuan.');
+        await submit(grid(page)).click();
+        await expect(edit(page, 1, 'price')).toHaveAttribute('aria-invalid', 'true');
+        await expect(grid(page)).toBeVisible();
     });
 
     test('T-ITEM-02 Hapus baris offers Urungkan and a delivered row cannot be deleted', async ({ page }, testInfo) => {
-        await createProject(page, unique(testInfo, 'Hapus'));
-        await scan(page, 'P000101');
-        await scan(page, 'P000102');
-        await expect(rows(page)).toHaveCount(2);
-        if (testInfo.project.name === 'desktop') {
-            await page.getByRole('button', { name: 'Menu baris 1' }).click();
-            await page.getByRole('menuitem', { name: 'Hapus baris' }).click();
-        } else {
-            await rows(page).first().getByRole('button').click();
-            await page.locator('[data-test="sheet-delete"]').click();
-        }
+        await two(page, unique(testInfo, 'Hapus'));
+        await act(page, 'item-delete').click();
+        await expect(dialog(page)).toContainText('Kertas A4 80 g');
+        await submit(dialog(page)).click();
         await expect(rows(page)).toHaveCount(1);
-        await expect(page.getByText(/Baris .* dihapus\./)).toBeVisible();
-        await page.getByRole('button', { name: 'Urungkan' }).click();
+        await expect(act(page, 'item-undo')).toBeVisible();
+        await act(page, 'item-undo').click();
         await expect(rows(page)).toHaveCount(2);
-        await expectRowName(page, 1, 'Kertas A4 80 g');
+        await expect(edit(page, 0, 'name')).toHaveValue('Kertas A4 80 g');
+        await expect(edit(page, 1, 'name')).toHaveValue('Pulpen Hitam');
     });
 
     test('T-ITEM-02 pasting rows from Excel goes through the column mapping preview', async ({ page }, testInfo) => {
-        test.skip(testInfo.project.name === 'phone', 'Tempel dari Excel is for 768 px and wider');
-        test.setTimeout(60_000);
-        await createProject(page, unique(testInfo, 'Tempel'));
-        const tsv = [
-            'Kertas A4 80 g\t2,5\trim\t1.250.000',
-            'Pulpen Hitam\t12\tpcs\tgratis',
-            'Toner Printer\t1.250\tpcs\t450.000',
-        ].join('\n');
-        await page.locator('#grid-scan').evaluate((el, text) => {
-            const data = new DataTransfer();
-            data.setData('text/plain', text);
-            el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
-        }, tsv);
-
-        const dialog = page.locator('[data-test="paste-dialog"]');
-        await expect(dialog.getByRole('heading', { name: 'Tempel dari Excel' })).toBeVisible();
-        // Nothing is guessed: every column starts unmapped and the insert stays disabled.
-        for (let column = 0; column < 4; column++) {
-            await expect(dialog.getByLabel(`Kolom ${column + 1}`)).toHaveValue('');
-        }
-        const insert = dialog.locator('[data-action="A-PRJ-05"]');
+        const id = await goods(page, unique(testInfo, 'Tempel'));
+        const form = await paste(
+            page,
+            [
+                'Kertas A4 80 g\t2,5\trim\t1.250.000',
+                'Pulpen Hitam\t12\tpcs\tgratis',
+                'Toner Printer\t1.250\tpcs\t450.000',
+            ].join('\n'),
+        );
+        const insert = submit(form);
+        for (const c of [1, 2, 3, 4]) await expect(form.getByLabel('Kolom ' + c)).toHaveValue('');
         await expect(insert).toBeDisabled();
-        await dialog.getByLabel('Kolom 1').selectOption('name');
+        await form.getByLabel('Kolom 1').selectOption('name');
         await expect(insert).toBeDisabled();
-        await dialog.getByLabel('Kolom 2').selectOption('quantity');
+        await form.getByLabel('Kolom 2').selectOption('quantity');
         await expect(insert).toBeEnabled();
-        await dialog.getByLabel('Kolom 3').selectOption('unit');
-        await dialog.getByLabel('Kolom 4').selectOption('unit_price');
-
-        // "gratis" is not money: its cell is flagged and the insert waits until that row is skipped.
-        await expect(dialog.locator('td[data-bad="true"]')).toHaveCount(1);
-        await expect(dialog.locator('td[data-bad="true"]')).toContainText('gratis');
+        await form.getByLabel('Kolom 3').selectOption('unit');
+        await form.getByLabel('Kolom 4').selectOption('unit_price');
+        await expect(form.locator('td[data-bad=true]')).toHaveCount(1);
+        await expect(form.locator('td[data-bad=true]')).toContainText('gratis');
         await expect(insert).toBeDisabled();
         await snap(page, testInfo, 'proyek-tempel');
         await expectNoAxeViolations(page);
-        await dialog.getByLabel('Lewati 1 baris yang bermasalah').check();
+        await form.getByLabel('Lewati 1 baris yang bermasalah').check();
         await expect(insert).toHaveText('Tambahkan 2 baris');
         await insert.click();
-
         await expect(page.getByText('2 baris ditambahkan. Periksa lalu simpan.')).toBeVisible();
         await expect(rows(page)).toHaveCount(2);
-        await expect(page.getByLabel('Qty baris 1')).toHaveValue('2,5');
-        await expect(page.getByLabel('Harga satuan baris 1')).toHaveValue('1.250.000');
-        await expect(page.getByLabel('Qty baris 2')).toHaveValue('1.250');
-        await expect(page.locator('[data-test="save-bar"]')).toContainText('Ada perubahan belum disimpan');
-        // 2,5 × 1.250.000 + 1.250 × 450.000 = 3.125.000 + 562.500.000
-        await expect(page.locator('[data-test="total-subtotal"]')).toHaveText('Rp 565.625.000');
-
-        await page.getByRole('button', { name: 'Simpan' }).click();
-        await expect(page.getByText('Tersimpan.')).toBeVisible();
-        await page.reload();
-        await expect(page.getByLabel('Qty baris 1')).toHaveValue('2,5');
-        await expect(page.getByLabel('Harga satuan baris 2')).toHaveValue('450.000');
+        await expect(edit(page, 0, 'n')).toHaveValue('2.5');
+        await expect(edit(page, 0, 'price')).toHaveValue('1250000');
+        await expect(edit(page, 1, 'n')).toHaveValue('1250');
+        await expect(page.locator('#grid-changed')).toBeVisible();
+        await expect(page.locator('.ig-sum')).toContainText('Rp 565.625.000');
+        await persist(page);
+        await openGrid(page, id);
+        await expect(edit(page, 0, 'n')).toHaveValue('2.5');
+        await expect(edit(page, 1, 'price')).toHaveValue('450000');
     });
 
     test('T-ITEM-02 a pasted title row is offered as the mapping', async ({ page }, testInfo) => {
-        test.skip(testInfo.project.name === 'phone', 'Tempel dari Excel is for 768 px and wider');
-        await createProject(page, unique(testInfo, 'Judul'));
-        const tsv = ['Nama Barang\tQty\tSatuan\tHarga Satuan', 'Kabel LAN\t3\tmeter\t9.000'].join('\n');
-        await page.locator('#grid-scan').evaluate((el, text) => {
-            const data = new DataTransfer();
-            data.setData('text/plain', text);
-            el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
-        }, tsv);
-        const dialog = page.locator('[data-test="paste-dialog"]');
-        await expect(dialog.getByLabel('Kolom 1')).toHaveValue('');
-        await expect(dialog.locator('[data-test="paste-header-found"]')).toBeVisible();
-        await dialog.getByRole('button', { name: 'Pakai judul kolom' }).click();
-        await expect(dialog.getByLabel('Kolom 1')).toHaveValue('name');
-        await expect(dialog.getByLabel('Kolom 4')).toHaveValue('unit_price');
-        await dialog.locator('[data-action="A-PRJ-05"]').click();
+        await goods(page, unique(testInfo, 'Judul kolom'));
+        const form = await paste(page, 'Nama\tJumlah\tSatuan\tHarga satuan\nKabel\t3\tmeter\t3500');
+        await expect(form.getByLabel('Kolom 1')).toHaveValue('');
+        await expect(act(page, 'use-cols')).toBeVisible();
+        await act(page, 'use-cols').click();
+        await expect(form.getByLabel('Kolom 1')).toHaveValue('name');
+        await expect(form.getByLabel('Kolom 4')).toHaveValue('unit_price');
+        await submit(form).click();
         await expect(rows(page)).toHaveCount(1);
-        await expect(page.getByLabel('Satuan baris 1', { exact: true })).toHaveValue('meter');
+        await expect(edit(page, 0, 'unit')).toHaveValue('meter');
     });
 
     test('T-ITEM-02 the local draft is offered again after a reload', async ({ page }, testInfo) => {
-        test.setTimeout(60_000);
-        page.on('dialog', (dialog) => void dialog.accept());
-        await openByNumber(page, `C002-${seededYear}-001`);
-        await page.goto(`${new URL(page.url()).pathname.replace(/\/(items|order)$/, '')}/items`);
+        await openByNumber(page, number('C002'));
+        await go(page, 'data');
+        await act(page, 'change-goods').click();
         await expect(rows(page)).toHaveCount(3);
-        const projectId = /projects\/(\d+)/.exec(page.url())![1];
-
-        // One more of the first product: unsaved, and the draft is written at once.
-        await scan(page, 'P000101');
-        await expect(page.locator('[data-test="save-bar"]')).toBeVisible();
-        const draft = await page.evaluate(
-            (id) => JSON.parse(localStorage.getItem(`latansajogja.draft.items.${id}`) ?? 'null'),
-            projectId,
-        );
-        expect(draft).toMatchObject({ tax_mode: 'exclusive' });
-        expect(draft.rows).toHaveLength(3);
-        expect(typeof draft.saved_at).toBe('string');
-
+        await expect(edit(page, 0, 'n')).toHaveValue('10');
+        await edit(page, 0, 'n').fill('11');
+        await expect(page.locator('#grid-changed')).toBeVisible();
+        const local = async () =>
+            page.evaluate(() =>
+                Object.keys(sessionStorage)
+                    .filter((k) => k.includes('.items.'))
+                    .map((k) => JSON.parse(sessionStorage.getItem(k)!)),
+            );
+        const [draft] = await local();
+        expect(draft.items).toHaveLength(3);
+        expect(draft.v).toBeGreaterThan(0);
+        expect(draft.at).toBeGreaterThan(0);
         await page.reload();
-        await expect(page.locator('[data-test="draft-restored"]')).toContainText('Draf dipulihkan');
-        await expect(page.locator('[data-test="save-bar"]')).toBeVisible();
-        if (testInfo.project.name === 'desktop') {
-            await expect(page.getByLabel('Qty baris 1')).toHaveValue('11');
-        } else {
-            await expect(rows(page).first()).toContainText('11 rim');
-        }
+        await expect(grid(page)).toContainText('Draf dipulihkan');
+        await expect(page.locator('#grid-changed')).toBeVisible();
+        await expect(edit(page, 0, 'n')).toHaveValue('11');
         await snap(page, testInfo, 'proyek-draf');
-
-        await page.getByRole('button', { name: 'Buang perubahan' }).click();
-        await expect(page.locator('[data-test="draft-restored"]')).toHaveCount(0);
-        await expect(page.locator('[data-test="save-bar"]')).toHaveCount(0);
-        if (testInfo.project.name === 'desktop') {
-            await expect(page.getByLabel('Qty baris 1')).toHaveValue('10');
-        } else {
-            await expect(rows(page).first()).toContainText('10 rim');
-        }
-        expect(
-            await page.evaluate((id) => localStorage.getItem(`latansajogja.draft.items.${id}`), projectId),
-        ).toBeNull();
+        await act(page, 'drop-local').click();
+        await expect(act(page, 'drop-local')).toHaveCount(0);
+        await expect(grid(page)).toHaveCount(0);
+        expect(await local()).toHaveLength(0);
+        await act(page, 'change-goods').click();
+        await expect(edit(page, 0, 'n')).toHaveValue('10');
         await page.reload();
-        await expect(page.locator('[data-test="draft-restored"]')).toHaveCount(0);
+        await expect(act(page, 'drop-local')).toHaveCount(0);
     });
 
     test('T-ITEM-02 leaving the grid with unsaved changes asks first, and Ctrl+S saves', async ({ page }, testInfo) => {
-        test.setTimeout(60_000);
-        const id = await createProject(page, unique(testInfo, 'Tinggalkan'));
-        await scan(page, 'P000102');
-        await expect(page.locator('[data-test="save-bar"]')).toBeVisible();
-
-        const messages: string[] = [];
-        page.once('dialog', (dialog) => {
-            messages.push(dialog.message());
-            void dialog.dismiss();
-        });
-        await page.goto('/projects', { waitUntil: 'commit' }).catch(() => undefined);
-        // A browser unload prompt may also appear; either way the grid is still there with its change.
-        await page.waitForTimeout(300);
-        if (page.url().includes(`/projects/${id}/items`)) {
-            await expect(page.locator('[data-test="save-bar"]')).toBeVisible();
-        }
-        page.removeAllListeners('dialog');
-        page.on('dialog', (dialog) => void dialog.accept());
-        if (!page.url().includes(`/projects/${id}/items`)) {
-            await page.goto(`/projects/${id}/items`);
-            await scan(page, 'P000102');
-        }
-        await page.keyboard.press('Control+s');
-        await expect(page.getByText('Tersimpan.')).toBeVisible();
-        await expect(page.locator('[data-test="save-bar"]')).toHaveCount(0);
+        const id = await two(page, unique(testInfo, 'Navigasi'));
+        await expect(page.locator('#grid-changed')).toBeVisible();
+        await go(page, 'kirim');
+        await expect(dialog(page)).toContainText('Buang perubahan?');
+        await dialog(page).getByRole('button', { name: 'Tetap di sini' }).click();
+        await expect(rows(page)).toHaveCount(2);
+        await expect(page.locator('#grid-changed')).toBeVisible();
+        await committed(page, () => page.keyboard.press('Control+s'), /\/items$/);
+        await expect(grid(page)).toHaveCount(0);
+        await openGrid(page, id);
+        await expect(rows(page)).toHaveCount(2);
     });
 
     test('T-ITEM-02 Enter moves down a column and starts a new row on the last row', async ({ page }, testInfo) => {
-        test.skip(testInfo.project.name === 'phone', 'The grid keys are for 768 px and wider');
-        await createProject(page, unique(testInfo, 'Papan'));
-        await scan(page, 'P000101');
-        await scan(page, 'P000102');
-        await page.getByLabel('Qty baris 1').focus();
-        // A person's Enter, not the scanner's suffix: wait out the 500 ms guard that follows a scan (CS-01).
-        await page.waitForTimeout(600);
-        await page.keyboard.press('Enter');
-        await expect(page.getByLabel('Qty baris 2')).toBeFocused();
+        const id = await two(page, unique(testInfo, 'Kolom'));
+        await edit(page, 0, 'n').press('Enter');
+        await expect(edit(page, 1, 'n')).toBeFocused();
         await page.keyboard.press('Enter');
         await expect(rows(page)).toHaveCount(3);
-        await expect(page.getByLabel('Nama barang atau jasa baris 3')).toBeFocused();
-        // A blank new row is neither saved nor counted as a change after the others are saved.
-        await page.getByRole('button', { name: 'Simpan' }).click();
-        await expect(page.getByText('Tersimpan.')).toBeVisible();
-        await page.reload();
+        await expect(edit(page, 2, 'name')).toBeFocused();
+        await persist(page);
+        await openGrid(page, id);
         await expect(rows(page)).toHaveCount(2);
     });
 });

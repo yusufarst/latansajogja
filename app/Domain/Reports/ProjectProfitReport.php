@@ -25,7 +25,7 @@ final class ProjectProfitReport
     /** The revenue of a project: what final invoices bill, without PPN (BR-83). */
     public const REVENUE_LABEL = 'Ditagih tanpa PPN';
 
-    public static function build(ReportQuery $query): Report
+    public static function build(ReportQuery $query, ?\Closure $capture = null): Report
     {
         $startsAt = $query->period->startsAt();
         $endsBefore = $query->period->endsBefore();
@@ -33,6 +33,7 @@ final class ProjectProfitReport
 
         $projects = Project::query()->whereIn('company_id', $query->companyIds)
             ->whereRaw('coalesce(order_recorded_at, created_at) >= ? and coalesce(order_recorded_at, created_at) < ?', [$startsAt, $endsBefore])
+            ->when($query->project > 0, fn ($q) => $q->whereKey($query->project))
             ->when($statuses !== null, fn ($q) => $q->whereIn('status', $statuses))
             ->with(['client:id,name', 'company:id,code'])
             ->orderByRaw('coalesce(order_recorded_at, created_at)')->orderBy('id')->get();
@@ -46,10 +47,11 @@ final class ProjectProfitReport
             ->whereIn('p.project_id', $ids)->where('p.status', 'active')->where('d.type', 'penghapusan')
             ->groupBy('p.project_id')->selectRaw('p.project_id, sum(d.amount)::bigint as amount')->pluck('amount', 'project_id');
 
+        $costs = ProjectCost::many($ids);
         $rows = [];
         $incomplete = 0;
         foreach ($projects as $project) {
-            $cost = ProjectCost::of($project);
+            $cost = $costs[$project->id];
             $invoiced = (int) ($revenue[$project->id] ?? 0);
             $off = (int) ($writeOff[$project->id] ?? 0);
             $incomplete += $cost['incomplete'] ? 1 : 0;
@@ -60,6 +62,7 @@ final class ProjectProfitReport
                 'write_off' => $off, 'profit' => $invoiced - $cost['total'] - $off,
                 'href' => route('projects.show', ['project' => $project->id], false),
             ];
+            $capture?->__invoke($project, $cost, $rows[array_key_last($rows)]);
         }
         $totals = [
             'revenue' => array_sum(array_column($rows, 'revenue')), 'cost' => array_sum(array_column($rows, 'cost')),
@@ -129,6 +132,10 @@ final class ProjectProfitReport
         $filters = ['Pesanan dicatat '.Labels::range($query->period->from, $query->period->to), ReportQuery::STATUSES[$query->status]['label']];
         if ($query->company > 0) {
             $filters[] = 'PT/CV '.DB::table('companies')->where('id', $query->company)->value('code');
+        }
+
+        if ($query->project > 0 && ($number = Project::query()->whereIn('company_id', $query->companyIds)->whereKey($query->project)->value('number'))) {
+            $filters[] = 'Proyek '.$number;
         }
 
         return $filters;

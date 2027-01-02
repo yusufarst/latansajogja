@@ -6,3 +6,5 @@ resources/js/lib/actions.ts
 resources/views/
 # Immutable upstream styles and font licenses checked by NativeFoundationTest.
 resources/css/native/
+# Serialized sprite and template protected by DirectShellTest.
+resources/jogja/index.html

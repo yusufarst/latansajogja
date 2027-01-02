@@ -1,0 +1,384 @@
+/* Control only branding. Neutral surfaces, steps, panel geometry, states, type and breakpoints stay upstream. */
+/* Company identity mirrors the two columns of documents/partials/letterhead. */
+.co-letter{box-sizing:border-box;width:min(100%,174mm);margin-inline:auto;border-bottom:.6mm solid #111;padding:2mm 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));font:9pt/1.3 "Liberation Sans",Arial,sans-serif;color:#111;background:#fff;overflow-wrap:anywhere}
+.co-letter .co-word{font-size:14pt;font-weight:700}
+.co-letter .co-word img{max-width:100%;max-height:14mm;object-fit:contain}
+.co-letter .co-identity{text-align:right}
+.co-letter .co-identity b{font-size:11pt}
+.ringkas[data-product=jogja]{
+ --primary:#18665f;--primary-hover:#104b47;--accent:#d9edea;--accent-foreground:#0e514b;--ring:#16776d;--tonal:#edf7f5;
+ --sidebar:#163637;--sidebar-accent:#285554;--sidebar-border:#102829;--sidebar-line:#325051;--sidebar-count:#336766;--sidebar-primary:#78d7bf;--sidebar-ring:#9fe3d6
+}
+.ringkas[data-product=kasir]{
+ --primary:#795632;--primary-hover:#583b20;--accent:#f1e6d9;--accent-foreground:#603e1d;--ring:#895d2b;--tonal:#faf4ec;
+ --sidebar:#332922;--sidebar-accent:#574234;--sidebar-border:#251e19;--sidebar-line:#504037;--sidebar-count:#735233;--sidebar-primary:#eeba72;--sidebar-ring:#f0ca99
+}
+.ringkas[data-tema=gelap][data-product]{--primary:var(--sidebar-primary);--primary-hover:var(--sidebar-ring);--accent:var(--sidebar-accent);--accent-foreground:#fff;--tonal:var(--sidebar);--ring:var(--sidebar-primary)}
+.ringkas .mark img,.ringkas .auth-b img{object-fit:contain}
+.ringkas .org-switch :is(button,div){display:flex;width:100%;align-items:center;border:none;gap:8px;font-weight:500;min-height:32px;padding:4px 12px;background:none;color:inherit;border-radius:var(--radius-control);font-size:inherit;text-align:left}
+.ringkas .org-switch .clip{flex:1;min-width:0}
+.ringkas .company-choices .menu button{display:flex;align-items:center;gap:8px;min-width:0;white-space:normal;text-align:left;padding-block:8px}
+.ringkas .company-choices button[aria-current]{color:var(--primary);background:var(--navy-soft)}
+.ringkas .company-choices .menu small{display:block;color:var(--ink-3);font-size:var(--type-label,12px);font-weight:400}
+.ringkas .company-choices .menu .grow{min-width:0;overflow-wrap:anywhere}
+.ringkas .project-summary :is(.pop-b,.pop-h){padding:8px 12px}
+.ringkas .project-summary .pop-h h2{white-space:normal;overflow-wrap:anywhere}
+.ringkas .palapa-add-docs #add-doc-list{margin-top:16px}
+.ringkas .palapa-add-docs .picks .ck{flex-wrap:nowrap}
+.ringkas .palapa-add-docs .ck>span{min-width:0;overflow-wrap:anywhere}
+.ringkas .palapa-add-docs .ck small{font-weight:400}
+@media(pointer:coarse){.ringkas .org-switch button[data-pop=company]{min-height:44px}}
+.ringkas .bar.rpt-filters{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.ringkas .bar.rpt-filters .sel{flex:0 1 auto;width:auto;field-sizing:content;min-width:min(132px,100%);max-width:100%}
+.ringkas .bar.rpt-filters #profit-one{max-width:min(100%,344px)}
+.ringkas .tb.rpt-data td.head>.sub{display:block;max-height:none;-webkit-line-clamp:unset;overflow:visible;white-space:normal;overflow-wrap:normal;text-overflow:clip}
+.ringkas .tb.rpt-data .rpt-mobile{display:none}
+@container tw (width < 820px){
+ .ringkas .tb.rpt-data tbody tr td.p2[data-value]{display:none}
+ .ringkas .tb.rpt-data .rpt-mobile{display:block;white-space:normal}
+}
+@media(max-width:380px){
+ .ringkas .bar.rpt-filters :is(.sel,.cb){font-size:14px}
+}
+@media(max-width:760px){
+ .ringkas .tb.rpt-data td.head{flex:1 1 138px;min-width:0;width:auto}
+ .ringkas .tb.rpt-data tr td.acts[data-value]{flex:0 0 auto;min-width:0;width:auto}
+ .ringkas .tb.rpt-data tr td:not(.acts)[data-value]{min-height:0}
+ .ringkas .tb.rpt-data td.head>.sub:empty{display:none}
+ .ringkas .bar.rpt-filters .sel{max-width:100%}
+}
+.ringkas .org-switch button:hover{background:var(--sidebar-accent)}
+.ringkas .rail>.side .org-switch .clip,.ringkas .rail>.side .org-switch .i-s{display:none}
+.ringkas .rail>.side .org-switch :is(button,div){justify-content:center;padding-inline:0}
+.ringkas .nav a.pj>span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.ringkas .self-indicator{cursor:default;pointer-events:none}
+.ringkas .self-indicator .av{width:24px;height:24px;font-size:11px}
+.ringkas .amt,.ringkas .num.amt{font-family:var(--font-sans);white-space:nowrap;overflow:visible;text-overflow:clip;font-variant-numeric:tabular-nums}
+.ringkas .tb td:has(.amt){white-space:nowrap;overflow:visible;text-overflow:clip}
+.ringkas .tb td.acts .row{justify-content:flex-end;gap:4px}
+.ringkas .total-line{display:flex;gap:16px;justify-content:flex-end;padding:12px 16px;flex-wrap:wrap;border-top:1px solid var(--line-soft)}
+.ringkas .checkline{display:flex;gap:8px;align-items:center;min-height:30px}
+.ringkas [hidden]{display:none!important}
+.ringkas .fld :is(input:not([type=checkbox],[type=radio]),select,textarea){width:100%;min-width:0}
+.ringkas .fld textarea.in{resize:vertical;height:auto;min-height:72px}
+.ringkas .search-head{border-bottom:1px solid var(--line-soft);padding-bottom:12px}
+.ringkas #cmdl{max-height:min(440px,60dvh);padding:6px 8px 10px}
+.ringkas #cmdl .push{max-width:42%}
+.ringkas .group-label{padding:9px 9px 3px}
+.ringkas .list-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:12px;padding:16px;background:var(--muted)}
+.ringkas .list-cards .card-f{display:flex;flex-wrap:wrap;gap:4px;justify-content:space-between}
+.ringkas .sheet1{color:#253141;text-align:left;padding:56px 24px}
+.ringkas .sheet1 hr{margin-top:12px;border:0;border-top:1px solid #c5cfdc}
+.ringkas .auth .sheet1 img{width:32px;object-fit:contain;display:block}
+.ringkas .ntf li a .grow{min-width:0;display:grid;gap:3px}
+.ringkas .ntf li a small{color:var(--muted-foreground)}
+.ringkas #stock-form :is(input,select){scroll-margin-bottom:88px}
+@media(max-width:640px){
+ .ringkas .bar:has(#wh-query){display:flex;flex-wrap:nowrap;gap:6px}
+ .ringkas .bar:has(#wh-query) .find{flex:1 1 auto;min-width:0}
+ .ringkas #wh-filter{min-width:114px;max-width:124px;flex:0 0 124px}
+ .ringkas .bar:has(#wh-query) .push{flex:none;margin-inline-start:0}
+ .ringkas .v3-actions:has([data-act="count-post"]){position:static;flex-wrap:wrap}
+}
+.ringkas #all-docs :is(.edition-meta,.edition-project,.sub){white-space:normal;overflow-wrap:anywhere;max-width:100%;display:block}
+.ringkas #all-docs .edition-project{color:var(--primary)}
+.ringkas #task-list .rw .grow :is(b,small){white-space:normal}
+.ringkas .project-tags{padding:0 12px 8px;gap:6px}
+.ringkas .project-tags .btn-t{min-width:0;max-width:100%;white-space:normal;height:auto}
+.ringkas .project-filters .perq{display:flex;flex-wrap:wrap;gap:8px;max-width:100%;margin:6px 0 0}
+.ringkas .project-filters .perq .cb{max-width:100%}
+.ringkas .project-filters .perq .cb .v{white-space:normal;overflow-wrap:normal}
+.ringkas .project-filters .dlg-f .btn:first-child{margin-inline-end:auto}
+.ringkas .short-projects li.rw{cursor:pointer;align-items:center;gap:12px;min-width:0}
+.ringkas .short-projects .grow{color:var(--ink);text-decoration:none;min-width:0}
+.ringkas .short-projects .grow :is(b,small){display:block;overflow-wrap:anywhere}
+.ringkas .short-projects .grow:hover b{text-decoration:underline}
+.ringkas .short-projects .row{flex:none}
+@container main (width<720px){
+ .ringkas .short-projects li.rw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+ .ringkas .short-projects .grow{grid-column:1/-1}
+ .ringkas .short-projects li>.st{justify-self:start}
+ .ringkas .short-projects li>.amt{justify-self:end}
+ .ringkas .short-projects li>.row{grid-column:1/-1;justify-self:end}
+}
+@media(max-width:640px){
+ .ringkas .project-bar{display:flex;flex-wrap:nowrap;gap:6px}
+ .ringkas .project-bar .find{flex:1 1 auto;min-width:0}
+ .ringkas .project-bar>.push,.ringkas .project-bar>.flt-b{flex:none;margin-inline-start:0}
+ .ringkas .project-filters .dlg-f .btn{font-size:13px;padding-inline:8px;flex:1 1 auto}
+}
+.ringkas .native-projects .pin-cell{padding-left:0;padding-right:0;text-align:center}
+.ringkas .source-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));align-items:start;gap:16px}
+.ringkas .source-cards>.card{min-width:0}
+.ringkas .source-cards .facts dd{overflow-wrap:anywhere}
+.ringkas .goods-grid .ig-c :is(.in,.sel){width:100%;min-width:0;scroll-margin-block:88px}
+.ringkas .goods-grid .ig-c .err{white-space:normal;text-align:left;font-variant-numeric:normal;overflow-wrap:normal}
+.ringkas .goods-grid .ig-t{overflow-wrap:anywhere;white-space:normal;text-align:right}
+.ringkas .goods-grid .ig-ph[data-act=item-kind]{padding:0}
+.ringkas .goods-grid .ig-a{min-width:0;gap:4px}
+.ringkas #setup .stp-b{scroll-margin-top:var(--bar)}
+.ringkas .native-projects .acts .btn{white-space:nowrap}
+@media(max-width:1100px) and (min-width:801px){
+ .ringkas .native-projects tr>:nth-child(3),.ringkas .native-projects tr>:nth-child(4),.ringkas .native-projects tr>:nth-child(7){display:none}
+}
+@media(max-width:800px){
+ .ringkas .top .self-indicator{display:none}
+ .ringkas .top .bn-b{min-width:32px;padding-inline:7px}
+ .ringkas .top .bn-b>span{display:none}
+ .ringkas .top .bn-b>.i{display:inline-block}
+ .ringkas .native-projects .pin-cell{display:none}
+ .ringkas .native-projects td.acts .row{justify-content:flex-start;flex-wrap:wrap}
+ .ringkas .tb td .amt{white-space:nowrap}
+ .ringkas .bar>.find{flex:1 1 140px}
+}
+@media(max-width:640px){
+ .ringkas .total-line{gap:6px}
+ .ringkas .bar .push.row{flex-wrap:wrap;justify-content:flex-start;margin-left:0}
+
+}
+
+.ringkas .tl.tl-c{padding:8px 16px 16px}
+.ringkas .stage .stage-b .a4 {flex:none;max-width:none}
+.ringkas .stage .paper{max-width:none}
+.ringkas .ins .grp>.fg>.full{grid-column:1/-1;width:100%;min-width:0}
+.ringkas .ins .grp>.fg input[type=file]{max-width:100%}
+.ringkas .ins .grp>summary h2{flex-shrink:0}
+.ringkas .ins .grp>.fg>.fld+.fld{margin-top:0}
+.ringkas .doc .stage-h .segc button{white-space:nowrap}
+@container main (width<820px){
+ .ringkas .doc-t>.go [data-act=pdf]{display:none}
+ .ringkas .doc-t>.go .btn{white-space:nowrap}
+ .ringkas .doc-t>.go .review-source{padding-inline:8px}
+}
+.ringkas #doc-list .dr .sub{white-space:normal;overflow-wrap:anywhere}
+.ringkas #doc-list .dr.rec{box-shadow:none}
+.ringkas #doc-list .dr-a>.btn{width:max-content;max-width:100%}
+.ringkas .batch-hint{padding:8px 16px}
+.ringkas .dl.pick .no input{cursor:pointer}
+.ringkas .dl.pick .no input:disabled{cursor:default}
+@container main (width<640px){
+ .ringkas .dl-p .dr.rec .dr-a{display:flex;grid-column:2;grid-row:2}
+ .ringkas .dl-p .dr.rec .dr-s{min-width:0}
+ .ringkas #batch-bar .selbar>.push .btn{flex:1 0 auto;padding-inline:8px}
+ .ringkas #batch-bar .selbar>.push .btn .i{display:none}
+ .ringkas .dl.pick .no input{width:20px;height:20px}
+}
+@container main (width>=640px){
+ .ringkas .dl-p .dr:has(.dr-a>.btn){grid-template-columns:minmax(0,1fr) 176px minmax(94px,max-content) 28px}
+}
+.ringkas .doc .ins .grp-h #gap-count>.btn{padding:0;height:auto;min-height:0;background:none;color:inherit;text-decoration:underline}
+.ringkas .doc .ins .grp details>summary{cursor:pointer}
+.ringkas .doc .ins .grp .facts{margin-bottom:12px}
+.ringkas .doc .ins-s{touch-action:none}
+.ringkas .tabr[data-live-over]{min-width:0}
+@media(max-width:760px){
+ .ringkas .doc .stage-h{gap:4px;flex-wrap:wrap}
+ .ringkas .doc .stage-h .segc button{font-size:12px;padding-inline:6px}
+ .ringkas .doc:not(:has([data-pop=tp-source])) .stage-h .pgs:has(>[data-pages]:only-child){display:none}
+ .ringkas .pj-t .tabr{flex:1 1 0;width:100%;max-width:100%;min-width:0}
+ .ringkas .pj-t .tabr[data-live-over]>.tabs-all{display:inline-flex;flex:none}
+ .ringkas .pj-t .tabs{max-width:100%;overflow:auto}
+ .ringkas .pt-s .num{font-size:12px}
+}
+
+
+/* The upstream sticky strip needs the scrolling main as its containing block. */
+.ringkas #mobile-checkout{display:contents}
+.ringkas .wh-cart-d .wh-buy-wrap{padding-inline:16px}
+.ringkas .wh-cart-d .wh-cart-foot{padding-inline:16px}
+.ringkas .wh-cart-d .wh-cart-foot .btn-t{min-height:38px}
+.ringkas .wh-cart .wh-buy-wrap{min-height:72px}
+.ringkas .top .pt-b .clip-fit,.ringkas .nav .pj{color:inherit}
+.ringkas .top .pt .pt-s{color:var(--ink-3)}
+.ringkas .top .pt-b>.i-s{flex:none}
+.ringkas .toasts .toast{pointer-events:none}
+.ringkas .toasts .toast button{pointer-events:auto}
+.ringkas .native-paper{display:block;width:100%;height:100%}
+.ringkas .native-projects .pin-cell .ib[aria-pressed=true]{color:var(--primary)}
+.ringkas .wh-pic{position:relative}
+.ringkas .wh-shelf li:focus-within{border-color:var(--primary)}
+.ringkas .wh-shop+.wh-float{z-index:24}
+.ringkas .ntf-b .ntf li a{flex:1}
+.ringkas .dlg.cmdk .find{min-width:0}
+@media(max-width:640px){
+ .ringkas .top:has(.pt){position:relative;top:auto}
+ .ringkas .doc.to-sheet{height:calc(100dvh - var(--context-h,var(--bar)));min-height:360px}
+ .ringkas .doc.to-sheet .doc-bb{flex:none}
+ .ringkas .doc-h .go.row button{max-width:100%;min-width:0}
+ .ringkas .doc-bb .btn{min-width:0;gap:4px;padding-inline:6px}
+ .ringkas .doc-bb .btn>span{white-space:normal}
+ .ringkas .wh-cart-d .wh-buy .wh-step>.muted{min-width:0}
+ .ringkas .wh-cart-d .wh-step .sell-unit{min-width:40px;margin-left:0}
+ .ringkas .wh-step>.muted:has(.sell-unit){display:inline-flex}
+ .ringkas .wh-shelf li>.wh-step>.muted:has(.sell-unit){display:inline-flex;flex:1 1 100%}
+ .ringkas .wh-shelf li>.wh-step>.muted .sell-unit{width:100%;max-width:none}
+ .ringkas .wh-shelf>li{justify-content:space-between}
+ .ringkas .wh-shelf>li>.btn{min-height:44px}
+ .ringkas .wh-shelf>li>.wh-step .ib{height:44px}
+ .ringkas .wh-shop .bare .bar{gap:8px}
+ .ringkas .bar .segc button{min-width:38px;min-height:40px}
+ .ringkas .wh-cart-d .wh-cart-f{overflow:auto}
+ .ringkas .wh-shop{padding-bottom:0}
+ .ringkas .wh-float-m .amt{font-variant-numeric:tabular-nums}
+}
+
+.ringkas .auth-v .fan .sheet1{padding:0}
+.ringkas .auth-v .fan .sheet1 img{top:6.5%;width:10%;object-fit:contain}
+.ringkas .short-brand{display:none}
+.ringkas .nav a[aria-current=page]>.i{color:var(--sidebar-primary)}
+.ringkas .nav a[aria-current=page]::before{background-color:var(--sidebar-primary)}
+.ringkas .tl.tl-c li:first-child{padding-top:3px}
+.ringkas .top .pt-s .num{color:var(--muted-foreground)}
+@media(max-width:640px){
+ .ringkas .main .bar .find{min-width:0}
+}
+
+
+/* Local business fields that live inside the compact cards, rows and native dialogs. */
+.ringkas .fg .full {grid-column:1/-1;min-width:0}
+.ringkas .fg .fld, .ringkas .fg .row-w,.ringkas .card-b form>*,.ringkas .sc-field {min-width:0}
+.ringkas :is(input.in,textarea.in,select.sel) {max-inline-size:100%}
+.ringkas .fld :is(input.in,textarea.in,select.sel){width:100%}
+.ringkas input[type=file].in {height:auto;white-space:normal}
+.ringkas .tb .sc-qty{max-width:130px;min-width:72px; font-variant-numeric:tabular-nums}
+.ringkas .evidence-media {display:block;max-height:60dvh;max-width:100%;margin:auto;object-fit:contain}
+.ringkas .evidence-pdf {width:100%;height:min(66dvh,820px);border:0}
+.ringkas .product-art:is(img){display:block;object-fit:contain;max-width:100%;max-height:100%}
+.ringkas .labelsheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--labelw)),1fr));gap:6px}
+.ringkas .labelsheet>section>*{min-inline-size:0;max-inline-size:100%;white-space:normal;overflow-wrap:anywhere}
+.ringkas .labelsheet>section .num{white-space:normal;overflow-wrap:anywhere;letter-spacing:.02em}
+.ringkas .labelsheet>section{width:min(100%,var(--labelw));min-width:0;display:grid;grid-template-columns:minmax(0,1fr);text-align:center;border:1px dashed var(--line);gap:3px;padding:3mm;break-inside:avoid}
+.ringkas .print-demo{background:white;color:#171717;padding:16px}
+.ringkas .stack>.fg,.ringkas .stack form,.ringkas .stack .tw{min-width:0}
+.ringkas .photo-input{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ringkas .photo-input .th{width:60px;height:60px}
+.ringkas .photo-input img{width:100%;height:100%;object-fit:contain}
+.ringkas .file-label{position:relative;cursor:pointer}
+.ringkas .file-label input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.ringkas .file-label:focus-within{outline:2px solid var(--ring);outline-offset:2px}
+.ringkas .sc-field{display:grid;gap:6px}
+.ringkas .picklist{display:grid;gap:8px;max-height:42dvh;overflow:auto}
+.ringkas .ledger{display:grid;gap:12px}
+.ringkas .ledger>li{display:grid;gap:8px;border-top:1px solid var(--line-2);padding-top:10px}
+.ringkas .ledger>li:first-child{border-top:0;padding-top:0}
+.ringkas .summary-print table{width:100%;border-collapse:collapse}
+.ringkas .summary-print td,.ringkas .summary-print th{padding:6px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+.ringkas .sc-num{text-align:end;font-variant-numeric:tabular-nums}
+.ringkas .fld textarea.in{min-height:72px;resize:vertical}
+.ringkas .fg .fld .row > input.in{min-width:0}
+.ringkas .field-count {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+@media(max-width:760px){
+ .ringkas .sc-field{max-width:100%}
+ .ringkas .row-w :is(.in,.sel){min-width:0}
+ .ringkas .tb .sc-qty{min-width:60px}
+ .ringkas .labelsheet>section{margin:auto}
+}
+@media print{
+ body:has(.print-demo) #app,body:has(.print-demo) dialog:not(:has(.print-demo)),body:has(.print-demo) :is(.dlg-f,.dlg-h){display:none!important}
+ body:has(.print-demo) dialog.receipt-d,body:has(.print-demo) .receipt-d :is(.dw,.dlg-b){position:static;max-width:none;max-height:none;overflow:visible;width:100%;height:auto;display:block;padding:0;border:0;box-shadow:none}
+ body:has(.print-demo) dialog::backdrop{display:none}
+ .ringkas .print-demo{padding:0}
+ .ringkas .labelsheet>section{color:black}
+}
+.company-logo{max-inline-size:130px;max-block-size:72px;object-fit:contain}.thumb{border-radius:var(--r-s,6px);object-fit:cover}.img-link{padding:0;background:transparent;border:none;cursor:zoom-in}
+
+#tpl-list {min-width:0}
+.fol-p #tpl-list {display:contents}
+.ringkas .cfg-field{padding:12px}
+.ringkas .cfg-field .fg{margin-top:8px}
+.ringkas .sig .sig-row .sig-meta,.ringkas .sig .sig-row .sig-meta .num{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;max-inline-size:100%;line-height:1.5}
+.ringkas .sig .sig-row .sig-meta{display:block}
+.ringkas .sig .sig-row .grow{min-width:0}
+.ringkas .version-changes{display:grid;min-width:0;gap:8px}
+.ringkas .version-changes>div{display:grid;grid-template-columns:minmax(0,1.1fr) repeat(2,minmax(0,1fr));gap:10px;border-top:1px solid var(--line-2);padding-top:8px;overflow-wrap:anywhere}
+.ringkas .version-changes .changes-head,.ringkas .version-changes small{color:var(--ink-3);font-size:var(--type-label,12px)}
+.ringkas .version-changes small{display:none}
+@media(max-width:640px){
+ .ringkas .version-changes .changes-head{display:none}
+ .ringkas .version-changes .changes-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+ .ringkas .version-changes .changes-row b{grid-column:1/-1}
+ .ringkas .version-changes .changes-row small{display:block}
+ .ringkas .sig .sig-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:6px 10px}
+ .ringkas .sig .sig-row .fa{grid-column:2;justify-self:end;display:flex}
+ .ringkas .sig .sig-row .nm{display:block;max-inline-size:100%}
+}
+.ringkas .sig-h{flex-wrap:wrap}
+.ringkas .sig-up{flex-wrap:wrap}
+.ringkas .sig-up .btn{max-width:100%;white-space:normal;height:auto;padding-block:6px}
+.ringkas .whitespace {white-space:pre-line;overflow-wrap:anywhere}
+.ringkas .print-sheet{display:block;width:100%;height:auto;break-inside:avoid}
+@media print{.ringkas .print-sheet+.print-sheet{break-before:page}.ringkas .sheets-print{max-width:100%;width:100%}}
+
+
+/* Keep the native filter strip responsive when the three shortcuts share it with another control. */
+.ringkas .bar:has(> .perq){flex-wrap:wrap}
+.ringkas .bar>.perq,.ringkas .bar>.push:has(.perq){max-width:100%;min-width:0}
+.ringkas .bar>.perq>.segc{max-width:100%;flex-shrink:0}
+.ringkas .bar>.perq>.cb{max-width:100%}
+.ringkas .bar>.perq>.cb .v{white-space:normal;overflow-wrap:anywhere}
+@container main (width < 800px){
+ .ringkas .bar:has(> .find)>.perq{flex:1 0 100%;order:3}
+ .ringkas .bar:has(> .perq)>.find{flex:1 1 128px}
+ .ringkas .bar>.sel{min-width:0}
+}
+@container main (width < 525px){
+ .ringkas .bar:has(> .perq)>.sel{max-width:100%}
+ .ringkas #product-number{display:none}
+ .ringkas .bar>.push:has(#product-number){display:none}
+}
+.ringkas :is(.tiles,.stats) .stat-v.tight{font-size:var(--type-title,16px)}
+.ringkas :is(.tiles,.stats) .stat-v.tighter{font-size:var(--type-prose,14px)}
+.ringkas :is(.tiles,.stats) .stat-v.separate .amt{white-space:normal;overflow-wrap:normal}
+.ringkas :is(.tiles,.stats):has(.stat-v.widest){grid-template-columns:minmax(0,1fr)}
+
+.ringkas .ds-wide{display:inline-flex}
+.ringkas .ds-narrow{display:none}
+@media(max-width:760px){
+ .ringkas .ds-wide{display:none}
+ .ringkas .ds-narrow{display:inline-flex}
+ .ringkas .bar:has(#doc-q){flex-wrap:wrap}
+ .ringkas .bar:has(#doc-q)>.find{flex:1 0 100%}
+ .ringkas .bar:has(#doc-q)>.push.row{margin-left:auto}
+}
+
+
+.ringkas .auth-v{background-color:var(--sidebar);background-image:linear-gradient(160deg,var(--sidebar-accent),var(--sidebar) 52%,var(--sidebar-border))}
+.ringkas .auth-in>div:has(>.segc){display:grid;gap:var(--g12,12px)}
+.ringkas .auth-in>div:has(>.segc)>.segc{justify-self:start}
+.ringkas[data-product=kasir]:not([data-tema=gelap]){--chart-1:var(--primary);--chart-2:#34687e}
+.ringkas[data-product=jogja]:not([data-tema=gelap]){--chart-1:var(--primary);--chart-2:#4871a0}
+.ringkas .auth-in .btn-p:only-of-type{width:100%}
+
+.ringkas :is(.tiles,.stats) .stat{grid-template-columns:minmax(0,1fr)}
+.ringkas :is(.tiles,.stats) .stat-v{min-width:0;max-width:100%}
+.ringkas .stat .stat-n{min-width:0;overflow-wrap:normal}
+
+.vault-code,.vault-rows .clip{overflow-wrap:anywhere;white-space:normal;word-break:normal}
+.vault-rows .vault-copy span{max-width:157px;white-space:normal;text-align:start;line-height:1.35}
+.vault-rows .vault-copy{height:auto;min-height:32px;max-width:100%;padding-block:5px}
+[data-test=backups-page] .row,[data-test=save-external-dialog] .row,[data-test=key-dialog] .row,[data-test=recovery-dialog] .row{flex-wrap:wrap}
+[data-test=backups-page] .btn,[data-test=save-external-dialog] .btn,[data-test=key-dialog] .btn,[data-test=recovery-dialog] .btn{max-width:100%}
+[data-test=backups-page] .btn span{overflow-wrap:anywhere;white-space:normal}
+@media (max-width:700px){.vault-rows .vault-copy span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.vault-rows .vault-copy{padding:5px;width:32px}.vault-rows tr>:last-child{width:82px!important}}
+
+/* Keep the compact face. Its transparent edges receive touch events within the group padding. */
+@media screen and (max-width:640px), screen and (pointer:coarse) {
+ :root.ringkas .segc {row-gap:4px}
+ :root.ringkas .segc>button {position:relative;min-width:44px;min-height:40px}
+ :root.ringkas .segc>button::after {content:"";position:absolute;inset:-2px 0}
+}
+
+@media screen and (max-width:640px), screen and (pointer:coarse) {
+ :root.ringkas .btn.btn-p {position:relative;min-height:44px}
+ :root.ringkas .btn.btn-p::after {content:"";position:absolute;inset:50% 0 auto;height:48px;transform:translateY(-50%)}
+}
+
+@media screen and (max-width:640px), screen and (pointer:coarse) {
+ :root.ringkas #all-docs .edition-project {display:flex;align-items:center;min-height:44px}
+}
+
+@media screen and (max-width:640px), screen and (pointer:coarse) {
+ :root.ringkas label.checkline:has(input:is([type=checkbox],[type=radio])) {min-height:44px}
+ :root.ringkas .btn.v3-stock-label[data-act=labels-list] {position:relative}
+ :root.ringkas .btn.v3-stock-label[data-act=labels-list]::after {content:"";position:absolute;inset:50% auto auto 50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+}

@@ -1,14 +1,18 @@
 # AGENTS.md
 
-## Current Owner directive · prototype-first replacement
+## S27 · Direct HTML delivery · 2027-01-02
 
-The Owner rejected the previous merge's visual implementation. Production cutover stays on hold pending explicit personal review. A successful test run, new build or merge cannot lift that hold. Earlier permission to proceed by automated checks alone is superseded. The designated coordinator owns Git writes, operational checks and delivery.
+The latest Owner mandate authorizes a protected release of this candidate only after both applications meet the operational and visual requirements and all mandatory checks pass. This conditional authority supersedes the prior review hold for qualifying candidates. No personal design acceptance, future deployment approval or removal of access protection follows. The designated coordinator sequences the two releases using the existing isolated pipelines and verifies the running revisions. Preserve Basic Auth, email authentication, mandatory Owner two-factor authentication, role checks, private files, persistent data and the previous deployable revision.
 
-Use the Jogja entry with SHA-256 `9ae01e5952cdaa137f80317f8417b752e55d9d91297342eb96a818f8690355e4` and its complete dependencies. Inspect the PALAPA R5 reference read-only and the matching Jogja entry in Playwright before changing a page family. Implement that structure first with authenticated Laravel data and transactions. Compare the rendered reference and candidate in the same state and viewport. Keep the map of active route families and necessary service-backed differences in [04-UI-UX](docs/04-UI-UX.md). Never package prototype scripts, synthetic records or an alternate application shell. Keep operator-provisioned marks private.
+Maintain a supplier workspace per project. Preserve company and capability checks on every read, change, report and file. Preserve issued document snapshots, signed file versions and payment history.
+
+The approved source is Jogja V3 (Corporate Petrol), SHA-256 `9ae01e5952cdaa137f80317f8417b752e55d9d91297342eb96a818f8690355e4`. Laravel assembles `resources/jogja/index.html` with the authorized state. The browser loads the adopted HTML, CSS and classic scripts from `public/jogja`. The typed bundle supplies isolated service utilities. Historical React layouts and standalone fixtures are outside the live rendering path. Do not ship fixture data, test identities, synthetic business workflows, raw file previews or private branding.
+
+For every interface change, read the latest applicable PALAPA design decisions and the active design contract first. Inspect the corresponding local PALAPA screen read-only with Playwright and compare the supplied Jogja V3 reference. Reuse its native implementation, then compare the authenticated application at matching roles, viewport, content and state. Check responsive layout, resizing, scrolling, input, focus, menus, dialogs and keyboard and touch actions. Preserve compact proportions and usable hit areas. Correct deviations before declaring the change complete. See [04-UI-UX](docs/04-UI-UX.md).
 
 ## Previous release directive · historical
 
-The Owner authorized the Latansa integration and conditional release. Release evidence and a fresh verified backup remain mandatory. The coordinator owns release operations. This order leaves PALAPA UNY read-only and distinct from both Latansa products.
+The Owner authorized the Latansa integration and conditional release. Release evidence remains mandatory. The one-time empty-data exception in docs/07-DEPLOYMENT.md applies to the separate backup gate. Built-in migration safeguards remain in force. The coordinator owns release operations. This order leaves PALAPA UNY read-only and distinct from both Latansa products.
 
 - Use the frozen HTML `LATANSA-HTML-V3-20270102.2` for the visual baseline. Follow [04-UI-UX](docs/04-UI-UX.md) for permanent PALAPA inheritance, responsive behavior and verification on real Laravel routes.
 - Reuse Laravel, PostgreSQL and working Inertia flows. Local synthetic fixtures are confined to disposable test environments. Product pages must use authenticated requests, company-scoped queries, policy checks and transactions. Never ship the preview provider, role switch, mock accounts, browser-issued documents or invented costs.
