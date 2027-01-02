@@ -143,7 +143,7 @@ function render(keep=false,focus=false){
  if(['masuk','verifikasi'].includes(path[0])){location.replace('/dashboard');return}
  if(Bridge.protected?.(path))return;
  const limit=AppData.limited();view=limit?AppData.limitView(limit):AppData.page()||controller.page()||denied();const prefs=(!limit&&controller.prefs?.())||{pins:[],recents:[]};prefs.rail=!!load('rail',false);
- ctrl={user,brand,items:limit?[nav('akun','Profil dan keamanan','user')]:controller.navigation(),counts:!limit&&controller.counts?.()||{},preferences:prefs,projects:!limit&&controller.projects?.()||[],company:!limit&&controller.company?.()||'',meta:context?.meta||'',actions:context?.actions||'',notes:(limit?[]:controller.notifications()).map(n=>({...n,readAt:noteRead.has(n.id)}))};
+ ctrl={user,brand,items:limit?[...(limit==='first-company'?[nav('pengaturan','Perusahaan','building',false,'#pengaturan/perusahaan')]:[]),nav('akun','Profil dan keamanan','user')]:controller.navigation(),counts:!limit&&controller.counts?.()||{},preferences:prefs,projects:!limit&&controller.projects?.()||[],company:!limit&&controller.company?.()||'',meta:context?.meta||'',actions:context?.actions||'',notes:(limit?[]:controller.notifications()).map(n=>({...n,readAt:noteRead.has(n.id)}))};
  view.route=path[0];document.title=view.title+' · '+brand;
  app.innerHTML=String(U.layout(ctrl,view,context?{open:false,mode:'kartu'}:null));
  // Use the visible caption itself for the accessible name. Keep the key legend a separate word.

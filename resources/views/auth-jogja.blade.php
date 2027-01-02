@@ -13,8 +13,8 @@
     ];
     $entrySource = file_get_contents(resource_path('jogja/index.html'));
     $head = \Illuminate\Support\Str::before($entrySource, '<script');
-    $mark = \App\Support\WorkspaceBrand::mark(false);
-    $head = \App\Support\DirectHtml::assets(str_replace('__JOGJA_FAVICON__', e($mark ?? '/favicon.svg'), $head));
+    $mark = \App\Support\WorkspaceBrand::mark(false) ?? '/favicon.svg';
+    $head = \App\Support\DirectHtml::assets(str_replace('__JOGJA_FAVICON__', e($mark), $head));
 @endphp
 {!! \Illuminate\Support\Str::before($head, '</head>') !!}
   <meta name="csrf-token" content="{{ csrf_token() }}">

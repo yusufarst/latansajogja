@@ -6,8 +6,10 @@ const AppData=(()=>{
 const people=[['owner','Owner'],['admin','Admin Operasional']];
  const profile=()=>user,roles=()=>boot.state.staff?.length?boot.state.staff:[user],thisRole=()=>user;
  const settings=()=>({}),company=()=>brand,shop=()=>({name:brand});
- const limited=()=>!Object.keys(registry.store['org:companies']).length?'site':null;
- const limitView=()=>path[0]==='akun'?account():page('Akses terbatas',bodyCard(empty('Tidak ada perusahaan yang dapat diakses','Hubungi Owner untuk mengubah cakupan akses.',B('Profil dan keamanan','#akun','user'),'lock')),'');
+ const limited=()=>Object.keys(registry.store['org:companies']).length?null:(isOwner?'first-company':'site');
+ const limitView=limit=>path[0]==='akun'?account():limit==='first-company'&&isOwner?
+  page('Perusahaan',h`${head('Perusahaan')}${bodyCard(empty('Belum ada perusahaan','Tambahkan perusahaan pertama untuk mulai membuat proyek dan dokumen.',B('Tambah perusahaan','company-new','plus','p', {data:{action:'A-CO-01'}}),'building'))}`,'pengaturan'):
+  page('Akses terbatas',bodyCard(empty('Tidak ada perusahaan yang dapat diakses','Hubungi Owner untuk mengubah cakupan akses.',B('Profil dan keamanan','#akun','user'),'lock')),'');
  const authorized=right=>Boolean(user[right]);
  const store=(key,data,message,area)=>Bridge.store(key,data,message,area);
  const log=()=>{};
