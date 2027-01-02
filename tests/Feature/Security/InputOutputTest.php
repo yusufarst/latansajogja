@@ -84,6 +84,8 @@ test('saving items recomputes every line amount and the project total, and a pro
     $client = Client::factory()->create();
     $this->actingAs($admin);
 
+    // The prefix uses the current business year in Jakarta. Freeze the application clock used by RecordNumber.
+    $this->travelTo(CarbonImmutable::parse('2026-06-10 03:00:00', 'UTC'));
     // A project: number, status and version are the server's; a company out of scope is refused.
     $this->post('/projects', [
         'company_id' => $company->id, 'client_id' => $client->id, 'title' => 'Proyek Contoh', 'channel' => 'reguler', 'client_uuid' => (string) Str::uuid(),
@@ -121,11 +123,13 @@ test('a stock record takes its number, status, posting and value from the server
         'lines' => [['product_id' => $product->id, 'quantity' => '4', 'unit_cost' => 2_500, 'value' => 1, 'amount' => 1, 'cost_incomplete' => true]],
     ])->assertSessionHasNoErrors();
 
+    // PostgreSQL stamps a posted receipt to the transaction's second, independently of the application test clock.
+    $postedAt = CarbonImmutable::parse(DB::scalar('select transaction_timestamp()::timestamptz(0)'));
     $record = StockRecord::query()->sole();
     $movement = DB::table('stock_movements')->sole();
     $balance = DB::table('stock_balances')->where('product_id', $product->id)->first();
     expect($record->number)->toBe('TB-C001-2026-0001')->and($record->status)->toBe('posted')->and($record->sequence)->toBe(1)
-        ->and($record->posted_by)->toBe($owner->id)->and($record->posted_at->year)->toBe((int) now()->year)
+        ->and($record->posted_by)->toBe($owner->id)->and($record->posted_at->equalTo($postedAt))->toBeTrue()
         ->and((int) $movement->value)->toBe(10_000)->and((int) $balance->value)->toBe(10_000)->and((bool) $balance->cost_incomplete)->toBeFalse();
 
     // A company out of the admin's scope is refused, with nothing written.

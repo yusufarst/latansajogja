@@ -147,7 +147,7 @@ test.describe('S11 Tagihan & Pembayaran', () => {
         await row.locator('[data-test="mark-billed"]').click();
         const mark = page.getByRole('dialog');
         await expect(mark.getByLabel('Tanggal ditagihkan').and(mark.locator('input[type="date"]'))).not.toHaveValue('');
-        await expect(mark.getByLabel('Jatuh tempo')).not.toHaveValue('');
+        await expect(mark.getByLabel('Jatuh tempo').and(mark.locator('input[type="date"]'))).not.toHaveValue('');
         await mark.locator('[data-test="billing-mark-submit"]').click();
         await dismissToast(page, /^Ditandai sudah ditagihkan\. Jatuh tempo \d/);
         await expect(row.locator('[data-test="billing-state"]')).toHaveText('Ditagihkan');

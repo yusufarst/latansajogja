@@ -1405,7 +1405,9 @@
     padding-bottom: 4px;
 }
 .ringkas .native-status-tabs {
-    overflow: auto;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
     max-width: 100%;
     flex-wrap: nowrap;
     scrollbar-width: none;
@@ -1640,4 +1642,12 @@
 .ringkas [data-slot='alert'].text-destructive-foreground > [data-slot='alert-description'] {
     color: var(--destructive);
     background-color: var(--paper);
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+    .ringkas .shell .workspace-top .top-r :is([data-test='project-ready'], [data-test='work-panel-open']) {
+        min-width: 44px;
+        min-height: 44px;
+        flex-shrink: 0;
+    }
 }

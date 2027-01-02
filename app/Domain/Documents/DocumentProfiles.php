@@ -45,7 +45,8 @@ final class DocumentProfiles
 
         // Select recent drafts the current account can actually read, never issued files or another company's work.
         $drafts = Document::query()->visibleTo($user)->where('company_id', $company->id)->where('status', 'draft')
-            ->whereIn('type', array_column($types, 'code'))->orderByDesc('updated_at')->limit(100)
+            ->whereIn('type', array_column($types, 'code'))->with('project:id,number')
+            ->orderByDesc('updated_at')->orderByDesc('id')->limit(100)
             ->get(['id', 'type', 'project_id', 'document_date'])->map(static fn (Document $d) => [
                 'id' => $d->id, 'type' => $d->type, 'date' => $d->document_date->toDateString(),
                 'project' => $d->project?->number,

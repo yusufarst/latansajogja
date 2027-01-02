@@ -210,7 +210,15 @@ test('T-DASH-02 the owner page runs a bounded number of queries, whatever the ra
 
 test('T-DASH-02 the props of both compositions and the published examples follow contracts/dashboard.schema.json', function () {
     $schema = base_path('contracts/dashboard.schema.json');
-    $page = fn (string $query = '') => collect(dashboardProps($query))->except(['errors', 'name', 'auth', 'companies', 'companyFilter', 'sidebarOpen'])->all();
+    $page = static function (string $query = ''): array {
+        $props = dashboardProps($query);
+        // The shared workspace is checked independently from the strict dashboard data schema.
+        expect(array_keys($props['workspace']))->toBe(['active', 'company', 'recent'])
+            ->and($props['workspace']['active'])->toBeNull()
+            ->and($props['workspace']['recent'])->toBeArray();
+
+        return collect($props)->except(['errors', 'name', 'auth', 'companies', 'companyFilter', 'sidebarOpen', 'workspace'])->all();
+    };
 
     expect(SchemaCheck::errors($schema, $page()))->toBe([])
         ->and(SchemaCheck::errors($schema, $page('?periode=kustom&dari=2026-05-10&sampai=2026-05-05')))->toBe([])

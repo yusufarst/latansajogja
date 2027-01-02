@@ -88,11 +88,13 @@ export async function openingStock(page: Page, code: string, quantity: number): 
     await expect(page.getByRole('heading', { level: 1, name: 'Terima barang' })).toBeVisible();
     await page.getByLabel('Sumber').click();
     await page.getByRole('option', { name: 'Stok awal' }).click();
-    const company = page.getByRole('combobox', { name: 'Perusahaan', exact: true });
-    if (await company.isVisible()) {
-        await company.click();
-        await page.getByRole('option', { name: new RegExp(`^${COMPANY}`) }).click();
-    }
+    // Wait for the source popover to release the form before choosing its company.
+    const company = page.locator('#receipt-company');
+    await expect(company).toBeVisible();
+    await expect(company).toHaveAccessibleName('Perusahaan');
+    await company.click();
+    await page.getByRole('option', { name: new RegExp('^' + COMPANY + ' ') }).click();
+    await expect(company).toContainText(COMPANY);
     await page.getByLabel('No. surat jalan supplier').fill(`E2E-${code}-${Date.now()}`);
     const scan = page.locator('#receipt-scan');
     const input = page.locator('[data-test="receipt-quantity"]').first();

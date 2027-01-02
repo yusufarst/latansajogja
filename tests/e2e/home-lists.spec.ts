@@ -271,12 +271,14 @@ test.describe('T-SRCH-01 Pencarian cepat', () => {
     test('T-SRCH-01 Ctrl+K does not open over another dialog', async ({ page }) => {
         test.skip(isPhone(page), 'The shortcut exists from 768 px; phones use the search button.');
         await page.goto('/dashboard');
-        await page.getByRole('button', { name: 'Buat proyek', exact: true }).first().click();
+        const create = page.locator('[data-test="nav-new-project"]:visible');
+        await expect(create).toHaveAccessibleName('Proyek baru');
+        await create.click();
         await expect(page.getByRole('dialog', { name: 'Buat proyek' })).toBeVisible();
         await page.keyboard.press('Control+k');
         await expect(page.getByRole('dialog', { name: 'Pencarian cepat' })).toHaveCount(0);
         await page.keyboard.press('Escape');
-        // And the sidebar entry opens it when nothing else is open.
+        // And the Beranda search opens it when nothing else is open.
         await page.locator('[data-test="nav-search"]').click();
         await expect(page.getByRole('dialog', { name: 'Pencarian cepat' })).toBeVisible();
     });

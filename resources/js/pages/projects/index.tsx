@@ -1,7 +1,7 @@
 import { actions } from '@/lib/actions';
 import { Link, router, usePage } from '@inertiajs/react';
 import { ChevronDown, ChevronRight, Ellipsis, Plus } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import ProjectController from '@/actions/App/Http/Controllers/ProjectController';
 import { SelectField } from '@/components/companies/fields';
 import { ListPagination } from '@/components/list/list-pagination';
@@ -102,6 +102,16 @@ const defaults = { q: '', status: 'aktif', company: '', client: '' };
  * S-20 Semua proyek (A-PRJ-14): two-line rows below 1024 px; from 1024 px a table where Nomor and Klien sit under
  * Pekerjaan and PT/CV is left out (the number starts with the company code), and from 1440 px every column (§8.3, §10).
  */
+// Scroll the status row only. Moving the whole page loses the user's search position.
+function revealStatus(button: HTMLElement | null) {
+    const strip = button?.parentElement;
+    if (!strip || !button) return;
+    const bounds = strip.getBoundingClientRect();
+    const item = button.getBoundingClientRect();
+    const delta = Math.min(0, item.left - bounds.left) || Math.max(0, item.right - bounds.right);
+    if (delta) strip.scrollLeft += delta;
+}
+
 export default function ProjectsIndex({
     projects,
     filters,
@@ -120,6 +130,20 @@ export default function ProjectsIndex({
     const full = useMediaQuery('(min-width: 1440px)');
     const { navigating, slow, failed, retry } = useListLoad();
     const searchRef = useRef<HTMLInputElement>(null);
+    const statusRef = useRef<HTMLElement>(null);
+    useLayoutEffect(() => {
+        const strip = statusRef.current;
+        if (!strip) return;
+        const reveal = () =>
+            revealStatus(
+                strip.querySelector<HTMLButtonElement>('button:focus') ??
+                    strip.querySelector<HTMLButtonElement>('[aria-pressed="true"]'),
+            );
+        reveal();
+        const observer = new ResizeObserver(reveal);
+        observer.observe(strip);
+        return () => observer.disconnect();
+    }, [filters.status]);
     const [pickingClient, setPickingClient] = useState(false);
     const current = {
         q: filters.q,
@@ -170,12 +194,13 @@ export default function ProjectsIndex({
             topBar="wordmark"
             actions={newButton}
             tabs={
-                <nav className="tabs native-status-tabs" aria-label="Status proyek">
+                <nav ref={statusRef} className="tabs native-status-tabs overflow-x-auto" aria-label="Status proyek">
                     {Object.entries(statuses).map(([value, label]) => (
                         <button
                             key={value}
                             type="button"
                             aria-pressed={filters.status === value}
+                            onFocus={(event) => revealStatus(event.currentTarget)}
                             onClick={() => query.setFilters({ status: value })}
                         >
                             {label}

@@ -4024,12 +4024,35 @@
                             "items": {
                                 "type": "string"
                             }
+                        },
+                        "tax_invoices": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "integer"
+                                    },
+                                    "label": {
+                                        "type": "string"
+                                    },
+                                    "number": {
+                                        "type": "null"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "label",
+                                    "number"
+                                ]
+                            }
                         }
                     },
                     "required": [
                         "attachments",
                         "kinds",
-                        "referenced_kinds"
+                        "referenced_kinds",
+                        "tax_invoices"
                     ]
                 }
             },
@@ -8045,12 +8068,35 @@
                             "items": {
                                 "type": "string"
                             }
+                        },
+                        "tax_invoices": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "id": {
+                                        "type": "integer"
+                                    },
+                                    "label": {
+                                        "type": "string"
+                                    },
+                                    "number": {
+                                        "type": "null"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "label",
+                                    "number"
+                                ]
+                            }
                         }
                     },
                     "required": [
                         "attachments",
                         "kinds",
-                        "referenced_kinds"
+                        "referenced_kinds",
+                        "tax_invoices"
                     ]
                 }
             },

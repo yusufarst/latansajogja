@@ -152,6 +152,9 @@ test('T-OPS-02 a document number used twice fails the run', function () {
     expect(opsIntRun()[0])->toBe(0);
 
     // The database forbids it (unique index, final rows frozen), so both are lifted inside the test's transaction.
+    // Both independent uniqueness guards must exist before we simulate legacy corruption.
+    expect(DB::scalar("select count(*) from pg_indexes where schemaname = current_schema() and tablename = 'documents' and indexname in ('documents_number_unique', 'documents_printed_root_number_unique')"))->toBe(2);
+    DB::statement('drop index documents_printed_root_number_unique');
     DB::statement('drop index documents_number_unique');
     DB::statement('alter table documents disable trigger documents_freeze');
     DB::table('documents')->where('id', $second->id)->update(['sequence' => $first->sequence, 'number' => $first->number]);

@@ -33,7 +33,7 @@ export function RadioField({
                 {options.map((option) => (
                     <label
                         key={option.value}
-                        className="flex min-h-11 min-w-11 cursor-pointer items-center gap-2 text-sm md:min-h-9"
+                        className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-2 text-sm md:pointer-fine:min-h-9"
                     >
                         <input
                             type="radio"

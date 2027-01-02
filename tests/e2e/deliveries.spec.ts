@@ -290,7 +290,11 @@ test.describe('T-DLV-01 Surat Jalan', () => {
         await expect(submit).toBeEnabled();
         await snap(page, testInfo, 'serah-terima-dialog');
         await submit.click();
-        await expect(page.getByText('Serah terima dicatat.')).toBeVisible();
+        const confirmation = page.locator('[data-sonner-toast]').filter({ hasText: 'Serah terima dicatat.' });
+        await expect(confirmation).toBeVisible();
+        // Touch can leave focus on the toast over the row. Use its visible dismissal control.
+        await confirmation.getByRole('button', { name: 'Tutup', exact: true }).click();
+        await expect(confirmation).toBeHidden();
         const handover = deliveryRow(page);
         await expect(handover.locator('[data-test="delivery-status"]')).toHaveText('Diterima');
         await expect(handover).toContainText('Ibu Contoh');

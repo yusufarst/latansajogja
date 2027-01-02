@@ -43,11 +43,13 @@ async function receiveOpening(page: Page, code: string, name: string, quantity: 
     await expect(page.getByRole('heading', { level: 1, name: 'Terima barang' })).toBeVisible();
     await page.getByLabel('Sumber').click();
     await page.getByRole('option', { name: 'Stok awal' }).click();
-    const company = page.getByRole('combobox', { name: 'Perusahaan', exact: true });
-    if (await company.isVisible()) {
-        await company.click();
-        await page.getByRole('option', { name: /^C001/ }).click();
-    }
+    // Wait for the source popover to release the form before choosing its company.
+    const company = page.locator('#receipt-company');
+    await expect(company).toBeVisible();
+    await expect(company).toHaveAccessibleName('Perusahaan');
+    await company.click();
+    await page.getByRole('option', { name: new RegExp('^' + 'C001' + ' ') }).click();
+    await expect(company).toContainText('C001');
     await page.getByLabel('No. surat jalan supplier').fill(reference);
 
     // `3*` sets the quantity of the next add (IS-10); then the code is scanned.

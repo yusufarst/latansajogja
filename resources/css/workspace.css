@@ -1789,7 +1789,9 @@ html.ringkas body,
         font-size: 16px;
         min-height: 44px;
     }
-    .ringkas .auth .auth-in form button[type='submit'],
+    .ringkas .auth .auth-in form button[type='submit'].btn-p {
+        min-height: 48px;
+    }
     .ringkas .native-account-tabs :is(a, button),
     .ringkas .ib.native-attention {
         min-height: 44px;

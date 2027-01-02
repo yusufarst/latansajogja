@@ -168,7 +168,7 @@ export function NativeAttention() {
                     type="button"
                     className="ib native-attention"
                     title="Perlu perhatian"
-                    aria-label={`Perlu perhatian (${entries.length})`}
+                    aria-label={`Perlu perhatian, ${entries.length}`}
                 >
                     <Bell className="i" aria-hidden="true" />
                     {entries.length > 0 && (
