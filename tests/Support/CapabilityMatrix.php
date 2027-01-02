@@ -418,8 +418,13 @@ final class CapabilityMatrix
             $class = $method->getDeclaringClass();
             preg_match_all('/\$this->(\w+)\(/', $src, $calls);
             foreach (array_unique($calls[1]) as $name) {
-                if ($name !== $method->getName() && $class->hasMethod($name) && $class->getMethod($name)->getFileName() === $file) {
-                    $src .= $this->methodSource($class->getMethod($name), false);
+                if ($name === $method->getName() || ! $class->hasMethod($name)) {
+                    continue;
+                }
+                // Report routes delegate to the shared parent controller's show() method.
+                $called = $class->getMethod($name);
+                if ($called->getFileName() === $file || str_starts_with($called->getDeclaringClass()->getName(), 'App\\Http\\Controllers\\')) {
+                    $src .= $this->methodSource($called, false);
                 }
             }
         }

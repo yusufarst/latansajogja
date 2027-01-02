@@ -2112,7 +2112,9 @@
                     "phone_bottom_bar": false
                 }
             ],
-            "frontend": [],
+            "frontend": [
+                "resources/js/pages/reports/show.tsx"
+            ],
             "endpoints": [
                 {
                     "method": "GET",
@@ -13537,8 +13539,11 @@
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
-                    "inertia": [],
+                    "inertia": [
+                        "reports/show"
+                    ],
                     "response": [
+                        "inertia page",
                         "json"
                     ],
                     "idempotency": [],
@@ -13604,8 +13609,11 @@
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
-                    "inertia": [],
+                    "inertia": [
+                        "reports/show"
+                    ],
                     "response": [
+                        "inertia page",
                         "json"
                     ],
                     "idempotency": [],
@@ -13672,8 +13680,11 @@
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
-                    "inertia": [],
+                    "inertia": [
+                        "reports/show"
+                    ],
                     "response": [
+                        "inertia page",
                         "json"
                     ],
                     "idempotency": [],
@@ -13805,8 +13816,11 @@
                     "password_confirmation": null,
                     "form_request": null,
                     "record_parameters": [],
-                    "inertia": [],
+                    "inertia": [
+                        "reports/show"
+                    ],
                     "response": [
+                        "inertia page",
                         "json"
                     ],
                     "idempotency": [],
