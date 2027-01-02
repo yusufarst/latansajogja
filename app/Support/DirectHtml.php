@@ -39,9 +39,9 @@ final class DirectHtml
             'state' => (new DirectData($actor))->read(),
         ];
         $payload = json_encode($bootstrap, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
-        $white = e(WorkspaceBrand::mark() ?? '');
-        $color = e(WorkspaceBrand::mark(false) ?? '');
-        $html = str_replace('__JOGJA_FAVICON__', $color ?: '/favicon.svg', $html);
+        $white = e(WorkspaceBrand::mark() ?? '/favicon.svg');
+        $color = e(WorkspaceBrand::mark(false) ?? '/favicon.svg');
+        $html = str_replace('__JOGJA_FAVICON__', $color, $html);
         $html = self::assets($html);
         $pdf = '';
         $manifest = public_path('build/manifest.json');
