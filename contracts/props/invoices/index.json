@@ -483,6 +483,9 @@
                         "semua"
                     ]
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "today": {
                     "type": "string"
                 }
@@ -496,6 +499,7 @@
                 "overdueOptions",
                 "payment",
                 "paymentOptions",
+                "pinnedProjects",
                 "today"
             ]
         },
@@ -959,6 +963,9 @@
                         "semua"
                     ]
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "today": {
                     "type": "string"
                 }
@@ -972,6 +979,7 @@
                 "overdueOptions",
                 "payment",
                 "paymentOptions",
+                "pinnedProjects",
                 "today"
             ]
         }

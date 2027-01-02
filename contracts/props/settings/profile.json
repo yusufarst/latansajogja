@@ -10,13 +10,25 @@
     "roles": {
         "admin": {
             "type": "object",
-            "properties": {},
-            "required": []
+            "properties": {
+                "pinnedProjects": {
+                    "type": "array"
+                }
+            },
+            "required": [
+                "pinnedProjects"
+            ]
         },
         "owner": {
             "type": "object",
-            "properties": {},
-            "required": []
+            "properties": {
+                "pinnedProjects": {
+                    "type": "array"
+                }
+            },
+            "required": [
+                "pinnedProjects"
+            ]
         }
     }
 }

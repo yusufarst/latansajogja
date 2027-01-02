@@ -75,6 +75,9 @@
                         "rows"
                     ]
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "preview": {
                     "type": "null"
                 }
@@ -84,6 +87,7 @@
                 "expired",
                 "kinds",
                 "limits",
+                "pinnedProjects",
                 "preview"
             ]
         }

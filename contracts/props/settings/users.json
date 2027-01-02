@@ -11,6 +11,9 @@
         "owner": {
             "type": "object",
             "properties": {
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "users": {
                     "type": "array",
                     "items": {
@@ -222,6 +225,7 @@
                 }
             },
             "required": [
+                "pinnedProjects",
                 "users"
             ]
         }

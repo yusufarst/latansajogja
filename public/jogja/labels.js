@@ -36,7 +36,10 @@ window.JogjaLabels=(()=>{
    for(const box of items){
     if(!box.closest('label')){
      const hit=document.createElement('label');
-     hit.className='label-choice';box.before(hit);hit.appendChild(box)
+     // This hit area selects the product, independently of the row's detail link.
+     hit.className='label-choice';
+     hit.addEventListener('click',event=>event.stopPropagation());
+     box.before(hit);hit.appendChild(box)
     }
     const x=Warehouse.product(box.dataset.key);
     box.disabled=!x||x.active===false;

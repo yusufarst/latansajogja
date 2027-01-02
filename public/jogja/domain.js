@@ -5,7 +5,10 @@ const canScope=key=>Object.hasOwn(companies,key)&&user.grants.includes(String(ke
 let scope=canScope(load('company'))?load('company'):Object.keys(companies).find(canScope)||'';
 const org=()=>companies[scope],byKey=(code,key)=>code+'-'+scope+'-'+key;
 const item=(name,n,unit,price,spec='')=>({name,n,unit,price,spec});
-const make=p=>({issued:{},drafts:{},versions:{},proofs:{},skips:{},events:[],extra:[],tax:'Tanpa PPN',items:[],costs:[],payments:[],...p});
+const isPkp=key=>!!companies[key]?.taxes?.findLast(t=>t.start<=datestring())?.pkp;
+const defaultTax=key=>isPkp(key)?'Belum termasuk PPN':'Tanpa PPN';
+const projectTax=p=>p.items.length&&isPkp(p.scope)?p.tax:defaultTax(p.scope);
+const make=p=>({issued:{},drafts:{},versions:{},proofs:{},skips:{},events:[],extra:[],tax:defaultTax(p.scope),items:[],costs:[],payments:[],...p});
 const all=load('records',[]).map(make);
 const persist=()=>false,projects=()=>all.filter(t=>canScope(t.scope)&&t.scope===scope),findProject=id=>projects().find(p=>p.id===id)||(buy?registry.purchaseSheets.find(p=>p.scope===scope&&p.id===id):null);
 // Existing two-field snapshots have only text and a date. Do not invent an actor or a time.
@@ -177,7 +180,7 @@ on('project-copy',async(b,d)=>{const p=findProject(d.id);if(!p)return;const link
 on('pin',(b,d)=>{const f=prefs(),pin=f.pins.includes(d.id);if(!findProject(d.id))return;f.pins=pin?f.pins.filter(x=>x!==d.id):[d.id,...f.pins];save('visits-'+scope,f);repaint();tell(pin?'Sematan dilepas':'Proyek disematkan')});
 let lastDeleted=null,expiryTimer,focusNew=false;
 let setup=null,stepN=0,bypass=false,correcting=false,goodsDraft=null;
-const infoFields=(x,create=false)=>h`<div class="fg fg-a">${field('name','Nama proyek',x.name,{full:true,required:true,limit:200})}${field('company','Perusahaan',x.scope,{options:scopeList().filter(([k])=>!create||companies[k].active!==false),disabled:!create||scopeList().length===1})}${field('buyer','Klien',x.buyer,{required:true,readonly:!!x.billed})}${field('unit','Unit',x.unit,{optional:true,readonly:!!x.billed})}${field('pic','Narahubung',x.pic,{optional:true})}${field('channel','Kanal',x.channel,{options:['Reguler','SIPLAH']})}${field('tax','Pajak',x.tax,{options:['Tanpa PPN','Belum termasuk PPN','Sudah termasuk PPN'],disabled:!!x.billed})}</div>`;
+const infoFields=(x,create=false)=>h`<div class="fg fg-a">${field('name','Nama proyek',x.name,{full:true,required:true,limit:200})}${field('company','Perusahaan',x.scope,{options:scopeList().filter(([k])=>!create||companies[k].active!==false),disabled:!create||scopeList().length===1})}${field('buyer','Klien',x.buyer,{required:true,readonly:!!x.billed})}${field('unit','Unit',x.unit,{optional:true,readonly:!!x.billed})}${field('pic','Narahubung',x.pic,{optional:true})}${field('channel','Kanal',x.channel,{options:['Reguler','SIPLAH']})}${field('tax','Pajak',x.tax,{options:['Tanpa PPN','Belum termasuk PPN','Sudah termasuk PPN'],disabled:!create||!isPkp(x.scope),note:create?'Tanpa barang, pajak mengikuti pengaturan perusahaan.':'Ubah pajak di Barang & harga.'})}</div>`;
 const itemFields=(x={})=>h`<div class="fg fg-a">${field('name','Nama barang atau jasa',x.name,{required:true,full:true})}${field('spec','Spesifikasi',x.spec,{optional:true,full:true})}${field('n','Jumlah',x.n||1,{type:'number',required:true,min:0.001,step:0.001,max:100000})}${field('unit','Satuan',x.unit||'unit',{required:true})}${field('price','Harga jual satuan (Rp)',x.price,{type:'number',min:0,max:99999999999,full:true,required:true})}</div>`;
 function editItem(p,n=-1){
  if(!manage||!p||LJ.ro(p)||p.delivery||p.billed)return;const adding=n<0;
@@ -448,7 +451,7 @@ function reviewSetup(t){
  const section=(i,label,rows)=>h`<section data-key="ringkas-${i}"><header><h3>${label}</h3>${B('Ubah','correct-step',null,'t',{aria:'Ubah '+label.toLowerCase(),small:true,data:{id:i}})}</header>
  <dl>${rows.filter(Boolean).map(([l,v,wide])=>h`<div${at({class:wide?'w':null})}><dt>${l}</dt><dd>${v}</dd></div>`)}</dl></section>`;
  const sumInfo=figures(t);
- return h`<div class="stp-v">${section(0,'Data utama',[['Nama proyek',t.name,true],['Perusahaan',companies[t.scope].name],['Klien',t.buyer],t.unit&&['Unit',t.unit],t.pic&&['Narahubung',t.pic],['Kanal',t.channel],['Pajak',t.tax]])}
+ return h`<div class="stp-v">${section(0,'Data utama',[['Nama proyek',t.name,true],['Perusahaan',companies[t.scope].name],['Klien',t.buyer],t.unit&&['Unit',t.unit],t.pic&&['Narahubung',t.pic],['Kanal',t.channel],['Pajak',projectTax(t)]])}
  ${section(1,'Barang & harga',t.items.length?[...t.items.map(x=>[x.name,fmt(x.n)+' '+x.unit+' × '+rp(x.price)+' = '+rp(lineValue(x)),true]),sumInfo.tax&&['PPN',amount(sumInfo.tax)],['Total',amount(sumInfo.value)]]:[['Rincian','Barang dapat ditambahkan di Data proyek.']])}</div>`
 }
 function creation(){
@@ -459,7 +462,16 @@ function creation(){
  const foot=h`${stepN?B('Kembali','previous-step'):B('Batal','#proyek')}<span class="stp-e"></span>${send(stepN===2?'Buat proyek':correcting?'Periksa kembali':'Lanjutkan',null,'p',stepN===2?'A-PRJ-01':'')}`;
  return page('Buat proyek',h`<div class="stp-pg">${head('Buat proyek',{crumb:crumb([['Daftar proyek','#proyek'],['Buat proyek']])})}<form id="setup" novalidate>${U.steps({now:stepN,done:stepN,list:steps,body,foot,state:i=>i===stepN?'now':i<stepN?'done':'next',act:'step'})}</form></div>`,'proyek')
 }
-function readSetup(){if(!setup||!$('#setup')||stepN!==0)return;const values=Object.fromEntries(new FormData($('#setup')));for(const k of ['name','unit','pic','channel','tax','buyer'])if(k in values)setup[k]=values[k];if(canScope(values.company))setup.scope=values.company;setup.changed=true}
+function readSetup(){
+ const form=$('#setup');if(!setup||!form||stepN!==0)return;
+ const values=Object.fromEntries(new FormData(form));
+ for(const k of ['name','unit','pic','channel','buyer'])if(k in values)setup[k]=values[k];
+ if(canScope(values.company)&&values.company!==setup.scope){
+  setup.scope=values.company;setup.tax=defaultTax(setup.scope);
+  form.elements.tax.disabled=!isPkp(setup.scope);form.elements.tax.value=setup.tax
+ }else if(values.tax&&isPkp(setup.scope))setup.tax=values.tax;
+ setup.changed=true
+}
 function toStep(n){
  if(!setup||!$('#setup'))return;
  if(stepN===0){
@@ -479,7 +491,7 @@ function toStep(n){
   $('.stp-h h2')?.focus({preventScroll:true});$('.stp-b')?.scrollIntoView({block:'start'});return
  }
  if(!manage||!canScope(setup.scope)||LJ.ro(setup))return tell('Pilih perusahaan aktif.','warn');if(!LJ.capture(setup,setup))return;for(const row of setup.items)LJ.linkItem(setup,row);
-return Bridge.saveProject(setup)
+return Bridge.saveProject({...setup,tax:projectTax(setup)})
 }
 on('correct-step',(_,{id})=>{correcting=true;toStep(+id)});
 on('step',(b,d)=>{correcting=false;toStep(+d.n)});on('previous-step',()=>{correcting=false;toStep(stepN-1)});

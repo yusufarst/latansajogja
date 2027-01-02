@@ -135,6 +135,9 @@
                         ]
                     }
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "record": {
                     "type": "object",
                     "properties": {
@@ -292,6 +295,7 @@
                 "availability",
                 "canSeeCosts",
                 "lines",
+                "pinnedProjects",
                 "record"
             ]
         },
@@ -422,6 +426,9 @@
                         ]
                     }
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "record": {
                     "type": "object",
                     "properties": {
@@ -579,6 +586,7 @@
                 "availability",
                 "canSeeCosts",
                 "lines",
+                "pinnedProjects",
                 "record"
             ]
         }

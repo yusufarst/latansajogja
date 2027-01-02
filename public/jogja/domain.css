@@ -27,7 +27,7 @@
 .ringkas .palapa-add-docs .picks .ck{flex-wrap:nowrap}
 .ringkas .palapa-add-docs .ck>span{min-width:0;overflow-wrap:anywhere}
 .ringkas .palapa-add-docs .ck small{font-weight:400}
-@media(pointer:coarse){.ringkas .org-switch button[data-pop=company]{min-height:44px}}
+@media screen and (pointer:coarse),screen and (max-width:900px){.ringkas .org-switch button[data-pop=company]{min-height:44px}}
 .ringkas .bar.rpt-filters{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .ringkas .bar.rpt-filters .sel{flex:0 1 auto;width:auto;field-sizing:content;min-width:min(132px,100%);max-width:100%}
 .ringkas .bar.rpt-filters #profit-one{max-width:min(100%,344px)}
@@ -383,15 +383,27 @@
  :root.ringkas .btn.v3-stock-label[data-act=labels-list]::after {content:"";position:absolute;inset:50% auto auto 50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 }
 
-/* Keep master rows numbered when tables turn into cards. The label owns the whole checkbox hit area. */
+/* Keep master rows numbered in card layout. The 17px mark sits inside the 44px checkbox. */
 @media screen and (max-width:640px) {
  :root.ringkas #md-table .tb tbody td.no {display:inline-flex;align-items:center;justify-content:center;color:var(--ink-2)}
+ :root.ringkas #md-table .tb tbody tr:has(>td.sel1 .label-choice) {padding-left:58px}
  :root.ringkas #md-table .tb tbody tr:has(>td.sel1)>td.no {position:absolute;left:0;top:44px;width:44px;padding:0}
  :root.ringkas #md-table .tb tbody td.sel1:has(.label-choice) {left:0;top:0;width:44px;padding:0}
  :root.ringkas .top .pt-b[data-pop=proyek] {min-height:44px}
 }
 @media screen and (max-width:640px), screen and (pointer:coarse) {
- :root.ringkas #md-table .sel1 .label-choice {display:grid;place-items:center;width:44px;height:44px}
+ :root.ringkas #md-table .sel1 .label-choice {display:grid;position:relative;z-index:1;place-items:center;width:44px;height:44px;touch-action:manipulation;cursor:pointer}
+ :root.ringkas #md-table .label-choice input {
+  appearance:none;width:44px;height:44px;display:grid;place-items:center;position:relative;cursor:inherit;
+ }
+ :root.ringkas #md-table .label-choice input::before {
+  content:"";width:17px;height:17px;box-sizing:border-box;border:1px solid var(--ink-3);border-radius:3px;
+ }
+ :root.ringkas #md-table .label-choice input:checked::before {background:var(--navy);border-color:var(--navy)}
+ :root.ringkas #md-table .label-choice input:checked::after {
+  content:"";position:absolute;width:6px;height:10px;top:16px;left:19px;border:solid var(--primary-foreground);border-width:0 2px 2px 0;transform:rotate(45deg);
+ }
+ :root.ringkas #md-table .label-choice input:disabled {opacity:.5;cursor:default}
  :root.ringkas .auth .in, :root.ringkas .auth .affix .in {min-height:44px}
  :root.ringkas .auth .affix {min-height:46px}
  :root.ringkas .top .bn-b[data-act=ready] {min-width:44px;min-height:48px}
@@ -404,4 +416,9 @@
 /* The compact search button keeps the same spoken caption as the full-width control. */
 @media screen and (max-width:1180px) {
  :root.ringkas .top .cmd span {display:block;position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
+
+@media (forced-colors:active) {
+ :root.ringkas #md-table .label-choice input {appearance:auto;width:17px;height:17px}
+ :root.ringkas #md-table .label-choice input::before, :root.ringkas #md-table .label-choice input::after {content:none}
 }

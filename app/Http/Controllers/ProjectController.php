@@ -128,12 +128,17 @@ class ProjectController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = self::validateProject($request, creating: true);
-        $data += $request->validate(['tax_mode' => ['sometimes', Rule::enum(TaxMode::class)]]);
         $data += $request->validate(ProjectItemsController::rowRules(creating: true), [
             'items.*.quantity.regex' => __('projects.quantity_format'),
             'items.max' => __('projects.too_many_rows'),
         ]);
         $user = $request->user();
+
+        // A-PRJ-01 always starts with the company default. A tax choice belongs
+        // only to the validated price grid (A-PRJ-04, same projects.manage grant).
+        if (! empty($data['items'])) {
+            $data += $request->validate(['tax_mode' => ['sometimes', Rule::enum(TaxMode::class)]]);
+        }
 
         $project = self::createOnce($data, $user, function (Company $company) use ($data, $user): Project {
             $project = self::newProject($company, $data, $user);
@@ -143,7 +148,9 @@ class ProjectController extends Controller
                 $project->refresh();
                 ProjectItemsController::write($project, $user, [
                     'version' => $project->version,
-                    'tax_mode' => $project->tax_mode->value,
+                    'tax_mode' => $project->tax_mode === TaxMode::None
+                        ? TaxMode::None->value
+                        : ($data['tax_mode'] ?? $project->tax_mode->value),
                     'items' => $data['items'],
                 ]);
             }
@@ -362,8 +369,8 @@ class ProjectController extends Controller
             'title' => trim((string) $data['title']),
             'channel' => $data['channel'],
             'status' => ProjectStatus::Quotation,
-            // BR-21: the default follows the company's PKP status.
-            'tax_mode' => isset($data['tax_mode']) ? TaxMode::from($data['tax_mode']) : ($company->taxOn(BusinessDate::today())->isPkp ? TaxMode::Exclusive : TaxMode::None),
+            // BR-21: only the effective, scoped company setting can enable PPN.
+            'tax_mode' => $company->taxOn(BusinessDate::today())->isPkp ? TaxMode::Exclusive : TaxMode::None,
             'facts' => $data['facts'] ?? [],
         ]);
         $project->company_id = $company->id;

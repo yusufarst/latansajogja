@@ -29,6 +29,9 @@
                         ]
                     }
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "productTotal": {
                     "type": "integer"
                 },
@@ -126,6 +129,7 @@
             },
             "required": [
                 "counted",
+                "pinnedProjects",
                 "productTotal",
                 "products",
                 "record"
@@ -152,6 +156,9 @@
                         ]
                     }
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "productTotal": {
                     "type": "integer"
                 },
@@ -249,6 +256,7 @@
             },
             "required": [
                 "counted",
+                "pinnedProjects",
                 "productTotal",
                 "products",
                 "record"

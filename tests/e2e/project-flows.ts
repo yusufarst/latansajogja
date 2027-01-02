@@ -75,19 +75,26 @@ export async function committed(page: Page, trigger: Locator | (() => Promise<vo
         errors.push(error.name + ' ' + error.message + ' ' + error.stack?.split('\n').slice(1, 3).join(' '));
     };
     page.on('pageerror', capture);
-    const loaded = page.waitForEvent('domcontentloaded');
-    const response = page.waitForResponse(
-        (res) => res.request().method() !== 'GET' && path.test(new URL(res.url()).pathname),
-    );
-    if (typeof trigger === 'function') await trigger();
-    else await trigger.click();
-    const result = await response;
-    expect(
-        result.ok(),
-        `${result.request().method()} ${new URL(result.url()).pathname} returned ${result.status()}`,
-    ).toBe(true);
-    await loaded;
-    page.off('pageerror', capture);
+    const posted = page
+        .waitForResponse((res) => res.request().method() !== 'GET' && path.test(new URL(res.url()).pathname))
+        .then(async (result) => {
+            const body = result.status() === 422 ? await result.json().catch(() => null) : null;
+            const fields = Object.keys(body?.errors ?? {}).filter((name) => /^[a-z_0-9.]+$/i.test(name));
+            const reason = fields.length ? ` (validation on ${fields.join(', ')})` : '';
+            expect(
+                result.ok(),
+                `${result.request().method()} ${new URL(result.url()).pathname} returned ${result.status()}${reason}`,
+            ).toBe(true);
+        });
+    try {
+        await Promise.all([
+            posted,
+            page.waitForEvent('domcontentloaded'),
+            typeof trigger === 'function' ? trigger() : trigger.click(),
+        ]);
+    } finally {
+        page.off('pageerror', capture);
+    }
     expect(errors).toEqual([]);
     await expect(page.locator('.shell'), 'The committed form must return to the authenticated workspace').toBeVisible({
         timeout: 15000,
@@ -237,6 +244,8 @@ export async function orderJob(page: Page, id: number) {
 export async function runningProject(page: Page, title: string, goods: Seed[], stock: number): Promise<number> {
     const id = await createJob(page, title);
     await openGrid(page, id);
+    // These fixtures price goods without PPN. Choose that mode at the price grid.
+    await field(page.locator('#edit-goods'), 'tax').selectOption('Tanpa PPN');
     for (const [index, item] of goods.entries()) await addGridItem(page, item.code, index, item.quantity);
     await committed(page, submit(page.locator('#edit-goods')), /\/items$/);
     await orderJob(page, id);

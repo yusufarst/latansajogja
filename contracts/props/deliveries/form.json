@@ -97,6 +97,9 @@
                 "items": {
                     "type": "array"
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "project": {
                     "type": "object",
                     "properties": {
@@ -174,6 +177,7 @@
                 "delivered",
                 "delivery",
                 "items",
+                "pinnedProjects",
                 "project",
                 "sjDocument",
                 "suggestions",
@@ -391,6 +395,9 @@
                         ]
                     }
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "project": {
                     "type": "object",
                     "properties": {
@@ -483,6 +490,7 @@
                 "delivered",
                 "delivery",
                 "items",
+                "pinnedProjects",
                 "project",
                 "sjDocument",
                 "suggestions",

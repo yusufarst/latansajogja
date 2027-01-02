@@ -94,6 +94,9 @@
                         ]
                     }
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "scopes": {
                     "type": "object",
                     "properties": {
@@ -114,6 +117,7 @@
                 "companies",
                 "company",
                 "counts",
+                "pinnedProjects",
                 "scopes"
             ]
         },
@@ -203,6 +207,9 @@
                         ]
                     }
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "scopes": {
                     "type": "object",
                     "properties": {
@@ -223,6 +230,7 @@
                 "companies",
                 "company",
                 "counts",
+                "pinnedProjects",
                 "scopes"
             ]
         }

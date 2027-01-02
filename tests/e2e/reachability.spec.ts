@@ -57,12 +57,17 @@ const NOT_FOLLOWED =
     /\/(download|preview|zip|logout|attachments|photo|file|export|templates?)(\/|$|\?)|\.(pdf|zip|xlsx|png|jpe?g)(\?|$)|^\/(api|storage)\//;
 
 /** One visit: the page opens with 200, shows its heading (native HTML or a protected view), logs nothing wrong; returns the links to follow. */
-async function visit(page: Page, path: string, problems: string[]): Promise<{ links: string[]; bad: string[] }> {
+async function visit(
+    page: Page,
+    path: string,
+    problems: string[],
+    password: string = demo.password,
+): Promise<{ links: string[]; bad: string[] }> {
     const bad: string[] = [];
     const before = problems.length;
     const response = await page.goto(path);
     if (new URL(page.url()).pathname === '/user/confirm-password') {
-        await page.locator('#entry [name=password]').fill(demo.password);
+        await page.locator('#entry [name=password]').fill(password);
         await page.locator('#entry button[type=submit]').click();
         await expect.poll(() => new URL(page.url()).pathname).toBe(path);
     }
@@ -122,7 +127,14 @@ function pageOf(path: string, pages: ReturnType<typeof registry>): string | unde
 }
 
 /** Follows the links of the pages from the seeds, at most `perPage` visits for each registry page, and returns what it saw. */
-async function crawl(page: Page, seeds: string[], problems: string[], perPage = 2, limit = 140) {
+async function crawl(
+    page: Page,
+    seeds: string[],
+    problems: string[],
+    password: string = demo.password,
+    perPage = 2,
+    limit = 140,
+) {
     const pages = registry();
     const queue = [...seeds];
     const seen = new Set<string>();
@@ -142,7 +154,7 @@ async function crawl(page: Page, seeds: string[], problems: string[], perPage = 
         }
         seen.add(path);
         perId[id ?? ''] = (perId[id ?? ''] ?? 0) + 1;
-        const result = await visit(page, target, problems);
+        const result = await visit(page, target, problems, password);
         visited.push(path);
         bad.push(...result.bad);
         for (const link of result.links) {
@@ -374,7 +386,11 @@ function expectRegistryReached(visited: string[], skip: (page: ReturnType<typeof
  * J11 as the Owner does it: an Admin Operasional for C002 without the Pembelian toggle (the demo admin has it), who then signs
  * in with the temporary password and must choose a new one (S-03). Returns the page of the new user, in its own context.
  */
-async function newRestrictedAdmin(browser: Browser, owner: Page, testInfo: TestInfo): Promise<Page> {
+async function newRestrictedAdmin(
+    browser: Browser,
+    owner: Page,
+    testInfo: TestInfo,
+): Promise<{ page: Page; password: string }> {
     await owner.goto('/settings/users');
     if (owner.url().endsWith('/user/confirm-password')) {
         await owner.getByLabel('Kata sandi', { exact: true }).fill(demo.password);
@@ -421,12 +437,13 @@ async function newRestrictedAdmin(browser: Browser, owner: Page, testInfo: TestI
     await expect(page).toHaveURL(/\/account\/password\/new$/);
     await page.goto('/projects');
     await expect(page).toHaveURL(/\/account\/password\/new$/);
-    await page.getByLabel('Kata sandi baru', { exact: true }).fill(`${demo.password}-baru`);
-    await page.getByLabel('Ulangi kata sandi baru').fill(`${demo.password}-baru`);
+    const password = `${demo.password}-baru`;
+    await page.getByLabel('Kata sandi baru', { exact: true }).fill(password);
+    await page.getByLabel('Ulangi kata sandi baru').fill(password);
     await page.getByRole('button', { name: 'Simpan kata sandi' }).click();
     await expect(page).toHaveURL(/\/dashboard(?:#beranda)?$/);
 
-    return page;
+    return { page, password };
 }
 
 test('T-UI-02 the document editor exposes named, working links', async ({ page }, testInfo) => {
@@ -534,7 +551,7 @@ test.describe('T-UI-02 reachability', () => {
         expect(target?.serverId).toBeGreaterThan(0);
         const foreign = target!.serverId;
         await selectCompany(page, COMPANY);
-        const admin = await newRestrictedAdmin(browser, page, testInfo);
+        const { page: admin, password } = await newRestrictedAdmin(browser, page, testInfo);
         try {
             const problems = watchProblems(admin);
             await checkMenu(admin, ADMIN_MENU, problems);
@@ -565,7 +582,7 @@ test.describe('T-UI-02 reachability', () => {
                     `/projects/${id}/deliveries/create`,
                 ]),
             ];
-            const { visited, bad } = await crawl(admin, seeds, problems);
+            const { visited, bad } = await crawl(admin, seeds, problems, password);
             expect(bad).toEqual([]);
             expect(visited.length).toBeGreaterThan(25);
             // What this Admin has no capability for is absent from the crawl and refused by address (403).

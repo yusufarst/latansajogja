@@ -53,12 +53,16 @@
                 },
                 "nextCode": {
                     "type": "string"
+                },
+                "pinnedProjects": {
+                    "type": "array"
                 }
             },
             "required": [
                 "companies",
                 "legalForms",
-                "nextCode"
+                "nextCode",
+                "pinnedProjects"
             ]
         }
     }

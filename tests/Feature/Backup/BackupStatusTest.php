@@ -127,7 +127,7 @@ test('T-BAK-01 the Beranda of the Owner shows these lines as links and the S15 l
     s76Run('backup', false, now()->subHours(2)->toDateTimeString());
     s76Run('prune', false, now()->subHours(1)->toDateTimeString());
 
-    $lines = collect($this->actingAs($this->owner)->get('/dashboard')->assertOk()->inertiaProps('attention'))->keyBy('key');
+    $lines = collect($this->actingAs($this->owner)->dashboardContract('/dashboard')['attention'])->keyBy('key');
     expect($lines->keys()->all())->toBe(['backup_failed', 'run_failed_prune', 'external_copy_never'])
         ->and($lines['backup_failed']['href'])->toBeNull()->and($lines['run_failed_prune']['href'])->toBeNull()
         ->and($lines['external_copy_never']['href'])->toBe('/settings/backups');

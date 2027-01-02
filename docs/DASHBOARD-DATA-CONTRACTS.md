@@ -2,7 +2,7 @@
 
 This document owns the data contract of Beranda (`GET /dashboard`, A-DASH-01): the period and date-range rules, every page prop, its source and its invariants. The page layout is owned by [04-UI-UX §8.2](04-UI-UX.md#82-beranda) and, from R2, by the frontend overhaul; the financial definitions by [01-PRODUCT §6](01-PRODUCT.md#6-financial-figures). The machine-readable shape is [`contracts/dashboard.schema.json`](../contracts/dashboard.schema.json), with examples in [`docs/examples/`](examples/). Test: T-DASH-02 (and T-DASH-01 for the figures themselves).
 
-Status: backend complete for R1 handoff (2026-12-11). Visual: **REJECTED** by the owner on 2026-12-11 (see [STATUS](STATUS.md)); the current page renders only part of these props.
+An HTML visit loads the authenticated project workspace and its scoped report panel. An Inertia request to the same route (`X-Inertia: true`) returns the full dashboard data described below. Both use the same session, company grants and financial sources. Each request has its own limit of 80 queries for the default, yearly and custom two-year ranges. Neither response needs both projections. Personal visual approval remains outstanding.
 
 ## 1. Rules every consumer must keep
 

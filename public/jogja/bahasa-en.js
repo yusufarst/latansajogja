@@ -561,6 +561,8 @@ Languages.add('en',{
  "Jabatan pemeriksa": "Position of the inspector",
  "Acara": "Event",
  "PPN": "VAT (PPN)",
+ "Tanpa barang, pajak mengikuti pengaturan perusahaan.": "Projects without items use the company’s default tax setting.",
+ "Ubah pajak di Barang & harga.": "Change the tax setting in Items & prices.",
  "Nomor permintaan": "Request number",
  "Jabatan penerima": "Recipient position",
  "Surat penawaran harga": "Price offer letter",

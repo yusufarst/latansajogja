@@ -23,6 +23,9 @@
                 "money": {
                     "type": "null"
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "queue": {
                     "type": "object",
                     "properties": {
@@ -215,6 +218,7 @@
                 "composition",
                 "empty",
                 "money",
+                "pinnedProjects",
                 "queue",
                 "running",
                 "running_count",
@@ -857,6 +861,9 @@
                         "to"
                     ]
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "procurement": {
                     "type": "object",
                     "properties": {
@@ -1013,6 +1020,7 @@
                 "orders",
                 "per_company",
                 "period",
+                "pinnedProjects",
                 "procurement",
                 "scope",
                 "series",

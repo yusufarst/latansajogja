@@ -271,6 +271,9 @@
                         "universitas"
                     ]
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "roles": {
                     "type": "object",
                     "properties": {
@@ -334,6 +337,7 @@
                 "client",
                 "contacts",
                 "kinds",
+                "pinnedProjects",
                 "roles",
                 "units"
             ]
@@ -601,6 +605,9 @@
                         "universitas"
                     ]
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "roles": {
                     "type": "object",
                     "properties": {
@@ -664,6 +671,7 @@
                 "client",
                 "contacts",
                 "kinds",
+                "pinnedProjects",
                 "roles",
                 "units"
             ]

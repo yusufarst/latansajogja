@@ -58,6 +58,9 @@
                 "newProduct": {
                     "type": "null"
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "products": {
                     "type": "object",
                     "properties": {
@@ -157,6 +160,7 @@
                 "filters",
                 "kinds",
                 "newProduct",
+                "pinnedProjects",
                 "products"
             ]
         },
@@ -210,6 +214,9 @@
                 "newProduct": {
                     "type": "null"
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "products": {
                     "type": "object",
                     "properties": {
@@ -309,6 +316,7 @@
                 "filters",
                 "kinds",
                 "newProduct",
+                "pinnedProjects",
                 "products"
             ]
         }

@@ -94,10 +94,20 @@ test.describe('T-LBL-01 Cetak label from Barang & Jasa, Stok, Kartu stok and Ter
 
         const pen = page.getByRole('checkbox', { name: `Pilih ${PEN.name}` });
         if (testInfo.project.name === 'phone') {
+            const here = page.url();
             const hit = page.locator('#md-table label.label-choice').filter({ has: pen });
             await hit.tap({ position: { x: 4, y: 4 } });
             await expect(pen).toBeChecked();
+            await expect
+                .poll(() =>
+                    hit.evaluate((el) => {
+                        const { left, top } = el.getBoundingClientRect();
+                        return el.contains(document.elementFromPoint(left + 40, top + 40));
+                    }),
+                )
+                .toBe(true);
             await hit.tap({ position: { x: 40, y: 40 } });
+            await expect(page).toHaveURL(here);
             await expect(pen).not.toBeChecked();
         }
         await pen.check();

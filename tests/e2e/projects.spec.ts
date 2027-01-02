@@ -523,7 +523,7 @@ test.describe('T-ITEM-02 Barang & Harga editing', () => {
         await insert.click();
         const note = page.locator('#toasts .toast');
         await expect(note).toBeVisible();
-        await expect(note.locator('b')).toHaveText('2 baris ditambahkan');
+        await expect(note.locator('b')).toHaveText('2 baris ditambahkan.');
         await expect(note.locator('small')).toHaveText('Periksa lalu simpan.');
         await expect(rows(page)).toHaveCount(2);
         await expect(edit(page, 0, 'n')).toHaveValue('2.5');

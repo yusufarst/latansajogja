@@ -144,6 +144,9 @@
                         "methods"
                     ]
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "receivable": {
                     "type": "object",
                     "properties": {
@@ -286,6 +289,7 @@
                 "availability",
                 "collections",
                 "options",
+                "pinnedProjects",
                 "receivable",
                 "remaining",
                 "today"
@@ -431,6 +435,9 @@
                         "methods"
                     ]
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "receivable": {
                     "type": "object",
                     "properties": {
@@ -573,6 +580,7 @@
                 "availability",
                 "collections",
                 "options",
+                "pinnedProjects",
                 "receivable",
                 "remaining",
                 "today"

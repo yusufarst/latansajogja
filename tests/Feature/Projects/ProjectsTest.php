@@ -54,6 +54,29 @@ test('project numbers count per company and year, and the tax mode follows the c
     expect(Project::query()->latest('id')->value('number'))->toBe('C001-2027-001');
 })->group('T-PRJ-01');
 
+test('creation accepts a tax choice only for a validated non-empty grid at an effective PKP company', function () {
+    CompanyTaxSetting::query()->forceCreate(['company_id' => $this->other->id, 'effective_from' => '2026-01-01', 'is_pkp' => true,
+        'ppn_rate' => '12.00', 'dpp_numerator' => 11, 'dpp_denominator' => 12, 'rounding' => 'half_up', 'created_by' => $this->admin->id]);
+    $rows = [['kind' => 'goods', 'name' => 'Kertas A4', 'quantity' => '1', 'unit' => 'rim', 'unit_price' => 58000]];
+    foreach ([
+        [$this->company->id, [], 'exclusive', TaxMode::None],
+        [$this->company->id, $rows, 'inclusive', TaxMode::None],
+        [$this->other->id, [], 'none', TaxMode::Exclusive],
+        [$this->other->id, $rows, 'inclusive', TaxMode::Inclusive],
+        [$this->other->id, $rows, 'none', TaxMode::None],
+    ] as [$companyId, $items, $mode, $expected]) {
+        $payload = projectPayload(['company_id' => $companyId, 'items' => $items, 'tax_mode' => $mode]);
+        $this->post('/projects', $payload)->assertSessionHasNoErrors();
+        $project = Project::query()->where('client_uuid', $payload['client_uuid'])->sole();
+        expect($project->tax_mode)->toBe($expected)
+            ->and($project->items()->count())->toBe(count($items));
+    }
+
+    $this->post('/projects', projectPayload(['company_id' => $this->other->id, 'items' => $rows, 'tax_mode' => 'forged']))
+        ->assertSessionHasErrors('tax_mode');
+    expect(Project::query()->count())->toBe(5);
+})->group('T-PRJ-01', 'T-SEC-06');
+
 test('the company must be active and in scope, and the unit and PIC must belong to the client', function () {
     $outside = Company::factory()->create();
     $this->post('/projects', projectPayload(['company_id' => $outside->id]))->assertSessionHasErrors('company_id');
@@ -238,7 +261,7 @@ test('T-PRJ-01 when no active company exists the Owner dashboard and projects in
     $owner = User::factory()->owner()->create();
     $this->actingAs($owner);
 
-    $this->get('/dashboard')->assertOk()->assertInertia(fn ($page) => $page
+    $this->dashboardContract('/dashboard', fn ($page) => $page
         ->where('composition', 'owner')
         ->where('empty', true)
         ->where('companies', fn ($companies) => collect($companies)->every(fn ($c) => $c['is_active'] === false)));

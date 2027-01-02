@@ -26,7 +26,19 @@
                         "company": {
                             "type": "null"
                         },
+                        "dari": {
+                            "type": "string"
+                        },
+                        "phase": {
+                            "type": "string"
+                        },
                         "q": {
+                            "type": "string"
+                        },
+                        "sampai": {
+                            "type": "string"
+                        },
+                        "sort": {
                             "type": "string"
                         },
                         "status": {
@@ -36,9 +48,78 @@
                     "required": [
                         "client",
                         "company",
+                        "dari",
+                        "phase",
                         "q",
+                        "sampai",
+                        "sort",
                         "status"
                     ]
+                },
+                "phaseCounts": {
+                    "type": "object",
+                    "properties": {
+                        "arsip": {
+                            "type": "integer"
+                        },
+                        "kirim": {
+                            "type": "integer"
+                        },
+                        "semua": {
+                            "type": "integer"
+                        },
+                        "serah": {
+                            "type": "integer"
+                        },
+                        "tagih": {
+                            "type": "integer"
+                        },
+                        "tawar": {
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "arsip",
+                        "kirim",
+                        "semua",
+                        "serah",
+                        "tagih",
+                        "tawar"
+                    ]
+                },
+                "phases": {
+                    "type": "object",
+                    "properties": {
+                        "arsip": {
+                            "type": "string"
+                        },
+                        "kirim": {
+                            "type": "string"
+                        },
+                        "semua": {
+                            "type": "string"
+                        },
+                        "serah": {
+                            "type": "string"
+                        },
+                        "tagih": {
+                            "type": "string"
+                        },
+                        "tawar": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "arsip",
+                        "kirim",
+                        "semua",
+                        "serah",
+                        "tagih",
+                        "tawar"
+                    ]
+                },
+                "pinnedProjects": {
+                    "type": "array"
                 },
                 "projects": {
                     "type": "object",
@@ -86,7 +167,10 @@
                                         "type": "integer"
                                     },
                                     "next_action": {
-                                        "type": "object",
+                                        "type": [
+                                            "null",
+                                            "object"
+                                        ],
                                         "properties": {
                                             "data": {
                                                 "type": "object",
@@ -115,10 +199,31 @@
                                         ]
                                     },
                                     "next_step": {
-                                        "type": "string"
+                                        "type": [
+                                            "null",
+                                            "string"
+                                        ]
                                     },
                                     "number": {
                                         "type": "string"
+                                    },
+                                    "phase": {
+                                        "type": "string"
+                                    },
+                                    "progress": {
+                                        "type": "object",
+                                        "properties": {
+                                            "done": {
+                                                "type": "integer"
+                                            },
+                                            "total": {
+                                                "type": "integer"
+                                            }
+                                        },
+                                        "required": [
+                                            "done",
+                                            "total"
+                                        ]
                                     },
                                     "status": {
                                         "type": "string"
@@ -127,6 +232,9 @@
                                         "type": "string"
                                     },
                                     "title": {
+                                        "type": "string"
+                                    },
+                                    "updated_at": {
                                         "type": "string"
                                     },
                                     "value": {
@@ -140,9 +248,12 @@
                                     "next_action",
                                     "next_step",
                                     "number",
+                                    "phase",
+                                    "progress",
                                     "status",
                                     "status_label",
                                     "title",
+                                    "updated_at",
                                     "value"
                                 ]
                             }
@@ -216,6 +327,9 @@
                 "canManage",
                 "filterClient",
                 "filters",
+                "phaseCounts",
+                "phases",
+                "pinnedProjects",
                 "projects",
                 "statuses"
             ]
@@ -238,7 +352,19 @@
                         "company": {
                             "type": "null"
                         },
+                        "dari": {
+                            "type": "string"
+                        },
+                        "phase": {
+                            "type": "string"
+                        },
                         "q": {
+                            "type": "string"
+                        },
+                        "sampai": {
+                            "type": "string"
+                        },
+                        "sort": {
                             "type": "string"
                         },
                         "status": {
@@ -248,9 +374,78 @@
                     "required": [
                         "client",
                         "company",
+                        "dari",
+                        "phase",
                         "q",
+                        "sampai",
+                        "sort",
                         "status"
                     ]
+                },
+                "phaseCounts": {
+                    "type": "object",
+                    "properties": {
+                        "arsip": {
+                            "type": "integer"
+                        },
+                        "kirim": {
+                            "type": "integer"
+                        },
+                        "semua": {
+                            "type": "integer"
+                        },
+                        "serah": {
+                            "type": "integer"
+                        },
+                        "tagih": {
+                            "type": "integer"
+                        },
+                        "tawar": {
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "arsip",
+                        "kirim",
+                        "semua",
+                        "serah",
+                        "tagih",
+                        "tawar"
+                    ]
+                },
+                "phases": {
+                    "type": "object",
+                    "properties": {
+                        "arsip": {
+                            "type": "string"
+                        },
+                        "kirim": {
+                            "type": "string"
+                        },
+                        "semua": {
+                            "type": "string"
+                        },
+                        "serah": {
+                            "type": "string"
+                        },
+                        "tagih": {
+                            "type": "string"
+                        },
+                        "tawar": {
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "arsip",
+                        "kirim",
+                        "semua",
+                        "serah",
+                        "tagih",
+                        "tawar"
+                    ]
+                },
+                "pinnedProjects": {
+                    "type": "array"
                 },
                 "projects": {
                     "type": "object",
@@ -298,7 +493,10 @@
                                         "type": "integer"
                                     },
                                     "next_action": {
-                                        "type": "object",
+                                        "type": [
+                                            "null",
+                                            "object"
+                                        ],
                                         "properties": {
                                             "data": {
                                                 "type": "object",
@@ -327,10 +525,31 @@
                                         ]
                                     },
                                     "next_step": {
-                                        "type": "string"
+                                        "type": [
+                                            "null",
+                                            "string"
+                                        ]
                                     },
                                     "number": {
                                         "type": "string"
+                                    },
+                                    "phase": {
+                                        "type": "string"
+                                    },
+                                    "progress": {
+                                        "type": "object",
+                                        "properties": {
+                                            "done": {
+                                                "type": "integer"
+                                            },
+                                            "total": {
+                                                "type": "integer"
+                                            }
+                                        },
+                                        "required": [
+                                            "done",
+                                            "total"
+                                        ]
                                     },
                                     "status": {
                                         "type": "string"
@@ -339,6 +558,9 @@
                                         "type": "string"
                                     },
                                     "title": {
+                                        "type": "string"
+                                    },
+                                    "updated_at": {
                                         "type": "string"
                                     },
                                     "value": {
@@ -352,9 +574,12 @@
                                     "next_action",
                                     "next_step",
                                     "number",
+                                    "phase",
+                                    "progress",
                                     "status",
                                     "status_label",
                                     "title",
+                                    "updated_at",
                                     "value"
                                 ]
                             }
@@ -428,6 +653,9 @@
                 "canManage",
                 "filterClient",
                 "filters",
+                "phaseCounts",
+                "phases",
+                "pinnedProjects",
                 "projects",
                 "statuses"
             ]

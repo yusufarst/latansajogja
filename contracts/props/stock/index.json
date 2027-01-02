@@ -168,6 +168,9 @@
                         "q"
                     ]
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "totalValue": {
                     "type": "integer"
                 }
@@ -177,6 +180,7 @@
                 "canSeeCosts",
                 "companies",
                 "filters",
+                "pinnedProjects",
                 "totalValue"
             ]
         },
@@ -340,6 +344,9 @@
                         "q"
                     ]
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "totalValue": {
                     "type": "integer"
                 }
@@ -349,6 +356,7 @@
                 "canSeeCosts",
                 "companies",
                 "filters",
+                "pinnedProjects",
                 "totalValue"
             ]
         }

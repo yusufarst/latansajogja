@@ -3676,6 +3676,9 @@
                         "today"
                     ]
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "project": {
                     "type": "object",
                     "properties": {
@@ -4070,6 +4073,7 @@
                 "links",
                 "nextStep",
                 "order",
+                "pinnedProjects",
                 "project",
                 "rail",
                 "stage",
@@ -7720,6 +7724,9 @@
                         "today"
                     ]
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "project": {
                     "type": "object",
                     "properties": {
@@ -8114,6 +8121,7 @@
                 "links",
                 "nextStep",
                 "order",
+                "pinnedProjects",
                 "project",
                 "rail",
                 "stage",

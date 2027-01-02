@@ -75,6 +75,8 @@ test.describe('J2 and J3 a job, its items and its quotation', () => {
         await openGrid(page, id);
         const grid = page.locator('#edit-goods'),
             input = page.locator('#grid-scan');
+        await expect(field(grid, 'tax')).toHaveValue('Belum termasuk PPN');
+        await field(grid, 'tax').selectOption('Tanpa PPN');
         await input.fill('Pulpen Hit');
         await expect(page.locator('#grid-hints')).toContainText('Pulpen Hitam');
         await input.press('Enter');
@@ -100,7 +102,7 @@ test.describe('J2 and J3 a job, its items and its quotation', () => {
             await submit(map).click();
             const note = page.locator('#toasts .toast');
             await expect(note).toBeVisible();
-            await expect(note.locator('b')).toHaveText('2 baris ditambahkan');
+            await expect(note.locator('b')).toHaveText('2 baris ditambahkan.');
             await expect(note.locator('small')).toHaveText('Periksa lalu simpan.');
             await expect(rows(page)).toHaveCount(4);
         }

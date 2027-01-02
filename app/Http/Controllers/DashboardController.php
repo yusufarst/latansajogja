@@ -41,6 +41,12 @@ class DashboardController extends Controller
     public function __invoke(Request $request): Response
     {
         $user = $request->user();
+        // A document visit renders the live workspace through DirectHtml. Its report panel
+        // uses the scoped report endpoint. Do not compute the entire Inertia dashboard too.
+        if (! $request->inertia()) {
+            return Inertia::render('dashboard', ['composition' => $user->isOwner() ? 'owner' : 'admin']);
+        }
+
         $companyIds = CompanyFilter::ids($request);
         $scope = $this->scope($request, $companyIds);
 

@@ -219,9 +219,18 @@ test.describe('T-ATT-01 project uploads', () => {
         }, name);
         expect(originalBytes).toBeGreaterThan(10 * 1024 * 1024);
         await expect(submit(dialog(page))).toBeEnabled({ timeout: 30000 });
-        expect(await input.evaluate((e) => (e as HTMLInputElement).files![0].size)).toBeLessThanOrEqual(
-            10 * 1024 * 1024,
-        );
+        const prepared = await input.evaluate(async (e) => {
+            const file = (e as HTMLInputElement).files![0];
+            const image = await createImageBitmap(file);
+            const info = { bytes: file.size, width: image.width, height: image.height, type: file.type };
+            image.close();
+            return info;
+        });
+        expect(prepared.bytes).toBeGreaterThan(0);
+        expect(prepared.bytes).toBeLessThanOrEqual(10 * 1024 * 1024);
+        expect(prepared.type).toBe('image/jpeg');
+        expect(prepared.width * prepared.height).toBeLessThanOrEqual(24_000_000);
+        expect(prepared.width / prepared.height).toBeCloseTo(6050 / 4050, 2);
         await f(page, 'kind').selectOption({ label: 'Lainnya' });
         await save(page, /\/attachments$/);
         const row = page.locator('main tbody tr').filter({ hasText: name }).first();
