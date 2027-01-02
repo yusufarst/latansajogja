@@ -109,6 +109,13 @@ export async function createJob(page: Page, title: string, company = COMPANY, cl
     await expect(page.locator('.top')).toContainText(title);
     return Number(new URL(page.url()).pathname.split('/')[2]);
 }
+/** Completed sections start collapsed. Expand the requested group through its actual control. */
+export async function showStage(page: Page, stage: 'bid' | 'send' | 'bill' | 'cost') {
+    const control = page.locator(`#tahap-${stage} [data-act=stage]`);
+    await expect(control).toBeVisible();
+    if ((await control.getAttribute('aria-expanded')) === 'false') await control.click();
+    await expect(control).toHaveAttribute('aria-expanded', 'true');
+}
 export async function openDocument(page: Page, id: number, type: string) {
     await page.goto(`/projects/${id}/documents`);
     const link = page.locator(`main a[href$="/dok/${type}"]:visible`).first();

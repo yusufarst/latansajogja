@@ -94,6 +94,10 @@ test.describe('T-DOC-01 the document editor', () => {
         await page.locator('#f-notes').fill(value);
         await expect(bar(page)).toContainText('Belum disimpan');
         await expect(act(page, 'final')).toContainText('Terbitkan');
+        if (info.project.name === 'phone') {
+            await menu(page);
+            await expect(act(page, 'pdf')).toContainText('Unduh draf PDF');
+        }
         await act(page, 'pdf').click();
         await expect(dialog(page)).toContainText('Simpan isian sebelum membuka PDF.');
         await page.keyboard.press('Escape');

@@ -109,13 +109,13 @@ function persist(k,delta){if(!isOwner)return;return Bridge.company(k,delta)}
  const get=(key,scope=J.company)=>key==='barang'?W.items():load('workspace:'+scope+':'+key,[]);
 const store=(key,x,log,scope=J.company)=>{Bridge.master(key,x);return false};
  const labels={klien:'Klien',pemasok:'Supplier',barang:'Barang & jasa'},sub={klien:'klien',pemasok:'supplier',barang:'barang atau jasa'};
- let state='active',q='',prior='',city='';
+ let state='active',q='',prior='',city='',scanned='';
  const codes=x=>[x.sku,x.bc,...x.codes||[]].filter(Boolean);
  const tagged=(text,id='')=>W.items().find(x=>x.id!==id&&codes(x).some(t=>norm(t)===norm(text)));
  const plain=x=>x.active===false?st('Nonaktif','netral'):st('Aktif','ok');
  function table(key){
   const goods=key==='barang',search=norm(q),a=get(key),filtered=a.filter(t=>state==='all'||(state==='active'?(t.active!==false):t.active===false)).filter(t=>norm([t.name,t.kind,t.phone,t.city,t.spec,t.address,t.email,...codes(t)].join(' ')).includes(search));
-  const unknown=goods&&search&&!tagged(q),none=unknown?empty('Kode belum dikenal',q+' · Tidak ada yang dibuat otomatis.',ro()?null:h`${button('Tautkan ke barang','master-attach','','link')}${button('Tambah barang','master-edit','','plus','p')}`,'scan'):empty('Tidak ada '+sub[key],'Ubah filter atau tambahkan data.',ro()?null:B('Tambah '+sub[key],'master-edit','plus'),'search');
+  const unknown=goods&&search&&scanned===q&&!tagged(q),none=unknown?empty('Kode belum dikenal',q+' · Tidak ada yang dibuat otomatis.',ro()?null:h`${button('Tautkan ke barang','master-attach','','link')}${button('Tambah barang','master-edit','','plus','p')}`,'scan'):empty('Tidak ada '+sub[key],'Ubah filter atau tambahkan data.',ro()?null:B('Tambah '+sub[key],'master-edit','plus'),'search');
   const link=t=>'#'+key+'/'+t.id;
   const pic=x=>x.image?IB('image','Lihat foto '+x.name,'master-photo',{data:{id:x.id},small:true}):'';
   const requested=Number(new URLSearchParams(location.search).get('halaman')||1),size=25;
@@ -230,7 +230,7 @@ const store=(key,x,log,scope=J.company)=>{Bridge.master(key,x);return false};
   const k=path[0];if(prior!==k){
    const endpoint={klien:'/clients',barang:'/products',pemasok:'/suppliers'}[k];
    q=!prior&&location.pathname===endpoint?new URLSearchParams(location.search).get('q')||'':'';
-   state='active';prior=k
+   state='active';prior=k;scanned=''
   }
   if(id){const t=get(k).find(t=>t.id===id);return t?detail(k,t):denied()}
   const names=Object.entries(labels).map(([n,title])=>[n,title,null,'#'+n]);
@@ -241,12 +241,12 @@ const store=(key,x,log,scope=J.company)=>{Bridge.master(key,x);return false};
  AppData.steps.push(()=>{
   const search=$('#md-find');if(search){
    const draw=()=>$('#md-table').innerHTML=String(table(path[0]));
-   search.oninput=()=>{q=search.value;draw()};$('#md-state').onchange=e=>{state=e.target.value;draw()};
+   search.oninput=()=>{scanned='';q=search.value;draw()};$('#md-state').onchange=e=>{state=e.target.value;draw()};
    if(path[0]==='barang'){
     const cfg=load('personal:device',{});if(cfg.scannerAttached)search.inputMode='none';
     search.onkeydown=e=>{
      if(e.isComposing||!['Enter',cfg.scanner].includes(e.key)||!search.value.trim())return;
-     e.preventDefault();const t=tagged(search.value);if(t)go('barang/'+t.id)
+     e.preventDefault();const t=tagged(search.value);if(t)go('barang/'+t.id);else{scanned=q;draw()}
     }
    }
   }
@@ -262,7 +262,7 @@ const store=(key,x,log,scope=J.company)=>{Bridge.master(key,x);return false};
   const text=burst.trim();burst='';
   if(text.length<3||!['Enter',cfg.scanner].includes(e.key))return;
   e.preventDefault();scan.value=text;scan.dispatchEvent(new Event('input',{bubbles:true}));
-  const hit=tagged(text);if(hit)go('barang/'+hit.id);else scan.select()
+  const hit=tagged(text);if(hit)go('barang/'+hit.id);else{scanned=text;$('#md-table').innerHTML=String(table('barang'));scan.select()}
  });
  function suggestions(input,a,id){
   if(!input)return;let el=$('#'+id,input.form);
@@ -398,10 +398,12 @@ function capture(p,v){const x=get('klien',p.scope).find(t=>norm(t.name)===norm(v
  function incoming(key=''){
   const p=J.current;if(!p||ro(p))return;if(key==='TAX')return taxRecord(p);
   const order=key==='ORDER',appr=order&&!p.order&&J.done(p,'PNW'),existing=p.proofs[key];
-  const d=form(order?'Catat pesanan klien':key==='BAPB'?'Catat referensi pemeriksaan':'Unggah berkas',h`${order?option('kind','Jenis',str(['Surat pesanan','SPK','Kontrak','SIPLAH','PO',...appr?['Persetujuan penawaran']:[]]),p.channel==='SIPLAH'?'SIPLAH':'Surat pesanan',{full:true}):option('kind','Jenis berkas',str(['Dokumen klien','Referensi pemeriksaan','Bukti terima','Bukti pembayaran','Lampiran pendukung','Lainnya']),undefined,{full:true})}${field('no','Nomor dokumen',existing?.no||(order?p.order||p.facts?.sip:''),{required:!!key,readonly:order&&!!p.order,optional:!key})}${today('date',order?'Tanggal pesanan':'Tanggal diterima',existing?.date||datestring())}${field('from','Dari',existing?.from||p.buyer,{required:true})}${field('note','Keterangan','',{optional:true})}${attachment('copy','Salinan',undefined,!key)}`,async(v,d,f)=>{
+  const d=form(order?'Catat pesanan klien':key==='BAPB'?'Catat referensi pemeriksaan':'Unggah berkas',h`${order?option('kind','Jenis',str(['Surat pesanan','SPK','Kontrak','SIPLAH','PO',...appr?['Persetujuan penawaran']:[]]),p.channel==='SIPLAH'?'SIPLAH':'Surat pesanan',{full:true}):option('kind','Jenis berkas',str(['Dokumen klien','Referensi pemeriksaan','Bukti terima','Bukti pembayaran','Lampiran pendukung','Lainnya']),undefined,{full:true})}${field('no','Nomor dokumen',existing?.no||(order?p.order||p.facts?.sip:''),{required:!!key,readonly:order&&!!p.order,optional:!key})}${today('date',order?'Tanggal pesanan':'Tanggal diterima',existing?.date||datestring())}${field('from','Dari',existing?.from||p.buyer,{required:true})}${field('note','Keterangan','',{optional:true})}<div class="fld full"><label class="flab" for="upl-copy">Salinan</label><input class="in" id="upl-copy" type="file" name="copy" accept=".pdf,image/jpeg,image/png,image/webp" data-prepare-upload${at({required:!key})}></div>`,async(v,d,f)=>{
    if(order&&v.date>datestring())return warn('Tanggal tidak boleh setelah hari ini.',d);
    if(order&&v.kind==='Persetujuan penawaran')v.no=p.issued.PNW||'PNW-'+p.id;
- if(d.dataset.reading||f.elements.copy.validity.customError)return;
+ const source=f.elements.copy,raw=source.files[0];
+ if(d.dataset.reading||source.validity.customError)return;
+ if(raw&&(!raw.size||raw.size>10485760||!['application/pdf','image/jpeg','image/png','image/webp'].includes(raw.type)))return markField(source,'Pilih PDF, JPEG, PNG, atau WebP hingga 10 MB.');
  return commit(p,order?'order':'attachment',{...v,key,file:f.elements.copy.files[0]},key?J.url(p):undefined)
   },{label:key?'Catat':'Unggah'});
   const source=$('[name=copy]',d),action=$('button[type=submit]',d),result=document.createElement('small');
@@ -410,6 +412,7 @@ function capture(p,v){const x=get('klien',p.scope).find(t=>norm(t.name)===norm(v
   source.addEventListener('change',async()=>{
    const id=++turn,raw=source.files[0];d.dataset.reading='1';action.disabled=true;source.setCustomValidity('');result.textContent='';
    try{
+    if(raw&&!raw.size)throw {userMessage:'Berkas kosong. Pilih berkas lain.'};
     const copy=await Tools.prepareUpload(raw);if(turn!==id)return;
     if(copy&&copy!==raw){
      const data=new DataTransfer();data.items.add(copy);source.files=data.files;result.textContent='Ukuran foto disesuaikan menjadi '+fmt(Math.ceil(copy.size/1024))+' KB. Foto asli tetap tersimpan di perangkat.';
@@ -1075,7 +1078,7 @@ return Bridge.pack(p,[],x.key)
   const rows=structuredClone(t?.lines||defaults||[]),jobs=J.projects().filter(x=>!ro(x));
   let dropped=null,undoTimer;
   const selector=[['','Tanpa proyek'],...list(jobs,x=>x.name)];
-  const d=form(t?'Ubah pembelian':'Catat pembelian',h`${option('supplier','Supplier',str(a.map(x=>x.name)),t?.supplier)}${today('date','Tanggal',t?.date)}${field('project','Proyek',p?.id||'',{options:selector,full:true,disabled:!!p})}${field('tax','Pajak',t?.raw?.tax_mode||'none',{options:[['none','Tanpa PPN'],['exclusive','Belum termasuk PPN'],['inclusive','Sudah termasuk PPN']],full:true})}<div class="stack-s full" id="buy-lines"></div><div id="buy-estimate" class="full"></div><div class="full">${B('Tambah baris','po-line','plus')}<button class="btn t" type="button" data-act="buy-undo" hidden>Urungkan</button></div>${field('note','Catatan',t?.note,{area:true,rows:2,full:true,optional:true})}`,(v,d)=>{
+  const d=form(t?'Ubah pembelian':'Catat pembelian',h`${option('supplier','Supplier',str(a.map(x=>x.name)),t?.supplier)}${today('date','Tanggal',t?.date)}${field('project','Proyek',p?.id||'',{options:selector,full:true,disabled:!!p})}${field('tax','Pajak',t?.raw?.tax_mode||'none',{options:[['none','Tanpa PPN'],['exclusive','Belum termasuk PPN'],['inclusive','Sudah termasuk PPN']],full:true})}<div class="stack-s full" id="buy-lines"></div><div id="buy-estimate" class="full"></div><div class="full">${B('Tambah baris','po-line','plus')}<span id="purchase-undo"></span></div>${field('note','Catatan',t?.note,{area:true,rows:2,full:true,optional:true})}`,(v,d)=>{
    read();if(!rows.length||rows.some(x=>!x.q||!x.name.trim()||!x.unit.trim()||!Number.isSafeInteger(x.price)||x.price<0)||!Number.isSafeInteger(value({lines:rows})))return warn('Periksa nama, jumlah, satuan dan harga beli.',d);
    const next={id:code('PB'),status:'draft',receipts:[],payments:[],...t,date:v.date,project:p?.id||v.project||'',supplier:v.supplier,lines:rows,note:v.note,taxMode:v.tax};
  return Bridge.purchase(next)
@@ -1099,11 +1102,24 @@ return Bridge.pack(p,[],x.key)
    })}`);
    rows.forEach((x,i)=>{
     els['prod'+i].onchange=()=>{read();const t=W.product(x.id);Object.assign(x,{name:t?.name||'',price:t?.cost||0,stock:!!t&&!t.service&&t.track!==false,unit:t?.unit||'unit'});draw()};
-    $('[data-act=line-del][data-id="'+i+'"]',d).onclick=()=>{read();const [removed]=rows.splice(i,1);dropped={removed,i};draw();const undo=$('[data-act=buy-undo]',d);undo.hidden=false;clearTimeout(undoTimer);undoTimer=setTimeout(()=>{undo.hidden=true;dropped=null},6000)}
+    $('[data-act=line-del][data-id="'+i+'"]',d).onclick=()=>{read();const [removed]=rows.splice(i,1);dropped={removed,i};draw();offerUndo()}
    });estimate()
   }
   function add(){read();rows.push({id:'',name:'',q:1000,unit:'unit',price:0,received:0});draw()}
-  $('[data-act=buy-undo]',d).onclick=e=>{if(!dropped)return;read();rows.splice(dropped.i,0,dropped.removed);dropped=null;clearTimeout(undoTimer);e.currentTarget.hidden=true;draw()};
+  const undoArea=$('#purchase-undo',d);
+  function hideUndo(){
+   clearTimeout(undoTimer);dropped=null;undoArea.replaceChildren()
+  }
+  function offerUndo(){
+   undoArea.innerHTML=String(B('Urungkan','buy-undo',null,'t'));
+   const button=$('button',undoArea);
+   button.onclick=()=>{
+    if(!dropped)return;read();rows.splice(dropped.i,0,dropped.removed);
+    hideUndo();draw()
+   };
+   clearTimeout(undoTimer);undoTimer=setTimeout(hideUndo,6000)
+  }
+  d.addEventListener('close',hideUndo,{once:true});
   $('[data-act=po-line]',d).onclick=add;els.project.onchange=()=>{read();draw()};if(!rows.length)add();else draw()
  });
 

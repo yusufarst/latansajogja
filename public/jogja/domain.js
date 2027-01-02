@@ -560,7 +560,8 @@ function docGroup(p){
   const show=list.map(x=>{
    const why=x.locked?x.reason:x.optional&&!x.done&&!x.why.includes('Opsional')?(x.why?x.why+' · ':'')+'Opsional':x.why;
    const available=active?LJ.batchOptions(p,x):null;
-   const note=active&&x.draft&&!available[1]&&!LJ.ro(p)?LJ.valid(p,x.key,x.draft):'';
+   const explain=active?!available[1]:!x.locked&&['BAST','BAPB'].includes(x.key);
+   const note=explain&&x.draft&&!LJ.ro(p)?LJ.valid(p,x.key,x.draft):'';
    return U.docRow({...x,why:note||why,
     action:active||x.locked||LJ.ro(p)||x.final&&!x.draft?'':B(x.act,x.skipped?'skip-doc':x.href,null,f.first?.key===x.key?'p':'t',{small:true,aria:x.act+' '+x.name,data:{id:x.key}}),
     menu:active?'':LJ.rowTools(p,x)})

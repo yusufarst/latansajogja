@@ -185,7 +185,7 @@ export function DocumentsStage({
                                     onClick={() => open('bulk')}
                                 >
                                     <Icon name="check" />
-                                    Terbitkan
+                                    {actions['A-DOC-07'].label}
                                 </button>
                             )}
                             {view.availability['A-DOC-09'].visible &&
@@ -200,12 +200,12 @@ export function DocumentsStage({
                                         title="Semua dokumen final dan lampiran yang diizinkan"
                                     >
                                         <Icon name="download" />
-                                        {zipping ? 'Menyiapkan ZIP…' : 'Unduh ZIP'}
+                                        {zipping ? 'Menyiapkan ZIP…' : actions['A-DOC-09'].label}
                                     </a>
                                 ) : (
                                     <button type="button" className="btn btn-s" disabled data-test="zip-download">
                                         <Icon name="download" />
-                                        Unduh ZIP
+                                        {actions['A-DOC-09'].label}
                                     </button>
                                 ))}
                         </div>

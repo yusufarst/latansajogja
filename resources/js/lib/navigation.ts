@@ -1,3 +1,4 @@
+import interfaceCopy from '@/lib/interface-languages.json';
 import type { InertiaLinkProps } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
 import {
@@ -128,7 +129,7 @@ export const mainNav: NavEntry[] = [
     },
     {
         key: 'number',
-        title: 'Register nomor',
+        title: interfaceCopy.id.numberRegister,
         href: '/documents?status=register',
         icon: Hash,
         glyph: 'hash',

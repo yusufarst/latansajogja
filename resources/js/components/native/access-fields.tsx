@@ -1,3 +1,4 @@
+import interfaceCopy from '@/lib/interface-languages.json';
 import { useState, type ComponentProps } from 'react';
 import { Icon } from './icon';
 
@@ -54,13 +55,8 @@ export function AccessField({ name, label, type, error, english, ...props }: Fie
             aria-describedby={error ? name + '-error' : undefined}
         />
     );
-    const toggle = english
-        ? show
-            ? 'Hide password'
-            : 'Show password'
-        : show
-          ? 'Sembunyikan kata sandi'
-          : 'Tampilkan kata sandi';
+    const labels = interfaceCopy[english ? 'en' : 'id'];
+    const toggle = show ? labels.hide : labels.show;
     return (
         <div className="fld">
             <label className="flab" htmlFor={name}>

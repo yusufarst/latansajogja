@@ -34,6 +34,10 @@ window.JogjaLabels=(()=>{
   const sync=()=>{
    const items=$$('input[data-sel=labels][data-key]',list),all=$('input[data-sel=labels][data-act=sel-all]',list);
    for(const box of items){
+    if(!box.closest('label')){
+     const hit=document.createElement('label');
+     hit.className='label-choice';box.before(hit);hit.appendChild(box)
+    }
     const x=Warehouse.product(box.dataset.key);
     box.disabled=!x||x.active===false;
     box.checked=!box.disabled&&selected.has(box.dataset.key);

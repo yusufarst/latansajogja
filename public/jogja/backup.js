@@ -28,6 +28,7 @@ const JogjaVault=(()=>{
   })
  }
  async function checked(api,call,secret=false){
+  // Before sending private restore material, ask locally. Public keys and download tickets use the server's 423 challenge.
   if(secret&&!(Date.now()<P.passwordConfirmedUntil))await gated(api);
   let result=await call();
   if(result.status===423){await gated(api);result=await call()}
@@ -134,7 +135,7 @@ const JogjaVault=(()=>{
      install.disabled=true;
      try{
       const recipient=pair.recipient;
-      const result=await checked(api,()=>replace?api.replaceRecipient(recipient):api.createRecipient(recipient),true);
+      const result=await checked(api,()=>replace?api.replaceRecipient(recipient):api.createRecipient(recipient));
       P.recipient=result.recipient;
       closeDialog(d,true);await refresh();tell(result.message)
      }finally{if(d.isConnected)install.disabled=!saved.checked}
@@ -184,7 +185,7 @@ const JogjaVault=(()=>{
    ),closeBtn('Tutup'),null,{after:()=>stop?.abort()});
   d.dataset.test='save-external-dialog';
   const link=async()=>{
-   const info=await checked(api,()=>api.createDownload(x.id),true);
+   const info=await checked(api,()=>api.createDownload(x.id));
    const target=new URL(info.url,location.origin);
    if(target.origin!==location.origin||target.pathname!=='/settings/backups/'+x.id+'/download'||info.fileName!==x.fileName||info.sha256!==x.sha256||info.sizeBytes!==x.sizeBytes)throw trouble('Berkas berubah. Muat ulang daftar cadangan.');
    return info

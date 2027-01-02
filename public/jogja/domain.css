@@ -382,3 +382,26 @@
  :root.ringkas .btn.v3-stock-label[data-act=labels-list] {position:relative}
  :root.ringkas .btn.v3-stock-label[data-act=labels-list]::after {content:"";position:absolute;inset:50% auto auto 50%;width:44px;height:44px;transform:translate(-50%,-50%)}
 }
+
+/* Keep master rows numbered when tables turn into cards. The label owns the whole checkbox hit area. */
+@media screen and (max-width:640px) {
+ :root.ringkas #md-table .tb tbody td.no {display:inline-flex;align-items:center;justify-content:center;color:var(--ink-2)}
+ :root.ringkas #md-table .tb tbody tr:has(>td.sel1)>td.no {position:absolute;left:0;top:44px;width:44px;padding:0}
+ :root.ringkas #md-table .tb tbody td.sel1:has(.label-choice) {left:0;top:0;width:44px;padding:0}
+ :root.ringkas .top .pt-b[data-pop=proyek] {min-height:44px}
+}
+@media screen and (max-width:640px), screen and (pointer:coarse) {
+ :root.ringkas #md-table .sel1 .label-choice {display:grid;place-items:center;width:44px;height:44px}
+ :root.ringkas .auth .in, :root.ringkas .auth .affix .in {min-height:44px}
+ :root.ringkas .auth .affix {min-height:46px}
+ :root.ringkas .top .bn-b[data-act=ready] {min-width:44px;min-height:48px}
+ :root.ringkas button[data-act=stage] {min-height:44px}
+ :root.ringkas .main .ph .ph-c:has(.crumb) {overflow:visible}
+ :root.ringkas .main .ph .ph-c .crumb a {position:relative;min-width:44px}
+ :root.ringkas .main .ph .ph-c .crumb a::after {content:"";position:absolute;inset:50% 0 auto;height:44px;transform:translateY(-50%)}
+}
+
+/* The compact search button keeps the same spoken caption as the full-width control. */
+@media screen and (max-width:1180px) {
+ :root.ringkas .top .cmd span {display:block;position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}

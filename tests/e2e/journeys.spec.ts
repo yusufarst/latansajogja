@@ -16,6 +16,8 @@ import {
     rows,
     gridIsTable,
     openDocument,
+    showStage,
+    saveDraft,
     finalize,
     deliveryRow,
     balanceOf,
@@ -96,7 +98,10 @@ test.describe('J2 and J3 a job, its items and its quotation', () => {
             for (const [i, col] of ['name', 'quantity', 'unit', 'unit_price'].entries())
                 await map.getByLabel('Kolom ' + (i + 1)).selectOption(col);
             await submit(map).click();
-            await expect(page.getByText('2 baris ditambahkan. Periksa lalu simpan.')).toBeVisible();
+            const note = page.locator('#toasts .toast');
+            await expect(note).toBeVisible();
+            await expect(note.locator('b')).toHaveText('2 baris ditambahkan');
+            await expect(note.locator('small')).toHaveText('Periksa lalu simpan.');
             await expect(rows(page)).toHaveCount(4);
         }
         const total = (Number(item.code.slice(1)) - 100) * 2000 + 4000 + (gridIsTable(page) ? 160000 : 0);
@@ -147,6 +152,11 @@ test.describe('J2 and J3 a job, its items and its quotation', () => {
         await expectCompleteDraft(page);
         await tab(page, 'Lembar');
         const image = page.locator('#pages img.native-paper').first();
+        await expect(image).toBeVisible();
+        await expect(head(page)).toContainText('Belum disimpan');
+        await tab(page, 'Isian');
+        const saved = await saveDraft(page);
+        await tab(page, 'Lembar');
         await expect(image).toHaveAttribute('src', /^data:image\/png/, { timeout: 30000 });
         await expect(image).toBeVisible();
         await expectNoAxeViolations(page);
@@ -158,6 +168,7 @@ test.describe('J2 and J3 a job, its items and its quotation', () => {
         await expect(act(page, 'pdf')).toBeEnabled();
         const doc = Number(new URL(page.url()).pathname.split('/')[2]);
         expect(doc).toBeGreaterThan(0);
+        expect(doc).toBe(saved);
         await pdf(page, doc);
         if (phone) {
             await tab(page, 'Keterangan');
@@ -177,7 +188,7 @@ test.describe('J2 and J3 a job, its items and its quotation', () => {
 
 /** The tiny PNG a person would have taken a photo of: valid, 1 × 1 pixel. */
 const PNG = Buffer.from(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==',
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==',
     'base64',
 );
 
@@ -303,6 +314,8 @@ test.describe('J6 invoice to payment', () => {
         await expect(page.locator('#pay-result')).toContainText('1.000');
         await expect(page.locator('#pay-result')).toContainText(/Sisa setelah pembayaran\s*Rp\s*0/);
         await send(page, /\/payments$/);
+        await expect(content(page)).toContainText('Lunas');
+        await page.getByRole('link', { name: 'Semua tagihan proyek', exact: true }).click();
         await expect(row).toContainText('Lunas');
         const payments = page.locator('main .card').filter({ hasText: 'Pembayaran' }).locator('tbody tr');
         await expect(payments).toHaveCount(1);
@@ -462,6 +475,8 @@ test.describe('J4 the document package', () => {
         const loaded = page.waitForEvent('domcontentloaded');
         await dialog(page).getByRole('button', { name: 'Tutup', exact: true }).last().click();
         await loaded;
+        await showStage(page, 'bid');
+        await showStage(page, 'send');
         for (const k of ['SJ', 'PNW', 'BAST']) await expect(row(k)).toContainText('Final');
         await expect(page.locator('[data-act=v3-check]')).toHaveCount(0);
         await data(page, id);

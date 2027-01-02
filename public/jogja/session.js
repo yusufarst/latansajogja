@@ -64,7 +64,19 @@ steps.push(()=>{
  }
  function install(){user.name=profile().name;for(const f of installers)f()}
  const pageHook=()=>pages.get(path[0])?.(path[1]||'',path[2]||'');
- const results=mode=>mode==='all'?[{label:'Profil dan keamanan',group:'Akun',icon:'users',href:'#akun'},...lookups.flatMap(f=>f())]:[];
+ const results=mode=>{
+  if(mode!=='all')return [];
+  const master=controller.navigation().some(page=>page.href==='#klien');
+  const links=master?[
+   {label:'Klien',group:'Halaman',href:'#klien',icon:'users',only:true},
+   {label:'Supplier',group:'Halaman',href:'#pemasok',icon:'users',only:true},
+   {label:'Barang & jasa',group:'Halaman',href:'#barang',icon:'package',only:true}
+  ]:[];
+  const rows=lookups.flatMap(f=>f()),isProduct=x=>x.href?.startsWith('#barang/');
+  // The catalog record opens before a stock shortcut for the same barcode.
+  return [...links,{label:'Profil dan keamanan',group:'Akun',icon:'users',href:'#akun'},
+   ...rows.filter(isProduct),...rows.filter(x=>!isProduct(x))]
+ };
  const focusFail=(where,msg)=>{where?.focus();return tell(msg,'warn')};
  const audit=()=>load('org:history',[]).filter(v=>isOwner||v.by===user.name);
  return {install,register,people,limited,limitView,settings,profile,roles,authorized,thisRole,company,shop,log,audit,store,finish,focusFail,bind,page:pageHook,results,steps,installers,lookups};

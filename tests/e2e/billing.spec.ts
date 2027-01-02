@@ -11,6 +11,7 @@ import {
     addGridItem,
     openGrid,
     openDocument,
+    showStage,
     finalize,
     expectNoHorizontalOverflow,
 } from './project-flows';
@@ -108,6 +109,7 @@ test.describe('S11 Tagihan & Pembayaran', () => {
         await expect(act(page, 'final')).toBeEnabled();
         const receipt = await finalize(page, 'KWT');
         await page.goto('/projects/' + id + '/documents');
+        await showStage(page, 'bill');
         for (const [k, n] of [
             ['INV', number],
             ['KW', receipt],

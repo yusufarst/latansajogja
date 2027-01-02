@@ -92,7 +92,15 @@ test.describe('T-LBL-01 Cetak label from Barang & Jasa, Stok, Kartu stok and Ter
         // Nothing is selected, so there is nothing to print yet.
         await expect(page.locator('[data-test="product-selection"]')).toHaveCount(0);
 
-        await page.getByRole('checkbox', { name: `Pilih ${PEN.name}` }).check();
+        const pen = page.getByRole('checkbox', { name: `Pilih ${PEN.name}` });
+        if (testInfo.project.name === 'phone') {
+            const hit = page.locator('#md-table label.label-choice').filter({ has: pen });
+            await hit.tap({ position: { x: 4, y: 4 } });
+            await expect(pen).toBeChecked();
+            await hit.tap({ position: { x: 40, y: 40 } });
+            await expect(pen).not.toBeChecked();
+        }
+        await pen.check();
         await page.getByRole('checkbox', { name: `Pilih ${TONER.name}` }).check();
         const bar = page.locator('[data-test="product-selection"]');
         await expect(bar.locator('[data-test="selection-caption"]')).toHaveText('2 dipilih');
@@ -277,7 +285,11 @@ test.describe('T-LBL-01 Cetak label from Barang & Jasa, Stok, Kartu stok and Ter
             }
         });
         await page.goto('/device');
-        await expect(page.getByRole('heading', { level: 1, name: 'Perangkat ini' })).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1, name: 'Pengaturan', exact: true })).toBeVisible();
+        const device = page.locator('main a[href="#pengaturan/perangkat"][aria-current="page"]');
+        await expect(device).toBeVisible();
+        await expect(device).toHaveText('Perangkat ini');
+        await expect(page.locator('#device-options')).toBeVisible();
         const testLabel = page.locator('[data-act="test-label"]');
         await expect(testLabel).toHaveText('Cetak label uji');
 

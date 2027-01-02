@@ -184,8 +184,11 @@ test.describe('T-PRJ-01 Daftar proyek and Proyek baru', () => {
         await expect(transient).toBeVisible();
         const temporary = (await transient.innerText()).trim();
         expect(temporary.length).toBeGreaterThanOrEqual(14);
+        const refreshed = page.waitForEvent('domcontentloaded');
         await page.keyboard.press('Escape');
+        await refreshed;
         await expect(form).toHaveCount(0);
+        await expect(page.locator('#people-rows')).toContainText('Admin Nonaktif ' + code);
         await settings('companies');
         const company = page.locator('main tr').filter({ hasText: name });
         await company.locator('[data-pop=co-menu]').click();
@@ -213,7 +216,7 @@ test.describe('T-PRJ-01 Daftar proyek and Proyek baru', () => {
             await expect(admin).toHaveURL(/\/account\/password\/new$/);
             await admin.getByLabel('Kata sandi baru', { exact: true }).fill(demo.password + '-baru');
             await admin.getByLabel('Ulangi kata sandi baru').fill(demo.password + '-baru');
-            await admin.locator('form [type=submit]').last().click();
+            await admin.getByRole('button', { name: 'Simpan kata sandi', exact: true }).click();
             await expect(admin).toHaveURL(/\/dashboard(#beranda)?$/);
             const blocked = async () => {
                 const btn = admin.getByRole('button', { name: 'Buat proyek', exact: true }).first();
@@ -274,6 +277,11 @@ test.describe('T-PRJ-02 the project workspace', () => {
         await expect(page.locator('.top')).toContainText('C001');
         await expect(page.locator('.wp')).toHaveCount(0);
         await expect(page.locator('.pj-t')).toContainText('Data proyek');
+        await page
+            .locator('.pj-t a')
+            .filter({ hasText: /^Dokumen$/ })
+            .click();
+        await expect(page).toHaveURL(/#proyek\/C001-\d{4}-\d+$/);
         await expect(page.locator('.dl-s').first()).toBeInViewport();
         await act(page, 'ready').click();
         const panel = dialog(page);
@@ -513,7 +521,10 @@ test.describe('T-ITEM-02 Barang & Harga editing', () => {
         await form.getByLabel('Lewati 1 baris yang bermasalah').check();
         await expect(insert).toHaveText('Tambahkan 2 baris');
         await insert.click();
-        await expect(page.getByText('2 baris ditambahkan. Periksa lalu simpan.')).toBeVisible();
+        const note = page.locator('#toasts .toast');
+        await expect(note).toBeVisible();
+        await expect(note.locator('b')).toHaveText('2 baris ditambahkan');
+        await expect(note.locator('small')).toHaveText('Periksa lalu simpan.');
         await expect(rows(page)).toHaveCount(2);
         await expect(edit(page, 0, 'n')).toHaveValue('2.5');
         await expect(edit(page, 0, 'price')).toHaveValue('1250000');

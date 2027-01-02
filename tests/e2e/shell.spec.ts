@@ -38,7 +38,13 @@ test.describe('T-UI-01 sign-in', () => {
         const trigger = page.locator('.me[data-pop=akun]:visible');
         await trigger.click();
         const account = page.locator('#pop-akun[role=dialog]');
-        await expect(account.locator('a[href="#akun"]')).toBeFocused();
+        await expect(account).toBeVisible();
+        const profile = account.locator('a[href="#akun"]');
+        await expect(profile).toBeFocused();
+        await page.keyboard.press('Shift+Tab');
+        await expect(account.locator('[data-act=leave]')).toBeFocused();
+        await page.keyboard.press('Tab');
+        await expect(profile).toBeFocused();
         const bounds = await account.boundingBox(),
             anchor = await trigger.boundingBox();
         expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(anchor!.y + 1);
@@ -58,6 +64,9 @@ test.describe('T-UI-01 the application shell', () => {
         await page.goto('/dashboard');
         await expect(page).toHaveTitle('Beranda · Latansa Jogja');
         await expect(page.getByRole('heading', { level: 1, name: 'Beranda' })).toBeVisible();
+        const search = page.locator('.top .cmd');
+        await expect(search).toHaveAccessibleName(/^Cari di Latansa Jogja(?: Ctrl K)?$/);
+        await expect(search).toHaveAttribute('aria-keyshortcuts', 'Control+K');
 
         if (testInfo.project.name === 'phone') {
             await expect(page.getByRole('navigation', { name: 'Navigasi bawah' })).toHaveCount(0);

@@ -9,8 +9,10 @@ import {
     committed,
     runningProject,
     receivedProject,
+    finalize,
     saveDraft,
     openDocument,
+    showStage,
     expectNoHorizontalOverflow,
 } from './project-flows';
 import { openOptionalFields, openChecks, closeChecks, expectCompleteDraft } from './editor-fields';
@@ -92,6 +94,7 @@ test.describe('T-PACK-01 the pack and Data untuk dokumen', () => {
         await pageOf(page, id);
         await expect(doc(page, 'SJ')).toContainText('Final');
         await expect(doc(page, 'SJ')).toContainText(/LJ\/C002\/SJ\//);
+        await showStage(page, 'bid');
         await expect(doc(page, 'PNW')).not.toContainText('Draf');
         await prepare(page, id);
         await expect(dialog(page)).toContainText('Berita Acara Serah Terima');
@@ -183,6 +186,17 @@ test.describe('T-PACK-01 the pack and Data untuk dokumen', () => {
         await pageOf(page, id);
         await pick(page, ['BAST', 'BAPB']);
         await expect(page.locator('[data-act=batch-doc][data-id=final]')).toBeEnabled();
+        await click(page, 'pick-end');
+        await openDocument(page, id, 'BAPB');
+        const number = await finalize(page, 'BAPB');
+        await page.goto('/documents');
+        await page.locator('#edition-filter').selectOption('current');
+        await page.locator('#all-search').fill(number);
+        const archived = page.locator('#all-docs tbody tr').filter({ hasText: number });
+        await expect(archived).toHaveCount(1);
+        await expect(archived).toContainText('Berita Acara Pemeriksaan Barang');
+        await expect(archived).toContainText('Terbit');
+        await expect(archived.locator('[data-act=edition-open][data-k=BAPB]')).toBeVisible();
     });
 });
 
@@ -225,6 +239,7 @@ test.describe('T-DOC-03 Finalkan terpilih and T-DOC-04 Unduh ZIP', () => {
         await expect(fail.getByRole('link', { name: 'Buka dokumen' })).toBeVisible();
         await proof(page, info, 'dokumen-hasil');
         await refresh(page);
+        await showStage(page, 'send');
         await expect(doc(page, 'BAST')).toContainText('Final');
         await expect(doc(page, 'BAST')).toContainText('LJ/C002/BAST/');
         await expect(doc(page, 'PNW')).toContainText('Draf');
@@ -233,6 +248,7 @@ test.describe('T-DOC-03 Finalkan terpilih and T-DOC-04 Unduh ZIP', () => {
         await expect(d).toContainText('1 dokumen diterbitkan. 0 gagal.');
         await expect(d.getByRole('link', { name: 'Unduh ZIP' })).toBeVisible();
         await refresh(page);
+        await showStage(page, 'bid');
         await expect(doc(page, 'PNW')).toContainText('Final');
         await expect(act(page, 'v3-check')).toHaveCount(0);
     });
@@ -264,6 +280,7 @@ test.describe('T-ATT-01 uploads on Dokumen proyek', () => {
     }, info) => {
         const id = await runningProject(page, unique(info, 'Berkas'), [{ code, quantity: 1 }], 0);
         await pageOf(page, id);
+        await showStage(page, 'bid');
         await expect(doc(page, 'PNW')).not.toContainText('Draf');
         await expect(page.locator('#doc-list')).not.toContainText('LJ/C002/');
         await proof(page, info, 'dokumen-kosong');

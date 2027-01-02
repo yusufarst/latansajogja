@@ -1,0 +1,26 @@
+{
+    "id": {
+        "numberRegister": "Register nomor",
+        "password": "Kata sandi",
+        "hide": "Sembunyikan kata sandi",
+        "show": "Tampilkan kata sandi",
+        "help": "Lupa kata sandi? Minta Owner mengatur ulang kata sandi Anda.",
+        "challenge": "Verifikasi dua langkah",
+        "authenticator": "Kode autentikator",
+        "recovery": "Kode pemulihan",
+        "useAuthenticator": "Pakai kode autentikator",
+        "useRecovery": "Pakai kode pemulihan"
+    },
+    "en": {
+        "numberRegister": "Number register",
+        "password": "Password",
+        "hide": "Hide password",
+        "show": "Show password",
+        "help": "Forgot your password? Ask the Owner to reset it.",
+        "challenge": "Two-factor authentication",
+        "authenticator": "Authenticator code",
+        "recovery": "Recovery code",
+        "useAuthenticator": "Use authenticator code",
+        "useRecovery": "Use recovery code"
+    }
+}

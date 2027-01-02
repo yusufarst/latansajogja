@@ -199,7 +199,7 @@ export default function ProjectShow({
                         (documents.zip.enabled ? (
                             <DropdownMenuItem asChild>
                                 <a href={documents.zip.href} data-action="A-DOC-09" data-test="zip-download">
-                                    Unduh ZIP
+                                    {actions['A-DOC-09'].label}
                                 </a>
                             </DropdownMenuItem>
                         ) : (
@@ -208,7 +208,7 @@ export default function ProjectShow({
                                 data-test="zip-download"
                                 title={documents.zip.reason ?? undefined}
                             >
-                                Unduh ZIP
+                                {actions['A-DOC-09'].label}
                             </DropdownMenuItem>
                         ))}
                     {hasMenu && <DropdownMenuSeparator />}

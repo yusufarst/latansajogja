@@ -17,7 +17,7 @@ import {
     companyName,
     COMPANY,
 } from './project-flows';
-import { actionIds, deadControls, isPhone, openMenu, registry, watchProblems } from './ui-helpers';
+import { actionIds, deadControls, ensureKeyData, isPhone, openMenu, registry, watchProblems } from './ui-helpers';
 const OWNER_MENU = [
     'Beranda',
     'Tugas saya',
@@ -428,6 +428,27 @@ async function newRestrictedAdmin(browser: Browser, owner: Page, testInfo: TestI
 
     return page;
 }
+
+test('T-UI-02 the document editor exposes named, working links', async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
+    const { documentId } = await ensureKeyData(page, testInfo);
+    const result = await visit(page, '/documents/' + documentId, watchProblems(page));
+    const editor = page.locator('#main .doc-h');
+    await expect(editor).toBeVisible();
+    await expect(editor.locator('a[href]').first()).toHaveAccessibleName(/Kembali ke daftar dokumen/);
+    for (const [key, name, target] of [
+        ['data', 'Data proyek', '/data'],
+        ['attachment', 'Berkas masuk', '/berkas'],
+    ] as const) {
+        const group = page.locator('#native-fields details[data-key=' + key + ']');
+        if (!(await group.evaluate((element) => element.hasAttribute('open')))) await group.locator('summary').click();
+        const link = group.getByRole('link', { name, exact: true });
+        await expect(link).toBeVisible();
+        expect((await link.getAttribute('href'))?.endsWith(target)).toBe(true);
+    }
+    expect(result.bad).toEqual([]);
+    expect(await deadControls(page, actionIds())).toEqual([]);
+});
 
 test.describe('T-UI-02 reachability', () => {
     // The data the first test makes is what the next one reads: they run in this order or not at all.

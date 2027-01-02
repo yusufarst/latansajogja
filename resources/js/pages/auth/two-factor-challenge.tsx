@@ -1,3 +1,4 @@
+import interfaceCopy from '@/lib/interface-languages.json';
 import { Form } from '@inertiajs/react';
 import { useState } from 'react';
 import { AccessField, useAccessLanguage } from '@/components/native/access-fields';
@@ -11,12 +12,10 @@ import { store } from '@/routes/two-factor/login';
 export default function TwoFactorChallenge() {
     const [recovery, setRecovery] = useState(false);
     const { english, languages } = useAccessLanguage();
-    const labels = english
-        ? ['Authenticator code', 'Recovery code', 'Use authenticator code', 'Use recovery code']
-        : ['Kode autentikator', 'Kode pemulihan', 'Pakai kode autentikator', 'Pakai kode pemulihan'];
+    const copy = interfaceCopy[english ? 'en' : 'id'];
     return (
         <AuthLayout
-            title={english ? 'Two-factor authentication' : 'Verifikasi dua langkah'}
+            title={copy.challenge}
             description={
                 recovery
                     ? english
@@ -33,7 +32,7 @@ export default function TwoFactorChallenge() {
                         {recovery ? (
                             <AccessField
                                 key="recovery_code"
-                                label={labels[1]}
+                                label={copy.recovery}
                                 name="recovery_code"
                                 type="text"
                                 autoComplete="one-time-code"
@@ -45,7 +44,7 @@ export default function TwoFactorChallenge() {
                         ) : (
                             <AccessField
                                 key="code"
-                                label={labels[0]}
+                                label={copy.authenticator}
                                 name="code"
                                 type="text"
                                 maxLength={OTP_MAX_LENGTH}
@@ -67,7 +66,7 @@ export default function TwoFactorChallenge() {
                                 clearErrors();
                             }}
                         >
-                            <span>{recovery ? labels[2] : labels[3]}</span>
+                            <span>{recovery ? copy.useAuthenticator : copy.useRecovery}</span>
                         </button>
                         <button type="submit" className="btn btn-p" disabled={processing} data-action="A-AUTH-02">
                             {processing && <Spinner />}

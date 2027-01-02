@@ -254,13 +254,13 @@ function Editor(props: DocumentShowProps) {
             className={wide ? 'btn btn-s' : 'ib'}
             disabled={!editable || !dirty || doc.saving}
             title={save.reason ?? 'Simpan (Ctrl+S)'}
-            aria-label="Simpan"
+            aria-label={actions['A-DOC-05'].label}
             aria-keyshortcuts="Control+S"
             data-action="A-DOC-05"
             onClick={doc.save}
         >
             {doc.saving ? <Spinner /> : <Icon name="save" small />}
-            {wide && 'Simpan'}
+            {wide && actions['A-DOC-05'].label}
         </button>
     );
 
@@ -274,7 +274,7 @@ function Editor(props: DocumentShowProps) {
             onClick={() => open('finalize')}
         >
             <Icon name="check" small />
-            Finalkan
+            {actions['A-DOC-06'].label}
         </button>
     );
 

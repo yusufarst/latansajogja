@@ -185,7 +185,7 @@ const Docs=(()=>{
   for(const p of projects.filter(x=>x.scope===scope)){
    const keys=new Set([...Object.keys(p.issued),...Object.keys(p.versions),...(p.retired||[]).map(x=>x.k)]);
    for(const k of keys){
-    if((k==='PO'&&!J.buy&&!internal)||['ORDER','TAX','RCV','BAPB'].includes(k))continue;
+    if((k==='PO'&&!J.buy&&!internal)||['ORDER','TAX','RCV'].includes(k))continue;
     const versions=p.versions[k]||[];
     const add=(number,version,index,voided,old)=>{
      if(!number||k==='LKW'&&paired(p,version)&&!withAttachments)return;

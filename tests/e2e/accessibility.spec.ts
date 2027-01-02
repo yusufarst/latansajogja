@@ -82,8 +82,11 @@ test.describe('T-UI-04 axe on the key pages', () => {
             }
             if (id === 'S-55') {
                 await page.locator('[data-act=labels-list]').click();
-                await page.getByRole('dialog').getByRole('button', { name: 'Lanjutkan' }).click();
-                await expect(page.getByRole('dialog')).toContainText('Cetak label');
+                await expect(page).toHaveURL(/\/labels#label$/);
+                await expect(page.getByRole('heading', { level: 1, name: 'Cetak label' })).toBeVisible();
+                await expect(page.locator('#label-scan')).toBeVisible();
+                await expect(page.getByRole('group', { name: 'Ukuran kertas' })).toBeVisible();
+                await expect(page.locator('[data-act=label-print]')).toBeDisabled();
             }
             await expectNoAxeViolations(page);
         });
@@ -148,10 +151,9 @@ test.describe('T-UI-04 J2 and J3 with the keyboard only', () => {
         await expect(wizard).toContainText(title);
         await tabTo(page, wizard.getByRole('button', { name: 'Buat proyek', exact: true }));
         await page.keyboard.press('Enter');
-        await expect(page).toHaveURL(/\/projects\/\d+\/documents#proyek\//);
+        // The empty workspace opens the active company's item list directly.
+        await expect(page).toHaveURL(/\/projects\/\d+\/items#proyek\/C002-\d{4}-\d{3,}\/data\/barang$/);
         await expect(page.locator('.top')).toContainText(title);
-        await tabTo(page, page.locator('main a[href$="/data"]:visible').first());
-        await page.keyboard.press('Enter');
         await tabTo(page, page.locator('main [data-act=append-goods]'));
         await page.keyboard.press('Enter');
         const row = page.locator('#item-grid .ig-r').first();
@@ -202,7 +204,7 @@ test.describe('T-UI-04 J2 and J3 with the keyboard only', () => {
         await expect(page.locator('.doc-h .st').first()).toHaveText('Terbit');
         await expect(page.locator('.doc-h .svd').first()).toHaveText(/^LJ\/C002\/PNW\/\d{4}\/\d+$/);
         const download = page.waitForEvent('download');
-        await tabTo(page, page.locator('.doc-h [data-act=pdf]:visible'));
+        await tabTo(page, page.locator('.doc-h [data-act=pdf]:visible, .doc-bb [data-act=pdf]:visible'));
         await page.keyboard.press('Enter');
         const file = await download;
         expect(file.suggestedFilename()).toMatch(/\.pdf$/i);
@@ -310,6 +312,12 @@ test.describe('T-UI-04 dialogs and sheets', () => {
             } else {
                 await dialog.getByRole('button', { name: how }).click();
             }
+            const discard = page.getByRole('dialog', { name: 'Buang perubahan?' });
+            await expect(discard).toBeVisible();
+            await expect(dialog.getByLabel('Nama klien', { exact: true })).toHaveValue('Belum selesai diketik');
+            await tabTo(page, discard.getByRole('button', { name: 'Buang perubahan', exact: true }));
+            await page.keyboard.press('Enter');
+            await expect(discard).toHaveCount(0);
             await expect(dialog).toHaveCount(0);
             await expect(trigger, `the focus returns to the trigger after ${how}`).toBeFocused();
             await expect(page).toHaveURL(/\/clients#klien$/);

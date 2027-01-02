@@ -282,7 +282,11 @@ async function undoLifetime(page: Page, remove: () => Promise<void>): Promise<nu
         });
         const offered = () =>
             Array.from(document.querySelectorAll('button[data-act=item-undo], button[data-act=buy-undo]')).some(
-                (toast) => /Urungkan/.test(toast.textContent ?? ''),
+                (toast) =>
+                    !toast.matches(':disabled') &&
+                    !toast.closest('[hidden],[inert]') &&
+                    toast.checkVisibility({ checkVisibilityCSS: true }) &&
+                    /Urungkan/.test(toast.textContent ?? ''),
             );
         new MutationObserver(() => {
             const now = performance.now();
@@ -412,22 +416,28 @@ test.describe('T-UI-03 the key pages at 360×800', () => {
             [`/projects/${projectId}/billing`, null],
             [`/projects/${projectId}/documents`, null],
             [`/projects/${projectId}/deliveries`, '[data-act=ship-edit]'],
-            [`/documents/${documentId}`, '[data-act=final]'],
+            [`/documents/${documentId}`, '.doc-h [data-act=final]:visible'],
             ['/purchases', '[data-act=purchase]'],
             ['/stock/receipts/create', '#stock-form [type=submit]'],
             ['/stock/issues/create', '#stock-form [type=submit]'],
             ['/settings/profile', '#acc [type=submit]'],
             ['/settings/password', '#acc-secret [type=submit]'],
         ];
+        const failures: Error[] = [];
         for (const [path, primary] of pages) {
-            await page.goto(path);
-            await expect(page.locator('h1').first()).toBeVisible();
-            await page.waitForLoadState('networkidle');
-            await test.step(path, async () => {
-                await expectPhoneFit(page, primary === null ? undefined : page.locator(primary).first());
-                await expectNoHorizontalOverflow(page);
-            });
+            try {
+                await test.step(path, async () => {
+                    await page.goto(path);
+                    await expect(page.locator('h1').first()).toBeVisible();
+                    await page.waitForLoadState('networkidle');
+                    await expectPhoneFit(page, primary === null ? undefined : page.locator(primary).first());
+                    await expectNoHorizontalOverflow(page);
+                });
+            } catch (failure) {
+                failures.push(new Error(path + ' ' + String(failure), { cause: failure }));
+            }
         }
+        if (failures.length) throw new AggregateError(failures, failures.map((error) => error.message).join('\n'));
     });
 
     test.describe('signed out', () => {

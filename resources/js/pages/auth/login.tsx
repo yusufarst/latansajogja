@@ -1,3 +1,4 @@
+import interfaceCopy from '@/lib/interface-languages.json';
 import { Form } from '@inertiajs/react';
 import { AccessField, useAccessLanguage } from '@/components/native/access-fields';
 import { Spinner } from '@/components/ui/spinner';
@@ -8,6 +9,7 @@ import { store } from '@/routes/login';
 /** S-01, email-only Fortify sign-in. Password resets remain Owner-controlled. */
 export default function Login({ status }: { status?: string }) {
     const { english, languages } = useAccessLanguage();
+    const copy = interfaceCopy[english ? 'en' : 'id'];
     const signIn = english ? 'Sign in' : actions['A-AUTH-01'].label;
     return (
         <AuthLayout
@@ -40,7 +42,7 @@ export default function Login({ status }: { status?: string }) {
                             error={errors.email}
                         />
                         <AccessField
-                            label={english ? 'Password' : 'Kata sandi'}
+                            label={copy.password}
                             english={english}
                             type="password"
                             name="password"
@@ -56,11 +58,7 @@ export default function Login({ status }: { status?: string }) {
                 )}
             </Form>
             <div lang={english ? 'en' : 'id'}>
-                <p className="muted small">
-                    {english
-                        ? 'Forgot your password? Ask the Owner to reset it.'
-                        : 'Lupa kata sandi? Minta Owner mengatur ulang kata sandi Anda.'}
-                </p>
+                <p className="muted small">{copy.help}</p>
                 {languages}
             </div>
         </AuthLayout>

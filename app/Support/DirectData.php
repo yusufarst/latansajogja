@@ -106,10 +106,12 @@ final class DirectData
             'items' => $p->items->map(fn ($i) => ['serverId' => $i->id, 'productId' => $i->product_id, 'itemId' => $i->product_id ? (string) $i->product_id : null,
                 'service' => $i->kind === 'service', 'name' => $i->name, 'spec' => $i->specification, 'n' => (float) $i->quantity, 'price' => (int) $i->unit_price, 'unit' => $i->unit]),
         ]);
-        $documents = Document::query()->visibleTo($u)->orderBy('id')->get(['id', 'company_id', 'project_id', 'type', 'source_id', 'source_type', 'status', 'version', 'number', 'document_date', 'signatory_id', 'fields', 'revision', 'revision_reason', 'void_reason', 'finalized_at', 'finalized_by', 'page_count', 'snapshot']);
+        $documents = Document::query()->visibleTo($u)->orderBy('id')->get(['id', 'company_id', 'project_id', 'type', 'source_id', 'source_type', 'status', 'version', 'number', 'document_date', 'signatory_id', 'fields', 'revision', 'revision_reason', 'void_reason', 'finalized_at', 'finalized_by', 'page_count', 'snapshot', 'source_hash', 'sequence', 'issue_year', 'parent_document_id']);
+        $visibleCompanies = $documents->pluck('company_id', 'id');
         $scopeRows = DB::table('document_deliveries')->whereIn('document_id', $documents->pluck('id'))->get(['document_id', 'delivery_id'])->groupBy('document_id');
-        $data['documents'] = $documents->map(static function (Document $document) use ($scopeRows): array {
-            return [...$document->makeHidden('snapshot')->toArray(),
+        $data['documents'] = $documents->map(static function (Document $document) use ($scopeRows, $visibleCompanies): array {
+            return [...$document->makeHidden(['snapshot', 'source_hash', 'sequence', 'issue_year', 'parent_document_id'])->toArray(),
+                'parent_document_id' => $document->parent_document_id !== null && $visibleCompanies->get($document->parent_document_id) === $document->company_id ? $document->parent_document_id : null,
                 'deliveryScope' => ($scopeRows->get($document->id) ?? collect())->pluck('delivery_id')->all(),
                 'drift' => $document->type === 'PO' && $document->status === 'final' && DriftDetector::drifted($document),
                 'by' => $document->snapshot['meta']['finalized_by'] ?? null,

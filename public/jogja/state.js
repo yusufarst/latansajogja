@@ -111,9 +111,14 @@ const fields=(v.fields||[]).map(x=>({...x,id:x.key,name:x.label,initial:x.initia
     costs:own(s.costs).map(t=>({id:str(t.id),date:day(t.cost_date),name:t.description,value:t.amount,category:t.category,proof:files.find(x=>+x.id===t.proof_attachment_id)})),
     billed:final.reduce((a,t)=>a+t.amount,0),paid:final.flatMap(t=>t.payments).filter(x=>!x.void).reduce((a,x)=>a+x.total,0),
     due:final.map(t=>t.due).filter(Boolean).sort()[0],layout:invoices.find(t=>t.status==='draft')?.layout||final.at(-1)?.layout||'INV'});
+   // A receipt annex belongs to the specific receipt edition named by the server.
+   const receipts=new Map(relevant.filter(d=>d.type==='KW').map(d=>[d.id,d]));
    for(const d of relevant){
     const key=d.type,fields=d.fields||{},sig=c.signers.find(x=>+x.id===d.signatory_id);
-    const src=key==='KWP'?str(d.source_id):key==='SJ'?deliveries.find(t=>t.serverId===d.source_id)?.id:key==='PO'?str(d.source_id):invoices.find(t=>t.serverId===d.source_id)?.id;
+    const parent=key==='LKW'?receipts.get(d.parent_document_id):null;
+    const source=key==='LKW'?parent?.source_id:d.source_id;
+    const src=key==='KWP'?str(d.source_id):key==='SJ'?deliveries.find(t=>t.serverId===d.source_id)?.id:key==='PO'?str(d.source_id):invoices.find(t=>t.serverId===source)?.id;
+    if(parent&&!p.extra.includes(key))p.extra.push(key);
     const base={serverId:d.id,version:d.version,date:day(d.document_date)||p.date,...(fields.body_override?{body:fields.body_override}:{}),...fields.profile_version?{templateVersion:fields.profile_version+1}:{},notes:fields.notes||'',revision:d.revision,revisionReason:d.revision_reason,sourceId:src,sign:d.frozen_signer||sig?.name||'',post:d.frozen_position||sig?.post||'',signId:str(d.signatory_id),
       result:fields.result||'',resultNote:fields.result_note||'',scope:d.deliveryScope,showValues:!!fields.show_values,valid:day(fields.validity_date),payer:fields.payer||'client',...fields.profile_values};
     if(d.status==='draft'){if(p.drafts[key]?.serverId!==Number(location.pathname.match(/^\/documents\/(\d+)$/)?.[1]))p.drafts[key]=base;continue}
@@ -121,6 +126,10 @@ const fields=(v.fields||[]).map(x=>({...x,id:x.key,name:x.label,initial:x.initia
       date:day(z.created_at),actorName:z.actor,owner:z.actor,uploaded:z.created_at,out:{by:z.actor,date:day(z.created_at),why:z.reason}}));
     const snap={by:d.by,versionId:str(d.id),serverId:d.id,fields:base,date:base.date,stamp:stamp(d.finalized_at),number:d.number,sourceId:src,
       signed:signed.at(-1),signedLog:signed.slice(0,-1),void:d.status==='void'?d.void_reason||'Batal':null,revision:d.revision,reason:d.revision_reason,archived:d.status==='revised'};
+    if(parent&&src&&parent.number&&parent.number===d.number&&parent.company_id===d.company_id){
+     const index=p.versions.KW?.findIndex(v=>v.serverId===parent.id)??-1;
+     if(index>=0)snap.receiptParent={key:'KW',index,versionId:str(parent.id),number:parent.number,sourceId:src}
+    }
     (p.versions[key]??=[]).push(snap);
     if(d.status==='final')p.issued[key]=d.number;
    }

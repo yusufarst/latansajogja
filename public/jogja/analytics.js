@@ -52,9 +52,22 @@
     state.error=e.message==='Failed to fetch'?'Periksa koneksi, lalu coba kembali.':e.message
    }).finally(()=>{
     if(requestState!==state||route!==state.route)return;
-    const resume=()=>{if(requestState===state&&route===state.route)repaint()};
-    const opened=$('dialog[open]');
-    if(opened)opened.addEventListener('close',resume,{once:true});else resume()
+    const resume=()=>{
+     if(requestState!==state||route!==state.route)return;
+     const opened=topDlg();
+     if(opened){opened.addEventListener('close',()=>requestAnimationFrame(resume),{once:true});return}
+     const menu=dropdown?.el;
+     if(menu?.isConnected){
+      const observer=new MutationObserver(()=>{
+       if(menu.isConnected&&requestState===state&&route===state.route)return;
+       observer.disconnect();requestAnimationFrame(resume)
+      });
+      observer.observe(menu.parentNode,{childList:true});
+      return
+     }
+     repaint()
+    };
+    resume()
    })
   }
   const error=requestState.error,title=key==='home'?'Beranda':'Laporan';
@@ -127,7 +140,7 @@
  const period=()=>Ranges.widget('business','bulan-ini',p=>{focusProject='';asOf=p.to&&p.to<today?p.to:today;applyPeriod(p)});
  const legend=(n)=>new Intl.NumberFormat('id-ID',{notation:'compact',maximumFractionDigits:1}).format(n);
  const chart=(series,values)=>{
-  if(series.length<3&&Ranges.days(from,to)<2)return h`<ul class="rws">${[['Ditagih',values[1]],['Uang masuk',values[2]]].map(([name,v])=>h`<li><a class="rw" href="#laporan/penjualan"><span class="grow">${name}</span>${amount(v)}</a></li>`)}</ul>`;
+  if(series.length<2)return h`<ul class="rws">${[['Ditagih',values[1]],['Uang masuk',values[2]]].map(([name,v])=>h`<li><a class="rw" href="#laporan/penjualan"><span class="grow">${name}</span>${amount(v)}</a></li>`)}</ul>`;
   const data=[],visible=range==='semua'?series.slice(Math.max(0,series.findIndex(t=>t.invoiced||t.collected))):series;
   const step=Math.max(1,Math.ceil(visible.length/6));
   for(let i=0;i<visible.length;i+=step){

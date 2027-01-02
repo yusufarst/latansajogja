@@ -90,6 +90,19 @@ document.addEventListener('scroll',positionLayers,true);
 window.visualViewport?.addEventListener('resize',positionLayers);
 window.visualViewport?.addEventListener('scroll',positionLayers);
 const topDlg=()=>$$('dialog[open]').at(-1);
+// The active layer owns Tab. The native dialog boundary can otherwise lead into browser chrome.
+document.addEventListener('keydown',event=>{
+ if(event.key!=='Tab'||event.defaultPrevented||event.isComposing||event.ctrlKey||event.metaKey||event.altKey)return;
+ const layer=dropdown?.el||topDlg();
+ if(!layer||!layer.contains(event.target))return;
+ const stops=$$('a[href],button,input,textarea,select,[tabindex],[contenteditable=true],summary',layer)
+  .filter(el=>el.tabIndex>=0&&!el.matches(':disabled')&&!el.closest('[hidden],[inert]')&&el.getClientRects().length&&getComputedStyle(el).visibility==='visible')
+  .filter(el=>!el.matches('input[type=radio][name]')||el.checked||!$$('input[type=radio]:checked',layer).some(r=>r.name===el.name&&r.form===el.form));
+ const reverse=event.shiftKey,edge=reverse?stops[0]:stops.at(-1);
+ if(event.target!==edge&&stops.includes(event.target))return;
+ event.preventDefault();
+ (reverse?stops.at(-1):stops[0])?.focus()
+});
 function closeDialog(d=topDlg(),accepted=false){if(!d)return;closePop();if(!accepted&&d._guard&&d._changed){confirmAction('Buang perubahan?','Isian yang belum disimpan akan hilang.','Buang perubahan',()=>closeDialog(d,true),true,'Tetap di sini');return}d.close();d.remove();d._after?.(accepted)}
 function modal(title,body,foot='',submit=null,options={}){
  closePop();hideTip();const el=document.createElement('dialog');el.className='dlg '+(options.cls||'');el.style.setProperty('--w',(options.width||520)+'px');el.setAttribute('aria-label',title);el.setAttribute('closedby','closerequest');el._after=options.after;el._guard=options.guard;
@@ -133,6 +146,18 @@ function render(keep=false,focus=false){
  ctrl={user,brand,items:limit?[nav('akun','Profil dan keamanan','user')]:controller.navigation(),counts:!limit&&controller.counts?.()||{},preferences:prefs,projects:!limit&&controller.projects?.()||[],company:!limit&&controller.company?.()||'',meta:context?.meta||'',actions:context?.actions||'',notes:(limit?[]:controller.notifications()).map(n=>({...n,readAt:noteRead.has(n.id)}))};
  view.route=path[0];document.title=view.title+' · '+brand;
  app.innerHTML=String(U.layout(ctrl,view,context?{open:false,mode:'kartu'}:null));
+ // Use the visible caption itself for the accessible name. Keep the key legend a separate word.
+ const search=$('.top .cmd',app);
+ if(search&&$('span',search)?.textContent.trim()){
+  search.removeAttribute('aria-label');
+  $('kbd',search)?.before(document.createTextNode(' '))
+ }
+ // A collapsed group can retain layout boxes before its link text is painted.
+ // Preserve the exact authored caption in the accessible name across disclosure changes.
+ for(const link of $$('#native-fields details a.btn[href]:not([aria-label]):not([aria-labelledby])',app)){
+  const caption=$(':scope > span',link)?.textContent.trim();
+  if(caption)link.setAttribute('aria-label',caption)
+ }
  const mobileTitle=$('.top.bare .h');if(mobileTitle){const extra=document.createElement('span');extra.className='short-brand';extra.textContent=brand;mobileTitle.after(extra)}
  const side=$('.side .nav');if(side){side.scrollTop=prev;const selected=$('[aria-current]',side);if(selected&&(selected.offsetTop+selected.offsetHeight>side.clientHeight+side.scrollTop||selected.offsetTop<side.scrollTop))selected.scrollIntoView({block:'nearest'})}
  U.bind();AppData.bind();Languages.apply(app);if(context&&panel)controller.panel?.(panel);if(!limit)controller.bind?.();if(keep)$('#main').scrollTop=before;else window.scrollTo(0,0);if(focus&&!$('input:focus'))$('#main').focus({preventScroll:true})
@@ -174,6 +199,11 @@ function palette(mode='all'){
   st.q=norm(inp.value);if(reset){st.wide=null;searchAt=0}
   const groups=new Map(),hits=all.filter(x=>x&&(!x.only||st.q)&&
    (x.always||norm([x.label,Languages.also(x.label),x.sub,x.terms,x.keys].filter(Boolean).join(' ')).includes(st.q)));
+  if(st.q){
+   // A named page or action precedes partial hits in a project's client or summary.
+   const exact=x=>norm(x.label)===st.q||norm(Languages.also(x.label))===st.q;
+   hits.sort((x,y)=>Number(exact(y))-Number(exact(x)))
+  }
   for(const row of hits){
    const group=row.group||'Halaman';
    if(!groups.has(group))groups.set(group,[]);

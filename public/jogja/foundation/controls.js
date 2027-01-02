@@ -87,7 +87,8 @@ for(const ev of ['input','change'])document.addEventListener(ev,e=>clearField(e.
   const format=accepted.map(x=>x.replace(/^image\/|^\./g,'').replace('jpeg','jpg').replace('*','gambar').toUpperCase()).filter((x,i,a)=>x&&a.indexOf(x)===i).join(', ');
   // ImportFile inspects workbook content and the ZIP directory before accepting a preview.
   const workbook=sheet&&el.hasAttribute('data-workbook');
-  const limits=workbook?'hingga 5 MB':sheet?'hingga 2 MB':doc?'PDF hingga 1,2 MB · gambar hingga 8 MB':imageOnly?'hingga '+(imageLimit===2097152?'2':'8')+' MB':'';
+  const prepared=doc&&el.matches('#upl-copy[data-prepare-upload]');
+  const limits=prepared?'PDF hingga 10 MB · foto hingga 50 MB diperkecil menjadi paling besar 10 MB':workbook?'hingga 5 MB':sheet?'hingga 2 MB':doc?'PDF hingga 1,2 MB · gambar hingga 8 MB':imageOnly?'hingga '+(imageLimit===2097152?'2':'8')+' MB':'';
   const hint=[format,limits].filter(Boolean).join(' · '),guidance='file-'+unique();
   wrap.className='v3-attach';
   drop.className='drop'+(camera?' slim':'');
@@ -111,6 +112,8 @@ for(const ev of ['input','change'])document.addEventListener(ev,e=>clearField(e.
   }
   function problem(f){
    if(!f)return '';
+   // The project attachment handler validates the file and compresses photographs before submission.
+   if(prepared)return '';
    if(workbook)return f.size>5*1024*1024?'Ukuran file melebihi 5 MB. Bagi data menjadi beberapa file.':'';
    const ok=!accepted.length||accepted.some(t=>t.startsWith('.')?f.name.toLowerCase().endsWith(t):t.endsWith('/*')?f.type.startsWith(t.slice(0,-1)):f.type===t);
    if(!ok||f.size===0||doc&&(f.type==='application/pdf'?f.size>1200000:f.size>8000000)||imageOnly&&f.size>imageLimit)

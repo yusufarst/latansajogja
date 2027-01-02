@@ -1,3 +1,4 @@
+import interfaceCopy from '@/lib/interface-languages.json';
 import { Link, usePage } from '@inertiajs/react';
 import { ChevronRight, Download } from 'lucide-react';
 import { useRef } from 'react';
@@ -77,7 +78,7 @@ export default function DocumentsIndex({ documents, filters, typeOptions, status
 
     return (
         <AppLayout
-            title={filters.status === 'register' ? 'Register nomor' : 'Arsip dokumen'}
+            title={filters.status === 'register' ? interfaceCopy.id.numberRegister : 'Arsip dokumen'}
             tabs={
                 <nav className="tabs native-status-tabs" aria-label="Daftar dokumen">
                     <button

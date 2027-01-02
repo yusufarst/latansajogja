@@ -296,8 +296,8 @@ U.PAGE=1000;
         : ' opacity="0"'}/></svg><b aria-hidden="true">${p}%</b></span>`);
   };
   U.toastText = (t) => {
-    const s = String(t.text), i = s.indexOf('. '), [a, b] = i > 0 && i < s.length - 2 ? [s.slice(0, i), s.slice(i + 2)] : [s, ''];
-    return h`${U.sign(t.tone === 'bad' ? 'bad' : t.tone === 'warn' ? 'wait' : 'ok')}<span class="grow"><b>${a}</b>${b ? h`<small>${b}</small>` : ''}</span>`;
+    const s = String(t.text), i = s.indexOf('. '), [a, b] = i > 0 && i < s.length - 2 ? [s.slice(0, i + 1), s.slice(i + 2)] : [s, ''];
+    return h`${U.sign(t.tone === 'bad' ? 'bad' : t.tone === 'warn' ? 'wait' : 'ok')}<span class="grow"><b>${a}</b>${b ? h` <small>${b}</small>` : ''}</span>`;
   };
   function edge(n) {
     const r = n.parentElement; if (!r || !r.classList.contains('tabr') || !n.clientWidth) return; const over = n.scrollWidth > r.clientWidth + 1; r.toggleAttribute('data-live-over', over);
