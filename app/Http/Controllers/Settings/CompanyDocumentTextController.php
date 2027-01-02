@@ -24,7 +24,7 @@ class CompanyDocumentTextController extends Controller
     {
         if ($request->has('purpose')) {
             $request->validate([
-                'purpose' => ['required', Rule::in(['template', 'series', 'preview', 'template-projects', 'template-targets', 'copy'])],
+                'purpose' => ['required', Rule::in(['template', 'series', 'preview', 'template-projects', 'template-targets', 'copy', 'library'])],
             ]);
         }
         if (in_array($request->input('purpose'), ['template-projects', 'template-targets'], true)) {

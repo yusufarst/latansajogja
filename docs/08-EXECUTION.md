@@ -1,6 +1,14 @@
 # 08 — Execution plan
 
-## Current checkpoint · 2027-01-02
+## S27 · Direct HTML delivery · 2027-01-02
+
+The latest Owner mandate authorizes a protected release of this candidate only after both applications meet the operational and visual requirements and all mandatory checks pass. This conditional authority supersedes the prior review hold for qualifying candidates. No personal design acceptance, future deployment approval or removal of access protection follows. The designated coordinator sequences the two releases using the existing isolated pipelines and verifies the running revisions. Preserve Basic Auth, email authentication, mandatory Owner two-factor authentication, role checks, private files, persistent data and the previous deployable revision.
+
+Maintain a supplier workspace per project. Preserve company and capability checks on every read, change, report and file. Preserve issued document snapshots, signed file versions and payment history.
+
+Branch `s27-direct-html` continues the merged backend using the Jogja V3 document as the page shell. Review the affected route families in [04-UI-UX](04-UI-UX.md). Keep release evidence tied to the exact commit, including role-based operational checks, local responsive comparisons, hosted CI and protected deployment verification. A local check alone establishes no production status.
+
+## Earlier checkpoint · 2027-01-02
 
 The HTML baseline is frozen as `LATANSA-HTML-V3-20270102.2`. Its Corporate Petrol integration reuses Laravel, Inertia and PostgreSQL. The latest mandate authorizes automated visual verification for this release and a conditional deployment. Personal Owner visual review remains outstanding. Follow [STATUS](STATUS.md) for verified checks and remaining gates. Earlier phase holds in this log describe prior checkpoints.
 

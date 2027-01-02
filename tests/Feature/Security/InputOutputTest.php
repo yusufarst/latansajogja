@@ -273,7 +273,7 @@ test('raw SQL in the application binds its values: only reviewed fragments inter
         if (! $file->isFile() || $file->getExtension() !== 'php') {
             continue;
         }
-        $relative = str_replace(base_path().'/', '', $file->getPathname());
+        $relative = str_replace('\\', '/', substr($file->getPathname(), strlen(base_path()) + 1));
         $count = preg_match_all($pattern, (string) file_get_contents($file->getPathname()));
         if ($count > 0) {
             $found[$relative] = $count;

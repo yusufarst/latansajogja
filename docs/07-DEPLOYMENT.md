@@ -2,7 +2,9 @@
 
 ## Current release procedure · 2027-01-02
 
-The Owner authorized conditional delivery of this application. Keep Basic Auth in place and preserve existing accounts, keys, database, volumes and workers. Confirm the deployed revision and automatic deployment settings before merging. Verify a fresh restorable backup, test the migration separately, then release only after mandatory checks clear. The coordinator records the actual release and smoke results in [STATUS](STATUS.md).
+The Owner authorized conditional delivery of this application. Keep Basic Auth in place and preserve existing accounts, keys, database, volumes and workers. Confirm the deployed revision and automatic deployment settings before merging. Test the migration separately and release only after mandatory checks clear. The coordinator records the actual release and smoke results in [STATUS](STATUS.md).
+
+For this release only, the Owner waived a separate fresh, verified off-service backup as a gate for obsolete data once a read-only check confirms no operational records or important uploaded documents. Protect any unexpected data first. Preserve identities, secrets, private files and the prior image, keep the migration guards and enable normal automatic backups.
 
 For application rollback retain the additive schema and all newly recorded files. Restore a compatible prior image and its worker versions together. If that version cannot respect the active series or render the new data safely, hold affected writes and deploy a compatible repair. Verify the register, storage and access boundaries before reopening writes. Follow [10-DATA-PROTECTION](10-DATA-PROTECTION.md) for recovery. Never reverse this migration by discarding evidence.
 

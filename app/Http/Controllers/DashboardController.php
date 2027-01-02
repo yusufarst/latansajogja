@@ -7,7 +7,10 @@ use App\Domain\Dashboard\Figures;
 use App\Domain\Dashboard\Period;
 use App\Domain\Dashboard\SetupChecklist;
 use App\Domain\Dashboard\WorkQueue;
+use App\Domain\Projects\ProjectRegister;
 use App\Domain\Projects\ProjectTotals;
+use App\Domain\Reports\ReportKind;
+use App\Domain\Reports\ReportQuery;
 use App\Enums\Capability;
 use App\Models\ActivityLog;
 use App\Models\Company;
@@ -38,12 +41,46 @@ class DashboardController extends Controller
     public function __invoke(Request $request): Response
     {
         $user = $request->user();
+        // A document visit renders the live workspace through DirectHtml. Its report panel
+        // uses the scoped report endpoint. Do not compute the entire Inertia dashboard too.
+        if (! $request->inertia()) {
+            return Inertia::render('dashboard', ['composition' => $user->isOwner() ? 'owner' : 'admin']);
+        }
+
         $companyIds = CompanyFilter::ids($request);
         $scope = $this->scope($request, $companyIds);
 
-        return Inertia::render('dashboard', $user->isOwner()
+        $data = $user->isOwner()
             ? ['composition' => 'owner', 'scope' => $scope, ...$this->owner($request, $companyIds)]
-            : ['composition' => 'admin', 'scope' => $scope, ...$this->admin($user, $companyIds)]);
+            : ['composition' => 'admin', 'scope' => $scope, ...$this->admin($user, $companyIds)];
+        $data['homePanel'] = Inertia::defer(function () use ($request, $companyIds, $user) {
+            $open = WorkQueue::evaluated($companyIds);
+            $list = $open->pluck('project')->sortByDesc('updated_at')->take(5)->values()->all();
+            $progress = ProjectRegister::progress($list, $user);
+            $projects = array_map(fn ($p) => [
+                'id' => $p->id, 'title' => $p->title, 'client' => $p->client->name, 'number' => $p->number, 'label' => $p->status->label(),
+                'updated' => $p->updated_at?->toISOString(), 'progress' => $progress[$p->id], 'href' => route('projects.documents', $p, false),
+            ], $list);
+            $profit = null;
+            if ($user->isOwner() && ReportKind::ProjectProfit->visibleTo($user)) {
+                $report = ReportKind::ProjectProfit->build(ReportQuery::from($request, ReportKind::ProjectProfit));
+                $profit = $report->sections[0]->rows;
+            }
+            $events = $user->isOwner() ? [] : ActivityLog::query()->whereIn('company_id', $companyIds)->whereNotNull('project_id')
+                ->orderByDesc('occurred_at')->orderByDesc('id')->limit(4)->get()->map(fn ($entry) => [
+                    ...collect(ActivityPresenter::present($entry, $user))->only(['id', 'at', 'user_name', 'label'])->all(),
+                    'href' => route('projects.activity', $entry->project_id, false),
+                ])->all();
+
+            return [
+                'projects' => $projects, 'open' => $open->count(), 'events' => $events, 'profit' => $profit,
+                'queue' => WorkQueue::for($user, $companyIds, $open, true),
+                'invoices' => DB::table('invoice_balances')->whereIn('company_id', $companyIds)->where('remaining', '>', 0)->count(),
+                'ship' => $open->filter(fn ($entry) => in_array($entry['step']->rule, [6, 7], true))->count(),
+            ];
+        });
+
+        return Inertia::render('dashboard', $data);
     }
 
     /** @param list<int> $companyIds @return array<string, mixed> */

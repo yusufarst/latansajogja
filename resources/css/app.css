@@ -8,6 +8,7 @@
 @import './workspace.css';
 @import './controls.css';
 @import './native-navigation.css';
+@import './workspace-routes.css';
 
 @source '../views';
 

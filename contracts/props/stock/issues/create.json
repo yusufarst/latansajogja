@@ -40,6 +40,9 @@
                 "company": {
                     "type": "integer"
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "products": {
                     "type": "array",
                     "items": {
@@ -157,6 +160,7 @@
             "required": [
                 "companies",
                 "company",
+                "pinnedProjects",
                 "products",
                 "project",
                 "projects",
@@ -196,6 +200,9 @@
                 "company": {
                     "type": "integer"
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "products": {
                     "type": "array",
                     "items": {
@@ -313,6 +320,7 @@
             "required": [
                 "companies",
                 "company",
+                "pinnedProjects",
                 "products",
                 "project",
                 "projects",

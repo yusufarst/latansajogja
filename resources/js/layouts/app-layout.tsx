@@ -5,7 +5,10 @@ import { useState } from 'react';
 import { Workspace, NativeRegister } from '@/components/native/workspace';
 import { ProjectTitle } from '@/components/projects/project-title';
 import { AppSidebar, WorkspaceSearch } from '@/components/shell/app-sidebar';
-import { NewProjectHost } from '@/components/projects/new-project-host';
+import { Icon } from '@/components/native/icon';
+import { SectionTabs } from '@/components/native/section-tabs';
+import { hrefUrl, visibleEntries, accountNav, destinationTabs } from '@/lib/navigation';
+import { Link } from '@inertiajs/react';
 import { PageHeader } from '@/components/shell/page-header';
 import { PhoneTopBar } from '@/components/shell/phone-top-bar';
 import { SearchHost } from '@/components/shell/search-host';
@@ -31,6 +34,7 @@ type Props = {
     workspaceTitle?: ReactNode;
     workspaceActions?: ReactNode;
     editor?: boolean;
+    plain?: boolean;
     children: ReactNode;
 };
 
@@ -48,12 +52,64 @@ export default function AppLayout({
     workspaceTitle,
     workspaceActions,
     editor = false,
+    plain = false,
 }: Props) {
     const {
-        props: { sidebarOpen, workspace },
+        props: { sidebarOpen, workspace, auth, companies },
         url,
         component,
     } = usePage();
+    const path = new URL(url, 'http://local').pathname;
+    const master = ['/clients', '/products', '/suppliers', '/imports'].includes(path);
+    const stock = ['/stock', '/stock/records', '/stock/counts'].includes(path);
+    const settings = [
+        '/settings/companies',
+        '/settings/users',
+        '/settings/activity',
+        '/settings/backups',
+        '/device',
+    ].includes(path);
+    const reports = path.startsWith('/reports/');
+    const billing = ['/invoices', '/opening-receivables'].includes(path);
+    const area = master
+        ? 'Data master'
+        : stock
+          ? 'Stok'
+          : settings
+            ? 'Pengaturan'
+            : reports
+              ? 'Laporan'
+              : billing
+                ? 'Tagihan'
+                : null;
+    if (area && !tabs) {
+        const destinations = visibleEntries(destinationTabs, auth, companies);
+        const entries = destinations.filter((d) => d.section === area || (master && d.key === 'import'));
+        const sections = stock
+            ? [
+                  ['Persediaan', '/stock'],
+                  ['Riwayat stok', '/stock/records'],
+                  ['Hitung stok', '/stock/counts'],
+              ]
+            : settings
+              ? visibleEntries(accountNav, auth, companies)
+                    .filter((d) => !['/settings', '/device'].includes(d.activePrefix))
+                    .map((d) => [d.title, hrefUrl(d.href)])
+              : [
+                    ...(billing ? [['Daftar tagihan', '/invoices']] : []),
+                    ...entries.map((d) => [d.title, hrefUrl(d.href!)]),
+                ];
+        if (settings && path === '/device') sections.push(['Perangkat ini', '/device']);
+        title = area;
+        if (typeof context === 'string') context = undefined;
+        if (sections.length > 1)
+            tabs = (
+                <SectionTabs
+                    title={area}
+                    items={sections.map(([label, href]) => ({ key: href, label, href, active: path === href }))}
+                />
+            );
+    }
     const listing = [
         'clients/index',
         'suppliers/index',
@@ -75,7 +131,7 @@ export default function AppLayout({
     const [userOpen, setUserOpen] = useState<boolean | null>(null);
     const open = userOpen ?? (wide && sidebarOpen);
     const current = workspace.recent.find((p) => p.id === workspace.active);
-    const home = url.split('?')[0] === '/dashboard';
+    const home = url.split('?')[0] === '/dashboard' && new URL(url, 'http://local').searchParams.get('tab') !== 'tasks';
 
     return (
         <SidebarProvider open={open} onOpenChange={setUserOpen} className="block">
@@ -124,12 +180,23 @@ export default function AppLayout({
                                 {tabs}
                             </div>
                         ) : (
-                            <PageHeader title={title} context={context} actions={actions} tabs={tabs} />
+                            <PageHeader
+                                title={title}
+                                back={
+                                    backHref && topBar !== 'back' ? (
+                                        <Link href={backHref} className="ib" aria-label="Kembali">
+                                            <Icon name="arrow-left" />
+                                        </Link>
+                                    ) : undefined
+                                }
+                                context={context}
+                                actions={actions}
+                                tabs={tabs}
+                            />
                         ))}
-                    {listing ? <NativeRegister>{children}</NativeRegister> : children}
+                    {listing && !plain ? <NativeRegister>{children}</NativeRegister> : children}
                 </div>
             </Workspace>
-            <NewProjectHost />
             <SearchHost />
             <ShortcutHelpDialog />
         </SidebarProvider>

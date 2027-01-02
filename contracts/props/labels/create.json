@@ -33,6 +33,9 @@
                 "lines": {
                     "type": "array"
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "record": {
                     "type": "null"
                 },
@@ -46,6 +49,7 @@
             "required": [
                 "limits",
                 "lines",
+                "pinnedProjects",
                 "record",
                 "skipped",
                 "source"
@@ -76,6 +80,9 @@
                 "lines": {
                     "type": "array"
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "record": {
                     "type": "null"
                 },
@@ -89,6 +96,7 @@
             "required": [
                 "limits",
                 "lines",
+                "pinnedProjects",
                 "record",
                 "skipped",
                 "source"

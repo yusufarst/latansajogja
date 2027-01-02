@@ -1,367 +1,269 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
-import type { Locator, Page } from '@playwright/test';
-import { expectNoHorizontalOverflow, receivedProject, runningProject, unique } from './project-flows';
-import { expectNoAxeViolations, snap } from './support';
-
-/*
-| S10 Dokumen proyek (S-28): the pack (*Pilih dokumen*), *Data untuk dokumen*, the BAST and BAPB editor fields, *Finalkan
-| terpilih* with a partial failure, *Unduh ZIP* and the uploads (T-PACK-01, T-DOC-03, T-DOC-04, T-DOC-06, T-ATT-01).
-| Every test builds its own project of C002 (a complete identity) with its own delivery; P000109 is the one seeded
-| product no other spec uses, and each run adds its own opening stock, so runs and viewports never depend on each other.
-*/
-
-const CODE = 'P000109';
-
-const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
-const documentRow = (page: Page, type: string): Locator =>
-    page.locator(`[data-test="document-row"][data-type="${type}"]`);
-const state = (row: Locator): Locator => row.locator('[data-test="row-state"], [data-test="document-status"]').first();
-
-/** A tiny PDF the upload checks accept (judged by content). */
-const PDF = Buffer.from('%PDF-1.4\n%sintetis\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n');
-
-/**
- * The toast of a request is read, then waited out: on a phone it covers a row while the pointer rests on it, and axe
- * would measure its close button beside the page.
- */
-async function dismissToast(page: Page, text: string | RegExp): Promise<void> {
-    await expect(page.getByText(text)).toBeVisible();
-    await page.mouse.move(0, 0);
-    await expect(page.getByText(text)).toBeHidden({ timeout: 15_000 });
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import {
+    act,
+    field,
+    submit,
+    dialog,
+    unique,
+    committed,
+    runningProject,
+    receivedProject,
+    finalize,
+    saveDraft,
+    openDocument,
+    showStage,
+    expectNoHorizontalOverflow,
+} from './project-flows';
+import { openOptionalFields, openChecks, closeChecks, expectCompleteDraft } from './editor-fields';
+import { snap, expectNoAxeViolations } from './support';
+const code = 'P000109';
+const doc = (p: Page, k: string) => p.locator('.dr[data-key="' + k + '"]');
+const click = (p: Page, k: string) => act(p, k).click();
+const send = (p: Page, pattern: RegExp) => committed(p, submit(dialog(p)), pattern);
+const f = (p: Page, key: string) => field(dialog(p), key);
+const pageOf = (p: Page, id: number) => p.goto('/projects/' + id + '/documents');
+async function data(p: Page, id: number) {
+    await pageOf(p, id);
+    await p.locator('.pj-t a[href$="/data"]').first().click();
+    await expect(act(p, 'edit-pack')).toBeVisible();
 }
-
-/** *Pilih dokumen* → the *Instansi/SPJ lengkap* preset → *Simpan pilihan dokumen*. */
-async function savePack(page: Page, message: string): Promise<void> {
-    await page.locator('[data-test="open-pack"]').first().click();
-    const sheet = page.getByRole('dialog');
-    await expect(sheet).toContainText('Pilih dokumen');
-    await sheet.locator('[data-test="preset-spj"]').click();
-    await expect(sheet.locator('[data-test="preset-spj"]')).toHaveAttribute('aria-pressed', 'true');
-    await sheet.getByRole('button', { name: 'Simpan pilihan dokumen' }).click();
-    await dismissToast(page, message);
-    await expect(sheet).toBeHidden();
+async function prepare(p: Page, id: number) {
+    await data(p, id);
+    await click(p, 'edit-pack');
+    await expect(dialog(p)).toContainText('Pilih dokumen');
+    await expect(dialog(p)).toContainText('NPWP');
+    await f(p, 'preset').selectOption('spj');
+    for (const k of ['PNW', 'SJ', 'BAST', 'BAPB', 'INV', 'KW', 'LKW', 'SPP'])
+        await expect(dialog(p).locator('[name=types][value="' + k + '"]')).toBeChecked();
+    await expect(dialog(p).locator('[name=uploads][value=pesanan_klien]')).toBeChecked();
+    await expect(f(p, 'remember')).not.toBeChecked();
 }
-
-/** *Lengkapi* → the receiver (and the team) → *Simpan data untuk dokumen*. */
-async function fillFacts(page: Page, options: { team?: boolean } = {}): Promise<void> {
-    await page.locator('[data-test="open-facts"]').first().click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.locator('[data-test="facts-needed"]')).toBeVisible();
-    await dialog.locator('#fact-receiver-name').fill('Dra. Penerima Contoh');
-    await dialog.locator('#fact-receiver-nip').fill('1980 0101 2005 0110 01');
-    await dialog.locator('#fact-receiver-position').fill('Kepala Bagian Umum');
-    if (options.team) {
-        await dialog.locator('[data-test="team-add"]').click();
-        await dialog.locator('#fact-team-0-name').fill('Pemeriksa Satu');
-        await dialog.locator('#fact-team-0-position').fill('Ketua Tim');
-    }
-    await dialog.locator('[data-test="facts-save"]').click();
-    await dismissToast(page, /Data disimpan\. \d+ dokumen sekarang siap\./);
-    await expect(dialog).toBeHidden();
+async function ready(p: Page, id: number) {
+    await data(p, id);
+    await click(p, 'ref-facts');
+    for (const label of ['Penerima', 'Pemeriksa'])
+        await dialog(p).locator('summary').filter({ hasText: label }).first().click();
 }
-
+async function complete(p: Page) {
+    for (const [k, v] of Object.entries({
+        receiver: 'Dra. Penerima Contoh',
+        receiverNip: '1980 0101 2005 0110 01',
+        receiverPost: 'Kepala Bagian Umum',
+        team: 'Pemeriksa Satu',
+        teamPost: 'Ketua Tim',
+    }))
+        await f(p, k).fill(v);
+    await send(p, /\/facts$/);
+}
+async function proof(p: Page, i: TestInfo, n: string) {
+    await snap(p, i, n);
+    await expectNoAxeViolations(p);
+    if ((p.viewportSize()?.width || 0) < 500) await expectNoHorizontalOverflow(p);
+}
+async function setup(p: Page, i: TestInfo, tag: string) {
+    const id = await receivedProject(p, unique(i, tag), code);
+    await prepare(p, id);
+    await send(p, /\/document-pack$/);
+    return id;
+}
+async function pick(p: Page, keys: string[]) {
+    await click(p, 'select-doc');
+    await expect(p.locator('#batch-bar')).toContainText('0 dari');
+    for (const key of keys) await p.locator('[data-act=v3-check][data-id="' + key + '"]').click();
+    await expect(p.locator('#batch-bar')).toContainText(keys.length + ' dari');
+}
+async function bulk(p: Page) {
+    await p.locator('[data-act=batch-doc][data-id=final]').click();
+    await expect(dialog(p)).toContainText('Nomor dokumen');
+    await submit(dialog(p)).click();
+    await expect(dialog(p)).toContainText('Hasil penerbitan', { timeout: 90000 });
+}
+async function refresh(p: Page) {
+    const event = p.waitForEvent('domcontentloaded');
+    await dialog(p).getByRole('button', { name: 'Tutup', exact: true }).last().click();
+    await event;
+    await expect(p.locator('#doc-q')).toBeVisible();
+}
+test.beforeEach(() => test.setTimeout(350000));
 test.describe('T-PACK-01 the pack and Data untuk dokumen', () => {
     test('T-PACK-01 Pilih dokumen creates the drafts once, Lengkapi asks only for what is missing and the rows turn Siap', async ({
         page,
-    }, testInfo) => {
-        test.setTimeout(300_000);
-        const projectId = await receivedProject(page, unique(testInfo, 'Paket'), CODE);
-
-        // Before the pack only the final Surat Jalan exists; the page lists it with its next action.
-        await page.goto(`/projects/${projectId}/documents`);
-        await expect(page.getByRole('heading', { level: 2, name: 'Dokumen proyek' })).toBeVisible();
-        await expect(page.locator('[data-test="document-row"]')).toHaveCount(1);
-        const sj = documentRow(page, 'SJ');
-        await expect(state(sj)).toContainText('Final');
-        await expect(sj.locator('[data-test="list-row-number"]')).toHaveText('1.');
-        await expect(sj.getByRole('link', { name: 'Unduh PDF' })).toBeVisible();
-        await expect(page.locator('[data-test="facts-banner"]')).toHaveCount(0);
-
-        // The sheet opens on the suggestion for this client; the preset fills the ticks.
-        await page.locator('[data-test="open-pack"]').first().click();
-        const sheet = page.getByRole('dialog');
-        await expect(sheet.locator('[data-test="pack-source"]')).toContainText(
-            /Saran untuk proyek ini; belum disimpan\.|Mengikuti pilihan proyek terakhir klien ini\./,
-        );
-        await expect(sheet.locator('[data-test="pack-group-delivery"]')).toContainText('Berita Acara Serah Terima');
-        await expect(sheet.locator('[data-test="pack-uploads-company"]')).toContainText('NPWP');
-        await expectNoAxeViolations(page);
-        await snap(page, testInfo, 'dokumen-pilih');
-        if (isPhone(page)) {
-            // A bottom sheet: at most 90 % high, ending at the bottom edge.
-            const box = (await page.locator('[data-test="pack-sheet"]').boundingBox())!;
-            expect(box.height).toBeLessThanOrEqual(800 * 0.9 + 1);
-            expect(box.y + box.height).toBeGreaterThan(780);
+    }, info) => {
+        const id = await receivedProject(page, unique(info, 'Paket'), code);
+        await pageOf(page, id);
+        await expect(doc(page, 'SJ')).toContainText('Final');
+        await expect(doc(page, 'SJ')).toContainText(/LJ\/C002\/SJ\//);
+        await showStage(page, 'bid');
+        await expect(doc(page, 'PNW')).not.toContainText('Draf');
+        await prepare(page, id);
+        await expect(dialog(page)).toContainText('Berita Acara Serah Terima');
+        await expect(dialog(page)).toContainText(/Saran|tersimpan/);
+        await proof(page, info, 'dokumen-pilih');
+        await send(page, /\/document-pack$/);
+        for (const key of ['PNW', 'BAST', 'BAPB']) {
+            await expect(doc(page, key)).toContainText('Draf');
+            await expect(doc(page, key).locator('.doc-code')).toHaveText(key);
         }
-        await sheet.locator('[data-test="preset-spj"]').click();
-        await sheet.getByRole('button', { name: 'Simpan pilihan dokumen' }).click();
-        await dismissToast(page, 'Paket disimpan. 3 draf dibuat.');
-        await expect(sheet).toBeHidden();
-
-        // Each ticked document has its row: drafts with their readiness, the rest with what they wait for.
-        await expect(documentRow(page, 'PNW')).toBeVisible();
-        await expect(state(documentRow(page, 'PNW'))).toContainText('Draf · Siap');
-        await expect(state(documentRow(page, 'BAST'))).toContainText('Draf · Kurang 1 data');
-        await expect(state(documentRow(page, 'BAPB'))).toContainText('Draf · Kurang 2 data');
-        await expect(state(documentRow(page, 'INV'))).toContainText('Perlu tagihan');
-        // S11: the Invoice row waits for an invoice and its button now opens the invoice form of the project.
-        await expect(documentRow(page, 'INV').locator('[data-test="row-create"]')).toBeEnabled();
-        await expect(documentRow(page, 'INV').locator('[data-test="row-create"]')).toContainText('Buat tagihan');
-        // The numbering follows the list, and only a Siap draft has a checkbox.
-        const numbers = await page.locator('[data-test="document-row"] [data-test="list-row-number"]').allInnerTexts();
-        expect(numbers.slice(0, 3)).toEqual(['1.', '2.', '3.']);
-        await expect(page.locator('[data-test="row-select"]')).toHaveCount(1);
-        await expect(documentRow(page, 'PNW').locator('[data-test="row-select"]')).toBeVisible();
-        await expect(documentRow(page, 'BAST').locator('[data-test="row-select"]')).toHaveCount(0);
-
-        // Data untuk dokumen: the banner names what is missing and lists nothing a document does not need.
-        const banner = page.locator('[data-test="facts-banner"]');
-        await expect(banner).toContainText('2 data belum diisi: pejabat penerima, tim pemeriksa');
-        await expectNoAxeViolations(page);
-        await snap(page, testInfo, 'dokumen-paket');
-        if (isPhone(page)) {
-            await expectNoHorizontalOverflow(page);
-        }
-
-        await banner.getByRole('button', { name: 'Lengkapi' }).click();
-        const dialog = page.getByRole('dialog');
-        const needed = dialog.locator('[data-test="facts-needed"]');
-        await expect(needed.locator('[data-test="fact-receiver"]')).toContainText(
-            'Dipakai di: Berita Acara Serah Terima',
-        );
-        await expect(needed.locator('[data-test="fact-inspection_team"]')).toContainText(
-            'Dipakai di: Berita Acara Pemeriksaan Barang',
-        );
-        await expect(dialog.locator('[data-test="facts-order"]')).toContainText('Pesanan klien: SPK');
-        await expect(dialog.getByRole('button', { name: 'Simpan data untuk dokumen' })).toBeDisabled();
-        await expectNoAxeViolations(page);
-        await snap(page, testInfo, 'dokumen-data');
-        if (isPhone(page)) {
-            const box = (await page.locator('[data-test="facts-dialog"]').boundingBox())!;
-            expect(box.height).toBeLessThanOrEqual(800 * 0.9 + 1);
-        }
-
-        // A NIP must have 18 digits; a person needs a name; the form says so beside the field and sends nothing.
-        await dialog.locator('#fact-receiver-nip').fill('12345');
-        await dialog.locator('[data-test="team-add"]').click();
-        await dialog.locator('#fact-team-0-position').fill('Ketua Tim');
-        await dialog.locator('[data-test="facts-save"]').click();
-        await expect(dialog).toContainText('NIP harus 18 angka.');
-        await expect(dialog).toContainText('Nama wajib diisi bila NIP atau jabatan diisi.');
-        await expect(dialog.locator('[data-test="facts-error"]')).toBeVisible();
-
-        await dialog.locator('#fact-receiver-name').fill('Dra. Penerima Contoh');
-        await dialog.locator('#fact-receiver-nip').fill('1980 0101 2005 0110 01');
-        await dialog.locator('#fact-receiver-position').fill('Kepala Bagian Umum');
-        await dialog.locator('#fact-team-0-name').fill('Pemeriksa Satu');
-        await dialog.getByLabel('Simpan ke kontak klien').click();
-        await dialog.locator('[data-test="facts-save"]').click();
-        await dismissToast(page, /Data disimpan\. 2 dokumen sekarang siap\./);
-        await expect(dialog).toBeHidden();
-
-        // The facts are entered once: the BAST is Siap, the banner is gone, and the BAPB waits only for its result.
-        await expect(banner).toHaveCount(0);
-        await expect(state(documentRow(page, 'BAST'))).toContainText('Draf · Siap');
-        await expect(state(documentRow(page, 'BAPB'))).toContainText('Draf · Kurang 1 data');
-        await expect(documentRow(page, 'BAPB').locator('[data-test="row-reason"]')).toHaveText(
-            'Lengkapi 1 data: Hasil pemeriksaan.',
-        );
-
-        // Saving the same pack again changes nothing: the button is off until the selection changes.
-        await page.reload();
-        await page.locator('[data-test="open-pack"]').first().click();
-        await expect(page.locator('[data-test="pack-source"]')).toContainText('Pilihan proyek ini.');
-        await expect(page.getByRole('button', { name: 'Simpan pilihan dokumen' })).toBeDisabled();
+        await expect(doc(page, 'INV')).not.toContainText('Draf');
+        await expect(doc(page, 'INV').locator('a')).not.toHaveCount(0);
+        await proof(page, info, 'dokumen-paket');
+        await pick(page, ['PNW']);
+        await expect(page.locator('[data-act=batch-doc][data-id=final]')).toBeEnabled();
+        await expect(doc(page, 'BAST')).toContainText('Lengkapi penerima');
+        await expect(doc(page, 'BAPB')).toContainText('Lengkapi tim');
+        await click(page, 'pick-end');
+        await ready(page, id);
+        await expect(dialog(page)).toContainText('Penerima');
+        await expect(dialog(page)).toContainText('Pemeriksa');
+        await proof(page, info, 'dokumen-data');
+        await f(page, 'receiver').fill('Dra. Penerima Contoh');
+        await f(page, 'receiverNip').fill('12345');
+        await submit(dialog(page)).click();
+        await expect(dialog(page)).toContainText('NIP harus 18 digit');
+        await f(page, 'receiverNip').fill('');
+        await f(page, 'teamPost').fill('Ketua Tim');
+        await submit(dialog(page)).click();
+        await expect(dialog(page)).toContainText('Nama wajib diisi');
+        await complete(page);
+        await openDocument(page, id, 'BAST');
+        await expectCompleteDraft(page);
+        await openDocument(page, id, 'BAPB');
+        const checks = await openChecks(page);
+        await expect(checks.locator('[data-act=go-gap]')).toHaveCount(1);
+        await expect(checks).toContainText('Hasil pemeriksaan');
+        await closeChecks(page);
+        await prepare(page, id);
+        await expect(dialog(page)).toContainText('Pilihan proyek ini.');
+        await send(page, /\/document-pack$/);
+        for (const key of ['PNW', 'BAST', 'BAPB']) await expect(doc(page, key)).toHaveCount(1);
     });
 
     test('T-DOC-06 the BAST keeps its scope, values and facts; the BAPB asks for an explicit result', async ({
         page,
-    }, testInfo) => {
-        test.setTimeout(300_000);
-        const projectId = await receivedProject(page, unique(testInfo, 'Berita acara'), CODE);
-        await page.goto(`/projects/${projectId}/documents`);
-        await savePack(page, 'Paket disimpan. 3 draf dibuat.');
-
-        // The BAST editor: the received delivery is in the scope, the missing receiver links to the shared form.
-        await documentRow(page, 'BAST').locator('[data-test="row-title"]').click();
-        await expect(page).toHaveURL(/\/documents\/\d+$/);
-        const scope = page.locator('[data-test="scope-field"]');
+    }, info) => {
+        const id = await setup(page, info, 'BAST');
+        await openDocument(page, id, 'BAST');
+        const scope = page.locator('#delivery-scope'),
+            boxes = scope.locator('[data-delivery]'),
+            values = scope.locator('#show-values');
         await expect(scope).toContainText('Cakupan pengiriman');
-        await expect(scope.locator('[data-test="scope-option"]')).toHaveCount(1);
-        await expect(scope.locator('[data-test="scope-option"]')).toContainText('Surat Jalan LJ/C002/SJ/');
-        await expect(
-            scope
-                .locator('[data-test="scope-option"] input, [data-test="scope-option"] button[role="checkbox"]')
-                .first(),
-        ).toBeChecked();
-        const factsLink = page.locator('[data-test="readiness-facts-link"]');
-        await expect(factsLink).toHaveText('Isi di Data untuk dokumen');
-        await expect(factsLink).toHaveAttribute('href', new RegExp(`/projects/${projectId}/documents\\?lengkapi=1$`));
-        await expectNoAxeViolations(page);
-        await snap(page, testInfo, 'bast-editor');
-
-        // Facts come from one place: the link opens the shared form on S-28 at once.
-        await factsLink.click();
-        await expect(page.locator('[data-test="facts-dialog"]')).toBeVisible();
-        await page.getByRole('dialog').getByRole('button', { name: 'Batal' }).click();
-        await fillFacts(page, { team: true });
-
-        // Tampilkan nilai is a saved choice of the BAST.
-        await documentRow(page, 'BAST').locator('[data-test="row-title"]').click();
-        const values = page.getByLabel('Tampilkan nilai');
+        await expect(boxes).toHaveCount(1);
+        await expect(boxes).toBeChecked();
+        await expect(scope).toContainText('Surat Jalan LJ/C002/SJ/');
+        await proof(page, info, 'bast-editor');
+        const needs = await openChecks(page);
+        await expect(needs).toContainText('Nama pejabat penerima');
+        await closeChecks(page);
+        await click(page, 'ref-facts');
+        await expect(dialog(page)).toContainText('Data untuk dokumen');
+        await page.keyboard.press('Escape');
+        await ready(page, id);
+        await complete(page);
+        await openDocument(page, id, 'BAST');
         await expect(values).not.toBeChecked();
-        await values.click();
-        await page.getByRole('button', { name: 'Simpan' }).first().click();
-        await expect(page.getByText('Tersimpan.')).toBeVisible();
-        await page.reload();
-        await expect(page.getByLabel('Tampilkan nilai')).toBeChecked();
-        await expect(page.locator('[data-test="readiness"]')).not.toContainText('Belum lengkap');
-
-        // The BAPB: the result has no default, "Dengan catatan" asks for its note, and only then it is complete.
-        await page.goto(`/projects/${projectId}/documents`);
-        await documentRow(page, 'BAPB').locator('[data-test="row-title"]').click();
-        await expect(page.locator('[data-test="scope-field"] [data-test="scope-option"]')).toHaveCount(1);
-        const readiness = page.locator('[data-test="readiness"]');
-        await expect(readiness).toContainText('Hasil pemeriksaan');
-        await expect(readiness.locator('[data-test="readiness-item"][data-ok="false"]')).toHaveCount(1);
-        await expect(page.getByRole('radio', { name: 'Baik dan lengkap sesuai pesanan' })).not.toBeChecked();
-        await expect(page.getByRole('radio', { name: 'Dengan catatan' })).not.toBeChecked();
-        await page.getByRole('radio', { name: 'Dengan catatan' }).check();
-        await expect(page.getByLabel('Catatan hasil pemeriksaan')).toBeVisible();
-        await page.getByLabel('Catatan hasil pemeriksaan').fill('Satu dus kemasan penyok, isi baik.');
-        await page.getByRole('button', { name: 'Simpan' }).first().click();
-        await dismissToast(page, 'Tersimpan.');
-        await expect(readiness.locator('[data-test="readiness-item"][data-ok="false"]')).toHaveCount(0);
-        await expectNoAxeViolations(page);
-        await snap(page, testInfo, 'bapb-editor');
-        if (isPhone(page)) {
-            await expectNoHorizontalOverflow(page);
-        }
-
-        // Back on S-28 both records are Siap.
-        await page.locator('[data-test="back-to-project"]').first().click();
-        await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/documents$`));
-        await expect(state(documentRow(page, 'BAST'))).toContainText('Draf · Siap');
-        await expect(state(documentRow(page, 'BAPB'))).toContainText('Draf · Siap');
+        await values.check();
+        await saveDraft(page);
+        await expect(values).toBeChecked();
+        await expect(boxes).toBeChecked();
+        await expectCompleteDraft(page);
+        await openDocument(page, id, 'BAPB');
+        await expect(boxes).toHaveCount(1);
+        await expect(boxes).toBeChecked();
+        const checks = await openChecks(page);
+        await expect(checks).toContainText('Hasil pemeriksaan');
+        await expect(checks.locator('[data-act=go-gap]')).toHaveCount(1);
+        await closeChecks(page);
+        await expect(page.locator('#f-result')).toHaveValue('');
+        await page.locator('#f-result').selectOption('with_notes');
+        const note = 'Satu dus kemasan penyok, isi baik.';
+        await page.locator('#f-resultNote').fill(note);
+        await saveDraft(page);
+        await expectCompleteDraft(page);
+        await expect(page.locator('#f-resultNote')).toHaveValue(note);
+        await expect(page.locator('#f-result')).toHaveValue('with_notes');
+        await proof(page, info, 'bapb-editor');
+        await pageOf(page, id);
+        await pick(page, ['BAST', 'BAPB']);
+        await expect(page.locator('[data-act=batch-doc][data-id=final]')).toBeEnabled();
+        await click(page, 'pick-end');
+        await openDocument(page, id, 'BAPB');
+        const number = await finalize(page, 'BAPB');
+        await page.goto('/documents');
+        await page.locator('#edition-filter').selectOption('current');
+        await page.locator('#all-search').fill(number);
+        const archived = page.locator('#all-docs tbody tr').filter({ hasText: number });
+        await expect(archived).toHaveCount(1);
+        await expect(archived).toContainText('Berita Acara Pemeriksaan Barang');
+        await expect(archived).toContainText('Terbit');
+        await expect(archived.locator('[data-act=edition-open][data-k=BAPB]')).toBeVisible();
     });
 });
 
 test.describe('T-DOC-03 Finalkan terpilih and T-DOC-04 Unduh ZIP', () => {
     test('T-DOC-03 Finalkan terpilih lists every document, finalizes each on its own, reports the failure and keeps the numbers', async ({
         page,
-        context,
-    }, testInfo) => {
-        test.setTimeout(300_000);
-        const projectId = await receivedProject(page, unique(testInfo, 'Finalkan'), CODE);
-        await page.goto(`/projects/${projectId}/documents`);
-        await savePack(page, 'Paket disimpan. 3 draf dibuat.');
-        await fillFacts(page);
-
-        // Only Siap drafts can be selected; Pilih semua yang siap takes exactly those.
-        await expect(documentRow(page, 'BAPB').locator('[data-test="row-select"]')).toHaveCount(0);
-        const finalize = page.locator('[data-test="bulk-finalize"]');
-        await expect(finalize).toBeDisabled();
-        await expect(page.locator('[data-test="bulk-reason"]')).toHaveText('Pilih dokumen yang berstatus Siap.');
-        if (isPhone(page)) {
-            // The sticky bar of the phone, exactly as the other forms use it, replaces the bottom navigation.
-            await expect(page.locator('[data-test="bulk-bar"]')).toBeVisible();
-            await expect(page.locator('[data-test="bulk-bar"]')).toHaveClass(/pb-safe sticky bottom-0 z-10/);
+    }, info) => {
+        const id = await setup(page, info, 'Terpilih');
+        await ready(page, id);
+        await complete(page);
+        await pageOf(page, id);
+        await pick(page, ['PNW', 'BAST']);
+        const final = page.locator('[data-act=batch-doc][data-id=final]');
+        await expect(final).toBeEnabled();
+        await expect(final).toHaveText('Terbitkan');
+        await proof(page, info, 'dokumen-terpilih');
+        const other = await page.context().newPage();
+        try {
+            await openDocument(other, id, 'PNW');
+            await openOptionalFields(other);
+            await other.locator('#f-notes').fill('Diubah dari tab lain.');
+            await saveDraft(other);
+        } finally {
+            await other.close();
         }
-        await page.locator('[data-test="select-all-ready"]').click();
-        await expect(page.locator('[data-test="selection-caption"]')).toHaveText('2 dipilih');
-        await expect(finalize).toHaveText('Finalkan terpilih (2)');
-        await expect(finalize).toBeEnabled();
-        if (isPhone(page)) {
-            // The sticky bar covers the rows below it while the page is scrolled; at the end of the page it rests in the
-            // flow, so axe measures every control unobscured.
-            await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-        }
+        await final.click();
+        const d = dialog(page);
+        for (const text of ['2 dokumen', 'Penawaran Harga', 'Berita Acara Serah Terima', 'Nomor dokumen'])
+            await expect(d).toContainText(text);
         await expectNoAxeViolations(page);
-        await snap(page, testInfo, 'dokumen-terpilih');
-
-        // Someone else saves the Penawaran after this page was opened: its version moves on.
-        const other = await context.newPage();
-        await other.goto(
-            `/documents/${await documentRow(page, 'PNW')
-                .locator('[data-test="row-title"]')
-                .evaluate((a) => (a as HTMLAnchorElement).href.split('/').pop())}`,
-        );
-        await other.getByLabel('Catatan').fill('Diubah dari tab lain.');
-        await other.getByRole('button', { name: 'Simpan' }).first().click();
-        await expect(other.getByText('Tersimpan.')).toBeVisible();
-        await other.close();
-
-        await finalize.click();
-        const dialog = page.getByRole('dialog');
-        await expect(dialog).toContainText('Finalkan 2 dokumen?');
-        await expect(dialog).toContainText('Penawaran Harga');
-        await expect(dialog).toContainText('Berita Acara Serah Terima');
-        await expect(dialog).toContainText('Nomor diberikan dan isi dokumen dikunci.');
-        await expectNoAxeViolations(page);
-        await dialog.getByRole('button', { name: 'Finalkan 2 dokumen' }).click();
-
-        // The result lists each document: the BAST is final with its number, the changed Penawaran failed and says why.
-        await expect(dialog.locator('[data-test="bulk-headline"]')).toHaveText('1 dokumen difinalkan. 1 gagal.');
-        const results = dialog.locator('[data-test="bulk-result"]');
-        await expect(results).toHaveCount(2);
-        const bast = results.filter({ hasText: 'Berita Acara Serah Terima' });
-        await expect(bast).toHaveAttribute('data-status', 'finalized');
-        await expect(bast.locator('[data-test="bulk-number"]')).toHaveText(/^LJ\/C002\/BAST\/\d{4}\/\d{6}$/);
-        const failed = results.filter({ hasText: 'Penawaran Harga' });
-        await expect(failed).toHaveAttribute('data-status', 'failed');
-        await expect(failed.locator('[data-test="bulk-reason"]')).toContainText('diubah');
-        await expect(failed.getByRole('link', { name: 'Buka dokumen' })).toBeVisible();
-        await expect(results.first().locator('[data-test="list-row-number"]')).toHaveText('1.');
-        await expectNoAxeViolations(page);
-        await snap(page, testInfo, 'dokumen-hasil');
-        if (isPhone(page)) {
-            const box = (await page.locator('[data-test="bulk-dialog"]').boundingBox())!;
-            expect(box.height).toBeLessThanOrEqual(800 * 0.9 + 1);
-        }
-        await dialog.locator('[data-test="bulk-close"]').click();
-
-        // The page followed: the BAST is Final, the Penawaran is still a Siap draft with its new version.
-        await expect(state(documentRow(page, 'BAST'))).toContainText('Final');
-        await expect(documentRow(page, 'BAST').locator('[data-test="row-number"]')).toHaveText(
-            /LJ\/C002\/BAST\/\d{4}\/\d{6}/,
-        );
-        await expect(state(documentRow(page, 'PNW'))).toContainText('Draf · Siap');
-        await expect(page.locator('[data-test="selection-caption"]')).toHaveText('Belum ada yang dipilih');
-
-        // The retry: the Penawaran goes through now, and nothing already final is drawn again.
-        await page.locator('[data-test="select-all-ready"]').click();
-        await expect(page.locator('[data-test="selection-caption"]')).toHaveText('1 dipilih');
-        await page.locator('[data-test="bulk-finalize"]').click();
-        await page.getByRole('dialog').getByRole('button', { name: 'Finalkan 1 dokumen' }).click();
-        await expect(page.getByRole('dialog').locator('[data-test="bulk-headline"]')).toHaveText(
-            '1 dokumen difinalkan.',
-        );
-        await expect(page.getByRole('dialog').locator('[data-test="bulk-zip"]')).toBeVisible();
-        await page.locator('[data-test="bulk-close"]').click();
-        await expect(state(documentRow(page, 'PNW'))).toContainText('Final');
-        await expect(page.locator('[data-test="row-select"]')).toHaveCount(0);
+        await submit(d).click();
+        await expect(d).toContainText('1 dokumen diterbitkan. 1 gagal.', { timeout: 90000 });
+        const rows = d.locator('[data-result]');
+        await expect(rows).toHaveCount(2);
+        const bast = d.locator('[data-result=finalized]');
+        await expect(bast).toContainText('Serah Terima');
+        await expect(bast).toContainText(/LJ\/C002\/BAST\/\d{4}\/\d{6}/);
+        const fail = d.locator('[data-result=failed]');
+        await expect(fail).toContainText(/diubah/);
+        await expect(fail.getByRole('link', { name: 'Buka dokumen' })).toBeVisible();
+        await proof(page, info, 'dokumen-hasil');
+        await refresh(page);
+        await showStage(page, 'send');
+        await expect(doc(page, 'BAST')).toContainText('Final');
+        await expect(doc(page, 'BAST')).toContainText('LJ/C002/BAST/');
+        await expect(doc(page, 'PNW')).toContainText('Draf');
+        await pick(page, ['PNW']);
+        await bulk(page);
+        await expect(d).toContainText('1 dokumen diterbitkan. 0 gagal.');
+        await expect(d.getByRole('link', { name: 'Unduh ZIP' })).toBeVisible();
+        await refresh(page);
+        await showStage(page, 'bid');
+        await expect(doc(page, 'PNW')).toContainText('Final');
+        await expect(act(page, 'v3-check')).toHaveCount(0);
     });
 
     test('T-DOC-04 Unduh ZIP downloads the final documents of this project and nothing else', async ({
         page,
-    }, testInfo) => {
-        test.setTimeout(300_000);
-        const projectId = await receivedProject(page, unique(testInfo, 'ZIP'), CODE);
-        await page.goto(`/projects/${projectId}/documents`);
-
-        // The Surat Jalan is final already: the package has it, and a draft does not go in.
-        await savePack(page, 'Paket disimpan. 3 draf dibuat.');
-        await fillFacts(page);
-        const download = page.waitForEvent('download');
-        if (isPhone(page)) {
-            await page.locator('[data-test="documents-menu"]').click();
-            await page.getByRole('menuitem', { name: 'Unduh ZIP' }).click();
-        } else {
-            await page.locator('[data-test="zip-download"]').click();
-        }
-        const file = await download;
-        expect(file.suggestedFilename()).toMatch(/^C002-\d{4}-\d+ - Paket dokumen\.zip$/);
+    }, info) => {
+        const id = await setup(page, info, 'ZIP');
+        await ready(page, id);
+        await complete(page);
+        await data(page, id);
+        const pending = page.waitForEvent('download');
+        await page.locator('a[download][href$="/documents/zip"]').click();
+        const file = await pending;
+        await expect(file.suggestedFilename()).toMatch(/^C002-\d{4}-\d+ - Paket dokumen\.zip$/);
         const bytes = readFileSync((await file.path())!);
         expect(bytes.subarray(0, 2).toString('latin1')).toBe('PK');
         const names = bytes.toString('latin1');
@@ -375,74 +277,51 @@ test.describe('T-DOC-03 Finalkan terpilih and T-DOC-04 Unduh ZIP', () => {
 test.describe('T-ATT-01 uploads on Dokumen proyek', () => {
     test('T-PACK-01 an empty project offers Pilih dokumen, the pack names the uploads it needs and Unggah dokumen fills them', async ({
         page,
-    }, testInfo) => {
-        test.setTimeout(300_000);
-        const projectId = await runningProject(page, unique(testInfo, 'Unggahan'), [{ code: CODE, quantity: 1 }], 0);
-        await page.goto(`/projects/${projectId}/documents`);
-
-        // The empty state: nothing was chosen yet, the one filled button is Pilih dokumen, the ZIP says why it is off.
-        const empty = page.locator('[data-test="documents-empty"]');
-        await expect(empty).toContainText('Belum ada dokumen proyek.');
-        await expect(empty.getByRole('button', { name: 'Pilih dokumen' })).toBeVisible();
-        await expect(page.locator('[data-test="document-row"]')).toHaveCount(0);
+    }, info) => {
+        const id = await runningProject(page, unique(info, 'Berkas'), [{ code, quantity: 1 }], 0);
+        await pageOf(page, id);
+        await showStage(page, 'bid');
+        await expect(doc(page, 'PNW')).not.toContainText('Draf');
+        await expect(page.locator('#doc-list')).not.toContainText('LJ/C002/');
+        await proof(page, info, 'dokumen-kosong');
+        await click(page, 'extra-doc');
+        await expect(page.locator('#add-doc-q')).toBeFocused();
+        await expect(submit(dialog(page))).toBeDisabled();
+        await page.keyboard.press('Escape');
+        await prepare(page, id);
+        await send(page, /\/document-pack$/);
+        await expect(doc(page, 'PNW')).toContainText('Draf');
+        await expect(doc(page, 'BAST')).toContainText('Konfirmasikan penerimaan');
+        await expect(doc(page, 'SJ')).not.toContainText('Final');
+        await data(page, id);
+        await expect(page.locator('a[href$="/documents/zip"]')).toHaveCount(0);
+        const need = page.locator('main .card').filter({ hasText: 'Paket dokumen' });
+        await expect(need).toContainText('Pesanan klien');
+        await expect(need).toContainText('Belum ada');
+        await page.locator('.pj-t a[href$="/berkas"]').first().click();
+        await click(page, 'archive');
+        await f(page, 'kind').selectOption({ label: 'Dokumen klien' });
+        await f(page, 'no').fill('SPK-123/UN/2026');
+        const name = 'pesanan-' + Date.now() + '.pdf';
+        await f(page, 'copy').setInputFiles({
+            name,
+            mimeType: 'application/pdf',
+            buffer: Buffer.from('%PDF-1.4\n%sintetis\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n'),
+        });
         await expectNoAxeViolations(page);
-        await snap(page, testInfo, 'dokumen-kosong');
-        if (isPhone(page)) {
-            await expectNoHorizontalOverflow(page);
-        }
-
-        await savePack(page, 'Paket disimpan. 1 draf dibuat.');
-        await expect(state(documentRow(page, 'PNW'))).toContainText('Draf · Siap');
-        // A BAST waits for a received delivery and points to where it is made; nothing is created for it.
-        await expect(state(documentRow(page, 'BAST'))).toContainText('Perlu pengiriman diterima');
-        await expect(documentRow(page, 'BAST').getByRole('link', { name: 'Buka pengiriman' })).toHaveAttribute(
-            'href',
-            `/projects/${projectId}/deliveries`,
-        );
-        await expect(state(documentRow(page, 'SJ'))).toContainText('Perlu pengiriman');
-        await expect(documentRow(page, 'SJ').getByRole('link', { name: 'Buat Surat Jalan' })).toBeVisible();
-
-        // Without a final document there is no ZIP, and the reason is shown.
-        if (isPhone(page)) {
-            await page.locator('[data-test="documents-menu"]').click();
-            await expect(page.getByRole('menuitem', { name: /Unduh ZIP/ })).toBeDisabled();
-            await expect(page.getByRole('menuitem', { name: /Unduh ZIP/ })).toContainText('Belum ada dokumen final.');
-            await page.keyboard.press('Escape');
-        } else {
-            await expect(page.locator('[data-test="zip-download"]')).toBeDisabled();
-            await expect(page.locator('[data-test="zip-reason"]')).toHaveText('Belum ada dokumen final.');
-        }
-
-        // The pack requires the client's order: Belum ada → Unggah dokumen with the kind chosen → Terunggah.
-        const required = page.locator('[data-test="required-upload"][data-kind="pesanan_klien"]');
-        await expect(required.locator('[data-test="required-state"]')).toContainText('Belum ada');
-        await expect(required.locator('[data-test="list-row-number"]')).toHaveText('1.');
-        await required.getByRole('button', { name: /Unggah dokumen/ }).click();
-        const dialog = page.getByRole('dialog');
-        await expect(dialog.locator('#upload-kind')).toContainText('Pesanan klien');
-        await expectNoAxeViolations(page);
-        await dialog
-            .locator('#upload-file')
-            .setInputFiles({ name: 'SPK klien.pdf', mimeType: 'application/pdf', buffer: PDF });
-        await dialog.locator('#upload-number').fill('SPK-123/UN/2026');
-        await dialog.getByRole('button', { name: 'Unggah dokumen' }).click();
-        await dismissToast(page, 'SPK klien.pdf diunggah.');
-        await expect(dialog).toBeHidden();
-        await expect(required.locator('[data-test="required-state"]')).toContainText('Terunggah');
-        const uploaded = page.locator('[data-test="upload-row"]');
-        await expect(uploaded).toHaveCount(1);
-        await expect(uploaded.locator('[data-test="list-row-number"]')).toHaveText('1.');
-        await expect(uploaded).toContainText('SPK-123/UN/2026');
-        await expectNoAxeViolations(page);
-        await snap(page, testInfo, 'dokumen-unggahan');
-        if (isPhone(page)) {
-            await expectNoHorizontalOverflow(page);
-        }
-
-        // Hapus unggahan asks first, and the requirement is open again.
-        await uploaded.getByRole('button', { name: /Hapus unggahan/ }).click();
-        await page.getByRole('dialog').getByRole('button', { name: 'Hapus unggahan' }).click();
-        await expect(page.locator('[data-test="upload-row"]')).toHaveCount(0);
-        await expect(required.locator('[data-test="required-state"]')).toContainText('Belum ada');
+        await send(page, /\/attachments$/);
+        const upload = page.locator('main tbody tr').filter({ hasText: name });
+        await expect(upload).toHaveCount(1);
+        await expect(upload).toContainText('SPK-123/UN/2026');
+        await proof(page, info, 'dokumen-unggahan');
+        await data(page, id);
+        await expect(need).toContainText('Terunggah');
+        await page.locator('.pj-t a[href$="/berkas"]').first().click();
+        await upload.locator('[data-act=file-delete]').click();
+        await send(page, /\/attachments\/\d+$/);
+        await expect(upload).toHaveCount(0);
+        await data(page, id);
+        await expect(need).toContainText('Belum ada');
+        await expect(need).not.toContainText('Terunggah');
     });
 });

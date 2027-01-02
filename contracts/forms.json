@@ -1431,6 +1431,23 @@
                         "max:1000"
                     ]
                 },
+                "body_override": {
+                    "type": "string",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "max": 2000
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "string",
+                        "max:2000"
+                    ]
+                },
                 "document_date": {
                     "type": "string",
                     "format": "date_format:Y-m-d",
@@ -3864,6 +3881,28 @@
                         "max:999999999999"
                     ]
                 },
+                "tax_mode": {
+                    "type": null,
+                    "format": null,
+                    "required": false,
+                    "nullable": false,
+                    "conditions": [
+                        "sometimes"
+                    ],
+                    "limits": {
+                        "enum": [
+                            "exclusive",
+                            "inclusive",
+                            "none"
+                        ]
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "sometimes",
+                        "Rule::enum(TaxMode::class)"
+                    ]
+                },
                 "title": {
                     "type": "string",
                     "format": null,
@@ -4703,6 +4742,45 @@
                         "boolean"
                     ]
                 },
+                "change": {
+                    "type": null,
+                    "format": null,
+                    "required": false,
+                    "nullable": false,
+                    "conditions": [
+                        "sometimes"
+                    ],
+                    "limits": {
+                        "in": [
+                            "add",
+                            "remove",
+                            "skip",
+                            "shared"
+                        ]
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "sometimes",
+                        "Rule::in(['add', 'remove', 'skip', 'shared'])"
+                    ]
+                },
+                "key": {
+                    "type": null,
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "in": "Rule::in([...DocumentType::codes(), 'TAX', 'ORDER', 'RCV'])"
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "Rule::in([...DocumentType::codes(), 'TAX', 'ORDER', 'RCV'])"
+                    ]
+                },
                 "preset": {
                     "type": "string",
                     "format": null,
@@ -4724,6 +4802,23 @@
                         "Rule::in(array_keys(DocumentPack::PRESETS))"
                     ]
                 },
+                "reason": {
+                    "type": "string",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "max": 500
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "string",
+                        "max:500"
+                    ]
+                },
                 "remember": {
                     "type": "boolean",
                     "format": null,
@@ -4738,6 +4833,42 @@
                     "rules": [
                         "sometimes",
                         "boolean"
+                    ]
+                },
+                "shared": {
+                    "type": "array",
+                    "format": null,
+                    "required": false,
+                    "nullable": false,
+                    "conditions": [
+                        "sometimes"
+                    ],
+                    "limits": {
+                        "max": 40
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "sometimes",
+                        "array",
+                        "max:40"
+                    ]
+                },
+                "shared.*": {
+                    "type": "string",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "max": 170
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "string",
+                        "max:170"
                     ]
                 },
                 "types": {
@@ -7432,6 +7563,40 @@
             "handler": "Settings\\CompanyController@store",
             "validation": "inline",
             "fields": {
+                "address": {
+                    "type": "string",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "max": 500
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "string",
+                        "max:500"
+                    ]
+                },
+                "city": {
+                    "type": "string",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "max": 100
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "string",
+                        "max:100"
+                    ]
+                },
                 "code": {
                     "type": "string",
                     "format": null,
@@ -7450,6 +7615,64 @@
                         "regex:/^[A-Z][A-Z0-9]{1,5}$/",
                         "Rule::unique(Company::class, 'code')",
                         "Rule::unique('company_codes_used', 'code')"
+                    ]
+                },
+                "email": {
+                    "type": "string",
+                    "format": "email",
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "max": 255
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "string",
+                        "email",
+                        "max:255"
+                    ]
+                },
+                "initial_position": {
+                    "type": "string",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [
+                        "required_with"
+                    ],
+                    "limits": {
+                        "max": 255
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "required_with:initial_signatory",
+                        "string",
+                        "max:255"
+                    ]
+                },
+                "initial_signatory": {
+                    "type": "string",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [
+                        "required_with"
+                    ],
+                    "limits": {
+                        "max": 255
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "required_with:initial_position",
+                        "string",
+                        "max:255"
                     ]
                 },
                 "legal_form": {
@@ -7491,6 +7714,56 @@
                         "required",
                         "string",
                         "max:255"
+                    ]
+                },
+                "nib": {
+                    "type": "string",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "max": 32
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "string",
+                        "max:32"
+                    ]
+                },
+                "npwp": {
+                    "type": "string",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "regex": "/^[0-9]{15,16}$/"
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "regex:/^[0-9]{15,16}$/"
+                    ]
+                },
+                "phone": {
+                    "type": "string",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "max": 32
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "string",
+                        "max:32"
                     ]
                 }
             },
@@ -7939,6 +8212,22 @@
             "handler": "Settings\\CompanyDocumentTextController@update",
             "validation": "inline",
             "fields": {
+                "active": {
+                    "type": "boolean",
+                    "format": null,
+                    "required": false,
+                    "nullable": false,
+                    "conditions": [
+                        "sometimes"
+                    ],
+                    "limits": {},
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "sometimes",
+                        "boolean"
+                    ]
+                },
                 "body": {
                     "type": "string",
                     "format": null,
@@ -7954,6 +8243,39 @@
                         "nullable",
                         "string",
                         "max:1400"
+                    ]
+                },
+                "category": {
+                    "type": "string",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "regex": "/^(?:bid|send|bill|cost|g[a-f0-9]{6})$/D"
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "string",
+                        "regex:/^(?:bid|send|bill|cost|g[a-f0-9]{6})$/D"
+                    ]
+                },
+                "depends": {
+                    "type": null,
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "in": "Rule::in([...DocumentType::BUILT, 'ORDER', 'RCV'])"
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "Rule::in([...DocumentType::BUILT, 'ORDER', 'RCV'])"
                     ]
                 },
                 "document": {
@@ -8020,7 +8342,24 @@
                     "when": [],
                     "source": "rules",
                     "rules": [
-                        "array:key,label,type,required,options"
+                        "array:key,label,type,required,options,initial"
+                    ]
+                },
+                "fields.*.initial": {
+                    "type": "string",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "max": 130
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "string",
+                        "max:130"
                     ]
                 },
                 "fields.*.key": {
@@ -8165,6 +8504,22 @@
                         "max:130"
                     ]
                 },
+                "optional": {
+                    "type": "boolean",
+                    "format": null,
+                    "required": false,
+                    "nullable": false,
+                    "conditions": [
+                        "sometimes"
+                    ],
+                    "limits": {},
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "sometimes",
+                        "boolean"
+                    ]
+                },
                 "orientation": {
                     "type": null,
                     "format": null,
@@ -8249,15 +8604,16 @@
                     "limits": {
                         "in": [
                             "series",
-                            "template"
+                            "template",
+                            "library"
                         ]
                     },
                     "when": [],
                     "source": "rules",
                     "rules": [
                         "required",
-                        "Rule::in(['template', 'series', 'preview', 'template-projects', 'template-targets', 'copy'])",
-                        "Rule::in(['series', 'template'])"
+                        "Rule::in(['template', 'series', 'preview', 'template-projects', 'template-targets', 'copy', 'library'])",
+                        "Rule::in(['series', 'template', 'library'])"
                     ]
                 },
                 "quotation_validity_days": {
@@ -8291,6 +8647,20 @@
                         "array"
                     ]
                 },
+                "signer": {
+                    "type": "integer",
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {},
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "integer"
+                    ]
+                },
                 "stock_negative_allowed": {
                     "type": "boolean",
                     "format": null,
@@ -8303,6 +8673,26 @@
                     "rules": [
                         "required",
                         "boolean"
+                    ]
+                },
+                "table": {
+                    "type": null,
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "in": [
+                            "qty",
+                            "price",
+                            "none"
+                        ]
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "Rule::in(['qty', 'price', 'none'])"
                     ]
                 },
                 "target": {
@@ -8375,6 +8765,29 @@
                         "required",
                         "Rule::in(array_diff(DocumentType::BUILT, ['LKW']))",
                         "Rule::in([...array_diff(DocumentType::BUILT, ['LKW']), '*'])"
+                    ]
+                },
+                "use": {
+                    "type": null,
+                    "format": null,
+                    "required": false,
+                    "nullable": true,
+                    "conditions": [],
+                    "limits": {
+                        "in": [
+                            "item",
+                            "service",
+                            "Reguler",
+                            "SIPLAH",
+                            "manual",
+                            "all"
+                        ]
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "nullable",
+                        "Rule::in(['item', 'service', 'Reguler', 'SIPLAH', 'manual', 'all'])"
                     ]
                 },
                 "version": {

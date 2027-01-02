@@ -1,4 +1,4 @@
-import { List } from 'lucide-react';
+import { Icon } from '@/components/native/icon';
 import { useEffect, useRef } from 'react';
 import { useSidebar } from '@/components/ui/sidebar';
 
@@ -32,7 +32,7 @@ export function DrawerTrigger() {
             data-test="open-menu"
             onClick={() => setOpenMobile(true)}
         >
-            <List className="i" aria-hidden />
+            <Icon name="list" />
         </button>
     );
 }

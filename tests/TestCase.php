@@ -4,11 +4,39 @@ namespace Tests;
 
 use App\Backup\Faults;
 use App\Backup\Volume;
+use App\Http\Middleware\HandleInertiaRequests;
+use Closure;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Testing\Fluent\AssertableJson;
 
 abstract class TestCase extends BaseTestCase
 {
     private string $backupsRoot = '';
+
+    public function dashboardHeaders(): array
+    {
+        return [
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => (string) app(HandleInertiaRequests::class)->version(request()),
+        ];
+    }
+
+    /** Exercise the real Inertia wire format, separately from the native HTML response. */
+    public function dashboardContract(string $uri, ?Closure $assertions = null): array
+    {
+        $response = $this->get($uri, $this->dashboardHeaders())
+            ->assertOk()->assertHeader('X-Inertia', 'true')
+            ->assertJsonStructure(['component', 'props', 'url', 'version'])
+            ->assertJsonPath('component', 'dashboard');
+        $this->assertFileExists(resource_path('js/pages/dashboard.tsx'));
+        $props = $response->json('props');
+        $this->assertIsArray($props);
+        if ($assertions !== null) {
+            $assertions(AssertableJson::fromArray($props));
+        }
+
+        return $props;
+    }
 
     protected function setUp(): void
     {

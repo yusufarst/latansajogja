@@ -1,24 +1,32 @@
-import { usePage } from '@inertiajs/react';
-import { useEffect } from 'react';
-import { ProjectDialog } from '@/components/projects/project-dialog';
-import { setNewProjectOpen, useNewProjectOpen } from '@/hooks/use-new-project';
-import { canStartProject } from '@/lib/navigation';
+import { Link, usePage } from '@inertiajs/react';
+import { ProjectForm } from '@/components/projects/project-dialog';
+import { closeNewProject } from '@/hooks/use-new-project';
+import { canStartProject, newProjectBlockedReason } from '@/lib/navigation';
+import AppLayout from '@/layouts/app-layout';
 
-/** The one *Proyek baru* dialog of the shell (A-PRJ-01); only users with `projects.manage` and an active company in scope get it (BR-05). */
 export function NewProjectHost() {
     const { auth, companies } = usePage().props;
-    const open = useNewProjectOpen();
     const allowed = canStartProject(auth, companies);
-
-    useEffect(() => {
-        if (!allowed && open) {
-            setNewProjectOpen(false);
-        }
-    }, [allowed, open]);
-
-    if (!allowed) {
-        return null;
-    }
-
-    return <ProjectDialog mode="create" open={open} onOpenChange={setNewProjectOpen} />;
+    return (
+        <AppLayout title="Buat proyek" context={<Link href="/projects">Daftar proyek</Link>} plain backHref="/projects">
+            {allowed ? (
+                <div className="new-project-pane" data-test="project-dialog" data-mode="create">
+                    <ProjectForm mode="create" onClose={closeNewProject} />
+                </div>
+            ) : (
+                <section className="card">
+                    <div className="card-b stack">
+                        <p data-test="new-project-blocked-reason">
+                            {auth.capabilities.includes('projects.manage')
+                                ? newProjectBlockedReason(auth)
+                                : 'Anda tidak memiliki izin untuk membuat proyek.'}
+                        </p>
+                        <Link className="btn" href="/projects">
+                            Daftar proyek
+                        </Link>
+                    </div>
+                </section>
+            )}
+        </AppLayout>
+    );
 }

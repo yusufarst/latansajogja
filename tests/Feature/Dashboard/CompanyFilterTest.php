@@ -99,5 +99,6 @@ test('T-DASH-01 the stored choice narrows the lists and an explicit company in a
 test('T-DASH-01 a deleted company filter id never breaks a page', function () {
     $this->owner->forceFill(['company_filter_id' => null])->save();
     expect(Company::query()->count())->toBe(2);
-    $this->get('/dashboard')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('companyFilter', null)->where('scope.all', true));
+    $this->get('/dashboard')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->where('companyFilter', null));
+    $this->dashboardContract('/dashboard', fn ($page) => $page->where('companyFilter', null)->where('scope.all', true));
 })->group('T-DASH-01');

@@ -117,6 +117,9 @@
                         "meta"
                     ]
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "product": {
                     "type": "object",
                     "properties": {
@@ -182,6 +185,7 @@
                 "canSeeCosts",
                 "company",
                 "movements",
+                "pinnedProjects",
                 "product",
                 "recordTypes"
             ]
@@ -295,6 +299,9 @@
                         "meta"
                     ]
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "product": {
                     "type": "object",
                     "properties": {
@@ -360,6 +367,7 @@
                 "canSeeCosts",
                 "company",
                 "movements",
+                "pinnedProjects",
                 "product",
                 "recordTypes"
             ]

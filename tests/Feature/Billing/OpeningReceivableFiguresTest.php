@@ -9,7 +9,6 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Inertia\Testing\AssertableInertia;
 use Tests\Support\BillingActions;
 use Tests\Support\DeliveryScenario;
 use Tests\Support\OpeningReceivableActions as Oar;
@@ -39,7 +38,7 @@ beforeEach(function () {
     BillingActions::pay($this->invoice, ['cash_amount' => 1_000_000, 'received_date' => '2026-05-10'])->assertSessionHasNoErrors();
 
     $this->travelTo(CarbonImmutable::parse('2026-06-10 03:00:00', 'UTC'));
-    $this->before = $this->get('/dashboard')->viewData('page')['props'];
+    $this->before = $this->dashboardContract('/dashboard');
     // A sequence is never rolled back with the test transaction, so the position is read here, before any opening receivable.
     $this->sequence = DB::selectOne('select last_value, is_called from document_number_seq');
     $this->a = Oar::make(['legacy_reference' => 'A', 'amount' => 7_500_000, 'effective_date' => '2026-01-31', 'due_date' => '2026-04-26']);
@@ -51,7 +50,7 @@ beforeEach(function () {
 
 function ownerProps(string $query = ''): array
 {
-    return test()->get("/dashboard{$query}")->assertOk()->viewData('page')['props'];
+    return test()->dashboardContract("/dashboard{$query}");
 }
 
 test('Piutang, its ageing and Terlambat include the remaining opening balances; Nilai ditagih does not move', function () {
@@ -90,7 +89,7 @@ test('Uang masuk counts the cash of an opening collection on its received date; 
     expect($day['collected'])->toBe(1_500_000);
 
     // A collection received before the period does not leak into it.
-    $this->get('/dashboard?periode=kustom&dari=2026-06-09&sampai=2026-06-10')->assertInertia(fn (AssertableInertia $page) => $page->where('figures.collected.amount', 0));
+    $this->dashboardContract('/dashboard?periode=kustom&dari=2026-06-09&sampai=2026-06-10', fn ($page) => $page->where('figures.collected.amount', 0));
 })->group('T-OAR-03');
 
 test('a voided collection and a voided opening receivable leave every figure', function () {
@@ -141,7 +140,7 @@ test('the invoice list shows invoices only, while its Piutang block reads the sa
 test('Admin Operasional with reports.view sees the same Piutang and Terlambat on the money strip', function () {
     $admin = User::factory()->admin(Company::query()->get()->all())->create(['can_reports' => true]);
     $this->actingAs($admin);
-    $props = $this->get('/dashboard')->assertOk()->viewData('page')['props'];
+    $props = $this->dashboardContract('/dashboard');
     expect($props['money']['receivable'])->toBe(29_300_000)->and($props['money']['overdue'])->toBe(27_300_000);
 })->group('T-OAR-03');
 

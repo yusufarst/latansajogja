@@ -94,8 +94,8 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 41 pag
 | S-01 | Masuk | GET /login | guest | signed out only | in-page link | auth/login | implemented |
 | S-02 | Verifikasi dua langkah | GET /two-factor-challenge | guest | signed out only | in-page link | auth/two-factor-challenge | implemented |
 | S-03 | Buat kata sandi baru | GET /account/password/new | authenticated | yes | in-page link | auth/new-password | implemented |
-| S-10 | Beranda | GET /dashboard<br>GET / | authenticated | yes | Sidebar › Beranda (phone bar) | dashboard | implemented |
-| S-20 | Daftar proyek | GET /projects | authenticated | yes | Sidebar › Proyek › Semua proyek (phone bar) | projects/index | implemented |
+| S-10 | Beranda | GET /dashboard<br>GET / | authenticated | yes | Sidebar › Beranda | dashboard | implemented |
+| S-20 | Daftar proyek | GET /projects | authenticated | yes | Sidebar › Daftar proyek | projects/index | implemented |
 | S-21 | Proyek baru / Duplikat proyek |  | projects.manage | yes | in-page link | — | dialog (no route) |
 | S-22 | Proyek | GET /projects/{project} | authenticated | yes | in-page link | projects/show | implemented |
 | S-23 | Barang & Harga | GET /projects/{project}/items | authenticated | yes | in-page link | projects/show | implemented |
@@ -106,31 +106,31 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 41 pag
 | S-28 | Dokumen proyek | GET /projects/{project}/documents | authenticated | yes | in-page link | projects/show | implemented |
 | S-29 | Biaya & Pembelian | GET /projects/{project}/costs | purchases.manage | when toggle.purchases is on | in-page link | projects/show | implemented |
 | S-30 | Editor dokumen | GET /documents/{document} | authenticated | yes | in-page link | documents/show | implemented |
-| S-31 | Daftar dokumen | GET /documents | authenticated | yes | Sidebar › Proyek › Dokumen | documents/index | implemented |
+| S-31 | Daftar dokumen | GET /documents | authenticated | yes | Sidebar › Arsip dokumen | documents/index | implemented |
 | S-32 | Riwayat proyek | GET /projects/{project}/activity | authenticated | yes | in-page link | projects/show | implemented |
 | S-33 | Surat Jalan (form) | GET /projects/{project}/deliveries/create<br>GET /deliveries/{delivery}/edit | projects.manage | yes | in-page link | deliveries/form | implemented |
-| S-40 | Daftar tagihan | GET /invoices | authenticated | yes | Sidebar › Tagihan › Semua tagihan (phone bar) | invoices/index | implemented |
+| S-40 | Daftar tagihan | GET /invoices | authenticated | yes | Sidebar › Tagihan | invoices/index | implemented |
 | S-41 | Daftar pembelian | GET /purchases | purchases.manage | when toggle.purchases is on | Sidebar › Pembelian | purchases/index | implemented |
 | S-42 | Pembelian | GET /purchases/create<br>GET /purchases/{purchase} | purchases.manage | when toggle.purchases is on | Quick actions › Catat pembelian | purchases/show | implemented |
-| S-43 | Stok | GET /stock | inventory.manage | yes | Sidebar › Stok (phone bar) | stock/index | implemented |
+| S-43 | Stok | GET /stock | inventory.manage | yes | Sidebar › Stok | stock/index | implemented |
 | S-44 | Kartu stok | GET /stock/{product} | inventory.manage | yes | in-page link | stock/show | implemented |
 | S-45 | Terima barang | GET /stock/receipts/create | inventory.manage | yes | Quick actions › Terima barang | stock/receipts/create | implemented |
 | S-46 | Keluarkan barang | GET /stock/issues/create | inventory.manage | yes | Quick actions › Keluarkan barang | stock/issues/create | implemented |
 | S-47 | Hitung stok | GET /stock/counts<br>GET /stock/counts/{record}<br>GET /stock/counts/{record}/review | inventory.manage | yes | in-page link | stock/counts/index, stock/counts/show, stock/counts/review | implemented |
 | S-48 | Riwayat stok | GET /stock/records<br>GET /stock/records/{record}<br>GET /stock/records/{record}/print | inventory.manage | yes | in-page link | stock/records/index, stock/records/show | implemented |
-| S-50 | Klien | GET /clients<br>GET /clients/{client} | authenticated | yes | Sidebar › Data › Klien | clients/index, clients/show | implemented |
-| S-52 | Supplier | GET /suppliers<br>GET /suppliers/{supplier} | authenticated | yes | Sidebar › Data › Supplier | suppliers/index, suppliers/show | implemented |
-| S-53 | Barang & Jasa | GET /products<br>GET /products/{product} | authenticated | yes | Sidebar › Data › Barang & Jasa | products/index, products/show | implemented |
-| S-54 | Impor data | GET /imports | data.import | when toggle.import is on | Sidebar › Data › Impor data | imports/index | implemented |
+| S-50 | Klien | GET /clients<br>GET /clients/{client} | authenticated | yes | Tabs › Data master › Klien<br>Sidebar › Data master | clients/index, clients/show | implemented |
+| S-52 | Supplier | GET /suppliers<br>GET /suppliers/{supplier} | authenticated | yes | Tabs › Data master › Supplier | suppliers/index, suppliers/show | implemented |
+| S-53 | Barang & Jasa | GET /products<br>GET /products/{product} | authenticated | yes | Tabs › Data master › Barang & jasa | products/index, products/show | implemented |
+| S-54 | Impor data | GET /imports | data.import | when toggle.import is on | Tabs › Impor › Impor data | imports/index | implemented |
 | S-55 | Cetak label | GET /labels | inventory.manage | yes | in-page link | labels/create | implemented |
-| S-60 | Laporan | GET /reports/{report} | reports.view | when toggle.reports is on | Sidebar › Laporan › Piutang<br>Sidebar › Laporan › Penjualan & uang masuk<br>Sidebar › Laporan › Laba proyek<br>Sidebar › Laporan › Nilai stok | reports/show | implemented |
-| S-70 | Perusahaan | GET /settings/companies<br>GET /settings/companies/{company} | companies.manage | no | Account menu › Perusahaan | settings/companies/index, settings/companies/show | implemented |
+| S-60 | Laporan | GET /reports/{report} | reports.view | when toggle.reports is on | Tabs › Laporan › Piutang<br>Tabs › Laporan › Penjualan & uang masuk<br>Tabs › Laporan › Laba proyek<br>Tabs › Laporan › Nilai stok | reports/show | implemented |
+| S-70 | Perusahaan | GET /settings/companies<br>GET /settings/companies/{company} | companies.manage | no | Sidebar › Pengaturan<br>Account menu › Perusahaan | settings/companies/index, settings/companies/show | implemented |
 | S-72 | Pengguna | GET /settings/users | users.manage | no | Account menu › Pengguna | settings/users | implemented |
 | S-73 | Profil & keamanan | GET /settings/profile<br>GET /settings/password<br>GET /settings/two-factor | authenticated | yes | Account menu › Profil & keamanan | settings/profile, settings/password, settings/two-factor | implemented |
 | S-74 | Riwayat aktivitas | GET /settings/activity | audit.view | no | Account menu › Riwayat aktivitas | settings/activity | implemented |
 | S-75 | Perangkat ini | GET /device | authenticated | yes | Account menu › Perangkat ini | device | implemented |
 | S-76 | Backup & Pemulihan | GET /settings/backups | backups.manage | no | Account menu › Backup & Pemulihan | settings/backups | implemented |
-| S-77 | Piutang awal | GET /opening-receivables<br>GET /opening-receivables/{openingReceivable} | billing.manage | yes | Sidebar › Tagihan › Piutang awal | opening-receivables/index, opening-receivables/show | implemented |
+| S-77 | Piutang awal | GET /opening-receivables<br>GET /opening-receivables/{openingReceivable} | billing.manage | yes | Tabs › Tagihan › Piutang awal | opening-receivables/index, opening-receivables/show | implemented |
 | OPS | Health and version | GET /up<br>GET /version | public | yes | in-page link | — | implemented |
 
 ### Actions
@@ -200,7 +200,7 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 41 pag
 | A-PRJ-14 | S-20 Daftar proyek | Daftar dan cari proyek | GET /projects | authenticated | yes | — | ProjectController@index | inertia page | clients, companies, deliveries, documents, project_items, projects, purchases, users | T-LIST-01, T-SEC-01 | implemented |
 | A-PRJ-15 | S-10 Beranda; S-22 header | Langkah berikutnya | browser only | authenticated | yes | dialog | client:NextStep.run | — | — | T-PRJ-04 | browser-only |
 | A-PRJ-16 | S-32 Riwayat proyek | Riwayat | GET /projects/{project}/activity | authenticated | yes | — | ProjectActivityController | inertia page | projects | T-AUD-01, T-SEC-01, T-SEC-02 | implemented |
-| A-DOC-01 | S-28 Dokumen proyek | Simpan pilihan dokumen | PUT /projects/{project}/document-pack | projects.manage | yes | — | DocumentPackController@update | redirect | attachments, clients, projects, users | T-PACK-01, T-SEC-01, T-SEC-02 | implemented |
+| A-DOC-01 | S-28 Dokumen proyek | Simpan pilihan dokumen | PUT /projects/{project}/document-pack | projects.manage | yes | — | DocumentPackController@update | redirect | attachments, clients, documents, projects, users | T-PACK-01, T-SEC-01, T-SEC-02 | implemented |
 | A-DOC-02 | S-24, S-25, S-26, S-28 | Buat {jenis dokumen} | POST /projects/{project}/documents | projects.manage | yes | — | DocumentController@store | redirect | companies, company_signatories, deliveries, documents, invoices, payments, projects, purchases, users | T-DOC-01, T-SEC-01, T-SEC-02 | implemented |
 | A-DOC-03 | S-30 Editor dokumen | Buka dokumen | GET /documents/{document} | authenticated | yes | — | DocumentController@show | inertia page | companies, company_signatories, deliveries, delivery_lines, document_deliveries, document_issues, document_profiles, documents, invoices, issued_document_files, project_items, projects, purchases, users | T-DOC-02, T-SEC-01, T-SEC-02 | implemented |
 | A-DOC-04 | S-30 Editor dokumen | Pratinjau | GET /documents/{document}/preview | authenticated | yes | — | DocumentPreviewController | file | companies, documents | T-DOC-02, T-SEC-01, T-SEC-02 | implemented |
@@ -263,13 +263,13 @@ Generated from contracts/actions.json 3 and contracts/permissions.json 2. 41 pag
 | A-STK-09 | S-47 Hitung stok | Tinjau selisih | GET /stock/counts/{record}/review | inventory.manage | yes | — | Stock\CountController@review | inertia page, redirect | companies, products, stock_balances, stock_record_lines, stock_records, users | T-STK-05, T-SEC-01, T-SEC-02 | implemented |
 | A-LBL-01 | S-55 Cetak label | Cetak label | GET /labels/print | inventory.manage | yes | — | LabelPrintController | — | products | T-LBL-01, T-SEC-01 | implemented |
 | A-LBL-02 | S-53 Barang & Jasa; S-45 result panel | Cetak label | GET /labels | inventory.manage | yes | — | LabelController@create | inertia page | products, stock_record_lines, stock_records | T-LBL-01, T-SEC-01 | implemented |
-| A-DASH-01 | S-10 Beranda | Beranda | GET /dashboard | authenticated | yes | — | DashboardController | inertia page | activity_log, companies, company_bank_accounts, company_signatories, company_tax_settings, documents, invoices, opening_receivable_balances, project_items, projects, purchases, stock_balances, users | T-DASH-01, T-DASH-02, T-SEC-01 | implemented |
+| A-DASH-01 | S-10 Beranda | Beranda | GET /dashboard | authenticated | yes | — | DashboardController | inertia page | activity_log, attachments, companies, company_bank_accounts, company_signatories, company_tax_settings, documents, invoice_balances, invoices, opening_receivable_balances, project_items, projects, purchases, stock_balances, users | T-DASH-01, T-DASH-02, T-SEC-01 | implemented |
 | A-DASH-02 | Company switcher (sidebar; phone top bar) | Pilih perusahaan | PUT /preferences/company-filter | authenticated | yes | — | CompanyFilterController@update | redirect | companies, users | T-DASH-01, T-SEC-01 | implemented |
-| A-RPT-01 | S-60 Laporan | Laporan piutang | GET /reports/receivables | reports.view | when toggle.reports is on | — | Reports\ReceivablesReportController | inertia page | users | T-RPT-01, T-SEC-01 | implemented |
-| A-RPT-02 | S-60 Laporan | Laporan penjualan dan uang masuk | GET /reports/sales | reports.view | when toggle.reports is on | — | Reports\SalesReportController | inertia page | users | T-RPT-01, T-SEC-01 | implemented |
-| A-RPT-03 | S-60 Laporan | Laporan laba proyek | GET /reports/project-profit | reports.profit | when toggle.profit is on | — | Reports\ProjectProfitReportController | inertia page | users | T-RPT-01, T-SEC-01 | implemented |
+| A-RPT-01 | S-60 Laporan | Laporan piutang | GET /reports/receivables | reports.view | when toggle.reports is on | — | Reports\ReceivablesReportController | inertia page, json | users | T-RPT-01, T-SEC-01 | implemented |
+| A-RPT-02 | S-60 Laporan | Laporan penjualan dan uang masuk | GET /reports/sales | reports.view | when toggle.reports is on | — | Reports\SalesReportController | inertia page, json | users | T-RPT-01, T-SEC-01 | implemented |
+| A-RPT-03 | S-60 Laporan | Laporan laba proyek | GET /reports/project-profit | reports.profit | when toggle.profit is on | — | Reports\ProjectProfitReportController | inertia page, json | users | T-RPT-01, T-SEC-01 | implemented |
 | A-RPT-04 | S-60 Laporan | Unduh Excel | GET /reports/{report}/export | reports.view | when toggle.reports is on | — | Reports\ReportExportController | file | users | T-RPT-02, T-SEC-01 | implemented |
-| A-RPT-05 | S-60 Laporan | Laporan nilai stok | GET /reports/stock-value | reports.view | when toggle.reports is on | — | Reports\StockValueReportController | inertia page | users | T-RPT-01, T-SEC-01 | implemented |
+| A-RPT-05 | S-60 Laporan | Laporan nilai stok | GET /reports/stock-value | reports.view | when toggle.reports is on | — | Reports\StockValueReportController | inertia page, json | users | T-RPT-01, T-SEC-01 | implemented |
 | A-SRCH-01 | Pencarian cepat (sidebar Cari…, Ctrl+K, phone search button) | Cari | GET /search | authenticated | yes | — | SearchController | json | clients, documents, invoices, products, projects, stock_records, suppliers, users | T-SRCH-01, T-SEC-01 | implemented |
 | A-AUD-01 | S-74 Riwayat aktivitas | Riwayat aktivitas | GET /settings/activity | audit.view | no | — | Settings\ActivityController | inertia page | activity_log, attachments, companies, documents, projects, purchases, users | T-AUD-01, T-SEC-01 | implemented |
 | A-DEV-01 | S-75 Perangkat ini | Simpan pengaturan perangkat | browser only | authenticated | yes | — | client:deviceSettings.save | — | — | T-SCAN-02 | browser-only |

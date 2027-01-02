@@ -27,8 +27,13 @@ class DocumentPackController extends Controller
             'preset' => ['nullable', 'string', Rule::in(array_keys(DocumentPack::PRESETS))],
             'append' => ['sometimes', 'boolean'],
             'remember' => ['sometimes', 'boolean'],
+            'change' => ['sometimes', Rule::in(['add', 'remove', 'skip', 'shared'])],
+            'key' => ['nullable', Rule::in([...DocumentType::codes(), 'TAX', 'ORDER', 'RCV'])],
+            'reason' => ['nullable', 'string', 'max:500'],
+            'shared' => ['sometimes', 'array', 'max:40'],
+            'shared.*' => ['nullable', 'string', 'max:170'],
         ]);
-        $made = DocumentPack::save($project, $data['types'], $data['uploads'], $data['preset'] ?? null, (bool) ($data['remember'] ?? true), $request->user(), (bool) ($data['append'] ?? false));
+        $made = DocumentPack::save($project, $data['types'], $data['uploads'], $data['preset'] ?? null, (bool) ($data['remember'] ?? true), $request->user(), (bool) ($data['append'] ?? false), $data);
         Inertia::flash('toast', ['type' => 'success', 'message' => Copy::action('A-DOC-01', 'success', ['n' => $made])]);
 
         return back(303);

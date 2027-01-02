@@ -1,17 +1,15 @@
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { Link, usePage } from '@inertiajs/react';
-import { Folder, PanelLeft, Search } from 'lucide-react';
+import { Fragment } from 'react';
+import { Icon } from '@/components/native/icon';
 import { AccountMenu } from '@/components/shell/account-menu';
 import { CompanySwitcher } from '@/components/shell/company-switcher';
-import { isActivePath } from '@/components/shell/is-active';
 import { LetterMark } from '@/components/shell/wordmark';
 import { Brand } from '@/components/native/workspace';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { useSidebar } from '@/components/ui/sidebar';
-import { openNewProject } from '@/hooks/use-new-project';
 import { requestOpenSearch } from '@/hooks/use-search-dialog';
-import { canStartProject, hrefUrl, mainNav, newProjectBlockedReason, visibleEntries } from '@/lib/navigation';
-import type { NavEntry } from '@/lib/navigation';
+import { hrefUrl, navigationFor, navigationKey } from '@/lib/navigation';
 import { dashboard } from '@/routes';
 
 /** *Ctrl K* on Windows and Linux, *⌘K* on a Mac and iOS (the shortcut itself accepts both). */
@@ -29,7 +27,7 @@ export function WorkspaceSearch() {
             aria-keyshortcuts="Control+K Meta+K"
             onClick={() => requestOpenSearch(false)}
         >
-            <Search className="i" aria-hidden />
+            <Icon name="search" />
             <span>Cari di Latansa Jogja</span>
             <kbd>{shortcutHint()}</kbd>
         </button>
@@ -39,24 +37,38 @@ export function WorkspaceSearch() {
 /** All links come from the navigation contract or a freshly authorized server response. */
 export function AppSidebar() {
     const { url, props } = usePage();
-    const path = new URL(url, 'http://x').pathname;
+    const active = navigationKey(url);
     const { setOpenMobile, openMobile, open, toggleSidebar, isMobile } = useSidebar();
     const compact = !open && !isMobile;
     const { workspace } = props;
     const close = () => setOpenMobile(false);
-    const groups = visibleEntries(mainNav, props.auth, props.companies).reduce<
-        { section?: string; entries: NavEntry[] }[]
-    >((acc, entry) => {
-        const last = acc[acc.length - 1];
-        if (last && last.section === entry.section) {
-            last.entries.push(entry);
-        } else {
-            acc.push({ section: entry.section, entries: [entry] });
-        }
-
-        return acc;
-    }, []);
-
+    const entries = navigationFor(props.auth, props.companies, workspace.company ?? props.companyFilter);
+    const panel = props.homePanel as { queue: { total: number }; invoices: number } | undefined;
+    const counts = panel ? { tasks: panel.queue.total, invoices: panel.invoices } : undefined;
+    const pins = (props.pinnedProjects as typeof workspace.recent | undefined) ?? [];
+    const recent = workspace.recent.filter((p) => !pins.some((pin) => pin.id === p.id)).slice(0, 4);
+    const selected = !compact && [...pins, ...recent].some((p) => p.id === workspace.active);
+    const projectList = (items: typeof workspace.recent, heading: string, pinned = false) =>
+        !compact &&
+        items.length > 0 && (
+            <>
+                <h2>{heading}</h2>
+                {items.map((project) => (
+                    <Link
+                        key={project.id}
+                        href={project.href}
+                        className={pinned ? 'pj is-pinned' : 'pj'}
+                        data-test={pinned ? 'pinned-project' : 'recent-project'}
+                        onClick={close}
+                        title={project.title}
+                        aria-current={project.id === workspace.active ? 'page' : undefined}
+                    >
+                        <span aria-hidden="true">{project.title}</span>
+                        <span className="sr">{project.title}</span>
+                    </Link>
+                ))}
+            </>
+        );
     const contents = (
         <>
             <Brand
@@ -74,103 +86,58 @@ export function AppSidebar() {
                             aria-label={open ? 'Ciutkan menu' : 'Lebarkan menu'}
                             onClick={toggleSidebar}
                         >
-                            <PanelLeft className="i" aria-hidden />
+                            <Icon name="panel-left" />
                         </button>
                     )
                 }
             />
-            <nav className="nav" aria-label="Menu utama">
-                <CompanySwitcher variant="sidebar" />
-                {isMobile && path !== '/dashboard' && (
+            {isMobile && (
+                <div className="nav">
                     <button
                         type="button"
-                        className="native-nav-row"
+                        className="cmd-d"
                         data-test="drawer-search"
                         onClick={() => {
                             close();
                             window.setTimeout(() => requestOpenSearch(false), 0);
                         }}
                     >
-                        <Search className="i" aria-hidden />
-                        <span>Pencarian cepat</span>
+                        <Icon name="search" />
+                        Cari di Latansa Jogja
                     </button>
-                )}
-                {groups.map((group, i) => (
-                    <div key={group.section ?? i} className="native-group">
-                        {group.section && !compact && <h2>{group.section}</h2>}
-                        {group.entries.map((entry) => {
-                            if (entry.command === 'new-project') {
-                                const canCreate = canStartProject(props.auth, props.companies);
-                                const blockedReason = canCreate ? undefined : newProjectBlockedReason(props.auth);
-                                return (
-                                    <div key={entry.title}>
-                                        <button
-                                            type="button"
-                                            className="native-nav-row"
-                                            disabled={!canCreate}
-                                            title={blockedReason ?? entry.title}
-                                            aria-label={entry.title}
-                                            aria-describedby={blockedReason ? 'nav-new-project-reason' : undefined}
-                                            data-test="nav-new-project"
-                                            onClick={() => {
-                                                close();
-                                                window.setTimeout(openNewProject, 0);
-                                            }}
-                                        >
-                                            <entry.icon className="i" aria-hidden />
-                                            <span>{entry.title}</span>
-                                        </button>
-                                        {blockedReason && (
-                                            <p
-                                                id="nav-new-project-reason"
-                                                className={compact ? 'sr-only' : 'native-reason'}
-                                                data-test="nav-new-project-reason"
-                                            >
-                                                {blockedReason}
-                                            </p>
-                                        )}
-                                    </div>
-                                );
-                            }
-                            if (!entry.href) return null;
-                            const active =
-                                !workspace.active && isActivePath(path, entry.activePrefix ?? hrefUrl(entry.href));
-                            return (
-                                <Link
-                                    key={entry.title}
-                                    href={entry.href}
-                                    aria-current={active ? 'page' : undefined}
-                                    title={compact ? entry.title : undefined}
-                                    aria-label={entry.title}
-                                    onClick={close}
-                                >
-                                    <entry.icon className="i" aria-hidden />
-                                    <span>{entry.title}</span>
-                                </Link>
-                            );
-                        })}
-                        {group.section === 'Proyek' && workspace.recent.length > 0 && (
-                            <>
-                                {!compact && <h2>Terakhir dibuka</h2>}
-                                {workspace.recent.map((project) => (
-                                    <Link
-                                        key={project.id}
-                                        href={project.href}
-                                        className="pj"
-                                        data-test="recent-project"
-                                        onClick={close}
-                                        title={project.title + ' · ' + project.number}
-                                        aria-label={project.title}
-                                        aria-current={project.id === workspace.active ? 'page' : undefined}
-                                    >
-                                        {compact && <Folder className="i" aria-hidden />}
-                                        <span>{project.title}</span>
-                                    </Link>
-                                ))}
-                            </>
-                        )}
-                    </div>
-                ))}
+                </div>
+            )}
+            <nav className="nav" aria-label="Menu utama">
+                <CompanySwitcher variant="sidebar" />
+                {entries.map((entry) => {
+                    const n = entry.key === 'tasks' ? counts?.tasks : entry.key === 'invoices' ? counts?.invoices : 0;
+                    const current = workspace.active ? !selected && entry.key === 'projects' : active === entry.key;
+                    return (
+                        <Fragment key={entry.key}>
+                            {entry.split && <div className="sep" role="separator" />}
+                            <Link
+                                href={entry.href!}
+                                aria-current={current ? 'page' : undefined}
+                                aria-label={entry.title}
+                                title={compact ? entry.title : undefined}
+                                data-tip={compact ? entry.title : undefined}
+                                data-tip-side="right"
+                                onClick={close}
+                                data-test={'nav-' + entry.key}
+                            >
+                                <Icon name={entry.glyph} />
+                                <span>{entry.title}</span>
+                                {!!n && (
+                                    <span className="cnt" aria-hidden="true">
+                                        {n > 99 ? '99+' : n}
+                                    </span>
+                                )}
+                            </Link>
+                        </Fragment>
+                    );
+                })}
+                {projectList(pins, 'Disematkan', true)}
+                {projectList(recent, 'Terakhir dibuka')}
             </nav>
             <AccountMenu />
         </>
@@ -178,14 +145,9 @@ export function AppSidebar() {
 
     if (!isMobile) {
         return (
-            <aside
-                className="side group"
-                data-collapsible={compact ? 'icon' : undefined}
-                aria-label="Menu utama"
-                data-sidebar="sidebar"
-            >
+            <div className="side" data-collapsible={compact ? 'icon' : undefined} data-sidebar="sidebar">
                 {contents}
-            </aside>
+            </div>
         );
     }
     return (

@@ -299,6 +299,9 @@
                         "type": "string"
                     }
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "poTitles": {
                     "type": "array",
                     "items": {
@@ -460,6 +463,7 @@
                 "fileKinds",
                 "files",
                 "legalForms",
+                "pinnedProjects",
                 "poTitles",
                 "signatories",
                 "studio",

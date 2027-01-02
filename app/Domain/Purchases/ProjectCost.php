@@ -35,23 +35,39 @@ final class ProjectCost
      */
     public static function of(Project $project): array
     {
-        $moves = DB::table('stock_movements')->where('project_id', $project->id)->whereIn('kind', self::PROJECT_MOVES)
-            ->selectRaw('coalesce(sum(value), 0) as value, coalesce(bool_or(cost_incomplete), false) as incomplete')->first();
-        $stock = -(int) $moves->value;
-        $direct = self::directLines($project->id);
-        $other = (int) DB::table('project_costs')->where('project_id', $project->id)->sum('amount');
-        $fees = (int) DB::table('payment_deductions as d')->join('payments as p', 'p.id', '=', 'd.payment_id')
-            ->where('p.project_id', $project->id)->where('p.status', 'active')->whereIn('d.type', self::FEE_TYPES)->sum('d.amount');
+        return self::many([$project->id])[$project->id];
+    }
 
-        return [
-            'stock_issued' => $stock,
-            'direct_lines' => $direct,
-            'other_costs' => $other,
-            'fees' => $fees,
-            'total' => $stock + $direct + $other + $fees,
-            // A movement valued without a known cost (BR-102) makes the stock figure a lower bound.
-            'incomplete' => (bool) $moves->incomplete,
-        ];
+    /** Price a set of already scoped projects together. The project screen and reports share the same calculations.
+     * @param  list<int>  $ids
+     * @return array<int,array{stock_issued:int,direct_lines:int,other_costs:int,fees:int,total:int,incomplete:bool}>
+     */
+    public static function many(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $moves = DB::table('stock_movements')->whereIn('project_id', $ids)->whereIn('kind', self::PROJECT_MOVES)
+            ->groupBy('project_id')->selectRaw('project_id, sum(value) as value, bool_or(cost_incomplete) as incomplete')->get()->keyBy('project_id');
+        $direct = self::directLines($ids);
+        $other = DB::table('project_costs')->whereIn('project_id', $ids)->groupBy('project_id')
+            ->selectRaw('project_id, sum(amount)::bigint as amount')->pluck('amount', 'project_id');
+        $fees = DB::table('payment_deductions as d')->join('payments as p', 'p.id', '=', 'd.payment_id')
+            ->whereIn('p.project_id', $ids)->where('p.status', 'active')->whereIn('d.type', self::FEE_TYPES)
+            ->groupBy('p.project_id')->selectRaw('p.project_id, sum(d.amount)::bigint as amount')->pluck('amount', 'project_id');
+        $costs = [];
+        foreach ($ids as $id) {
+            $stock = -(int) ($moves[$id]->value ?? 0);
+            $lines = $direct[$id] ?? 0;
+            $amount = (int) ($other[$id] ?? 0);
+            $fee = (int) ($fees[$id] ?? 0);
+            $costs[$id] = [
+                'stock_issued' => $stock, 'direct_lines' => $lines, 'other_costs' => $amount, 'fees' => $fee,
+                'total' => $stock + $lines + $amount + $fee, 'incomplete' => (bool) ($moves[$id]->incomplete ?? false),
+            ];
+        }
+
+        return $costs;
     }
 
     /** @return array{supplier_payments: int, other_costs: int, total: int} */
@@ -65,22 +81,22 @@ final class ProjectCost
     }
 
     /** The direct (not *Masuk stok*) lines of the project's purchases that are not cancelled, without included PPN. */
-    private static function directLines(int $projectId): int
+    private static function directLines(array $ids): array
     {
         $rows = DB::table('purchases as p')->join('purchase_lines as l', 'l.purchase_id', '=', 'p.id')
-            ->where('p.project_id', $projectId)->where('p.status', '<>', 'cancelled')
-            ->groupBy('p.id', 'p.tax_mode', 'p.subtotal', 'p.ppn')
-            ->selectRaw('p.tax_mode, p.subtotal, p.ppn, coalesce(sum(l.amount) filter (where not l.into_stock), 0) as direct')
+            ->whereIn('p.project_id', $ids)->where('p.status', '<>', 'cancelled')
+            ->groupBy('p.project_id', 'p.id', 'p.tax_mode', 'p.subtotal', 'p.ppn')
+            ->selectRaw('p.project_id, p.tax_mode, p.subtotal, p.ppn, coalesce(sum(l.amount) filter (where not l.into_stock), 0) as direct')
             ->get();
 
-        $total = 0;
+        $total = [];
         foreach ($rows as $row) {
             $direct = (int) $row->direct;
             if ($row->tax_mode === 'inclusive' && (int) $row->ppn > 0 && (int) $row->subtotal > 0) {
                 $direct -= BigInteger::of((int) $row->ppn)->multipliedBy($direct)
                     ->dividedBy((int) $row->subtotal, RoundingMode::HalfUp)->toInt();
             }
-            $total += $direct;
+            $total[$row->project_id] = ($total[$row->project_id] ?? 0) + $direct;
         }
 
         return $total;

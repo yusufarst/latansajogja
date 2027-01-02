@@ -11,6 +11,9 @@
         "admin": {
             "type": "object",
             "properties": {
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "requiresConfirmation": {
                     "type": "boolean"
                 },
@@ -19,6 +22,7 @@
                 }
             },
             "required": [
+                "pinnedProjects",
                 "requiresConfirmation",
                 "twoFactorEnabled"
             ]
@@ -26,6 +30,9 @@
         "owner": {
             "type": "object",
             "properties": {
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "requiresConfirmation": {
                     "type": "boolean"
                 },
@@ -34,6 +41,7 @@
                 }
             },
             "required": [
+                "pinnedProjects",
                 "requiresConfirmation",
                 "twoFactorEnabled"
             ]

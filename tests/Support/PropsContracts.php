@@ -174,9 +174,12 @@ final class PropsContracts
                 $owner = User::query()->whereNotNull('two_factor_confirmed_at')->orderBy('id')->first();
                 $session += ['login.id' => $owner?->id, 'login.remember' => false];
             }
-            $response = $request->withSession($session)->get(route($route->getName(), $candidate));
+            $dashboard = in_array('dashboard', $components, true);
+            $response = $request->withSession($session)->get(route($route->getName(), $candidate), $dashboard ? $test->dashboardHeaders() : []);
             $view = $response->baseResponse->getStatusCode() === 200 ? $response->original : null;
-            $page = $view instanceof View ? ($view->getData()['page'] ?? null) : null;
+            $page = $dashboard && $response->headers->has('X-Inertia') && $response->isOk()
+                ? (array) json_decode($response->getContent(), false, 512, JSON_THROW_ON_ERROR)
+                : ($view instanceof View ? ($view->getData()['page'] ?? null) : null);
             if (is_array($page) && in_array($page['component'] ?? null, $components, true)) {
                 $samples[] = json_decode(json_encode(['component' => $page['component'], 'props' => (object) $page['props']], JSON_THROW_ON_ERROR), false);
                 if (count($samples) === self::SAMPLES) {

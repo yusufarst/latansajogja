@@ -116,6 +116,9 @@
                         ]
                     }
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "record": {
                     "type": "object",
                     "properties": {
@@ -216,6 +219,7 @@
                 "equal",
                 "increase",
                 "lines",
+                "pinnedProjects",
                 "record",
                 "totalValue",
                 "uncounted"
@@ -329,6 +333,9 @@
                         ]
                     }
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "record": {
                     "type": "object",
                     "properties": {
@@ -429,6 +436,7 @@
                 "equal",
                 "increase",
                 "lines",
+                "pinnedProjects",
                 "record",
                 "totalValue",
                 "uncounted"

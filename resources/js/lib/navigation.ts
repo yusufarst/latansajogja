@@ -1,3 +1,4 @@
+import interfaceCopy from '@/lib/interface-languages.json';
 import type { InertiaLinkProps } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
 import {
@@ -6,7 +7,11 @@ import {
     DatabaseBackup,
     FileSpreadsheet,
     FileText,
-    FolderKanban,
+    Folder,
+    ListChecks,
+    Hash,
+    Layers,
+    Settings,
     FolderPlus,
     HandCoins,
     History,
@@ -58,17 +63,13 @@ export type NavEntry = {
     title: string;
     /** The page the entry opens; an action entry (`command`) has none. */
     href?: NonNullable<InertiaLinkProps['href']>;
-    /** An action entry opens a dialog over the current page, has no route and never takes the active state (§7.1). */
-    command?: 'new-project';
-    /** The label in the phone bottom bar when it differs from the title (*Semua proyek* → *Proyek*). */
-    bottomBarTitle?: string;
+    glyph: string;
+    key: string;
     icon: LucideIcon;
-    /** Section label shown above the entry in the expanded sidebar. */
+    /** Divider before a structural family, never a link wrapping a second menu. */
+    split?: boolean;
     section?: string;
-    /** Shown in the phone bottom bar (Beranda · Proyek · Tagihan · Stok, then Menu). */
-    bottomBar?: boolean;
-    /** Path prefix that keeps the entry active on its child pages. */
-    activePrefix?: string;
+    activePrefix: string;
     /** Capability id that shows the entry; absent = every signed-in user (VR-01). */
     capability?: string;
     /** A second capability the entry needs besides `capability` (*Nilai stok*: reports.view and purchases.manage, VR-03). */
@@ -84,173 +85,272 @@ export function hrefUrl(href: NonNullable<InertiaLinkProps['href']>): string {
     return typeof href === 'string' ? href : href.url;
 }
 
+/** Flat primary navigation in the order of the Jogja entry. Actions are on their own page and in quick search. */
 export const mainNav: NavEntry[] = [
     {
+        key: 'home',
         title: 'Beranda',
         href: dashboard(),
         icon: House,
-        bottomBar: true,
+        glyph: 'home',
         activePrefix: '/dashboard',
         requiresCompany: true,
-        keywords: ['dashboard', 'ringkasan', 'pekerjaan'],
+        keywords: ['dashboard', 'ringkasan'],
     },
-    // Proyek ▸ Proyek baru (dialog S-21, projects.manage), Semua proyek (S-20), Dokumen (S-31).
     {
-        title: 'Proyek baru',
-        command: 'new-project',
-        icon: FolderPlus,
-        section: 'Proyek',
-        capability: 'projects.manage',
+        key: 'tasks',
+        title: 'Tugas saya',
+        href: '/dashboard?tab=tasks',
+        icon: ListChecks,
+        glyph: 'list-checks',
+        activePrefix: '/dashboard?tab=tasks',
         requiresCompany: true,
+        keywords: ['antrean', 'pekerjaan'],
     },
     {
-        title: 'Semua proyek',
+        key: 'projects',
+        title: 'Daftar proyek',
         href: projectsIndex(),
-        icon: FolderKanban,
-        section: 'Proyek',
-        bottomBar: true,
-        bottomBarTitle: 'Proyek',
+        icon: Folder,
+        glyph: 'folder',
         activePrefix: '/projects',
         requiresCompany: true,
-        keywords: ['proyek', 'pekerjaan', 'pesanan'],
+        keywords: ['proyek', 'pekerjaan', 'pesanan', 'semua proyek'],
     },
     {
-        title: 'Dokumen',
+        key: 'archive',
+        title: 'Arsip dokumen',
         href: documentsIndex(),
         icon: FileText,
-        section: 'Proyek',
+        glyph: 'files',
         activePrefix: '/documents',
         requiresCompany: true,
-        keywords: ['penawaran', 'invoice', 'surat jalan', 'kuitansi', 'nomor dokumen'],
+        keywords: ['penawaran', 'invoice', 'surat jalan', 'kuitansi'],
     },
-    // Tagihan ▸ Semua tagihan (S-40, every signed-in user with a company in scope), Piutang awal (S-77, billing.manage):
-    // after Proyek, before Pembelian, one group so the Owner's menu keeps 7 entries (docs/05-FLOWS.md §1, JOGJA-DEF-008).
     {
-        title: 'Semua tagihan',
+        key: 'number',
+        title: interfaceCopy.id.numberRegister,
+        href: '/documents?status=register',
+        icon: Hash,
+        glyph: 'hash',
+        activePrefix: '/documents?status=register',
+        requiresCompany: true,
+        keywords: ['nomor dokumen', 'deret'],
+    },
+    {
+        key: 'template',
+        title: 'Templat dokumen',
+        href: '/settings/companies?tab=templat',
+        icon: Layers,
+        glyph: 'layers',
+        activePrefix: '/settings/companies?tab=templat',
+        capability: 'companies.manage',
+        requiresCompany: true,
+        keywords: ['kop', 'template'],
+    },
+    {
+        key: 'invoices',
+        title: 'Tagihan',
         href: invoicesIndex(),
         icon: ReceiptText,
-        section: 'Tagihan',
-        bottomBar: true,
-        bottomBarTitle: 'Tagihan',
+        glyph: 'receipt',
         activePrefix: '/invoices',
         requiresCompany: true,
-        keywords: ['tagihan', 'faktur', 'invoice', 'piutang', 'pembayaran'],
+        keywords: ['semua tagihan', 'faktur', 'invoice', 'piutang', 'pembayaran'],
     },
-    // Piutang awal: balances owed before this app (BR-76–BR-79).
     {
+        key: 'orders',
+        title: 'Pembelian',
+        href: purchasesIndex(),
+        icon: ShoppingCart,
+        glyph: 'package',
+        split: true,
+        activePrefix: '/purchases',
+        capability: 'purchases.manage',
+        requiresCompany: true,
+        keywords: ['po', 'pemasok', 'beli'],
+    },
+    {
+        key: 'stock',
+        title: 'Stok',
+        href: stockIndex(),
+        icon: Boxes,
+        glyph: 'boxes',
+        activePrefix: '/stock',
+        capability: 'inventory.manage',
+        requiresCompany: true,
+        keywords: ['persediaan', 'gudang', 'riwayat stok', 'hitung stok'],
+    },
+    {
+        key: 'data',
+        title: 'Data master',
+        href: clientsIndex(),
+        icon: Users,
+        glyph: 'users',
+        activePrefix: '/clients',
+        requiresCompany: true,
+        keywords: ['data utama', 'daftar'],
+    },
+    {
+        key: 'reports',
+        title: 'Laporan',
+        href: receivables(),
+        icon: TrendingUp,
+        glyph: 'chart',
+        activePrefix: '/reports',
+        capability: 'reports.view',
+        requiresCompany: true,
+        keywords: ['rekap', 'laporan'],
+    },
+    {
+        key: 'settings',
+        title: 'Pengaturan',
+        href: companiesIndex(),
+        icon: Settings,
+        glyph: 'settings',
+        split: true,
+        activePrefix: '/settings',
+        requiresCompany: true,
+        keywords: ['pengaturan', 'sistem'],
+    },
+];
+
+/** Permission-filtered tabs and command palette destinations. These never form sidebar groups. */
+export const destinationTabs: NavEntry[] = [
+    {
+        key: 'clients',
+        title: 'Klien',
+        href: clientsIndex(),
+        icon: Users,
+        glyph: 'users',
+        section: 'Data master',
+        activePrefix: '/clients',
+        requiresCompany: true,
+        keywords: ['pelanggan', 'instansi', 'sekolah'],
+    },
+    {
+        key: 'suppliers',
+        title: 'Supplier',
+        href: suppliersIndex(),
+        icon: Truck,
+        glyph: 'truck',
+        section: 'Data master',
+        activePrefix: '/suppliers',
+        requiresCompany: true,
+        keywords: ['pemasok', 'vendor'],
+    },
+    {
+        key: 'products',
+        title: 'Barang & jasa',
+        href: productsIndex(),
+        icon: Package,
+        glyph: 'package',
+        section: 'Data master',
+        activePrefix: '/products',
+        requiresCompany: true,
+        keywords: ['produk', 'barcode', 'harga'],
+    },
+    {
+        key: 'import',
+        title: 'Impor data',
+        href: importsIndex(),
+        icon: FileSpreadsheet,
+        glyph: 'upload',
+        section: 'Impor',
+        activePrefix: '/imports',
+        capability: 'data.import',
+        requiresCompany: true,
+        keywords: ['excel', 'xlsx', 'unggah', 'template', 'impor'],
+    },
+    {
+        key: 'opening',
         title: 'Piutang awal',
         href: openingReceivablesIndex(),
         icon: HandCoins,
+        glyph: 'wallet',
         section: 'Tagihan',
         activePrefix: '/opening-receivables',
         capability: 'billing.manage',
         requiresCompany: true,
         keywords: ['saldo awal', 'piutang lama', 'tunggakan', 'pelunasan'],
     },
-    // Pembelian (S-41, purchases.manage): after Tagihan, before Stok (docs/05-FLOWS.md §1).
     {
-        title: 'Pembelian',
-        href: purchasesIndex(),
-        icon: ShoppingCart,
-        activePrefix: '/purchases',
-        capability: 'purchases.manage',
-        requiresCompany: true,
-        keywords: ['po', 'pemasok', 'beli'],
-    },
-    // Stok (S-43, inventory.manage): after Pembelian, before Data; its hub holds the shortcuts (Terima barang, Riwayat stok).
-    {
-        title: 'Stok',
-        href: stockIndex(),
-        icon: Boxes,
-        bottomBar: true,
-        activePrefix: '/stock',
-        capability: 'inventory.manage',
-        requiresCompany: true,
-        keywords: ['persediaan', 'gudang', 'riwayat stok', 'hitung stok'],
-    },
-    // Laporan ▸ Piutang, Penjualan & uang masuk, Laba proyek, Nilai stok (S-60): between Stok and Data (docs/05-FLOWS.md §1).
-    {
+        key: 'debt',
         title: 'Piutang',
         href: receivables(),
         icon: Wallet,
+        glyph: 'wallet',
         section: 'Laporan',
         activePrefix: '/reports/receivables',
         capability: 'reports.view',
         requiresCompany: true,
-        keywords: ['laporan', 'umur piutang', 'tagihan belum lunas', 'terlambat'],
+        keywords: ['umur piutang', 'tagihan belum lunas', 'terlambat'],
     },
     {
+        key: 'sales',
         title: 'Penjualan & uang masuk',
         href: sales(),
         icon: TrendingUp,
+        glyph: 'chart',
         section: 'Laporan',
         activePrefix: '/reports/sales',
         capability: 'reports.view',
         requiresCompany: true,
-        keywords: ['laporan', 'nilai ditagih', 'pemasukan', 'potongan', 'excel'],
+        keywords: ['nilai ditagih', 'pemasukan', 'potongan', 'excel'],
     },
     {
+        key: 'profit',
         title: 'Laba proyek',
         href: projectProfit(),
         icon: PiggyBank,
+        glyph: 'chart',
         section: 'Laporan',
         activePrefix: '/reports/project-profit',
         capability: 'reports.profit',
         alsoCapability: 'reports.view',
         requiresCompany: true,
-        keywords: ['laporan', 'untung', 'biaya proyek', 'margin'],
+        keywords: ['untung', 'biaya proyek', 'margin'],
     },
     {
+        key: 'valuation',
         title: 'Nilai stok',
         href: stockValue(),
         icon: Warehouse,
+        glyph: 'boxes',
         section: 'Laporan',
         activePrefix: '/reports/stock-value',
         capability: 'purchases.manage',
         alsoCapability: 'reports.view',
         requiresCompany: true,
-        keywords: ['laporan', 'persediaan', 'hpp', 'harga pokok'],
-    },
-    // Data ▸ Klien, Supplier, Barang & Jasa: visible to every signed-in user (docs/05-FLOWS.md §1); changing needs masterdata.manage.
-    {
-        title: 'Klien',
-        href: clientsIndex(),
-        icon: Users,
-        section: 'Data',
-        activePrefix: '/clients',
-        requiresCompany: true,
-        keywords: ['pelanggan', 'instansi', 'sekolah'],
-    },
-    {
-        title: 'Supplier',
-        href: suppliersIndex(),
-        icon: Truck,
-        section: 'Data',
-        activePrefix: '/suppliers',
-        requiresCompany: true,
-        keywords: ['pemasok', 'vendor'],
-    },
-    {
-        title: 'Barang & Jasa',
-        href: productsIndex(),
-        icon: Package,
-        section: 'Data',
-        activePrefix: '/products',
-        requiresCompany: true,
-        keywords: ['produk', 'barcode', 'harga'],
-    },
-    // Impor data (S-54, data.import): the owner, or an admin with the import toggle; Excel in, previewed, then applied.
-    {
-        title: 'Impor data',
-        href: importsIndex(),
-        icon: FileSpreadsheet,
-        section: 'Data',
-        activePrefix: '/imports',
-        capability: 'data.import',
-        requiresCompany: true,
-        keywords: ['excel', 'xlsx', 'unggah', 'template', 'impor'],
+        keywords: ['persediaan', 'hpp', 'harga pokok'],
     },
 ];
+
+export function navigationFor(auth: Auth, companies: ScopedCompany[], selected: number | null) {
+    const target =
+        companies.find((c) => c.id === selected) ?? companies.find((c) => c.is_active !== false) ?? companies[0];
+    const items = visibleEntries(mainNav, auth, companies);
+    return items.map((n) => {
+        if (n.key === 'settings' && !auth.capabilities.includes('companies.manage')) return { ...n, href: device() };
+        if (n.key === 'template' && target) return { ...n, href: '/settings/companies/' + target.id + '?tab=templat' };
+        if (n.key === 'template') return { ...n, href: companiesIndex() };
+        if (n.key === 'stock' && !items.some((i) => i.key === 'orders')) return { ...n, split: true };
+        return n;
+    });
+}
+
+export function navigationKey(url: string): string | undefined {
+    const { pathname: path, searchParams: query } = new URL(url, 'http://local');
+    if (path === '/dashboard' && query.get('tab') === 'tasks') return 'tasks';
+    if (path === '/documents' && query.get('status') === 'register') return 'number';
+    if (path.startsWith('/settings/companies') && query.get('tab') === 'templat') return 'template';
+    if (path.startsWith('/settings/companies') && query.get('tab') === 'deret') return 'number';
+    if (/^\/(clients|products|suppliers|imports)(\/|$)/.test(path)) return 'data';
+    if (path.startsWith('/opening-receivables')) return 'invoices';
+    if (path.startsWith('/device')) return 'settings';
+    if (path.startsWith('/labels')) return 'stock';
+    return mainNav.find((n) => path === n.activePrefix || path.startsWith(n.activePrefix + '/'))?.key;
+}
 
 export type AccountEntry = {
     title: string;

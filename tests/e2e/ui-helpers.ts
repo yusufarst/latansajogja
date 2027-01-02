@@ -1,8 +1,7 @@
-import { finishNewProject } from './project-wizard';
 import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import type { Locator, Page, Route, TestInfo } from '@playwright/test';
-import { CLIENT, COMPANY, product, runningProject, unique } from './project-flows';
+import { product, runningProject, unique } from './project-flows';
 import { hidScan, settleAnimations } from './support';
 
 /*
@@ -32,7 +31,7 @@ export function watchProblems(page: Page): string[] {
 
 /** The navigation of the width: the sidebar from 901 px, the drawer on phones and tablets. */
 export async function openMenu(page: Page): Promise<Locator> {
-    const menu = page.locator('[data-sidebar="sidebar"]:visible');
+    const menu = page.locator('.side:visible');
     if (isPhone(page) && (await menu.count()) === 0) {
         await page.getByRole('button', { name: 'Buka menu', exact: true }).click();
     }
@@ -41,17 +40,19 @@ export async function openMenu(page: Page): Promise<Locator> {
     return menu.first();
 }
 
-/** The entries of the menu as the user sees them: a link (title, address) or the *Proyek baru* command (no address). */
+/** The entries of the menu as the user sees them: flat navigation links, the brand and recent project shortcuts. */
 export async function menuEntries(
     page: Page,
 ): Promise<{ title: string; href: string | null; brand: boolean; recent: boolean }[]> {
     const menu = await openMenu(page);
     const entries = await menu.evaluate((root) =>
-        Array.from(root.querySelectorAll('a[href], [data-test="nav-new-project"]'))
+        Array.from(root.querySelectorAll('a[href]'))
             .filter((el) => el.getClientRects().length > 0)
             .filter((el) => !el.closest('[data-slot="sidebar-header"]'))
             .map((el) => ({
-                title: (el.textContent ?? '').replace(/\s+/g, ' ').trim(),
+                title: (el.getAttribute('aria-label') ?? el.querySelector('.sr')?.textContent ?? el.textContent ?? '')
+                    .replace(/\s+/g, ' ')
+                    .trim(),
                 href: el.getAttribute('href'),
                 brand: el.classList.contains('brand-home'),
                 recent: el.matches('[data-test="recent-project"]'),
@@ -59,7 +60,7 @@ export async function menuEntries(
     );
     if (isPhone(page)) {
         await page.keyboard.press('Escape');
-        await expect(page.locator('[data-sidebar="sidebar"]:visible')).toHaveCount(0);
+        await expect(page.locator('.side:visible')).toHaveCount(0);
     }
 
     return entries.filter((entry) => entry.title !== '');
@@ -118,7 +119,7 @@ export async function deadControls(page: Page, actionIds: string[]): Promise<str
                 ''
             ).trim();
         for (const el of Array.from(
-            document.querySelectorAll('#konten a, #konten button, #konten [role="button"], #konten [role="tab"]'),
+            document.querySelectorAll('#main a, #main button, #main [role="button"], #main [role="tab"]'),
         )) {
             if (!visible(el) || el.closest('.sr-only')) {
                 continue;
@@ -175,7 +176,7 @@ export async function dismissToast(page: Page, text: string | RegExp): Promise<v
 /** Every toast is waited out with the pointer away: a toast under the resting pointer never leaves and covers a phone's sticky bar. */
 export async function clearToasts(page: Page): Promise<void> {
     await page.mouse.move(0, 0);
-    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.locator('#toasts .toast')).toHaveCount(0, { timeout: 15_000 });
 }
 
 /** Activates a control without a pointer: a toast can cover a sticky bar on a phone. */
@@ -206,119 +207,143 @@ export async function scanUntil(page: Page, field: string, code: string, done: (
 }
 
 /** The company select of a stock form, when the user has more than one company: C002 is chosen. */
-export async function chooseCompany(page: Page, id: string): Promise<void> {
-    const company = page.locator(id);
-    if (await company.isVisible()) {
-        await company.click();
-        await page.getByRole('option', { name: new RegExp(`^${COMPANY}`) }).click();
-    }
+export async function chooseCompany(page: Page, _id: string): Promise<void> {
+    const { selectCompany } = await import('./project-flows');
+    await selectCompany(page, 'C002');
 }
 
-/** A purchase of `quantity` of the product for C002, recorded and marked ordered; returns the address of its page. */
 export async function orderedPurchase(
     page: Page,
     item: { code: string; name: string },
     quantity: number,
 ): Promise<string> {
-    await page.goto('/purchases/create');
-    await page.locator('#purchase-company').click();
-    await page.getByRole('option', { name: new RegExp(`^${COMPANY}`) }).click();
-    await page.locator('#purchase-supplier').click();
-    await page.getByRole('option', { name: 'CV Pemasok Contoh' }).click();
-    await page.locator('#purchase-product-search').fill(item.name);
-    await page
-        .getByRole('button', { name: new RegExp(item.name) })
-        .first()
-        .click();
-    await expect(page.locator('[data-test="purchase-line"]')).toHaveCount(1);
-    await page.getByLabel('Qty baris 1', { exact: true }).fill(String(quantity));
-    await page.getByLabel('Harga satuan baris 1', { exact: true }).fill('5000');
-    await activate(page.getByRole('button', { name: /^Catat pembelian/ }));
-    await expect(page).toHaveURL(/\/purchases\/\d+$/);
-    const url = page.url();
-    await activate(page.getByRole('button', { name: 'Tandai dipesan', exact: true }));
-    await expect(page.locator('[data-test="purchase-status"]')).toHaveText('Dipesan');
-
-    return url;
+    const { createPurchase } = await import('./project-flows');
+    return createPurchase(page, item, quantity);
 }
 
-/**
- * The touch targets and text inputs of the visible page that are too small for a phone (T-UI-03): every control is at
- * least 44 px in both directions, a text field shows 16 px text (below it iOS zooms in on focus). Inline links inside
- * running text keep the line's own height (WCAG 2.5.8), a checkbox, radio or switch counts with the label around it
- * (or with the ::before layer that reaches out to 44 px),
- * and what a user can neither see nor press (screen-reader-only, `aria-hidden`, `pointer-events: none`) is left out.
- */
-export async function touchProblems(page: Page): Promise<string[]> {
-    // A dialog zooms in over 200 ms and a control measured on the way would look smaller than it is.
+/** Measure available 44 px controls and the 48 px primary action. Keep text inputs at 16 px. */
+export async function touchProblems(page: Page, primary?: Locator): Promise<string[]> {
     await settleAnimations(page);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const target = primary ? await primary.elementHandle() : null;
+    try {
+        return await page.evaluate((action) => {
+            const controls =
+                'a[href],button,input,select,textarea,[role=button],[role=tab],[role=menuitem],[role=menuitemradio],[role=checkbox],[role=radio],[role=switch],[role=combobox],[role=option]';
 
-    return page.evaluate(() => {
-        const problems: string[] = [];
-        const controls =
-            'a[href], button, input, select, textarea, [role="button"], [role="tab"], [role="menuitem"], [role="menuitemradio"], [role="checkbox"], [role="radio"], [role="switch"], [role="combobox"], [role="option"]';
-        const usable = (el: Element) => {
-            if (
-                el.getClientRects().length === 0 ||
-                el.closest('.sr-only, [aria-hidden="true"], [inert], [data-sonner-toast]')
-            ) {
-                return false;
-            }
-            const style = getComputedStyle(el);
-
-            return (
-                style.visibility !== 'hidden' &&
-                style.pointerEvents !== 'none' &&
-                (el as HTMLInputElement).type !== 'hidden'
-            );
-        };
-        const nameOf = (el: Element) =>
-            (
-                el.getAttribute('aria-label') ||
-                (el as HTMLElement).innerText ||
-                el.getAttribute('placeholder') ||
-                el.getAttribute('data-test') ||
-                el.tagName
-            )
-                .replace(/\s+/g, ' ')
-                .trim()
-                .slice(0, 40);
-        for (const el of Array.from(document.querySelectorAll(controls))) {
-            if (!usable(el)) {
-                continue;
-            }
-            const style = getComputedStyle(el);
-            const box = el.getBoundingClientRect();
-            const label = el.closest('label') ?? ((el as HTMLInputElement).labels?.[0] as HTMLElement | undefined);
-            const holder = ['checkbox', 'radio', 'switch'].includes(
-                el.getAttribute('role') ?? (el as HTMLInputElement).type,
-            )
-                ? (label?.getBoundingClientRect() ?? box)
-                : box;
-            // A small control may reach out to 44 px with a ::before layer (the row checkboxes do).
-            const layer = getComputedStyle(el, '::before');
-            const reach =
-                layer.position === 'absolute' && layer.content !== 'none' && layer.content !== 'normal'
-                    ? { width: parseFloat(layer.width) || 0, height: parseFloat(layer.height) || 0 }
-                    : { width: 0, height: 0 };
-            const width = Math.max(holder.width, reach.width);
-            const height = Math.max(holder.height, reach.height);
-            const inline = el.tagName === 'A' && style.display === 'inline';
-            if (!inline && (height < 43.5 || width < 43.5)) {
-                problems.push(
-                    `${el.tagName.toLowerCase()} "${nameOf(el)}" is ${Math.round(width)}×${Math.round(height)} px, under 44`,
+            const issues: string[] = [];
+            const modal = [...document.querySelectorAll('dialog:modal')].at(-1);
+            const available = (el: Element) => {
+                if (modal && !modal.contains(el) && !el.closest(':popover-open')) return false;
+                if (
+                    el.closest('[hidden],[inert],[aria-hidden=true],[aria-disabled=true],.sr,.sr-only') ||
+                    el.matches(':disabled,input[type=hidden]')
+                )
+                    return false;
+                const style = getComputedStyle(el);
+                const rect = el.getBoundingClientRect();
+                return (
+                    rect.width > 0 &&
+                    rect.height > 0 &&
+                    style.pointerEvents !== 'none' &&
+                    el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
                 );
-            }
-            const text =
-                el.matches('input, textarea, select') &&
-                !/^(checkbox|radio|file|range|color)$/.test((el as HTMLInputElement).type);
-            if ((text || el.getAttribute('role') === 'combobox') && parseFloat(style.fontSize) < 16) {
-                problems.push(`${el.tagName.toLowerCase()} "${nameOf(el)}" has ${style.fontSize} text, under 16 px`);
-            }
-        }
+            };
+            // Pseudo-elements are absent from getBoundingClientRect. Count extra space only
+            // if the browser actually dispatches points on both edges to this target.
+            const reaches = (el: HTMLElement, width: number, height: number) => {
+                const rect = el.getBoundingClientRect();
+                if (rect.width >= width && rect.height >= height) return true;
+                const hasLayer = ['::before', '::after'].some((pseudo) => {
+                    const layer = getComputedStyle(el, pseudo);
+                    return (
+                        layer.position === 'absolute' &&
+                        layer.pointerEvents !== 'none' &&
+                        layer.visibility === 'visible' &&
+                        layer.display !== 'none' &&
+                        !['normal', 'none'].includes(layer.content)
+                    );
+                });
+                if (!hasLayer) return false;
+                const scroll: [Element, number, number][] = [];
+                if (
+                    rect.top < height / 2 ||
+                    rect.bottom > innerHeight - height / 2 ||
+                    rect.left < width / 2 ||
+                    rect.right > innerWidth - width / 2
+                ) {
+                    for (let p = el.parentElement; p; p = p.parentElement) {
+                        if (p.scrollHeight > p.clientHeight || p.scrollWidth > p.clientWidth)
+                            scroll.push([p, p.scrollLeft, p.scrollTop]);
+                    }
+                    el.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' });
+                }
+                try {
+                    const box = el.getBoundingClientRect(),
+                        x = box.left + box.width / 2,
+                        y = box.top + box.height / 2;
+                    const hit = (a: number, b: number) => {
+                        const at = document.elementFromPoint(a, b);
+                        return !!at && el.contains(at);
+                    };
+                    if (!hit(x, y)) return false;
+                    if (rect.width < width && (!hit(x - width / 2 + 0.25, y) || !hit(x + width / 2 - 0.25, y)))
+                        return false;
+                    if (rect.height < height && (!hit(x, y - height / 2 + 0.25) || !hit(x, y + height / 2 - 0.25)))
+                        return false;
+                    return true;
+                } finally {
+                    for (const [p, left, top] of scroll) p.scrollTo({ left, top, behavior: 'instant' });
+                }
+            };
+            for (const el of document.querySelectorAll<HTMLElement>(controls)) {
+                if (el.matches(':disabled,[aria-disabled=true]')) continue;
+                const field = el as HTMLInputElement;
+                const targets: HTMLElement[] = available(el) ? [el] : [];
+                // start.js delegates a tap on any non-interactive area of this row to its exact link.
+                const row = el.matches('a[href]') ? el.closest<HTMLElement>('tr[data-href]') : null;
+                if (row && row.dataset.href === el.getAttribute('href') && available(row) && targets.length)
+                    targets.push(row);
 
-        return problems;
-    });
+                if (['checkbox', 'radio', 'switch'].includes(el.getAttribute('role') ?? field.type)) {
+                    for (const label of field.labels ?? [])
+                        if (label.control === el && available(label)) targets.push(label);
+                }
+                if (!targets.length) continue;
+                const style = getComputedStyle(el);
+                const name = [
+                    el.localName,
+                    el.id,
+                    el.className,
+                    el.dataset.act,
+                    el.dataset.pop,
+                    el.getAttribute('aria-label'),
+                ]
+                    .filter(Boolean)
+                    .join(' ')
+                    .slice(0, 90);
+                const inline = el.localName === 'a' && style.display === 'inline' && !!el.closest('p,li,small,dd,span');
+                const targetHeight = el === action ? 48 : 44;
+                if (!inline && !targets.some((t) => reaches(t, 44, targetHeight))) {
+                    const sizes = targets
+                        .map((t) => {
+                            const r = t.getBoundingClientRect();
+                            return Math.round(r.width) + '×' + Math.round(r.height);
+                        })
+                        .join(' / ');
+                    issues.push(name + ' hit area ' + sizes + ' px, requires 44×' + targetHeight);
+                }
+                const text =
+                    el.matches('input,textarea,select') && !/^(checkbox|radio|file|range|color)$/.test(field.type);
+                if ((text || el.getAttribute('role') === 'combobox') && parseFloat(style.fontSize) < 16) {
+                    issues.push(name + ' has ' + style.fontSize + ' text, under 16 px');
+                }
+            }
+            return issues;
+        }, target);
+    } finally {
+        await target?.dispose();
+    }
 }
 
 /**
@@ -331,32 +356,14 @@ export async function expectPhoneFit(page: Page, primary?: Locator): Promise<voi
         await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
         `${where} scrolls sideways`,
     ).toBeLessThanOrEqual(0);
-    expect(await touchProblems(page), where).toEqual([]);
-    if (primary !== undefined) {
-        await expect(primary, `${where} shows its primary action`).toBeInViewport();
-        const box = (await primary.boundingBox())!;
-        expect(box.height, `${where}: the primary action is 48 px high on a phone`).toBeGreaterThanOrEqual(47.5);
-    }
+    if (primary) await expect(primary, where + ' shows its primary action').toBeInViewport();
+    expect(await touchProblems(page, primary), where).toEqual([]);
 }
 
-/** *Proyek baru* from Semua proyek (company, client, name): the new project, open on Barang & Harga. Returns its id. */
+/** *Proyek baru* from Daftar proyek (company, client, name): the new project, open on Barang & Harga. Returns its id. */
 export async function newProject(page: Page, title: string): Promise<number> {
-    await page.goto('/projects');
-    await page.locator('[data-test="add-project"]').click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('PT/CV').click();
-    await page.getByRole('option', { name: new RegExp(`^${COMPANY}`) }).click();
-    await dialog.getByLabel('Klien').fill(CLIENT);
-    await dialog
-        .getByRole('button', { name: new RegExp(CLIENT) })
-        .first()
-        .click();
-    await dialog.getByLabel('Nama pekerjaan').fill(title);
-    await finishNewProject(dialog);
-    await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
-    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-
-    return Number(/projects\/(\d+)\//.exec(page.url())![1]);
+    const { createJob } = await import('./project-flows');
+    return createJob(page, title);
 }
 
 /** What the key pages (docs/04 §13) need beyond the seed: a running project with a Penawaran draft, one per viewport. */
@@ -376,10 +383,10 @@ export async function ensureKeyData(page: Page, testInfo: TestInfo): Promise<Key
         [{ code: item.code, quantity: 2 }],
         0,
     );
-    await page.goto(`/projects/${projectId}/order`);
-    await page.locator('[data-action="A-DOC-02"]').click();
-    await expect(page).toHaveURL(/\/documents\/\d+$/);
-    const made = { projectId, documentId: Number(/documents\/(\d+)/.exec(page.url())![1]) };
+    const { createQuote } = await import('./project-flows');
+    const documentId = await createQuote(page, projectId);
+    expect(documentId).toBeGreaterThan(0);
+    const made = { projectId, documentId };
     keyData.set(testInfo.project.name, made);
 
     return made;

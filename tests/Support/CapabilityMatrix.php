@@ -142,9 +142,8 @@ final class CapabilityMatrix
             $reportEndpoints = [];
             foreach ($this->nav as $navKey => $entries) {
                 if (str_starts_with($navKey, 'GET /reports/')) {
-                    foreach ($entries as $entry) {
-                        $menu[] = $entry;
-                    }
+                    // The sidebar opens the first report tab. Count a destination once, by its own title.
+                    $menu[] = $entries[0];
                     [$navMethod, $navUri] = explode(' ', $navKey, 2);
                     $reportEndpoints[] = $this->endpoint($navMethod, $navUri);
                 }
@@ -419,8 +418,13 @@ final class CapabilityMatrix
             $class = $method->getDeclaringClass();
             preg_match_all('/\$this->(\w+)\(/', $src, $calls);
             foreach (array_unique($calls[1]) as $name) {
-                if ($name !== $method->getName() && $class->hasMethod($name) && $class->getMethod($name)->getFileName() === $file) {
-                    $src .= $this->methodSource($class->getMethod($name), false);
+                if ($name === $method->getName() || ! $class->hasMethod($name)) {
+                    continue;
+                }
+                // Report routes delegate to the shared parent controller's show() method.
+                $called = $class->getMethod($name);
+                if ($called->getFileName() === $file || str_starts_with($called->getDeclaringClass()->getName(), 'App\\Http\\Controllers\\')) {
+                    $src .= $this->methodSource($called, false);
                 }
             }
         }
@@ -637,7 +641,7 @@ final class CapabilityMatrix
 
     private function indexNavigation(string $file): void
     {
-        $src = (string) file_get_contents($file);
+        $src = str_replace("\r\n", "\n", (string) file_get_contents($file));
         $routes = [];
         preg_match_all("/^import\\s*\\{([^}]+)\\}\\s*from\\s*'@\\/routes((?:\\/[\\w-]+)*)';/ms", $src, $imports, PREG_SET_ORDER);
         foreach ($imports as $imp) {
@@ -659,7 +663,13 @@ final class CapabilityMatrix
                     : $base.$export;
             }
         }
-        $menus = ['mainNav' => 'Sidebar', 'accountNav' => 'Account menu', 'quickActions' => 'Quick actions'];
+        // Index specific tabs before the generic sidebar shortcuts sharing their destination.
+        $menus = [
+            'destinationTabs' => 'Tabs',
+            'mainNav' => 'Sidebar',
+            'accountNav' => 'Account menu',
+            'quickActions' => 'Quick actions',
+        ];
         foreach ($menus as $const => $menu) {
             if (! preg_match('/export const '.$const.'\b[^=]*= \[(.*?)\n\];/s', $src, $block)) {
                 continue;

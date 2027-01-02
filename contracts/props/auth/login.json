@@ -11,11 +11,15 @@
         "guest": {
             "type": "object",
             "properties": {
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "status": {
                     "type": "null"
                 }
             },
             "required": [
+                "pinnedProjects",
                 "status"
             ]
         }

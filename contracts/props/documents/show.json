@@ -399,6 +399,9 @@
                 "followsNote": {
                     "type": "null"
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "project": {
                     "type": "object",
                     "properties": {
@@ -503,6 +506,7 @@
                 "document",
                 "factsHref",
                 "followsNote",
+                "pinnedProjects",
                 "project",
                 "readiness",
                 "revisionDraftId",
@@ -864,6 +868,9 @@
                         "string"
                     ]
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "project": {
                     "type": "object",
                     "properties": {
@@ -968,6 +975,7 @@
                 "document",
                 "factsHref",
                 "followsNote",
+                "pinnedProjects",
                 "project",
                 "readiness",
                 "revisionDraftId",

@@ -1,31 +1,29 @@
-import { useSyncExternalStore } from 'react';
+import { router } from '@inertiajs/react';
 
-/**
- * *Proyek baru* (S-21) opens over the current page from the sidebar, the rail flyout, the phone drawer and the page
- * action of S-20: it has no route, so one small store tells the one dialog host in the layout to open.
- */
-let isOpen = false;
-const listeners = new Set<() => void>();
+let origin: { url: string; trigger: string } | null = null;
 
-const emit = () => listeners.forEach((listener) => listener());
-
-export function setNewProjectOpen(open: boolean): void {
-    if (isOpen !== open) {
-        isOpen = open;
-        emit();
-    }
+/** A-PRJ-01 opens the same full workspace from every entry point. Keep no form data or record outside it. */
+export function openNewProject() {
+    const path = window.location.pathname + window.location.search;
+    const focused = document.activeElement;
+    origin = {
+        url: path,
+        trigger:
+            focused instanceof HTMLElement && focused.dataset.test === 'add-project'
+                ? '[data-test="add-project"]'
+                : '[data-test="nav-search"],[data-test="phone-search"],[data-test="open-menu"]',
+    };
+    router.visit('/projects?create=1');
 }
-
-export const openNewProject = (): void => setNewProjectOpen(true);
-
-export function useNewProjectOpen(): boolean {
-    return useSyncExternalStore(
-        (listener) => {
-            listeners.add(listener);
-
-            return () => listeners.delete(listener);
+export function closeNewProject() {
+    const previous = origin;
+    router.visit(previous?.url ?? '/projects', {
+        replace: true,
+        onSuccess: () => {
+            origin = null;
+            requestAnimationFrame(() =>
+                document.querySelector<HTMLElement>(previous?.trigger ?? '[data-test="add-project"]')?.focus(),
+            );
         },
-        () => isOpen,
-        () => false,
-    );
+    });
 }

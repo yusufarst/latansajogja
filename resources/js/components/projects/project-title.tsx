@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChevronDown, Menu } from 'lucide-react';
+import { Icon } from '@/components/native/icon';
 import type { ReactNode } from 'react';
 import {
     DropdownMenu,
@@ -34,13 +34,13 @@ export function ProjectTitle({
             {showMenu && (
                 <button
                     type="button"
-                    className="ib mobile-project-menu"
+                    className="ib burger mobile-project-menu"
                     aria-label="Buka menu"
                     aria-expanded={openMobile}
                     aria-haspopup="dialog"
                     onClick={() => setOpenMobile(true)}
                 >
-                    <Menu className="i" aria-hidden />
+                    <Icon name="list" />
                 </button>
             )}
             <div className="pt" data-box="">
@@ -51,7 +51,7 @@ export function ProjectTitle({
                                 <b>
                                     <span className="clip-fit">{current.title}</span>
                                 </b>
-                                <ChevronDown className="i i-s" aria-hidden />
+                                <Icon name="chev-down" small />
                             </button>
                         </DropdownMenuTrigger>
                     </Title>
@@ -60,7 +60,7 @@ export function ProjectTitle({
                         className="max-h-[min(78dvh,36rem)] w-64 max-w-[calc(100vw-2rem)] overflow-y-auto"
                     >
                         <DropdownMenuItem asChild>
-                            <Link href={projectsIndex()}>Semua proyek</Link>
+                            <Link href={projectsIndex()}>Daftar proyek</Link>
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem asChild>

@@ -221,6 +221,9 @@
                         "user"
                     ]
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "userOptions": {
                     "type": "array",
                     "items": {
@@ -245,6 +248,7 @@
                 "companyOptions",
                 "entries",
                 "filters",
+                "pinnedProjects",
                 "userOptions"
             ]
         }

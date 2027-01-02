@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { actions } from '@/lib/actions';
-import { mainNav } from '@/lib/navigation';
+import { mainNav, accountNav, destinationTabs } from '@/lib/navigation';
 
 /*
 | T-UI-01 copy review (S14): the visible text of the whole interface is read against docs/04-UI-UX.md §12. The terms to
@@ -181,7 +181,9 @@ describe('T-UI-01 terminology of docs/04 §12', () => {
             .flatMap((r) => r.avoid)
             .filter((a) => a.qualifier !== null && /menu/.test(a.qualifier))
             .map((a) => a.term);
-        const menu = mainNav.flatMap((e) => [e.title, e.bottomBarTitle ?? '', e.section ?? '']).filter(Boolean);
+        const menu = [...mainNav, ...destinationTabs, ...accountNav]
+            .flatMap((e) => [e.title, 'section' in e ? (e.section ?? '') : ''])
+            .filter(Boolean);
         expect(menuTerms).toEqual(['Pekerjaan', 'Persediaan']);
         expect(menu.filter((label) => menuTerms.some((t) => label === t || label.split(/\s+/).includes(t)))).toEqual(
             [],

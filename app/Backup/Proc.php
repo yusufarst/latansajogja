@@ -156,17 +156,18 @@ final class Proc
     private static function start(array $argv, array $options, bool $stdoutPipe): array
     {
         $errorFile = Volume::secretFile(sys_get_temp_dir().'/lj-proc-'.bin2hex(random_bytes(8)).'.err');
+        $nullDevice = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
         $stdin = match (true) {
             isset($options['stdin_file']) => ['file', (string) $options['stdin_file'], 'r'],
             isset($options['stdin_data']) => ['pipe', 'r'],
-            default => ['file', '/dev/null', 'r'],
+            default => ['file', $nullDevice, 'r'],
         };
         if (isset($options['stdout_file'])) {
             $stdout = ['file', Volume::secretFile((string) $options['stdout_file']), 'w'];
         } elseif ($stdoutPipe) {
             $stdout = ['pipe', 'w'];
         } else {
-            $stdout = ['file', '/dev/null', 'w'];
+            $stdout = ['file', $nullDevice, 'w'];
         }
 
         $process = @proc_open(

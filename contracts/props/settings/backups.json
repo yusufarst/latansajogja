@@ -256,6 +256,9 @@
                 "passwordConfirmedUntil": {
                     "type": "integer"
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "recipient": {
                     "type": "null"
                 },
@@ -294,6 +297,7 @@
                 "offsite",
                 "packages",
                 "passwordConfirmedUntil",
+                "pinnedProjects",
                 "recipient",
                 "recoveries",
                 "running",

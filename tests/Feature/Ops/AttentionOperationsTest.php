@@ -78,7 +78,7 @@ test('T-OPS-03 the owner sees these lines on Beranda, as text rows that open not
     opsRun('backup', false, now()->subHour()->toDateTimeString(), 'disk penuh');
     opsRun('prune', false, now()->subMinutes(10)->toDateTimeString(), 'x');
 
-    $lines = collect($this->actingAs($owner)->get('/dashboard')->viewData('page')['props']['attention'])->keyBy('key');
+    $lines = collect($this->actingAs($owner)->dashboardContract('/dashboard')['attention'])->keyBy('key');
 
     expect($lines['backup_failed'])->toMatchArray(['text' => 'Cadangan terakhir gagal', 'href' => null])
         ->and($lines['run_failed_prune'])->toMatchArray(['text' => 'Pembersihan berkas terakhir gagal', 'href' => null]);

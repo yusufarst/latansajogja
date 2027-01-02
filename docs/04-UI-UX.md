@@ -1,10 +1,20 @@
 # 04 — UI/UX (mobile-first, novice-first)
 
-## HTML-first integration · 2027-01-02
+## Current route map · direct HTML
 
-The Owner selected the corrected Corporate Petrol baseline `LATANSA-HTML-V3-20270102.2`, archived in the coordination workspace with `manifes-jogja.json`. It incorporates PALAPA R5 visual behavior plus OV-01 through OV-11. Apply these decisions ahead of older M1, navy and Antigravity references. Preserve the compact 232/56 px sidebar, Inter and JetBrains Mono, icons, density, field states, anchored company and account menus, native date and period controls, single project workspace, right-hand document picker, A4 stages, mobile commands and table actions.
+The approved source is Jogja V3 (Corporate Petrol), SHA-256 `9ae01e5952cdaa137f80317f8417b752e55d9d91297342eb96a818f8690355e4`. Laravel assembles `resources/jogja/index.html` with the authorized state. The browser loads the adopted HTML, CSS and classic scripts from `public/jogja`. The typed bundle supplies isolated service utilities. Historical React layouts and standalone fixtures are outside the live rendering path. Do not ship fixture data, test identities, synthetic business workflows, raw file previews or private branding.
 
-For each changed family inspect the rendered PALAPA reference, the matching frozen state and the authenticated Laravel view at comparable phone, tablet and desktop widths. Exercise the action as well as the visible state. Capture affected states and correct clipping, overlaps, wrapped commands and inaccessible controls. Keep existing Inertia form, response and policy contracts where compatible. The HTML fixture store, local authentication and issuance behavior are excluded from application assets. The current authorization permits automated checks to replace a waiting step. It does not constitute personal visual acceptance.
+For every interface change, read the latest applicable PALAPA design decisions and the active design contract first. Inspect the corresponding local PALAPA screen read-only with Playwright and compare the supplied Jogja V3 reference. Reuse its native implementation, then compare the authenticated application at matching roles, viewport, content and state. Check responsive layout, resizing, scrolling, input, focus, menus, dialogs and keyboard and touch actions. Preserve compact proportions and usable hit areas. Correct deviations before declaring the change complete.
+
+| Screen family | Active implementation | Required service boundary |
+| --- | --- | --- |
+| Email, password, two-factor authentication | Guest Blade view and `access.js` | Laravel session, server-side verification and session renewal |
+| Shared shell and navigation | `foundation/native.js`, `runtime.js`, `start.js` and the original stylesheets | Authorized user, scoped navigation and server-provided identifiers |
+| Projects and workspace | `domain.js`, `workspace.js`, `register.js` | One persistent project per folder, authorized companies only |
+| Documents, parties and numbering | `templates.js`, `document-service.js`, `operations.js` | Supplier-side drafts, finalization, issued PDF and signed uploads |
+| Purchases, stock, delivery and billing | `features.js`, `stock.js`, `operations.js` | Authorized costs, inventory, client orders, delivery, invoices and payments |
+| Reports | `analytics.js`, `results.js` | Server-calculated project profit, authorized company scope and workbooks |
+| Administration and backups | `office.js`, `features.js`, `backup.js` | Company and staff permissions, confirmation and verified archive operations |
 
 **Current visual precedence · COMMON-STANDARD 2.2.0 §0.5**
 
@@ -24,7 +34,7 @@ This document owns Latansa Jogja's users, jobs, journeys, screen inventory, phon
 
 > Evidence note. Evidence used: the owner's original brief, the owner's recorded reviews of the legacy MultipleCorp prototypes and build (October–November 2026, read-only), the V2 master prompt and the owner's final directive (mobile first, purchasing, stock, scanners). **No real Excel template, real user observation or usability test was available.** Current-state journeys are *simulated*; step counts are design targets to verify in UAT ([06-TEST-SECURITY](06-TEST-SECURITY.md#uat-script)).
 
-**M1 implementation, 2027-01-02 WIB.** The provisional `m0-native` foundation is reusable only where compatible with §0.4 above. The compact shell, local fonts, email sign-in and Corporate Petrol identity supersede the older visual references below. The project list exposes creation to authorized users. The sidebar shows the current workspace and permitted recent projects. The active stage, *Cek kesiapan*, *Ringkasan proyek* and document field panel use one project context. Navigation preserves server scope and approval rules. Mobile PDF viewing supports fit to width and page selection.
+**Compatibility.** Older layout descriptions and component references below are retained as history. Current role, business, validation, and security rules continue to apply.
 
 ## 1. Users and their real jobs
 

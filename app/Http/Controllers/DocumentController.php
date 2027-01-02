@@ -326,6 +326,7 @@ class DocumentController extends Controller
             'validity_date' => ['nullable', 'date_format:Y-m-d'],
             'profile_version' => ['nullable', 'integer', 'min:1'],
             'profile_values' => ['nullable', 'array', 'max:12'],
+            'body_override' => ['nullable', 'string', 'max:2000'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'address' => ['nullable', 'string', 'max:1000'],
             'scope' => ['sometimes', 'array', 'max:100'],
@@ -384,6 +385,9 @@ class DocumentController extends Controller
             }
             StaleVersion::check((int) $data['version'], $locked->version, $locked->editor?->name);
             $fields = [...($locked->fields ?? []), ...DocumentProfiles::validateFields($locked, $data)];
+            if (array_key_exists('body_override', $data) && $locked->type !== 'LKW') {
+                $fields['body_override'] = $data['body_override'];
+            }
             if ($locked->type === 'PNW') {
                 $fields['validity_date'] = $data['validity_date'] ?? null;
             }

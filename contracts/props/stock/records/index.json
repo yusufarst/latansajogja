@@ -72,6 +72,9 @@
                         "type"
                     ]
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "records": {
                     "type": "object",
                     "properties": {
@@ -280,6 +283,7 @@
             "required": [
                 "companies",
                 "filters",
+                "pinnedProjects",
                 "records",
                 "statuses",
                 "types"
@@ -349,6 +353,9 @@
                         "type"
                     ]
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "records": {
                     "type": "object",
                     "properties": {
@@ -557,6 +564,7 @@
             "required": [
                 "companies",
                 "filters",
+                "pinnedProjects",
                 "records",
                 "statuses",
                 "types"

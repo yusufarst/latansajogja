@@ -1,131 +1,130 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoAxeViolations, hidScan, snap } from './support';
-
-/** Focus outside any input, so a burst routes to the screen's scan field (IS-17). */
-async function blurAll(page: Page): Promise<void> {
-    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+import { act, dialog, field, submit, committed } from './project-flows';
+import { snap, expectNoAxeViolations, hidScan } from './support';
+const input = (p: Page) => p.locator('#md-find');
+const title = (p: Page) => p.locator('main h1').first();
+async function scan(p: Page, code: string) {
+    await expect(input(p)).toBeVisible();
+    await p.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await hidScan(p, code);
 }
-
+async function product(p: Page, name: string) {
+    await p.goto('/products?q=' + encodeURIComponent(name));
+    await expect(input(p)).toHaveValue(name);
+    const row = p.locator('#md-table tbody tr').filter({ hasText: name });
+    await row.locator('a').first().click();
+    await expect(title(p)).toHaveText(name);
+    await act(p, 'master-edit').click();
+    await expect(dialog(p)).toBeVisible();
+}
+test.beforeEach(() => test.setTimeout(140000));
 test.describe('T-SCAN-02 scanning on Barang & Jasa and Perangkat ini', () => {
     test('T-SCAN-02 a known code opens the product; an unknown code shows the panel and can be linked', async ({
         page,
-    }, testInfo) => {
+    }, info) => {
         await page.goto('/products');
-        await expect(page.getByRole('heading', { level: 1, name: 'Barang & Jasa' })).toBeVisible();
-        await expectNoAxeViolations(page);
-
-        await blurAll(page);
-        await hidScan(page, '0012345678905');
-        await expect(page).toHaveURL(/\/products\/\d+$/);
-        await expect(page.getByRole('heading', { level: 1, name: 'Toner Printer Laser A4' })).toBeVisible();
-
+        await expect(title(page)).toContainText('Data master');
+        await scan(page, '0012345678905');
+        await expect(page).toHaveURL(/#barang\/\d+$/);
+        await expect(title(page)).toHaveText('Toner Printer Laser A4');
         await page.goto('/products');
-        const unknown = `ZX${testInfo.project.name.toUpperCase()}${Date.now()}`;
-        await blurAll(page);
-        await hidScan(page, unknown);
-        const panel = page.locator('[data-test="unknown-code-panel"]');
+        const unknown = 'ZX' + info.project.name.toUpperCase() + Date.now();
+        await scan(page, unknown);
+        const panel = page.locator('#md-table');
         await expect(panel).toBeVisible();
         await expect(panel).toContainText(unknown);
-        await expect(panel.getByText('Tidak ada yang dibuat otomatis.')).toBeVisible();
-        await snap(page, testInfo, 'barang-kode-tidak-dikenal');
-
-        await panel.locator('[data-test="unknown-link"]').click();
-        await panel.locator('[data-test="link-picker"] input').first().fill('Pulpen');
-        await panel
-            .getByRole('button', { name: /Pulpen Hitam/ })
-            .first()
-            .click();
-        // The waiting scan is processed again: the code now belongs to Pulpen Hitam, which opens.
-        await expect(page).toHaveURL(/\/products\/\d+$/);
-        await expect(page.getByRole('heading', { level: 1, name: 'Pulpen Hitam' })).toBeVisible();
-        await expect(page.locator(`[data-test="barcode-chip-${unknown}"]`)).toBeVisible();
+        await expect(panel).toContainText('Tidak ada yang dibuat otomatis.');
+        await expect(panel).toContainText('Kode belum dikenal');
+        await expectNoAxeViolations(page);
+        await snap(page, info, 'barang-kode-tidak-dikenal');
+        await act(page, 'master-attach').click();
+        await expect(field(dialog(page), 'barcode')).toHaveValue(unknown);
+        await field(dialog(page), 'item').selectOption({ label: 'P000102 · Pulpen Hitam' });
+        await committed(page, submit(dialog(page)), /\/products\/\d+$/);
+        await expect(page).toHaveURL(/#barang\/\d+$/);
+        await expect(title(page)).toHaveText('Pulpen Hitam');
+        await expect(page.locator('main')).toContainText(unknown);
+        await page.goto('/products');
+        await scan(page, unknown);
+        await expect(title(page)).toHaveText('Pulpen Hitam');
     });
 
     test('T-SCAN-02 the barcode field adds a chip on a scan, refuses a code in use and never submits on Enter', async ({
         page,
-    }, testInfo) => {
-        await page.goto('/products?q=Kertas');
-        await page
-            .getByRole('link', { name: /Kertas A4 80 g/ })
-            .first()
-            .click();
-        await expect(page.getByRole('heading', { level: 1, name: 'Kertas A4 80 g' })).toBeVisible();
-        const url = page.url();
-
-        const field = page.getByLabel('Barcode', { exact: true });
-        const code = `0${Date.now()}`.slice(0, 13);
-        await field.focus();
+    }, info) => {
+        await product(page, 'Kertas A4 80 g');
+        const url = page.url(),
+            bc = field(dialog(page), 'bc'),
+            code = ('0' + Date.now()).slice(0, 13);
+        await bc.focus();
+        await bc.press('Control+End');
+        if (await bc.inputValue()) await bc.press('Enter');
         await hidScan(page, code);
-        await expect(page.locator(`[data-test="barcode-chip-${code}"]`)).toBeVisible();
+        await expect(dialog(page).locator('.tag').filter({ hasText: code })).toHaveCount(1);
         expect(page.url()).toBe(url);
-
-        await field.focus();
+        await bc.focus();
         await hidScan(page, '0012345678905');
-        await expect(page.getByText('Kode sudah dipakai Toner Printer Laser A4')).toBeVisible();
-        await expect(page.locator('[data-test="barcode-chip-0012345678905"]')).toHaveCount(0);
+        await expect(dialog(page)).toContainText('Kode sudah dipakai Toner Printer Laser A4');
+        await expect(dialog(page).locator('.tag').filter({ hasText: '0012345678905' })).toHaveCount(0);
+        await expect(bc).not.toHaveValue(/0012345678905/);
+        await expect(dialog(page)).toBeVisible();
         await expectNoAxeViolations(page);
-        await snap(page, testInfo, 'barang-hp');
+        await snap(page, info, 'barang-hp');
     });
 
     test('T-SCAN-02 Perangkat ini tests the scanner and saves its settings only in this browser', async ({
         page,
-    }, testInfo) => {
+    }, info) => {
         await page.goto('/device');
-        await expect(page.getByRole('heading', { level: 1, name: 'Perangkat ini' })).toBeVisible();
-        const tester = page.locator('[data-test="scanner-test"]');
-        await tester.locator('[data-scan-field]').focus();
-
-        let posted = 0;
-        page.on('request', (r) => {
-            if (r.method() !== 'GET') posted++;
+        const form = page.locator('#device-options'),
+            tester = page.locator('#device-scan'),
+            result = page.locator('#device-result');
+        await expect(form).toBeVisible();
+        await expect(tester).toBeVisible();
+        await tester.focus();
+        let writes = 0;
+        page.on('request', (req) => {
+            if (req.method() !== 'GET') writes++;
         });
         await hidScan(page, '0012345678905');
-        await expect(tester).toContainText('Terbaca 0012345678905 (13 karakter)');
-        await expect(tester).toContainText('akhiran Enter');
-        // The same code again at once is a device double read (IS-18).
+        await expect(result).toContainText('Terbaca 0012345678905 (13 karakter)');
+        await expect(result).toContainText('akhiran Enter');
         await hidScan(page, '0012345678905');
-        await expect(page.locator('[data-test="scanner-double"]')).toHaveText('Bacaan ganda: ditahan');
-        await page.waitForTimeout(300);
+        await expect(result).toContainText('Bacaan ganda: ditahan');
         await hidScan(page, '4006381333931');
-        await page.waitForTimeout(300);
         await hidScan(page, '0012345678905');
-        await expect(tester).toContainText('Scanner siap dipakai.');
-        expect(posted).toBe(0);
+        await expect(result).toContainText('Scanner siap dipakai.');
+        expect(writes).toBe(0);
         await expectNoAxeViolations(page);
-        await snap(page, testInfo, 'perangkat-ini');
-
-        const form = page.locator('[data-test="device-settings-form"]');
-        await form.getByLabel('Jeda antar karakter (ms)').fill('40');
-        await form.getByLabel('Scanner terpasang (sembunyikan keyboard layar)').check();
-        await form.locator('[data-action="A-DEV-01"]').click();
+        await snap(page, info, 'perangkat-ini');
+        await field(form, 'gapMs').fill('40');
+        await field(form, 'scannerAttached').check();
+        await submit(form).click();
         await expect(page.getByText('Pengaturan perangkat disimpan.')).toBeVisible();
-        const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('latansajogja.device.v1') ?? '{}'));
+        const key = await page.evaluate(() =>
+            Object.keys(localStorage).find((k) => k.startsWith('jogja.pref.') && k.endsWith('personal:device'))!,
+        );
+        expect(key).toBeTruthy();
+        const stored = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '{}'), key);
         expect(stored).toMatchObject({ gapMs: 40, scannerAttached: true });
-        expect(posted).toBe(0);
-
-        // With a scanner attached the scan field hides the on-screen keyboard.
+        expect(writes).toBe(0);
         await page.goto('/products');
-        await expect(page.locator('[data-scan-field]').first()).toHaveAttribute('inputmode', 'none');
-        await page.evaluate(() => localStorage.removeItem('latansajogja.device.v1'));
+        await expect(input(page)).toHaveAttribute('inputmode', 'none');
+        await page.evaluate((k) => localStorage.removeItem(k), key);
     });
 });
 
 test.describe('T-LIST-02 row numbers on Barang & Jasa', () => {
-    test('T-LIST-02 page 2 starts at 26 and Back restores the numbers', async ({ page }, testInfo) => {
+    test('T-LIST-02 page 2 starts at 26 and Back restores the numbers', async ({ page }, info) => {
         await page.goto('/products?sort=nama');
-        const numbers = page.locator('[data-test="list-row-number"]:visible');
-        await expect(numbers.first()).toHaveText(/^1\.?$/);
-        await page
-            .locator('[data-test="pagination"]')
-            .getByRole('button', { name: /Berikutnya/ })
-            .or(page.locator('[data-test="pagination"]').getByRole('link', { name: /Berikutnya/ }))
-            .first()
-            .click();
-        await expect(page).toHaveURL(/page=2/);
-        await expect(numbers.first()).toHaveText(/^26\.?$/);
-        await snap(page, testInfo, 'barang');
+        const nums = page.locator('#md-table tbody td.no:visible');
+        await expect(nums.first()).toHaveText(/^1\.?$/);
+        await snap(page, info, 'barang');
+        await page.getByRole('link', { name: 'Berikutnya', exact: true }).click();
+        await expect(page).toHaveURL(/halaman=2/);
+        await expect(nums.first()).toHaveText(/^26\.?$/);
         await page.goBack();
-        await expect(numbers.first()).toHaveText(/^1\.?$/);
+        await expect(nums.first()).toHaveText(/^1\.?$/);
     });
 });
 
@@ -133,16 +132,11 @@ test.describe('T-PRD-02 product photo field', () => {
     test('T-PRD-02 a 24.5 MP photo is shrunk in the browser, saved, then removed with undo until saving', async ({
         page,
     }) => {
-        test.setTimeout(90_000);
-        await page.goto('/products');
-        await page
-            .getByRole('link', { name: /Alat Tulis Contoh 04/ })
-            .first()
-            .click();
-        const field = page.locator('[data-test="photo-field"]');
-        await expect(field).toBeVisible();
-
-        // A generated 7000 × 3500 photo (24.5 MP), made in the page so no file leaves the test.
+        const name = 'Alat Tulis Contoh 04';
+        await product(page, name);
+        const photo = page.locator('#img-choice'),
+            form = dialog(page);
+        await expect(form.locator('#upl-image')).toBeAttached();
         await page.evaluate(async () => {
             const canvas = document.createElement('canvas');
             canvas.width = 7000;
@@ -151,28 +145,35 @@ test.describe('T-PRD-02 product photo field', () => {
             ctx.fillStyle = '#2a6';
             ctx.fillRect(0, 0, 7000, 3500);
             const blob: Blob = await new Promise((resolve) => canvas.toBlob((b) => resolve(b!), 'image/jpeg', 0.9));
-            const input = Array.from(
-                document.querySelectorAll<HTMLInputElement>('[data-test="photo-field"] input[type="file"]'),
-            ).find((el) => !el.hasAttribute('capture'))!;
+            const input = Array.from(document.querySelectorAll<HTMLInputElement>('#upl-image')).find(
+                (el) => !el.hasAttribute('capture'),
+            )!;
             const dt = new DataTransfer();
             dt.items.add(new File([blob], 'besar.jpg', { type: 'image/jpeg' }));
             input.files = dt.files;
             input.dispatchEvent(new Event('change', { bubbles: true }));
         });
-        await expect(field).toContainText('Foto baru siap');
-        await expect(field.getByRole('button', { name: 'Batalkan foto baru' })).toBeVisible();
-        await page.locator('[data-action="A-MD-07"]').click();
-        await expect(page.getByText('Barang disimpan.')).toBeVisible();
-        await expect(field.locator('img[src*="/photo/"]').first()).toBeVisible();
-        await expect(field.getByRole('button', { name: 'Ganti foto' })).toBeVisible();
-
-        await field.getByRole('button', { name: 'Hapus foto' }).click();
-        await expect(field.getByRole('button', { name: 'Urungkan hapus' })).toBeVisible();
-        await field.getByRole('button', { name: 'Urungkan hapus' }).click();
-        await expect(field.locator('img[src*="/photo/"]').first()).toBeVisible();
-        await field.getByRole('button', { name: 'Hapus foto' }).click();
-        await page.locator('[data-action="A-MD-07"]').click();
-        await expect(page.getByText('Barang disimpan.')).toBeVisible();
-        await expect(field.locator('img[src*="/photo/"]')).toHaveCount(0);
+        await expect(photo).toContainText('Foto baru siap');
+        await expect(photo.getByRole('button', { name: 'Batalkan foto baru' })).toBeVisible();
+        const image = photo.locator('img');
+        await expect(image).toBeVisible();
+        await expect.poll(() => image.evaluate((n: HTMLImageElement) => n.naturalWidth)).toBe(2560);
+        await committed(page, submit(form), /\/products\/\d+$/);
+        await expect(page.locator('main img.thumb').first()).toBeVisible();
+        await act(page, 'master-edit').click();
+        await expect(image).toHaveAttribute('src', /\/products\/\d+\/photo/);
+        await expect(form).toContainText('Ganti foto');
+        const clear = photo.getByRole('button', { name: 'Hapus foto' });
+        await clear.click();
+        const undo = photo.getByRole('button', { name: 'Urungkan hapus' });
+        await expect(undo).toBeVisible();
+        await undo.click();
+        await expect(image).toBeVisible();
+        await clear.click();
+        await committed(page, submit(form), /\/products\/\d+$/);
+        await expect(page.locator('main img.thumb')).toHaveCount(0);
+        await act(page, 'master-edit').click();
+        await expect(photo.locator('img')).toHaveCount(0);
+        await expect(form).toContainText('Pilih foto');
     });
 });

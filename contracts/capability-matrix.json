@@ -209,7 +209,7 @@
                     "menu": "Sidebar",
                     "title": "Beranda",
                     "capability": null,
-                    "phone_bottom_bar": true
+                    "phone_bottom_bar": false
                 }
             ],
             "frontend": [
@@ -238,11 +238,13 @@
                     "idempotency": [],
                     "tables": [
                         "activity_log",
+                        "attachments",
                         "companies",
                         "company_bank_accounts",
                         "company_signatories",
                         "company_tax_settings",
                         "documents",
+                        "invoice_balances",
                         "invoices",
                         "opening_receivable_balances",
                         "project_items",
@@ -286,10 +288,10 @@
             "note": null,
             "menu": [
                 {
-                    "menu": "Sidebar › Proyek",
-                    "title": "Semua proyek",
+                    "menu": "Sidebar",
+                    "title": "Daftar proyek",
                     "capability": null,
-                    "phone_bottom_bar": true
+                    "phone_bottom_bar": false
                 }
             ],
             "frontend": [
@@ -924,8 +926,8 @@
             "note": null,
             "menu": [
                 {
-                    "menu": "Sidebar › Proyek",
-                    "title": "Dokumen",
+                    "menu": "Sidebar",
+                    "title": "Arsip dokumen",
                     "capability": null,
                     "phone_bottom_bar": false
                 }
@@ -1116,10 +1118,10 @@
             "note": null,
             "menu": [
                 {
-                    "menu": "Sidebar › Tagihan",
-                    "title": "Semua tagihan",
+                    "menu": "Sidebar",
+                    "title": "Tagihan",
                     "capability": null,
-                    "phone_bottom_bar": true
+                    "phone_bottom_bar": false
                 }
             ],
             "frontend": [
@@ -1320,7 +1322,7 @@
                     "menu": "Sidebar",
                     "title": "Stok",
                     "capability": "inventory.manage",
-                    "phone_bottom_bar": true
+                    "phone_bottom_bar": false
                 }
             ],
             "frontend": [
@@ -1740,8 +1742,14 @@
             "note": null,
             "menu": [
                 {
-                    "menu": "Sidebar › Data",
+                    "menu": "Tabs › Data master",
                     "title": "Klien",
+                    "capability": null,
+                    "phone_bottom_bar": false
+                },
+                {
+                    "menu": "Sidebar",
+                    "title": "Data master",
                     "capability": null,
                     "phone_bottom_bar": false
                 }
@@ -1823,7 +1831,7 @@
             "note": null,
             "menu": [
                 {
-                    "menu": "Sidebar › Data",
+                    "menu": "Tabs › Data master",
                     "title": "Supplier",
                     "capability": null,
                     "phone_bottom_bar": false
@@ -1903,8 +1911,8 @@
             "note": null,
             "menu": [
                 {
-                    "menu": "Sidebar › Data",
-                    "title": "Barang & Jasa",
+                    "menu": "Tabs › Data master",
+                    "title": "Barang & jasa",
                     "capability": null,
                     "phone_bottom_bar": false
                 }
@@ -1983,7 +1991,7 @@
             "note": null,
             "menu": [
                 {
-                    "menu": "Sidebar › Data",
+                    "menu": "Tabs › Impor",
                     "title": "Impor data",
                     "capability": "data.import",
                     "phone_bottom_bar": false
@@ -2080,25 +2088,25 @@
             "note": "project-profit needs reports.profit; stock-value also needs purchases.manage",
             "menu": [
                 {
-                    "menu": "Sidebar › Laporan",
+                    "menu": "Tabs › Laporan",
                     "title": "Piutang",
                     "capability": "reports.view",
                     "phone_bottom_bar": false
                 },
                 {
-                    "menu": "Sidebar › Laporan",
+                    "menu": "Tabs › Laporan",
                     "title": "Penjualan & uang masuk",
                     "capability": "reports.view",
                     "phone_bottom_bar": false
                 },
                 {
-                    "menu": "Sidebar › Laporan",
+                    "menu": "Tabs › Laporan",
                     "title": "Laba proyek",
                     "capability": "reports.profit",
                     "phone_bottom_bar": false
                 },
                 {
-                    "menu": "Sidebar › Laporan",
+                    "menu": "Tabs › Laporan",
                     "title": "Nilai stok",
                     "capability": "purchases.manage",
                     "phone_bottom_bar": false
@@ -2146,6 +2154,12 @@
             },
             "note": null,
             "menu": [
+                {
+                    "menu": "Sidebar",
+                    "title": "Pengaturan",
+                    "capability": null,
+                    "phone_bottom_bar": false
+                },
                 {
                     "menu": "Account menu",
                     "title": "Perusahaan",
@@ -2545,7 +2559,7 @@
             "note": "Balances clients owed before this app (BR-76–BR-79); never invoices, sales or documents; the owner and Admin Operasional with billing",
             "menu": [
                 {
-                    "menu": "Sidebar › Tagihan",
+                    "menu": "Tabs › Tagihan",
                     "title": "Piutang awal",
                     "capability": "billing.manage",
                     "phone_bottom_bar": false
@@ -6206,8 +6220,7 @@
             "handler": "ProjectController@store",
             "frontend": [
                 "resources/js/components/projects/project-dialog.tsx",
-                "resources/js/lib/ui-foundation.ts",
-                "resources/js/pages/projects/index.tsx"
+                "resources/js/lib/ui-foundation.ts"
             ],
             "endpoints": [
                 {
@@ -6368,7 +6381,6 @@
             "handler": "ProjectController@update",
             "frontend": [
                 "resources/js/components/projects/project-dialog.tsx",
-                "resources/js/pages/projects/index.tsx",
                 "resources/js/pages/projects/show.tsx",
                 "resources/js/types/project.ts"
             ],
@@ -6585,6 +6597,7 @@
             "frontend": [
                 "resources/js/components/documents/pack/documents-stage.tsx",
                 "resources/js/components/documents/pack/facts-dialog.tsx",
+                "resources/js/pages/projects/show.tsx",
                 "resources/js/types/document-pack.ts"
             ],
             "endpoints": [
@@ -7596,8 +7609,7 @@
                 "resources/js/components/projects/project-dialog.tsx",
                 "resources/js/components/projects/project-title.tsx",
                 "resources/js/lib/navigation.ts",
-                "resources/js/pages/documents/show.tsx",
-                "resources/js/pages/projects/index.tsx"
+                "resources/js/pages/documents/show.tsx"
             ],
             "endpoints": [
                 {
@@ -7794,8 +7806,10 @@
             "handler": "DocumentPackController@update",
             "frontend": [
                 "resources/js/components/documents/pack/add-documents.tsx",
+                "resources/js/components/documents/pack/document-row.tsx",
                 "resources/js/components/documents/pack/documents-stage.tsx",
                 "resources/js/components/documents/pack/pack-sheet.tsx",
+                "resources/js/pages/projects/show.tsx",
                 "resources/js/types/document-pack.ts"
             ],
             "endpoints": [
@@ -7823,6 +7837,7 @@
                     "tables": [
                         "attachments",
                         "clients",
+                        "documents",
                         "projects",
                         "users"
                     ]
@@ -7832,6 +7847,7 @@
             "tables": [
                 "attachments",
                 "clients",
+                "documents",
                 "projects",
                 "users"
             ],
@@ -8363,7 +8379,6 @@
                 "resources/js/components/documents/pack/bulk-dialog.tsx",
                 "resources/js/components/documents/pack/documents-stage.tsx",
                 "resources/js/lib/document-pack.ts",
-                "resources/js/pages/projects/show.tsx",
                 "resources/js/types/document-pack.ts"
             ],
             "endpoints": [
@@ -8542,6 +8557,7 @@
             "frontend": [
                 "resources/js/components/documents/pack/bulk-dialog.tsx",
                 "resources/js/components/documents/pack/documents-stage.tsx",
+                "resources/js/pages/projects/show.tsx",
                 "resources/js/types/document-pack.ts"
             ],
             "endpoints": [
@@ -8985,7 +9001,6 @@
             "recovery": "Choose another file.",
             "handler": "AttachmentController@store",
             "frontend": [
-                "resources/js/components/documents/pack/documents-stage.tsx",
                 "resources/js/components/documents/signed-files.tsx",
                 "resources/js/components/projects/uploads-section.tsx",
                 "resources/js/lib/upload.ts",
@@ -9144,7 +9159,6 @@
             "handler": "AttachmentController@destroy",
             "frontend": [
                 "resources/js/components/companies/confirm-dialog.tsx",
-                "resources/js/components/documents/pack/documents-stage.tsx",
                 "resources/js/components/projects/uploads-section.tsx",
                 "resources/js/pages/projects/show.tsx",
                 "resources/js/types/document-pack.ts",
@@ -13360,11 +13374,13 @@
                     "idempotency": [],
                     "tables": [
                         "activity_log",
+                        "attachments",
                         "companies",
                         "company_bank_accounts",
                         "company_signatories",
                         "company_tax_settings",
                         "documents",
+                        "invoice_balances",
                         "invoices",
                         "opening_receivable_balances",
                         "project_items",
@@ -13378,11 +13394,13 @@
             "idempotency": [],
             "tables": [
                 "activity_log",
+                "attachments",
                 "companies",
                 "company_bank_accounts",
                 "company_signatories",
                 "company_tax_settings",
                 "documents",
+                "invoice_balances",
                 "invoices",
                 "opening_receivable_balances",
                 "project_items",
@@ -13525,7 +13543,8 @@
                         "reports/show"
                     ],
                     "response": [
-                        "inertia page"
+                        "inertia page",
+                        "json"
                     ],
                     "idempotency": [],
                     "tables": [
@@ -13594,7 +13613,8 @@
                         "reports/show"
                     ],
                     "response": [
-                        "inertia page"
+                        "inertia page",
+                        "json"
                     ],
                     "idempotency": [],
                     "tables": [
@@ -13664,7 +13684,8 @@
                         "reports/show"
                     ],
                     "response": [
-                        "inertia page"
+                        "inertia page",
+                        "json"
                     ],
                     "idempotency": [],
                     "tables": [
@@ -13799,7 +13820,8 @@
                         "reports/show"
                     ],
                     "response": [
-                        "inertia page"
+                        "inertia page",
+                        "json"
                     ],
                     "idempotency": [],
                     "tables": [

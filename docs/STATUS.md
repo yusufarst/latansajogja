@@ -1,5 +1,21 @@
 # STATUS — Latansa Jogja
 
+## 2 Januari 2027 · S27 · Kandidat HTML langsung
+
+Cabang `s27-direct-html` memakai tampilan Jogja V3 dan layanan Laravel. Pengujian melalui peramban mencakup dua perusahaan, alur penawaran dan pesanan langsung, dokumen bernomor, versi berkas bertanda tangan, pembelian, pembayaran bertahap serta laporan laba per perusahaan dan gabungan. Pengujian ini memakai data sintetis lokal. Mandat terbaru mengizinkan rilis terlindungi setelah kedua aplikasi memenuhi kebutuhan operasional dan visual serta seluruh pemeriksaan wajib lulus. Status pemasangan harus dibuktikan terpisah untuk setiap commit.
+
+## 2 Januari 2027 · Riwayat kandidat untuk tinjauan visual
+
+Acuan Jogja V3 memakai SHA-256 `9ae01e5952cdaa137f80317f8417b752e55d9d91297342eb96a818f8690355e4`. Cabang `s26-prototype-first` memakai backend hasil merge sebelumnya dan struktur tampilan dari acuan ini. Pembuatan proyek dari daftar, simpan tiga langkah, pemilihan dokumen dan pemuatan ulang draf penawaran beserta lembar PDF diuji melalui aplikasi. Pengujian menggunakan data sintetis lokal. Hasil CI sebelumnya tetap milik commit lama. Verifikasi penuh dan persetujuan visual Pemilik masih tertunda. Produksi tetap ditahan.
+
+## 2 Januari 2027 · Penolakan tampilan hasil merge dan penahanan produksi
+
+**HOLD produksi aktif.** Pemilik menolak tampilan [PR #68](https://github.com/yusufarst/latansajogja/pull/68) pada commit `e5cf728693af`. Kode backend dan data dipertahankan. Pembatalan [proses rilis](https://github.com/yusufarst/latansajogja/actions/runs/53241921376) terjadi sebelum publikasi image. Tidak ada PR penyematan image baru atau antrean penerapan pada pemeriksaan Coolify. Web dan pekerja latar masih menggunakan revisi `c0b1e64f0870`. PostgreSQL berjalan sehat. Tahap ini tidak menjalankan migrasi produksi.
+
+Berkas sumber aplikasi yang berjalan secara lokal sama dengan hasil merge. Pengecekan ulang aset melalui browser juga cocok dengan manifes build. Bilah samping, susunan Beranda serta daftar dan ruang kerja proyek masih memakai pengelompokan React lama. Berkas Jogja v2 yang disebutkan memiliki sidik berbeda. Hanya entri Jogja v3 yang cocok. Dasar pengganti adalah **Jogja V3**, dengan SHA-256 `9ae01e5952cdaa137f80317f8417b752e55d9d91297342eb96a818f8690355e4` untuk `index.html` lengkap dengan berkas pendukung dari folder yang sama.
+
+Kandidat berikutnya wajib diperiksa pada aplikasi Laravel melalui akun uji di peramban. Catat perbedaan yang dibutuhkan oleh izin, data dan proses nyata. Rilis tetap ditahan sampai pemilik memeriksa aplikasi dan **memberi persetujuan eksplisit**. Hasil pengujian otomatis tidak menggantikan persetujuan ini. Ketentuan ini menggantikan izin promosi dan ketentuan penerimaan visual yang tercatat sebelumnya.
+
 ## 2 Januari 2027 · Rilis produksi tertahan
 
 Coolify terakhir mencatat rilis `c0b1e64f0870` untuk aplikasi dan pekerja latar. Metadata image yang disematkan menunjuk kode `ee5b98decd33`. HTTPS meminta Basic Auth. Pemeriksaan internal belum berhasil, sehingga versi di balik login dan akses Owner belum terkonfirmasi. Belum ada penerapan, perubahan akun atau migrasi produksi pada tahap ini. Verifikasi otomatis antarmuka diizinkan, sedangkan penilaian pribadi pemilik belum dilakukan.

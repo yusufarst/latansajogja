@@ -153,7 +153,7 @@ final readonly class Period
      */
     public function toArray(): array
     {
-        return ['key' => $this->key, 'label' => self::PRESETS[$this->key], 'from' => $this->from, 'to' => $this->to,
+        return ['key' => $this->key, 'label' => $this->key === 'semua' ? 'Semua waktu' : self::PRESETS[$this->key], 'from' => $this->from, 'to' => $this->to,
             'previous_from' => $this->previousFrom, 'previous_to' => $this->previousTo,
             'days' => $this->days(), 'granularity' => $this->granularity(), 'error' => $this->error, 'requested' => $this->requested];
     }

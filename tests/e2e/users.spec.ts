@@ -11,29 +11,35 @@ test.describe('T-USR-01 Pengguna', () => {
             await page.getByLabel('Kata sandi', { exact: true }).fill(demo.password);
             await page.getByRole('button', { name: 'Konfirmasi' }).click();
         }
-        await expect(page).toHaveURL(/\/settings\/users$/);
-        await expect(page.getByRole('heading', { level: 1, name: 'Pengguna' })).toBeVisible();
+        await expect(page).toHaveURL(/\/settings\/users#pengaturan\/pengguna$/);
+        await expect(page.getByRole('heading', { level: 1, name: 'Pengaturan' })).toBeVisible();
         await expectNoAxeViolations(page);
 
-        await page.locator('[data-test="add-user"]').click();
+        await page.locator('.ph [data-act=user-edit]').click();
         const dialog = page.getByRole('dialog');
         await dialog.getByLabel('Nama').fill('Admin Uji');
         await dialog.getByLabel('Email').fill(`uji-${testInfo.project.name}-${Date.now()}@example.test`);
-        await dialog.locator('[data-test="company-C001"]').click();
+        const company = dialog.getByRole('checkbox', { name: /CV Contoh Jaya/ });
+        await company.check();
+        await expect(company).toBeChecked();
         await expectNoAxeViolations(page);
-        await dialog.locator('[data-action="A-USR-01"]').click();
+        await dialog.locator('button[type=submit]').click();
 
-        const secret = page.locator('[data-test="temporary-password"]');
+        const secret = page.locator('dialog[open] code');
         await expect(secret).toBeVisible();
         await expect(secret).toHaveText(/^[A-Za-z0-9]{14}$/);
-        await expect(page.getByText('Kata sandi ini hanya ditampilkan sekali.', { exact: false })).toBeVisible();
+        await expect(page.getByText('Kata sandi hanya tampil sekali.', { exact: false })).toBeVisible();
         await expect(page.getByRole('dialog')).toHaveCount(1);
         await page.waitForTimeout(400);
+        const temporaryValue = await secret.innerText();
         await snap(page, testInfo, 'pengguna-kata-sandi-sementara');
         await page.getByRole('dialog').getByRole('button', { name: 'Tutup' }).first().click();
 
+        await expect(page.locator('dialog[open]')).toHaveCount(0);
+        await expect(page.locator('#people-rows')).toContainText('Admin Uji');
         await page.reload();
-        await expect(page.locator('[data-test="temporary-password"]')).toHaveCount(0);
+        expect((await page.content()).includes(temporaryValue)).toBe(false);
+        await expect(page.locator('dialog[open] code')).toHaveCount(0);
         await expect(page.getByText('Admin Uji').first()).toBeVisible();
         await snap(page, testInfo, 'pengguna');
     });
@@ -47,9 +53,9 @@ test.describe('T-USR-02 an admin', () => {
         if (testInfo.project.name === 'phone') {
             await page.getByRole('button', { name: 'Buka menu', exact: true }).click();
         }
-        await page.locator('[data-test="account-menu"]:visible').click();
-        await expect(page.getByRole('menuitem', { name: 'Profil & keamanan' })).toBeVisible();
-        await expect(page.getByRole('menuitem', { name: 'Pengguna' })).toHaveCount(0);
+        await page.locator('.me:visible').click();
+        await expect(page.locator('.pop a[href="#akun"]')).toBeVisible();
+        await expect(page.locator('a[href="#pengaturan/pengguna"]')).toHaveCount(0);
         await page.keyboard.press('Escape');
 
         const response = await page.goto('/settings/users');

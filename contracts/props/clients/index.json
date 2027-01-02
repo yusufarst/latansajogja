@@ -148,13 +148,17 @@
                         "sekolah",
                         "universitas"
                     ]
+                },
+                "pinnedProjects": {
+                    "type": "array"
                 }
             },
             "required": [
                 "canManage",
                 "clients",
                 "filters",
-                "kinds"
+                "kinds",
+                "pinnedProjects"
             ]
         },
         "owner": {
@@ -297,13 +301,17 @@
                         "sekolah",
                         "universitas"
                     ]
+                },
+                "pinnedProjects": {
+                    "type": "array"
                 }
             },
             "required": [
                 "canManage",
                 "clients",
                 "filters",
-                "kinds"
+                "kinds",
+                "pinnedProjects"
             ]
         }
     }

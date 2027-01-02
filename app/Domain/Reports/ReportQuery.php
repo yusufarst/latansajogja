@@ -45,6 +45,8 @@ final readonly class ReportQuery
         public Period $period,
         public string $group,
         public string $status,
+        public int $project = 0,
+        public bool $allCompanies = false,
     ) {}
 
     public static function from(Request $request, ReportKind $kind): self
@@ -61,9 +63,14 @@ final readonly class ReportQuery
         $group = array_key_exists((string) $text('kelompok'), self::GROUPS) ? (string) $text('kelompok') : 'bulan';
         $status = array_key_exists((string) $text('status'), self::STATUSES) ? (string) $text('status') : 'semua';
 
+        $all = $text('company') === 'all';
+        $project = $kind === ReportKind::ProjectProfit && preg_match('/^[1-9][0-9]{0,9}$/', (string) $text('project')) ? (int) $text('project') : 0;
+        $period = $key === 'semua' ? new Period('semua', Period::MIN_DATE, $today, Period::MIN_DATE, $today)
+            : Period::resolve($key, $today, $text('dari'), $text('sampai'));
+
         return new self(
-            CompanyFilter::ids($request), CompanyFilter::explicit($request), $today, $asOf, $client,
-            Period::resolve($key, $today, $text('dari'), $text('sampai')), $group, $status,
+            $all ? $request->user()->companyIds() : CompanyFilter::ids($request), $all ? 0 : CompanyFilter::explicit($request), $today, $asOf, $client,
+            $period, $group, $status, $project, $all,
         );
     }
 
@@ -85,7 +92,13 @@ final readonly class ReportQuery
     /** The query string of the export link: only what the report reads. @return array<string, string|int> */
     public function exportParameters(ReportKind $kind): array
     {
-        $parameters = $this->company > 0 ? ['company' => $this->company] : [];
+        $parameters = $this->allCompanies ? ['company' => 'all'] : ($this->company > 0 ? ['company' => $this->company] : []);
+        if ($kind === ReportKind::ProjectProfit && $this->project) {
+            $parameters['project'] = $this->project;
+        }
+        if ($this->period->key === 'semua' && in_array($kind, [ReportKind::Sales, ReportKind::ProjectProfit], true)) {
+            $parameters['periode'] = 'semua';
+        }
 
         return $parameters + match ($kind) {
             ReportKind::Receivables => ['tanggal' => $this->asOf] + ($this->client > 0 ? ['client' => $this->client] : []),

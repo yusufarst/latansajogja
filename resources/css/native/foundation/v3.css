@@ -1,0 +1,144 @@
+/* Scoped PALAPA component adaptations for this private local copy. */
+
+/* A compact command is one unit. Leave long data, user text and descriptions wrappable.
+   The intrinsic width belongs to the command. On narrow cards only groups wrap. */
+@media screen {
+ .ringkas .tb td.acts[data-value],.ringkas .tb th.acts {
+   white-space:nowrap;word-break:normal;overflow-wrap:normal
+ }
+ .ringkas .tb :is(td,th) :is(.btn,.ib),
+ .ringkas .tb .btn>span:not(.cnt) {
+   flex-shrink:0;min-inline-size:min-content;word-break:normal;overflow-wrap:normal;white-space:nowrap
+ }
+ .ringkas .tb td.acts>.row {align-items:center;gap:var(--g5,5px);justify-content:flex-end}
+ @container tw (width >= 640px) {
+   .ringkas .tb td.acts>.row {inline-size:max-content;margin-inline-start:auto;flex-wrap:nowrap}
+   .ringkas .tb td.acts[data-value] {max-inline-size:none}
+ }
+ @container tw (width < 640px) {
+   .ringkas .tb td.acts[data-value] {margin-inline-start:auto;max-inline-size:100%;width:auto}
+   .ringkas .tb td.acts>.row {flex-wrap:wrap;min-inline-size:0;row-gap:6px}
+   .ringkas .tb td.acts .btn {min-inline-size:0;max-inline-size:100%;height:auto;white-space:normal}
+   .ringkas .tb td.acts .btn>span {white-space:normal}
+ }
+ .ringkas .v3-actions {
+   display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;
+   padding-block:12px;padding-inline:16px;border-top:1px solid var(--line-2);background:var(--paper);
+   grid-column:1/-1
+ }
+ .ringkas .v3-actions>.btn:first-child:not(:only-child){margin-inline-end:auto}
+ .ringkas .v3-actions .btn{flex:0 0 auto;max-width:100%;overflow-wrap:normal}
+ .ringkas .fld:has(.v3-issue){scroll-margin-block:16px}
+ .ringkas .v3-issue {width:100%;color:var(--bad);font-size:var(--type-caption,12px);margin:4px 0 0}
+ .ringkas :is(.in,.sel,.cb)[aria-invalid=true] {border-color:var(--bad)}
+ .ringkas .pop.v3-account,.ringkas .pop.company-choices {overflow-y:auto;overscroll-behavior:contain}
+ .ringkas .pop.v3-account>* {flex-shrink:0}
+ .ringkas .pop.keep.company-choices::backdrop {background:transparent;pointer-events:none}
+ .ringkas .pop.keep.company-choices {max-width:calc(100vw - 32px)}
+ .ringkas .pop.keep.company-choices .menu :is(button,a) {white-space:normal;overflow-wrap:anywhere}
+ .ringkas #toasts.toasts, .ringkas #toasts.toasts .toast {pointer-events:none}
+ .ringkas #toasts.toasts .toast button {pointer-events:auto}
+ .ringkas #toasts.toasts {inset:auto auto var(--v3-lift,18px) 50%;translate:-50% 0;max-width:calc(100vw - 32px);width:max-content}
+ .ringkas #toasts.toasts .toast{max-width:100%}
+ @media(max-width:760px){
+  .ringkas .v3-actions{position:sticky;z-index:3;bottom:0;gap:6px;padding:10px 12px max(10px,env(safe-area-inset-bottom))}
+  .ringkas .v3-actions .btn{padding-inline:10px}
+  .ringkas .v3-actions .btn>span {overflow-wrap:normal}
+  .ringkas .v3-stock-label.btn:has(.i)>span,.ringkas .btn[data-act=labels-list]:has(.i)>span{position:absolute;clip-path:inset(50%);overflow:hidden;inline-size:1px;block-size:1px;white-space:nowrap}
+  .ringkas :is(.btn.v3-stock-label,.btn[data-act=labels-list]):has(.i){padding-inline:0;min-inline-size:36px;min-block-size:36px;flex:none}
+  .ringkas #toasts.toasts {bottom:max(var(--v3-lift,16px),env(safe-area-inset-bottom))}
+ }
+}
+
+@media screen{
+ .ringkas .v3-day {position:relative;display:inline-flex;align-items:center;min-width:0;max-width:100%;vertical-align:middle}
+ .ringkas .v3-day>input[type="date"] {position:absolute;inset:0 auto auto 0;pointer-events:none;overflow:hidden;min-width:0;min-height:0;width:1px;height:1px;opacity:0;clip-path:inset(50%);padding:0;border:0}
+ .ringkas .v3-day>.cb{width:100%;white-space:nowrap}
+ .ringkas .fld>.v3-day,.ringkas .fld>.v3-day>.cb {width:100%;max-width:100%}
+ .ringkas .bar .v3-day,.ringkas .v3-day[data-source="report-as"]{flex:0 0 auto;width:auto;min-width:148px}
+ .ringkas .v3-day[data-source="report-as"] .cb {min-height:var(--ctl)}
+ .ringkas .v3-calendar .cal :is(td,th) {min-width:0;overflow-wrap:normal}
+ .ringkas .v3-attach {min-width:0;max-width:100%;display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+ .ringkas .v3-attach .drop{width:100%;min-width:0;overflow:hidden;overflow-wrap:anywhere}
+ .ringkas .v3-attach .drop input[type=file]{box-sizing:border-box;width:100%;height:100%;max-width:100%;min-width:0;padding:0}
+ .ringkas .v3-attach .filer .grow {min-width:0;overflow-wrap:anywhere}
+ .ringkas .v3-attach .drop:has([aria-invalid=true]){border-color:var(--bad)}
+ .ringkas .v3-attach .drop:has(:focus-visible){outline:2px solid var(--navy);outline-offset:2px}
+ .ringkas .v3-attach .drop:has(:disabled){opacity:.65;cursor:not-allowed}
+ .ringkas .v3-attach .filer[hidden],.ringkas .v3-day[hidden],.ringkas [data-v3-index] [hidden],.ringkas .v3-short {display:none}
+ .ringkas [data-v3-index]{min-height:0}
+ .ringkas .ntf small{flex-wrap:wrap}
+ .ringkas .ntf time {white-space:nowrap}
+ .ringkas #org-report.sel {width:auto;inline-size:auto;field-sizing:content;min-inline-size:min(174px,100%);max-inline-size:100%;flex:0 1 auto}
+ @media(max-width:760px){
+  .ringkas .perq>.segc,.ringkas .perq .v3-long {display:none}
+  .ringkas .perq .v3-short{display:inline}
+  .ringkas .perq{display:inline-flex;align-items:center;width:auto;flex:0 1 auto;margin:0;min-width:0;max-width:100%}
+  .ringkas .perq>.cb{width:auto;min-width:0;max-width:100%;gap:6px;overflow-wrap:normal}
+  .ringkas .perq>.cb>.v {white-space:normal;line-height:1.3;overflow:visible;overflow-wrap:normal;text-overflow:clip}
+  .ringkas .v3-attach .drop{padding:14px 12px}
+  .ringkas #org-report.sel {width:auto;max-width:100%}
+ }
+}
+
+/* The token controls inherit org.css. Fixed supplier prefixes are editable by their Owner. */
+@media screen {
+ .ringkas #num-builder .nr-seg-col,.ringkas #num-builder .nr-fam,.ringkas #num-builder .nr-segs {min-width:0}
+ .ringkas #num-builder .nr-tok {white-space:normal;overflow-wrap:normal;display:block}
+ .ringkas #num-builder .nr-sep {width:52px;min-width:40px;padding-inline:5px 14px;flex:none;background-position:right 4px center}
+ .ringkas #num-builder .nr-lit {max-width:100%;min-width:0}
+ .ringkas #num-builder .nr-seg-m {flex-shrink:0}
+ .ringkas #num-builder .nr-fam-h :is(.num, b,#example-number) {white-space:normal;overflow-wrap:anywhere;min-width:0}
+ .ringkas #num-builder .nr-seg {scroll-margin-block:90px}
+ @media(max-width:450px){
+  .ringkas #num-builder .nr-seg {padding-inline:5px;gap:3px}
+  .ringkas #num-builder .nr-sep {width:42px;min-width:36px;padding-inline:4px 12px}
+  .ringkas #num-builder .nr-seg-m {gap:0}
+  .ringkas #num-builder .nr-lit {width:68px}
+  .ringkas #num-builder .nr-tok {padding-inline:2px;line-height:1.25}
+  .ringkas #num-builder .nr-seg-col {flex:1 1 auto}
+ }
+ @media(max-width:345px){
+  .ringkas #num-builder .nr-seg {flex-wrap:wrap}
+  .ringkas #num-builder .nr-seg-m {margin-inline-start:auto}
+  .ringkas #num-builder .nr-seg-col {min-width:74px}
+ }
+}
+
+/* Supplier templates use PALAPA's .doc.tabbed, .stage and native section / field controls. */
+@media screen{
+ .ringkas .tp-studio .doc {--isi:400px}
+ .ringkas .tp-studio :is(.tp-section,.tp-entry,.tp-field,.cfg-field)[hidden],
+ .ringkas .tp-studio [hidden],.ringkas .tp-studio .doc:not(.tp-dirty) .go{display:none}
+ .ringkas .tp-studio .doc-l,.ringkas .tp-studio .doc-t,.ringkas .tp-studio .doc-t>.tabr {min-width:0}
+ .ringkas .tp-studio .tp-section,.ringkas .tp-studio .tp-field,.ringkas .tp-studio .cfg-field,.ringkas .tp-studio .tp-entry {min-width:0;max-width:100%}
+ .ringkas .tp-studio .tp-section>.stack-s+.stack-s {border-top:1px solid var(--line);padding-block-start:16px}
+ .ringkas .tp-studio .tp-entry {display:grid;gap:8px;margin-block:8px}
+ .ringkas .tp-studio .tp-entry .row:last-child {justify-content:flex-end}
+ .ringkas .tp-studio .cfg-field .fg {grid-template-columns:minmax(0,1fr)}
+ .ringkas .tp-studio .cfg-field label,.ringkas .tp-studio .set-l {overflow-wrap:anywhere;min-width:0}
+ .ringkas .tp-studio .tp-src{max-width:min(43%,230px);flex:0 1 auto;min-width:0}
+ .ringkas .tp-studio .tp-src span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .ringkas .tp-studio .tp-src .i{flex:none}
+ .ringkas .tp-studio .stage-k .num {white-space:normal;overflow-wrap:anywhere}
+ .ringkas .tp-studio .stage-h {flex-wrap:nowrap;gap:6px}
+ .ringkas .tp-studio .pgs {flex:none}
+ .ringkas .tp-studio .tp-commit {overflow-wrap:normal;white-space:nowrap}
+ .ringkas .tp-studio .doc-t>.go{flex:none}
+ .ringkas .tp-studio .stage .native-paper{display:block;width:100%;height:100%}
+ @container main (width < 930px){
+  .ringkas .tp-studio .tp-src,.ringkas .tp-studio .tp-src.btn-s{min-width:44px;max-width:44px;justify-content:center;padding-inline:6px}
+  .ringkas .tp-studio .tp-src span{display:none}
+ }
+ @media(max-width:760px){
+  .ringkas .tp-studio .doc-t {gap:6px}
+  .ringkas .tp-studio .doc-t>.tabr {flex:1 1 auto;overflow:hidden}
+  .ringkas .tp-studio .stage-h {gap:4px}
+  .ringkas .tp-studio .tp-commit {padding-inline:8px}
+ }
+}
+
+@media screen {
+ .ringkas .tp-studio .set-r>.set-l { flex:1;min-width:0 }
+ .ringkas .tp-studio .set-r>.ib { flex:none;margin-left:auto }
+}

@@ -17,7 +17,6 @@ import {
     JOGJA_PRODUCT_PHOTO_SURFACES,
     JOGJA_SIDEBAR_GEOMETRY,
     JOGJA_SINGLE_PERIOD_DROPDOWN,
-    buildProposedNavGroups,
     filterActiveMasterOptions,
     formatJogjaDateHuman,
     formatJogjaDateRangeShort,
@@ -37,8 +36,8 @@ import {
     resolveSidebarBrandHeader,
     syncDashboardPeriodPresets,
     validateJogjaBusinessDate,
-    visibleProposedNavigation,
 } from '@/lib/ui-foundation';
+import { accountNav, mainNav, destinationTabs, navigationFor, visibleEntries, hrefUrl } from '@/lib/navigation';
 import type { Auth, ScopedCompany } from '@/types/auth';
 
 const auth = (role: 'owner' | 'admin', capabilities: string[]) => ({ user: { role }, capabilities }) as unknown as Auth;
@@ -280,7 +279,7 @@ describe('Master-first pickers, product photo surfaces, and document origin cata
     });
 });
 
-describe('ActionView model, active-company guard, and 7-group canonical navigation', () => {
+describe('ActionView model, active-company guard, and compact navigation', () => {
     test('ActionView enforces V07 availability and active-company guard', () => {
         const hidden = resolveActionView({ id: 'A-PRJ-01', visible: false, enabled: false });
         expect(hidden.availability).toBe('hidden');
@@ -297,23 +296,9 @@ describe('ActionView model, active-company guard, and 7-group canonical navigati
         expect(newProjectActionView(owner, [activeCompany]).availability).toBe('enabled');
     });
 
-    test('uses 7 canonical titles, separates Saldo piutang awal vs Laporan piutang, and keeps clean labels', () => {
-        const allGroups = buildProposedNavGroups();
-        expect(allGroups.map((g) => g.title)).toEqual([
-            'Beranda',
-            'Proyek',
-            'Tagihan',
-            'Pembelian & Stok',
-            'Laporan',
-            'Data',
-            'Pengaturan',
-        ]);
-
-        for (const group of allGroups) {
-            expect(hasInternalAuditToken(group.title)).toBe(false);
-            for (const item of group.items) {
-                expect(hasInternalAuditToken(item.title)).toBe(false);
-            }
+    test('flat entries, settings and distinct invoice and reporting destinations have clean labels', () => {
+        for (const item of [...mainNav, ...accountNav, ...destinationTabs]) {
+            expect(hasInternalAuditToken(item.title)).toBe(false);
         }
 
         const owner = auth('owner', [
@@ -330,18 +315,16 @@ describe('ActionView model, active-company guard, and 7-group canonical navigati
             'backups.manage',
         ]);
 
-        const ownerGroups = visibleProposedNavigation(owner, [activeCompany]);
-        expect(ownerGroups).toHaveLength(7);
-        expect(ownerGroups.find((g) => g.id === 'tagihan')?.items.map((item) => item.title)).toEqual([
-            'Semua tagihan',
-            'Saldo piutang awal',
-        ]);
-        expect(ownerGroups.find((g) => g.id === 'laporan')?.items.map((item) => item.title)).toContain(
-            'Laporan piutang',
+        const entries = navigationFor(owner, [activeCompany], activeCompany.id);
+        expect(entries).toHaveLength(12);
+        expect(entries.map((n) => n.title)).toContain('Tagihan');
+        const tabs = visibleEntries(destinationTabs, owner, [activeCompany]);
+        expect(tabs.find((n) => n.section === 'Tagihan')?.title).toBe('Piutang awal');
+        expect(tabs.find((n) => n.section === 'Laporan')?.title).toBe('Piutang');
+        expect(hrefUrl(tabs.find((n) => n.key === 'opening')!.href!)).not.toBe(
+            hrefUrl(tabs.find((n) => n.key === 'debt')!.href!),
         );
-        expect(ownerGroups.find((g) => g.id === 'pengaturan')?.items.map((item) => item.title)).toContain('Pengguna');
-        expect(ownerGroups.find((g) => g.id === 'pengaturan')?.items.map((item) => item.title)).toContain(
-            'Backup & Pemulihan',
-        );
+        expect(visibleEntries(accountNav, owner, [activeCompany]).map((n) => n.title)).toContain('Pengguna');
+        expect(visibleEntries(accountNav, owner, [activeCompany]).map((n) => n.title)).toContain('Backup & Pemulihan');
     });
 });

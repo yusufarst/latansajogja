@@ -5,9 +5,12 @@ namespace App\Http\Middleware;
 use App\Models\Company;
 use App\Support\CompanyFilter;
 use App\Support\ProjectNavigation;
+use Closure;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Middleware;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Shared props (COMMON-STANDARD §3.6): the user, capabilities, scope and flags, so the UI hides what the
@@ -16,6 +19,30 @@ use Inertia\Middleware;
 class HandleInertiaRequests extends Middleware
 {
     protected $rootView = 'app';
+
+    /** HTML form clients receive the outcome of the existing action, never a synthetic success. */
+    public function handle(Request $request, Closure $next): Response
+    {
+        $result = parent::handle($request, $next);
+        if ($request->header('X-Jogja-Form') !== '1' || $request->isMethodSafe() || ! $result instanceof RedirectResponse || ! $request->user()) {
+            return $result;
+        }
+
+        $path = parse_url((string) $result->headers->get('Location'), PHP_URL_PATH);
+        if (! is_string($path) || ! str_starts_with($path, '/') || str_starts_with($path, '//')) {
+            abort(409);
+        }
+        $query = parse_url((string) $result->headers->get('Location'), PHP_URL_QUERY);
+        if (is_string($query) && $request->is('imports/preview')) {
+            $path .= '?'.$query;
+        }
+        $flash = Inertia::getFlashed($request);
+        $toast = $flash['toast'] ?? null;
+        $errors = $request->session()->get('errors')?->getBag('default')->toArray() ?? [];
+        $failed = ($toast['type'] ?? '') === 'error' || (bool) $errors;
+
+        return response()->json(['redirect' => $path, 'toast' => $toast, 'errors' => $errors, 'flash' => $flash], $failed ? 422 : 200);
+    }
 
     public function version(Request $request): ?string
     {
@@ -51,6 +78,7 @@ class HandleInertiaRequests extends Middleware
             // The user's stored company filter (A-DASH-02), while its company is still in scope; null = all companies.
             'companyFilter' => fn () => $ready ? (CompanyFilter::stored($user) ?: null) : null,
             'workspace' => Inertia::always(fn () => ProjectNavigation::forPage($request)),
+            'pinnedProjects' => Inertia::always(fn () => $ready ? ProjectNavigation::pinned($request) : []),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

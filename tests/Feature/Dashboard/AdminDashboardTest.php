@@ -14,7 +14,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Inertia\Testing\AssertableInertia;
 use Tests\Support\BillingActions;
 use Tests\Support\DeliveryActions;
 use Tests\Support\DeliveryScenario;
@@ -68,7 +67,7 @@ function queueService(string $code): DeliveryScenario
 /** @return array<string, array<string, mixed>> The queue groups by key. */
 function queueGroups(): array
 {
-    return collect(test()->get('/dashboard')->assertOk()->viewData('page')['props']['queue']['groups'])->keyBy('key')->all();
+    return collect(test()->dashboardContract('/dashboard')['queue']['groups'])->keyBy('key')->all();
 }
 
 test('T-DASH-01 the queue puts each project in the group of the rule that matches it first', function () {
@@ -81,7 +80,7 @@ test('T-DASH-01 the queue puts each project in the group of the rule that matche
         ->and($groups['unconfirmed']['count'])->toBe(1)->and($groups['unconfirmed']['rows'][0]['project_id'])->toBe($this->unconfirmed->project->id)
         ->and($groups['stale_drafts']['count'])->toBe(1)->and($groups['stale_drafts']['rows'][0]['project_id'])->toBe($this->stale->project->id)
         ->and($groups['documents']['count'])->toBe(0)->and($groups['goods_pending']['count'])->toBe(0)->and($groups['counts_waiting']['count'])->toBe(0);
-    $props = $this->get('/dashboard')->viewData('page')['props'];
+    $props = $this->dashboardContract('/dashboard');
     expect($props['queue']['total'])->toBe(4)
         ->and(array_column($props['queue']['strip'], 'label'))->toBe(['Terlambat dibayar', 'Siap ditagihkan', 'Dokumen', 'Barang belum diterima', 'Belum dikonfirmasi'])
         ->and(array_column($props['queue']['strip'], 'count'))->toBe([1, 1, 0, 0, 1]);
@@ -101,7 +100,7 @@ test('T-DASH-01 a queue row says what the project list says and opens the place 
 
 test('T-DASH-01 an admin sees the queue and the running projects, never the owner figures or the chart', function () {
     $this->actingAs($this->admin);
-    $this->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page->component('dashboard')->where('composition', 'admin')
+    $this->dashboardContract('/dashboard', fn ($page) => $page->where('composition', 'admin')
         ->where('can_create', true)->where('money', null)->where('running_count', 4)
         ->missing('figures')->missing('chart')->missing('attention')->missing('checklist')->missing('activity')->missing('follow_up')
         ->has('running', 4)->missing('running.0.value'));
@@ -110,7 +109,7 @@ test('T-DASH-01 an admin sees the queue and the running projects, never the owne
 test('T-DASH-01 money figures and project values show only with reports.view', function () {
     $reporter = User::factory()->admin(Company::query()->get()->all())->create(['can_reports' => true]);
     $this->actingAs($reporter);
-    $this->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page->where('composition', 'admin')
+    $this->dashboardContract('/dashboard', fn ($page) => $page->where('composition', 'admin')
         ->where('money.receivable', 5_000_000)->where('money.overdue', 5_000_000)->where('money.unbilled', 5_000_000)
         ->has('running.0.value')->missing('figures')->missing('chart'));
     expect(queueGroups()['overdue']['rows'][0]['detail'])->toBe('Rp 5.000.000 · lewat 40 hari');
@@ -118,7 +117,7 @@ test('T-DASH-01 money figures and project values show only with reports.view', f
 
 test('T-DASH-01 without reports.view the whole page carries no money, the late projects of the queue included', function () {
     $this->actingAs($this->admin);
-    $props = json_encode($this->get('/dashboard')->assertOk()->viewData('page')['props'], JSON_UNESCAPED_UNICODE);
+    $props = json_encode($this->dashboardContract('/dashboard'), JSON_UNESCAPED_UNICODE);
     expect($props)->toContain('lewat 40 hari')->not->toContain('Rp ')->not->toContain('5.000.000')->not->toContain('5000000');
 })->group('T-DASH-01');
 
@@ -189,7 +188,7 @@ test('T-DASH-01 an admin whose company has no project sees the empty state with 
     $fresh = Company::factory()->create(['code' => 'C099', 'legal_name' => 'CV Baru Contoh']);
     $admin = User::factory()->admin($fresh)->create();
     $this->actingAs($admin);
-    $this->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page->where('composition', 'admin')->where('empty', true)->where('can_create', true)->where('queue.total', 0)->where('running', []));
+    $this->dashboardContract('/dashboard', fn ($page) => $page->where('composition', 'admin')->where('empty', true)->where('can_create', true)->where('queue.total', 0)->where('running', []));
 })->group('T-DASH-01');
 
 test('T-DASH-01 an admin whose scoped companies are all inactive receives can_create false (LJ-023)', function () {
@@ -200,7 +199,7 @@ test('T-DASH-01 an admin whose scoped companies are all inactive receives can_cr
     ]);
     $admin = User::factory()->admin($inactive)->create();
     $this->actingAs($admin);
-    $this->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page
+    $this->dashboardContract('/dashboard', fn ($page) => $page
         ->where('composition', 'admin')
         ->where('can_create', false));
 
@@ -210,7 +209,7 @@ test('T-DASH-01 an admin whose scoped companies are all inactive receives can_cr
         'is_active' => true,
     ]);
     $admin->companies()->attach($active);
-    $this->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page
+    $this->dashboardContract('/dashboard', fn ($page) => $page
         ->where('composition', 'admin')
         ->where('can_create', true));
 })->group('T-DASH-01');

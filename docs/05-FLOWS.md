@@ -13,7 +13,9 @@ This document owns: the sitemap, end-to-end and per-feature flows (happy, altern
 
 ## 1. Sitemap and navigation by role
 
-Main menu (sidebar from 1280 px, 64 px icon rail from 768 px, drawer below 768 px): at most 7 entries per role ([COMMON-STANDARD §5.3](https://github.com/yusufarst/kasir-latansa/blob/main/COMMON-STANDARD.md#53-navigation)). Phones add a bottom bar **Beranda · Proyek · Tagihan · Stok · Menu**, hidden on task screens with a sticky action bar. The account menu (the account block at the foot of the sidebar, the rail or the phone drawer) holds *Profil & keamanan*, *Perangkat ini*, *Pengaturan* (Owner: *Perusahaan*, *Pengguna* and *Backup & Pemulihan*) and *Keluar*; an admin without any company in scope sees only *Profil & keamanan* and *Keluar*. The account block shows the name and the role label, *Owner* or *Admin Operasional*.
+The current shell uses the ordered primary links **Beranda, Tugas saya, Daftar proyek, Arsip dokumen, Register nomor, Templat dokumen, Tagihan, Pembelian, Stok, Data master, Laporan, Pengaturan**. Permissions remove unavailable destinations. The desktop sidebar is 232 px wide or 56 px as a rail. At 900 px and below the same destinations appear in the drawer. Account commands remain available in the account menu. The [current route map](04-UI-UX.md#current-route-map--prototype-first-review) supersedes earlier layout descriptions and the historical grouping in the business-flow diagram below.
+
+*Buat proyek* opens `/projects?create=1` from the work card, list or command palette. The project header owns the summary and readiness controls. On a phone, *Cek kesiapan* includes the project summary. *Data proyek* links to the item, order and completion stages. The selection toolbar appears after *Pilih*. Signed records refer to their exact issued version.
 
 Both roles land on *Beranda* after signing in, and each gets its own page, never a shared one: the Owner sees the executive dashboard, Admin Operasional the work queue with **Proyek baru** ([04-UI-UX §8.2](04-UI-UX.md#82-beranda)). *Proyek › Proyek baru* is an action sub-item: it opens the *Proyek baru* dialog (S-21, A-PRJ-01) over the current page, has no route and never takes the active state.
 
@@ -28,11 +30,11 @@ flowchart TB
   FORCE -->|Ya| NEWPWD["Buat kata sandi baru"]
   FORCE -->|Tidak| HOME["Beranda"]
   NEWPWD --> HOME
-  HOME --> PRJ["Proyek"]
-  PRJ --> NEWPRJ["Proyek baru (dialog)"]
+  HOME --> PRJ["Daftar proyek"]
+  PRJ --> NEWPRJ["Buat proyek (tiga langkah)"]
   NEWPRJ --> WS
-  PRJ --> PRJLIST["Semua proyek"]
-  PRJ --> DOCS["Dokumen"]
+  PRJ --> PRJLIST["Daftar dan filter"]
+  HOME --> DOCS["Arsip dokumen"]
   PRJLIST --> WS["Proyek: tahap saat ini"]
   WS --> ST1["Barang & Harga"]
   WS --> ST2["Penawaran & Pesanan"]

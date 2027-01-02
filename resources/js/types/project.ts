@@ -28,11 +28,23 @@ export type ProjectRow = {
     client: { id: number; name: string };
     /** Integer rupiah, the project value (the grand total of its items). */
     value: number;
+    phase: string;
+    progress: { done: number; total: number };
+    updated_at: string | null;
     next_step: string | null;
     next_action?: NextStepButton | null;
 };
 
-export type ProjectFilters = { q: string; status: string; company: number | null; client: number | null };
+export type ProjectFilters = {
+    phase: string;
+    sort: string;
+    dari: string;
+    sampai: string;
+    q: string;
+    status: string;
+    company: number | null;
+    client: number | null;
+};
 
 export type ClientOrder = { kind: string; kind_label: string; number: string; date: string };
 

@@ -108,7 +108,7 @@ test('T-RPT-01 receivables as of an earlier date is the position of that day, an
         ->and($report['subtitle'])->toContain('31-05-2026');
 
     // Beranda's Piutang baseline at the start of June is the same position.
-    $baseline = $this->get('/dashboard')->viewData('page')['props']['figures']['receivable']['baseline'];
+    $baseline = $this->dashboardContract('/dashboard')['figures']['receivable']['baseline'];
     expect($baseline)->toBe(4_600_000);
 
     // Before A was paid the whole invoice stood open; a future date and nonsense mean today.
@@ -165,7 +165,7 @@ test('T-RPT-01 sales groups by client instead of month, and an invalid period fa
 
 test('T-RPT-01 Beranda figures equal the reports for the same data (AC-09)', function () {
     $query = 'periode=kustom&dari=2026-05-01&sampai=2026-06-10';
-    $figures = $this->get("/dashboard?{$query}")->viewData('page')['props'];
+    $figures = $this->dashboardContract("/dashboard?{$query}");
     $sales = ReportData::report("/reports/sales?{$query}");
     $receivables = receivables();
 
@@ -201,12 +201,12 @@ test('T-RPT-01 an opening receivable counts in Piutang and its ageing and its co
         ->and($opening->number)->toStartWith('PA-');
 
     // The same Piutang and Terlambat as Beranda.
-    $figures = $this->get('/dashboard?periode=kustom&dari=2026-05-01&sampai=2026-06-10')->viewData('page')['props']['figures'];
+    $figures = $this->dashboardContract('/dashboard?periode=kustom&dari=2026-05-01&sampai=2026-06-10')['figures'];
     expect(ReportData::section($report, 'ageing')['totals']['amount'])->toBe($figures['receivable']['amount'])->toBe(9_983_000);
 
     // An earlier date: before the collection the whole balance stood; before the effective date it did not exist yet.
     expect(ReportData::section(receivables('?tanggal=2026-05-31'), 'ageing')['totals']['amount'])->toBe(4_600_000 + 3_000_000)
-        ->and($this->get('/dashboard')->viewData('page')['props']['figures']['receivable']['baseline'])->toBe(4_600_000 + 3_000_000)
+        ->and($this->dashboardContract('/dashboard')['figures']['receivable']['baseline'])->toBe(4_600_000 + 3_000_000)
         ->and(collect(ReportData::section(receivables('?tanggal=2026-03-31'), 'invoices')['rows'])->pluck('number')->all())->not->toContain($opening->number);
     // The client filter reaches it; another client does not.
     expect(ReportData::section(receivables("?client={$this->d->second->client_id}"), 'ageing')['totals']['amount'])->toBe(2_400_000);
@@ -289,7 +289,7 @@ test('T-RPT-01 a stock balance below zero is listed apart and not added to Nilai
         ->and(ReportData::section($report, 'stock')['totals']['value'])->toBe(24_000_000)
         ->and(cells($report, 'negative', ['name', 'quantity', 'average', 'cost_note']))->toBe([['Pulpen Hitam', '-2.000', null, 'Stok minus']])
         ->and(ReportData::section($report, 'negative')['totals'])->toBeNull()
-        ->and($this->get('/dashboard')->viewData('page')['props']['inventory']['value'])->toBe(24_000_000);
+        ->and($this->dashboardContract('/dashboard')['inventory']['value'])->toBe(24_000_000);
 })->group('T-RPT-01');
 
 test('T-RPT-01 the stock value report equals the balance values, with average cost and HPP belum lengkap', function () {
@@ -312,7 +312,7 @@ test('T-RPT-01 the stock value report equals the balance values, with average co
     $total = ReportData::section($report, 'stock')['totals']['value'];
     expect($total)->toBe(24_007_500)->toBe((int) DB::table('stock_balances')->sum('value'))
         ->and($total)->toBe(array_sum(array_column(Figures::inventory([$s->company->id]), 'value')))
-        ->and($this->get('/dashboard')->viewData('page')['props']['inventory']['value'])->toBe($total)
+        ->and($this->dashboardContract('/dashboard')['inventory']['value'])->toBe($total)
         ->and($this->get('/stock')->viewData('page')['props']['totalValue'])->toBe($total);
 })->group('T-RPT-01');
 

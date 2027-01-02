@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { unique } from './project-flows';
 import { expectNoAxeViolations, snap } from './support';
-import { openMenu } from './ui-helpers';
+
 import { xlsx } from './xlsx';
 import type { Cell } from './xlsx';
 
@@ -13,7 +13,7 @@ import type { Cell } from './xlsx';
 | "— (desktop)" in S-54). Every record is named per run, so a repeated run or a seeded database never collides, and nothing of
 | the seeded data is changed. The server's reading of the files, the limits and the transaction are proved by Pest.
 |
-| data-test ids of the page: imports-page · import-kind-{clients|suppliers|products} (aria-pressed) · import-template (the link of
+| data-test ids of the page: imports-page · data-kind inherited from the selected master table · import-template (the link of
 | the chosen kind) · import-file · import-submit · import-error · import-preview (data-kind, data-token) ·
 | preview-count-{created|updated|errors} · preview-row (data-row, data-status) with row-reason · import-apply ·
 | import-apply-confirm (in the dialog) · import-result (data-created, data-updated, data-skipped).
@@ -25,18 +25,17 @@ const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 /** Data › Impor data from the menu of the desktop shell. */
 async function openImports(page: Page): Promise<void> {
-    await page.goto('/dashboard');
-    const menu = await openMenu(page);
-    await menu.getByRole('link', { name: 'Impor data' }).click();
-    await expect(page).toHaveURL(/\/imports$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Impor data' })).toBeVisible();
+    await page.goto('/clients');
+    await expect(page.getByRole('heading', { level: 1, name: 'Data master' })).toBeVisible();
+    await page.locator('[data-act=master-import]:visible').click();
+    await expect(page.getByRole('dialog', { name: 'Impor data' })).toBeVisible();
     await expect(page.locator('[data-test="imports-page"]')).toBeVisible();
 }
 
 /** Picks the kind, chooses the file as the browser would send it and presses *Unggah dan periksa*. */
 async function upload(page: Page, kind: string, name: string, buffer: Buffer): Promise<void> {
-    await page.locator(`[data-test="import-kind-${kind}"]`).click();
-    await expect(page.locator(`[data-test="import-kind-${kind}"]`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-test="imports-page"]')).toHaveAttribute('data-kind', kind);
+    await expect(page.locator('[data-test="import-template"]')).toHaveAttribute('href', '/imports/templates/' + kind);
     await page.locator('[data-test="import-file"]').setInputFiles({ name, mimeType: XLSX, buffer });
     await page.locator('[data-test="import-submit"]').click();
 }
@@ -60,7 +59,7 @@ test.describe('T-IMP-01 J12 bring existing data in', () => {
         await expectNoAxeViolations(page);
 
         // Step 1: the template of the chosen kind.
-        await page.locator('[data-test="import-kind-clients"]').click();
+        await expect(page.locator('[data-test="imports-page"]')).toHaveAttribute('data-kind', 'clients');
         const download = page.waitForEvent('download');
         await page.locator('[data-test="import-template"]').click();
         const template = await download;
@@ -98,14 +97,15 @@ test.describe('T-IMP-01 J12 bring existing data in', () => {
 
         // Step 3: Terapkan impor, with its confirmation (error rows are skipped).
         await page.locator('[data-test="import-apply"]').click();
-        const dialog = page.getByRole('dialog');
+        const dialog = page.getByRole('dialog', { name: 'Terapkan impor?' });
         await expect(dialog).toContainText(
-            'Terapkan impor? 2 data baru dan 0 data diperbarui akan disimpan; 1 baris bergalat dilewati.',
+            '2 data baru dan 0 data diperbarui akan disimpan. 1 baris bergalat dilewati.',
         );
         await dialog.locator('[data-test="import-apply-confirm"]').click();
         const result = page.locator('[data-test="import-result"]');
         await expect(result).toBeVisible();
-        await expect(result).toContainText('Impor selesai: 2 baru, 0 diperbarui.');
+        await expect(result).toContainText('Impor selesai');
+        await expect(result).toContainText('2 baru, 0 diperbarui.');
         await expect(result).toHaveAttribute('data-created', '2');
         await expect(result).toHaveAttribute('data-updated', '0');
         await expect(result).toHaveAttribute('data-skipped', '1');
@@ -127,8 +127,11 @@ test.describe('T-IMP-01 J12 bring existing data in', () => {
         await expect(count(page, 'updated')).toHaveText('2');
         await expect(count(page, 'errors')).toHaveText('0');
         await page.locator('[data-test="import-apply"]').click();
-        await page.getByRole('dialog').locator('[data-test="import-apply-confirm"]').click();
-        await expect(page.locator('[data-test="import-result"]')).toContainText('Impor selesai: 1 baru, 2 diperbarui.');
+        await page
+            .getByRole('dialog', { name: 'Terapkan impor?' })
+            .locator('[data-test="import-apply-confirm"]')
+            .click();
+        await expect(page.locator('[data-test="import-result"]')).toContainText('1 baru, 2 diperbarui.');
 
         // The three clients are on S-50.
         for (const name of [a, b, c]) {
@@ -145,7 +148,7 @@ test.describe('T-IMP-01 J12 bring existing data in', () => {
         const error = page.locator('[data-test="import-error"]');
 
         // A legacy .xls (the page sends the file as chosen; the server judges it by content).
-        await page.locator('[data-test="import-kind-clients"]').click();
+        await expect(page.locator('[data-test="imports-page"]')).toHaveAttribute('data-kind', 'clients');
         await page.locator('[data-test="import-file"]').setInputFiles({
             name: 'lama.xls',
             mimeType: 'application/vnd.ms-excel',

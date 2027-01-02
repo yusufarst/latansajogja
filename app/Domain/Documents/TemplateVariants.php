@@ -65,6 +65,11 @@ final class TemplateVariants
             $portable = array_intersect_key($saved, array_flip(['title', 'orientation', 'body', 'fields', 'formula', 'formula_label', 'percent']));
             self::guardLiterals($origin, $portable);
             $portable['letter'] = $local['settings']['letter'] ?? null;
+            unset($portable['signer']);
+            foreach ($portable['fields'] as &$field) {
+                unset($field['initial']);
+            }
+            unset($field);
             DocumentProfiles::publish($target, $user, [
                 'purpose' => 'template', 'type' => $input['type'],
                 'version' => $input['target_version'], 'settings' => $portable,

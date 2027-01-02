@@ -98,10 +98,27 @@ class CompanyController extends Controller
             'legal_name' => ['required', 'string', 'max:255'],
             'code' => ['required', 'string', 'regex:/^[A-Z][A-Z0-9]{1,5}$/', Rule::unique(Company::class, 'code'), Rule::unique('company_codes_used', 'code')],
             'legal_form' => ['nullable', 'string', Rule::in(self::LEGAL_FORMS)],
+            'address' => ['nullable', 'string', 'max:500'],
+            'city' => ['nullable', 'string', 'max:100'],
+            'phone' => ['nullable', 'string', 'max:32'],
+            'email' => ['nullable', 'string', 'email', 'max:255'],
+            'npwp' => ['nullable', 'regex:/^[0-9]{15,16}$/'],
+            'nib' => ['nullable', 'string', 'max:32'],
+            'initial_signatory' => ['nullable', 'required_with:initial_position', 'string', 'max:255'],
+            'initial_position' => ['nullable', 'required_with:initial_signatory', 'string', 'max:255'],
         ], ['code.unique' => __('companies.code_taken'), 'code.regex' => __('companies.code_format')]);
 
         $company = DB::transaction(function () use ($data) {
+            $signer = $data['initial_signatory'] ?? null;
+            $position = $data['initial_position'] ?? null;
+            unset($data['initial_signatory'], $data['initial_position']);
             $company = Company::query()->create([...$data, 'is_active' => true]);
+            if ($signer !== null && $position !== null) {
+                $record = $company->signatories()->create([
+                    'name' => $signer, 'position' => $position, 'is_active' => true, 'is_default' => true, 'default_for_types' => [],
+                ]);
+                Activity::log('A-CO-05', $record, ['name' => [null, $record->name], 'is_default' => [null, true]], companyId: $company->id);
+            }
             // Non-PKP until the owner sets the tax (A-CO-01); the version covers every earlier document date.
             CompanyTaxSetting::query()->create([
                 'company_id' => $company->id, 'effective_from' => Company::FIRST_TAX_DATE, 'is_pkp' => false,

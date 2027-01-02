@@ -44,6 +44,9 @@
                         "supplier"
                     ]
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "purchases": {
                     "type": "object",
                     "properties": {
@@ -226,6 +229,7 @@
                 "filterProject",
                 "filterSupplier",
                 "filters",
+                "pinnedProjects",
                 "purchases",
                 "statuses"
             ]
@@ -266,6 +270,9 @@
                         "supplier"
                     ]
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "purchases": {
                     "type": "object",
                     "properties": {
@@ -448,6 +455,7 @@
                 "filterProject",
                 "filterSupplier",
                 "filters",
+                "pinnedProjects",
                 "purchases",
                 "statuses"
             ]

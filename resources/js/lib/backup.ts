@@ -488,3 +488,8 @@ export function nextCopyState(state: string): CopyState | null {
 
     return index >= 0 && index < COPY_STEPS.length - 1 ? COPY_STEPS[index + 1].state : null;
 }
+
+/** Show the signature of a recovery identity without sending it to the server. */
+export async function identityFingerprint(identity: string): Promise<string> {
+    return fingerprintOf(await age.identityToRecipient(identity));
+}

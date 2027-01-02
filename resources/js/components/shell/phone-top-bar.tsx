@@ -19,8 +19,8 @@ export function PhoneTopBar({
     backHref?: NonNullable<InertiaLinkProps['href']>;
     action?: ReactNode;
 }) {
-    const { component } = usePage();
-    const home = component === 'dashboard';
+    const { component, url } = usePage();
+    const home = component === 'dashboard' && new URL(url, 'http://local').searchParams.get('tab') !== 'tasks';
     return (
         <header className={home ? 'top finds lj-phone' : 'top bare lj-phone'}>
             <div className="top-l">

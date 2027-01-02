@@ -119,32 +119,86 @@ final class DocumentPack
      * @param  list<string>  $types
      * @param  list<string>  $uploads
      */
-    public static function save(Project $project, array $types, array $uploads, ?string $preset, bool $remember, User $user, bool $append = false): int
+    public static function save(Project $project, array $types, array $uploads, ?string $preset, bool $remember, User $user, bool $append = false, array $options = []): int
     {
-        return Tx::run(function () use ($project, $types, $uploads, $preset, $remember, $user, $append): int {
+        return Tx::run(function () use ($project, $types, $uploads, $preset, $remember, $user, $append, $options): int {
             /** @var Project $locked */
             $locked = Project::query()->whereKey($project->id)->lock('for no key update')->firstOrFail();
             if ($locked->status->value === 'cancelled') {
                 throw ValidationException::withMessages(['types' => __('projects.closed')]);
             }
             $before = is_array($locked->pack) ? self::shape($locked->pack) : null;
-            if ($append) {
+            $metadata = array_intersect_key($locked->pack ?? [], array_flip(['exclude', 'skips', 'shared']));
+            $previous = $metadata;
+            $change = $options['change'] ?? null;
+            $updateOnly = in_array($change, ['skip', 'shared', 'remove'], true);
+            if ($change && $locked->status->isClosed()) {
+                throw ValidationException::withMessages(['types' => __('projects.closed')]);
+            }
+            if ($updateOnly) {
+                $types = $before['types'] ?? [];
+                $uploads = $before['uploads'] ?? [];
+                $preset = $before['preset'] ?? null;
+                $remember = false;
+                $key = $options['key'] ?? '';
+                if ($change !== 'shared' && ! $key) {
+                    throw ValidationException::withMessages(['key' => 'Pilih dokumen.']);
+                }
+                if ($change === 'shared') {
+                    $variables = DocumentProfiles::latest($locked->company_id, 'template', '*')['settings']['variables'] ?? [];
+                    $allowed = array_column($variables, 'key');
+                    if (array_diff(array_keys($options['shared'] ?? []), $allowed)) {
+                        throw ValidationException::withMessages(['shared' => 'Daftar variabel berubah. Muat ulang proyek.']);
+                    }
+                    $metadata['shared'] = array_replace($metadata['shared'] ?? [], $options['shared'] ?? []);
+                } elseif ($change === 'skip') {
+                    $why = trim((string) ($options['reason'] ?? ''));
+                    if ($why !== '') {
+                        $metadata['skips'][$key] = $why;
+                    } else {
+                        unset($metadata['skips'][$key]);
+                    }
+                } else {
+                    if (! in_array($key, ['SPP', 'LKW', 'TAX', 'BAPB', 'KW', 'KWP'], true)
+                        || DB::table('documents')->where('project_id', $locked->id)->where('type', $key)->whereIn('status', ['draft', 'final'])->exists()) {
+                        throw ValidationException::withMessages(['key' => 'Dokumen ini masih digunakan.']);
+                    }
+                    $types = array_values(array_diff($types, [$key]));
+                    if ($key === 'TAX') {
+                        $uploads = array_values(array_diff($uploads, ['faktur_pajak']));
+                    }
+                    $metadata['exclude'] = array_values(array_unique([...($metadata['exclude'] ?? []), $key]));
+                    unset($metadata['skips'][$key]);
+                }
+            } elseif ($append) {
                 // A second editor may already have added other types since this drawer opened.
                 $types = array_values(array_diff($types, $before['types'] ?? []));
-                if ($types === []) {
+                $wanted = $change === 'add' ? $uploads : [];
+                $newUploads = array_diff($wanted, $before['uploads'] ?? []);
+                if ($types === [] && $newUploads === []) {
                     throw ValidationException::withMessages(['types' => 'Dokumen sudah ada di proyek ini.']);
                 }
                 $types = array_merge($before['types'] ?? [], $types);
-                $uploads = $before['uploads'] ?? [];
+                $uploads = [...($before['uploads'] ?? []), ...$newUploads];
+                if ($change === 'add') {
+                    $metadata['exclude'] = array_values(array_diff($metadata['exclude'] ?? [], $types, in_array('faktur_pajak', $uploads, true) ? ['TAX'] : []));
+                }
                 $remember = false;
                 $preset = null;
             }
             $pack = self::shape(['types' => $types, 'uploads' => $uploads, 'preset' => $preset]);
 
+            $pack += $metadata;
+
             // The pack is a preference of the job, not project data: it does not move the project's version, so
             // a colleague editing the items is never told the project changed.
             DB::table('projects')->where('id', $locked->id)->update(['pack' => json_encode($pack, JSON_THROW_ON_ERROR)]);
             $changes = [];
+            foreach ($metadata as $field => $value) {
+                if (($previous[$field] ?? null) !== $value) {
+                    $changes[$field] = [$previous[$field] ?? null, $value];
+                }
+            }
             foreach (['types', 'uploads'] as $key) {
                 if (($before[$key] ?? []) !== $pack[$key]) {
                     $changes[$key] = [$before[$key] ?? null, $pack[$key]];
@@ -153,13 +207,14 @@ final class DocumentPack
             if ($remember) {
                 $stored = DB::table('clients')->where('id', $locked->client_id)->value('default_pack');
                 $previous = is_string($stored) ? self::shape((array) json_decode($stored, true)) : null;
-                if ($previous !== $pack) {
-                    DB::table('clients')->where('id', $locked->client_id)->update(['default_pack' => json_encode($pack, JSON_THROW_ON_ERROR)]);
-                    $changes['client_default'] = [$previous, $pack];
+                $defaults = self::shape($pack);
+                if ($previous !== $defaults) {
+                    DB::table('clients')->where('id', $locked->client_id)->update(['default_pack' => json_encode($defaults, JSON_THROW_ON_ERROR)]);
+                    $changes['client_default'] = [$previous, $defaults];
                 }
             }
 
-            $made = DocumentDrafts::ensurePackDrafts($locked, $pack['types'], $user);
+            $made = $updateOnly ? [] : DocumentDrafts::ensurePackDrafts($locked, $pack['types'], $user);
             if ($made !== []) {
                 $changes['drafts'] = [null, $made];
             }

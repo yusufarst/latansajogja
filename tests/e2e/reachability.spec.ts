@@ -1,44 +1,38 @@
-import { chooseDay } from './calendar-action';
+import { openProjectWizard } from './project-wizard';
 import { expect, test } from '@playwright/test';
 import type { Browser, Page, TestInfo } from '@playwright/test';
 import { demo } from './support';
-import { actions } from '../../resources/js/lib/actions';
-import { COMPANY, product, runningProject, unique } from './project-flows';
-import { actionIds, deadControls, isPhone, menuEntries, openMenu, registry, watchProblems } from './ui-helpers';
-
-/*
-| T-UI-02 reachability crawler, per role (docs/06 §3). Each role starts at Beranda and must be able to open every entry of
-| the navigation (the sidebar from 901 px, the drawer on a phone), the *Proyek baru* dialog over the current page, every
-| stage of a project and, by following links, every page of the `pages` registry of contracts/actions.json that the role
-| may open. No visit may end in a 4xx or 5xx, a console error or an uncaught exception, no link may be dead and no visible
-| control may be nameless or point nowhere. The data the registry's detail pages need (a quotation draft, a draft Surat
-| Jalan, a purchase, a stock count) is made through the UI at the start, so the test owns what it visits.
-*/
-
-/** The titles the menu lists for each role (docs/05 §1; Pembelian needs purchases.manage and Laporan reports.view, which the demo admin does not have). */
+import {
+    CLIENT,
+    createQuote,
+    product,
+    runningProject,
+    unique,
+    selectCompany,
+    createPurchase,
+    committed,
+    submit,
+    dialog,
+    field,
+    companyName,
+    COMPANY,
+} from './project-flows';
+import { actionIds, deadControls, ensureKeyData, isPhone, openMenu, registry, watchProblems } from './ui-helpers';
 const OWNER_MENU = [
     'Beranda',
-    'Proyek baru',
-    'Semua proyek',
-    'Dokumen',
-    'Semua tagihan',
-    'Piutang awal',
+    'Tugas saya',
+    'Daftar proyek',
+    'Arsip dokumen',
+    'Register nomor',
+    'Templat dokumen',
+    'Tagihan',
     'Pembelian',
     'Stok',
-    'Piutang',
-    'Penjualan & uang masuk',
-    'Laba proyek',
-    'Nilai stok',
-    'Klien',
-    'Supplier',
-    'Barang & Jasa',
-    'Impor data',
+    'Data master',
+    'Laporan',
+    'Pengaturan',
 ];
-/** Impor data needs data.import: the Owner has it, an admin only with the import toggle, which the demo admin lacks (Q-16). */
-const REPORT_MENU = ['Piutang', 'Penjualan & uang masuk', 'Laba proyek', 'Nilai stok'];
-const ADMIN_MENU = OWNER_MENU.filter(
-    (title) => title !== 'Pembelian' && title !== 'Impor data' && !REPORT_MENU.includes(title),
-);
+const ADMIN_MENU = OWNER_MENU.filter((title) => !['Templat dokumen', 'Pembelian', 'Laporan'].includes(title));
 /** What an Admin Operasional without the Pembelian toggle cannot open: the page answers 403, never a redirect or an empty page. */
 const ADMIN_FORBIDDEN = [
     '/imports',
@@ -62,18 +56,31 @@ const STAGES = ['items', 'order', 'deliveries', 'billing', 'completion'];
 const NOT_FOLLOWED =
     /\/(download|preview|zip|logout|attachments|photo|file|export|templates?)(\/|$|\?)|\.(pdf|zip|xlsx|png|jpe?g)(\?|$)|^\/(api|storage)\//;
 
-/** One visit: the page opens with 200, shows its heading (an Inertia page), logs nothing wrong; returns the links to follow. */
-async function visit(page: Page, path: string, problems: string[]): Promise<{ links: string[]; bad: string[] }> {
+/** One visit: the page opens with 200, shows its heading (native HTML or a protected view), logs nothing wrong; returns the links to follow. */
+async function visit(
+    page: Page,
+    path: string,
+    problems: string[],
+    password: string = demo.password,
+): Promise<{ links: string[]; bad: string[] }> {
     const bad: string[] = [];
     const before = problems.length;
     const response = await page.goto(path);
+    if (new URL(page.url()).pathname === '/user/confirm-password') {
+        await page.locator('#entry [name=password]').fill(password);
+        await page.locator('#entry button[type=submit]').click();
+        await expect.poll(() => new URL(page.url()).pathname).toBe(path);
+    }
+    if (response === null && new URL(page.url()).pathname === path)
+        return { links: [], bad: ['No document response: ' + path] };
     if (response === null || response.status() !== 200) {
         return { links: [], bad: [`${path}: status ${response?.status()}`] };
     }
     if (!(response.headers()['content-type'] ?? '').includes('text/html')) {
         return { links: [], bad: [] };
     }
-    if ((await page.locator('script[data-page]').count()) > 0) {
+    if (await page.locator('#jogja-state,meta[name=access-state]').count()) {
+        if (await page.locator('#jogja-state').count()) await expect(page.locator('main')).toBeVisible();
         const heading = page.locator('h1').first();
         try {
             await heading.waitFor({ state: 'visible', timeout: 10_000 });
@@ -120,7 +127,14 @@ function pageOf(path: string, pages: ReturnType<typeof registry>): string | unde
 }
 
 /** Follows the links of the pages from the seeds, at most `perPage` visits for each registry page, and returns what it saw. */
-async function crawl(page: Page, seeds: string[], problems: string[], perPage = 2, limit = 140) {
+async function crawl(
+    page: Page,
+    seeds: string[],
+    problems: string[],
+    password: string = demo.password,
+    perPage = 2,
+    limit = 140,
+) {
     const pages = registry();
     const queue = [...seeds];
     const seen = new Set<string>();
@@ -140,7 +154,7 @@ async function crawl(page: Page, seeds: string[], problems: string[], perPage = 
         }
         seen.add(path);
         perId[id ?? ''] = (perId[id ?? ''] ?? 0) + 1;
-        const result = await visit(page, target, problems);
+        const result = await visit(page, target, problems, password);
         visited.push(path);
         bad.push(...result.bad);
         for (const link of result.links) {
@@ -154,210 +168,205 @@ async function crawl(page: Page, seeds: string[], problems: string[], perPage = 
     return { visited, bad, linked };
 }
 
-/** A Penawaran draft, a draft Surat Jalan, a purchase and a count of the project's product: the data the detail pages need. */
-async function makeDetailData(page: Page, testInfo: TestInfo): Promise<{ projectId: number; extra: string[] }> {
-    const phone = testInfo.project.name === 'phone';
-    const item = product(phone ? 'P000137' : 'P000138');
+type Snapshot = {
+    clients: { id: string }[];
+    products: { id: string; sku: string }[];
+    suppliers: { id: string }[];
+    projects: { serverId: number; scope: string; id: string }[];
+    company: string;
+    companies: { id: string; code: string }[];
+    documents: { id: number; project_id: number }[];
+    deliveries: { id: number; project_id: number; status: string }[];
+    opening: { id: number; company_id: number }[];
+    stock: { id: number; company_id: number; status: string; type: string }[];
+    purchases?: { id: number }[];
+};
+const state = (page: Page) =>
+    page.locator('#jogja-state').evaluate((el) => JSON.parse(el.textContent!).state as Snapshot);
+async function makeDetailData(page: Page, testInfo: TestInfo) {
+    const item = product(testInfo.project.name === 'phone' ? 'P000137' : 'P000138');
     const projectId = await runningProject(page, unique(testInfo, 'Jelajah'), [{ code: item.code, quantity: 2 }], 5);
-
-    // S-30: a Penawaran draft from the order stage.
-    await page.goto(`/projects/${projectId}/order`);
-    await page.locator('[data-action="A-DOC-02"]').click();
-    await expect(page).toHaveURL(/\/documents\/\d+$/);
-
-    // S-33 (edit): a draft Surat Jalan.
+    const quote = await createQuote(page, projectId);
+    expect(quote).toBeGreaterThan(0);
     await page.goto(`/projects/${projectId}/deliveries`);
-    await page.locator('[data-test="add-delivery"]').click();
-    await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/deliveries/create$`));
-    await page.getByRole('button', { name: 'Simpan draf' }).click();
-    await expect(page.getByText('Draf pengiriman tersimpan.')).toBeVisible();
-
-    // S-42: a purchase of the same product for the same company.
-    await page.goto('/purchases/create');
-    await page.locator('#purchase-company').click();
-    await page.getByRole('option', { name: new RegExp(`^${COMPANY}`) }).click();
-    await page.locator('#purchase-supplier').click();
-    await page.getByRole('option', { name: 'CV Pemasok Contoh' }).click();
-    await page.locator('#purchase-product-search').fill(item.name);
-    await page
-        .getByRole('button', { name: new RegExp(item.name) })
-        .first()
-        .click();
-    await expect(page.locator('[data-test="purchase-line"]')).toHaveCount(1);
-    await page.getByLabel('Qty baris 1', { exact: true }).fill('3');
-    await page.getByLabel('Harga satuan baris 1', { exact: true }).fill('5000');
-    await page.getByRole('button', { name: /^Catat pembelian/ }).evaluate((button) => (button as HTMLElement).click());
-    await expect(page).toHaveURL(/\/purchases\/\d+$/);
-
-    // S-47: a count in progress for the company of the project.
+    await page.locator('[data-act=ship-edit]').click();
+    await expect(dialog(page)).toContainText('Buat Surat Jalan');
+    await committed(page, submit(dialog(page)), /\/deliveries$/);
+    await expect(page.locator('.doc-h')).toContainText('Draf');
+    const purchase = new URL(await createPurchase(page, item, 3));
     await page.goto('/stock/counts');
-    await page.locator('[data-test="count-start"]').first().click();
-    const dialog = page.getByRole('dialog');
-    const company = dialog.locator('#count-company');
-    if (await company.isVisible()) {
-        await company.click();
-        await page.getByRole('option', { name: new RegExp(`^${COMPANY}`) }).click();
-    }
-    await dialog.locator('[data-test="count-scope-selected"]').check();
-    await dialog.locator('#count-product-search').fill(item.name);
-    await dialog
-        .locator('[data-test="count-candidates"]')
-        .getByRole('button', { name: new RegExp(item.name) })
-        .click();
-    await dialog.locator('[data-test="count-start-submit"]').click();
-    await expect(page).toHaveURL(/\/stock\/counts\/\d+$/);
-    const count = new URL(page.url()).pathname;
-    // The count is typed in, so that *Tinjau selisih* has something to review (A-STK-09): the review page is reached from here.
-    await page.locator('[data-test="count-uncounted"]').click();
-    await page
-        .getByRole('dialog')
-        .getByRole('button', { name: new RegExp(item.name) })
-        .click();
-    await page.locator('[data-test="count-line-1"] [data-test="count-quantity"]').fill('4');
-    await expect(page.locator('[data-test="count-review"]')).toBeEnabled();
-
-    // S-77 (detail): an opening receivable, recorded through Catat piutang awal (the demo seed has none).
+    await page.locator('[data-act=count-start]').click();
+    await committed(page, submit(dialog(page)), /\/stock\/counts$/);
+    const scan = page.locator('#stock-count-code');
+    await scan.fill(item.code);
+    await scan.press('Enter');
+    await field(dialog(page), 'physical').fill('4');
+    await committed(page, submit(dialog(page)), /\/stock\/counts\/\d+\/lines\/\d+$/);
+    const review = page.locator('main a[href$="/tinjau"]');
+    await expect(review).toBeEnabled();
+    await review.click();
+    await expect(page.locator('main')).toContainText('Ringkasan selisih');
+    const count = Number(new URL(page.url()).hash.split('/')[2]);
+    expect(count).toBeGreaterThan(0);
     await page.goto('/opening-receivables');
-    await page.locator('[data-action="A-OAR-01"]').first().click();
-    const opening = page.getByRole('dialog');
-    const openingCompany = opening.locator('#opening-company');
-    if (await openingCompany.isVisible()) {
-        await openingCompany.click();
-        await page.getByRole('option', { name: new RegExp(`^${COMPANY}`) }).click();
-    }
-    await opening.getByLabel('Klien').fill('SMA Contoh');
-    await opening
-        .getByRole('button', { name: /SMA Contoh/ })
-        .first()
-        .click();
-    await chooseDay(opening.getByLabel('Tanggal efektif').and(opening.locator('input[type="date"]')), '2026-01-02');
-    await opening.getByLabel('Sisa piutang (Rp)').fill('1250000');
-    await opening.locator('[data-test="opening-submit"]').click();
-    await expect(page).toHaveURL(/\/opening-receivables\/\d+$/);
-    const openingPath = new URL(page.url()).pathname;
-
-    return { projectId, extra: [`${count}/review`, openingPath] };
+    await page.locator('[data-act=opening-new]').click();
+    const opening = dialog(page);
+    await field(opening, 'client').selectOption({ label: CLIENT });
+    await field(opening, 'legacy').fill('E2E-' + Date.now());
+    await expect(field(opening, 'date')).not.toHaveValue('');
+    await field(opening, 'amount').fill('1250000');
+    await committed(page, submit(opening), /\/opening-receivables$/);
+    await expect(page.locator('#billing-list tbody tr').first()).toBeVisible();
+    return {
+        projectId,
+        extra: [purchase.pathname, `/documents/${quote}`, `/stock/counts/${count}`, `/stock/counts/${count}/review`],
+    };
 }
-
-/** The print views of the first stock records of the list (a Blade page the record page opens in a frame). */
-async function recordPrintPaths(page: Page): Promise<string[]> {
+async function detailPaths(page: Page, project: number, owner: boolean) {
     await page.goto('/stock/records');
-    const rows = page.locator('a[href^="/stock/records/"]');
-    await expect(rows.first()).toBeVisible();
-    const hrefs = await rows.evaluateAll((links) => links.map((a) => (a as HTMLAnchorElement).pathname));
-
-    return hrefs
-        .filter((href) => /^\/stock\/records\/\d+$/.test(href))
-        .slice(0, 1)
-        .map((href) => `${href}/print`);
+    await expect(page.locator('#stock-history tbody tr').first()).toBeVisible();
+    const s = await state(page);
+    const records = s.stock
+        .filter((t) => String(t.company_id) === String(s.company) && t.status === 'posted')
+        .slice(0, 2);
+    expect(records.length).toBeGreaterThan(0);
+    const company = s.companies.find((c) => c.code === COMPANY)!;
+    const active = s.products.find((p) => p.sku === 'P000137' || p.sku === 'P000138')!;
+    const docs = s.documents.filter((t) => t.project_id === project);
+    const draft = s.deliveries.find((d) => d.project_id === project && d.status === 'draft')!;
+    const opening = s.opening.find((t) => String(t.company_id) === String(s.company))!;
+    const count = s.stock.find(
+        (t) => t.type === 'count' && t.status === 'draft' && String(t.company_id) === String(s.company),
+    )!;
+    expect(draft.id).toBeGreaterThan(0);
+    expect(docs.length).toBeGreaterThan(0);
+    return [
+        `/clients/${s.clients[0].id}`,
+        `/suppliers/${s.suppliers[0].id}`,
+        `/products/${active.id}`,
+        `/stock/${active.id}`,
+        '/stock/issues/create',
+        '/stock/receipts/create',
+        '/labels',
+        '/settings/two-factor',
+        `/stock/counts/${count.id}`,
+        `/stock/counts/${count.id}/review`,
+        ...records.flatMap((t) => [`/stock/records/${t.id}`, `/stock/records/${t.id}/print`]),
+        `/deliveries/${draft.id}/edit`,
+        `/opening-receivables/${opening.id}`,
+        ...docs.map((x) => `/documents/${x.id}`),
+        ...(owner ? [`/settings/companies/${company.id}`] : []),
+    ];
 }
-
-/** The ids of the first projects of the list: the crawler opens every stage of each. */
-async function projectIds(page: Page, count = 2): Promise<number[]> {
+async function projectIds(page: Page, count = 2) {
     await page.goto('/projects');
-    await expect(page.locator('[data-test^="project-row-"]').first()).toBeVisible();
-    const tests = await page
-        .locator('[data-test^="project-row-"]')
-        .evaluateAll((rows) => rows.map((row) => row.getAttribute('data-test') ?? ''));
-
-    return tests.slice(0, count).map((value) => Number(/(\d+)$/.exec(value)![1]));
+    const snapshot = await state(page);
+    return snapshot.projects
+        .filter((p) => String(p.scope) === String(snapshot.company))
+        .slice(0, count)
+        .map((p) => p.serverId);
 }
-
-/** Every entry of the menu opens its page, and *Proyek baru* opens the dialog over the page it was used on. */
-async function checkMenu(page: Page, expected: string[], problems: string[]): Promise<void> {
+async function checkMenu(page: Page, expected: string[], problems: string[]) {
     await page.goto('/dashboard');
-    await expect(page.getByRole('heading', { level: 1, name: 'Beranda' })).toBeVisible();
-    const entries = await menuEntries(page);
-    const brand = entries.filter((entry) => entry.brand);
-    const recent = entries.filter((entry) => entry.recent);
-    const navigation = entries.filter((entry) => !entry.brand && !entry.recent);
-    expect(navigation.map((entry) => entry.title)).toEqual(expected);
-    expect(brand.map(({ title, href }) => ({ title, href }))).toEqual([{ title: 'Latansa Jogja', href: '/dashboard' }]);
-    if (expected === OWNER_MENU) expect(recent.length).toBeGreaterThan(0);
-    expect(recent.length).toBeLessThanOrEqual(4);
-    expect(new Set(recent.map(({ href }) => href)).size).toBe(recent.length);
-    for (const entry of recent) expect(entry.href).toMatch(/^\/projects\/\d+$/);
-
-    for (const entry of entries.filter((e) => e.href !== null)) {
-        // Compare each destination with its source. A project narrows recents to its company.
-        // Home links must start on another page so the old heading cannot satisfy a pending visit.
-        if (entry.recent || entry.href === '/dashboard') {
-            const fromHome = entry.recent;
-            await page.goto(fromHome ? '/dashboard' : '/clients');
-            await expect(page.getByRole('heading', { level: 1, name: fromHome ? 'Beranda' : 'Klien' })).toBeVisible();
-        }
-        const menu = await openMenu(page);
-        // Recent project titles need not be unique. Always follow the corresponding project ID.
-        const link = entry.recent
-            ? menu.locator(`[data-test="recent-project"][href="${entry.href}"]`)
-            : menu.getByRole('link', { name: entry.title, exact: true });
-        await expect(link).toHaveAccessibleName(entry.title);
-        await link.click();
-        await expect(page).toHaveURL(new RegExp(`${entry.href!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\?.*)?$`));
-        await expect(page.locator('h1').first()).toBeVisible();
-        await expect(page.locator('script[data-page]')).toHaveCount(1);
-        // On a phone the drawer closes once the page has changed; the next entry is opened from a closed drawer.
-        if (isPhone(page)) {
-            await expect(page.locator('[data-sidebar="sidebar"]:visible')).toHaveCount(0);
-        }
+    await expect(page.locator('main .tiles')).toBeVisible();
+    const menu = await openMenu(page);
+    await expect(menu.locator('.brand b')).toHaveText('Latansa Jogja');
+    await expect(menu.locator('.brand img')).toBeVisible();
+    const main = menu.locator('nav.nav > a:not(.pj)');
+    await expect(main.locator(':scope > span:first-of-type')).toHaveText(expected);
+    const recent = menu.locator('nav.nav > a.pj');
+    const hrefs = await recent.evaluateAll((items) => items.map((el) => el.getAttribute('href')!));
+    if (expected === OWNER_MENU) expect(hrefs.length).toBeGreaterThan(0);
+    expect(hrefs.length).toBeLessThanOrEqual(4);
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+    for (const href of hrefs) expect(href).toMatch(/^#proyek\/.+/);
+    const destinations = await main.evaluateAll((nodes) => nodes.map((el) => el.getAttribute('href')!));
+    if (isPhone(page)) await page.keyboard.press('Escape');
+    for (const href of [...destinations, ...hrefs]) {
+        await page.goto(href === '#beranda' ? '/clients' : '/dashboard');
+        const nav = await openMenu(page);
+        await nav.locator(`a[href="${href}"]`).first().click();
+        await expect.poll(() => new URL(page.url()).hash).toBe(href);
+        await expect(page.locator('#jogja-state')).toHaveCount(1);
+        await expect(page.locator('main')).toBeVisible();
+        await expect(page.locator('main')).not.toContainText(/Akses terbatas|Halaman tidak tersedia/);
+        if (isPhone(page)) await expect(page.locator('dialog.drawer')).toHaveCount(0);
     }
-
-    // *Proyek baru* is a command: the dialog opens over the current page, whose address does not change.
-    await page.goto('/clients');
-    await expect(page.getByRole('heading', { level: 1, name: 'Klien' })).toBeVisible();
-    await openMenu(page);
-    await page.locator('[data-test="nav-new-project"]:visible').click();
-    await expect(page.getByRole('dialog', { name: 'Buat proyek' })).toBeVisible();
-    await expect(page).toHaveURL(/\/clients$/);
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.getByRole('heading', { level: 1, name: 'Klien' })).toBeVisible();
+    await page.goto('/projects');
+    const wizard = await openProjectWizard(page);
+    await wizard.getByRole('link', { name: 'Batal', exact: true }).click();
+    await expect(wizard).toHaveCount(0);
+    await expect(page).toHaveURL(/#proyek$/);
+    await expect(page.locator('main a[href="#baru"]')).toBeInViewport();
     expect(problems).toEqual([]);
 }
-
-/** Every stage of a project opens (Panel kerja at every width); the costs stage needs purchases.manage. */
-async function checkStages(page: Page, id: number, costs: boolean, problems: string[]): Promise<void> {
-    await page.goto(`/projects/${id}`);
-    await expect(page.locator('h1').first()).toBeVisible();
-    for (const stage of STAGES) {
-        await page.locator('[data-test="work-panel-open"]').click();
-        const rail = page.getByRole('navigation', { name: 'Alur proyek' });
-        const target = rail.locator(`[data-test="stage-${stage}"]`).getByRole('link');
-        await expect(target).toContainText(stageLabel[stage]!);
-        await expect(target).toHaveAttribute('href', `/projects/${id}/${stage}`);
-        await target.click();
-        await expect(page).toHaveURL(new RegExp(`/projects/${id}/${stage}$`));
-        await expect(rail).toBeHidden();
-        await expect(page.locator('h1').first()).toBeVisible();
-        await expect(page.locator(`[data-test="project-tab-${stage}"][aria-current="page"]`).first()).toBeVisible();
+async function checkAccount(page: Page, owner: boolean) {
+    await page.goto('/dashboard');
+    await (await openMenu(page)).locator('[data-pop=akun]').click();
+    const account = page.locator('#pop-akun');
+    await expect(account).toContainText('Profil dan keamanan');
+    await expect(account).toContainText('Keluar');
+    await expect(account.locator('a[href="#pengaturan/cadangan"]')).toHaveCount(owner ? 1 : 0);
+    await page.keyboard.press('Escape');
+    if (isPhone(page)) await page.keyboard.press('Escape');
+    await page.goto('/dashboard#pengaturan');
+    if (owner)
+        for (const title of ['Perusahaan', 'Pengguna', 'Riwayat aktivitas', 'Backup & pemulihan', 'Perangkat ini'])
+            await expect(page.locator('main .tabs')).toContainText(title);
+    else {
+        await expect(page.locator('main #device-options')).toBeVisible();
+        await expect(page.locator('main')).not.toContainText(/Perusahaan|Pengguna|Backup|Riwayat aktivitas/);
     }
-    // The costs stage is a page beside the rail for those who may buy; for the others it is absent and the URL answers 403.
-    await page.goto(`/projects/${id}/documents`);
-    const costsLink = page.getByRole('link', { name: /Biaya & pembelian/i });
-    if (costs) {
-        const costsTab = page.locator('[data-test="project-tab-costs"]');
-        await expect(costsTab).toBeVisible();
-        await expect(costsTab).toHaveAccessibleName(/Biaya & pembelian/i);
-        await costsTab.click();
-        await expect(page).toHaveURL(new RegExp(`/projects/${id}/costs$`));
-        await expect(page.locator('h1').first()).toBeVisible();
-    } else {
-        await expect(costsLink).toHaveCount(0);
-        const response = await page.goto(`/projects/${id}/costs`);
-        expect(response?.status()).toBe(403);
-    }
-    expect(problems.filter((problem) => !problem.includes('403'))).toEqual([]);
 }
-
-const stageLabel: Record<string, string> = {
-    items: 'Barang & Harga',
-    order: 'Penawaran & Pesanan',
-    deliveries: 'Pengiriman',
-    billing: 'Tagihan & Pembayaran',
-    completion: 'Selesai',
-};
-
-/** Every page of the registry that the role may open was visited by following links. */
+async function checkStages(page: Page, id: number, costs: boolean, problems: string[]) {
+    await page.goto(`/projects/${id}/documents`);
+    const sections = page.getByRole('navigation', { name: 'Bagian proyek', exact: true });
+    const stages = [
+        'Dokumen',
+        'Data proyek',
+        'Berkas masuk',
+        'Pengiriman',
+        'Tagihan & pembayaran',
+        ...(costs ? ['Biaya & pembelian'] : []),
+        'Riwayat',
+    ];
+    await expect(sections.getByRole('link')).toHaveText(stages);
+    const trigger = page.locator('[data-act=ready]:visible');
+    await trigger.click();
+    const panel = page.getByRole('dialog', { name: 'Kesiapan proyek' });
+    await expect(panel).toBeVisible();
+    await expect(panel).toContainText('Status');
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    if (isPhone(page)) {
+        await page.getByRole('button', { name: 'Bagian proyek: semua bagian' }).click();
+        await page.locator('.pop [data-act=tab-jump]').filter({ hasText: 'Riwayat' }).click();
+        await expect(page).toHaveURL(/\/riwayat$/);
+        await expect(sections.locator('[aria-current=page]')).toBeInViewport();
+    }
+    for (const name of stages) {
+        const link = sections.getByRole('link', { name, exact: true });
+        const hash = await link.getAttribute('href');
+        expect(hash).toMatch(/^#proyek\//);
+        await link.click();
+        await expect.poll(() => new URL(page.url()).hash).toBe(hash);
+        await expect(link).toHaveAttribute('aria-current', 'page');
+        await expect(link).toBeInViewport();
+        if (name === 'Data proyek') {
+            await expect(page.locator('#goods')).toBeVisible();
+            await expect(page.locator('main')).toContainText('Pesanan klien');
+            await page.locator('[data-act=cycle]').click();
+            await expect(page.getByRole('dialog', { name: 'Status proyek' })).toBeVisible();
+            await page.keyboard.press('Escape');
+        }
+    }
+    if (!costs) {
+        await expect(sections).not.toContainText('Biaya & pembelian');
+        expect((await page.goto(`/projects/${id}/costs`))?.status()).toBe(403);
+    }
+    expect(problems.filter((p) => !p.includes('403'))).toEqual([]);
+}
 function expectRegistryReached(visited: string[], skip: (page: ReturnType<typeof registry>[number]) => boolean): void {
     const missing: string[] = [];
     for (const entry of registry()) {
@@ -377,28 +386,36 @@ function expectRegistryReached(visited: string[], skip: (page: ReturnType<typeof
  * J11 as the Owner does it: an Admin Operasional for C002 without the Pembelian toggle (the demo admin has it), who then signs
  * in with the temporary password and must choose a new one (S-03). Returns the page of the new user, in its own context.
  */
-async function newRestrictedAdmin(browser: Browser, owner: Page, testInfo: TestInfo): Promise<Page> {
+async function newRestrictedAdmin(
+    browser: Browser,
+    owner: Page,
+    testInfo: TestInfo,
+): Promise<{ page: Page; password: string }> {
     await owner.goto('/settings/users');
     if (owner.url().endsWith('/user/confirm-password')) {
         await owner.getByLabel('Kata sandi', { exact: true }).fill(demo.password);
         await owner.getByRole('button', { name: 'Konfirmasi' }).click();
     }
-    await expect(owner.getByRole('heading', { level: 1, name: 'Pengguna' })).toBeVisible();
-    await owner.locator('[data-test="add-user"]').click();
-    const dialog = owner.getByRole('dialog');
-    const email = `terbatas-${testInfo.project.name}-${Date.now()}@example.test`;
-    await dialog.getByLabel('Nama').fill('Admin Terbatas');
-    await dialog.getByLabel('Email').fill(email);
-    await dialog.locator(`[data-test="company-${COMPANY}"]`).click();
-    const purchases = dialog.locator('[data-test="toggle.purchases"]');
-    if ((await purchases.getAttribute('aria-checked')) === 'true') {
-        await purchases.click();
-    }
-    await expect(purchases).toHaveAttribute('aria-checked', 'false');
-    await dialog.locator('[data-action="A-USR-01"]').click();
-    const temporary = ((await owner.locator('[data-test="temporary-password"]').textContent()) ?? '').trim();
-    expect(temporary).toMatch(/^[A-Za-z0-9]{14}$/);
 
+    await owner.locator('[data-act=user-edit]').filter({ hasText: 'Tambah pengguna' }).click();
+    const account = owner.getByRole('dialog', { name: 'Konfirmasi akun' });
+    if (await account.isVisible()) {
+        await account.locator('[name=password]').fill(demo.password);
+        await submit(account).click();
+    }
+    const form = owner.getByRole('dialog', { name: 'Tambah pengguna' });
+    const email = `admin-akses-${testInfo.project.name}-${Date.now()}@example.test`;
+    await field(form, 'name').fill('Admin Terbatas');
+    await field(form, 'email').fill(email);
+    for (const el of await form.locator('[name^=site-], [name^=grant-]').all()) await el.uncheck();
+    await form.getByLabel(companyName(COMPANY)).check();
+    await expect(field(form, 'grant-purchases')).not.toBeChecked();
+    await submit(form).click();
+    const secret = owner.getByRole('dialog', { name: 'Kata sandi sementara' }).locator('code');
+    await expect(secret).toBeVisible();
+    const temporary = (await secret.innerText()).trim();
+    expect(/^[A-Za-z0-9]{14}$/.test(temporary)).toBeTruthy();
+    await owner.keyboard.press('Escape');
     const use = testInfo.project.use;
     const context = await browser.newContext({
         // The browser fixture applies the project's stored session of the Owner unless told otherwise.
@@ -420,13 +437,35 @@ async function newRestrictedAdmin(browser: Browser, owner: Page, testInfo: TestI
     await expect(page).toHaveURL(/\/account\/password\/new$/);
     await page.goto('/projects');
     await expect(page).toHaveURL(/\/account\/password\/new$/);
-    await page.getByLabel('Kata sandi baru', { exact: true }).fill(`${demo.password}-baru`);
-    await page.getByLabel('Ulangi kata sandi baru').fill(`${demo.password}-baru`);
-    await page.getByRole('button', { name: actions['A-AUTH-04'].label }).click();
-    await expect(page).toHaveURL(/\/dashboard$/);
+    const password = `${demo.password}-baru`;
+    await page.getByLabel('Kata sandi baru', { exact: true }).fill(password);
+    await page.getByLabel('Ulangi kata sandi baru').fill(password);
+    await page.getByRole('button', { name: 'Simpan kata sandi' }).click();
+    await expect(page).toHaveURL(/\/dashboard(?:#beranda)?$/);
 
-    return page;
+    return { page, password };
 }
+
+test('T-UI-02 the document editor exposes named, working links', async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
+    const { documentId } = await ensureKeyData(page, testInfo);
+    const result = await visit(page, '/documents/' + documentId, watchProblems(page));
+    const editor = page.locator('#main .doc-h');
+    await expect(editor).toBeVisible();
+    await expect(editor.locator('a[href]').first()).toHaveAccessibleName(/Kembali ke daftar dokumen/);
+    for (const [key, name, target] of [
+        ['data', 'Data proyek', '/data'],
+        ['attachment', 'Berkas masuk', '/berkas'],
+    ] as const) {
+        const group = page.locator('#native-fields details[data-key=' + key + ']');
+        if (!(await group.evaluate((element) => element.hasAttribute('open')))) await group.locator('summary').click();
+        const link = group.getByRole('link', { name, exact: true });
+        await expect(link).toBeVisible();
+        expect((await link.getAttribute('href'))?.endsWith(target)).toBe(true);
+    }
+    expect(result.bad).toEqual([]);
+    expect(await deadControls(page, actionIds())).toEqual([]);
+});
 
 test.describe('T-UI-02 reachability', () => {
     // The data the first test makes is what the next one reads: they run in this order or not at all.
@@ -446,29 +485,10 @@ test.describe('T-UI-02 reachability', () => {
         await checkStages(page, created, true, problems);
 
         // The account menu: Profil & keamanan, Perangkat ini, Perusahaan, Pengguna, Riwayat aktivitas and Backup, then Keluar.
-        if (isPhone(page)) {
-            await openMenu(page);
-        }
-        await page.locator('[data-test="account-menu"]:visible').click();
-        expect(await page.getByRole('menuitem').allTextContents()).toEqual(
-            expect.arrayContaining([
-                'Profil & keamanan',
-                'Perangkat ini',
-                'Perusahaan',
-                'Pengguna',
-                'Riwayat aktivitas',
-                'Backup & Pemulihan',
-                'Keluar',
-            ]),
-        );
-        await page.keyboard.press('Escape');
-        if (isPhone(page)) {
-            await page.keyboard.press('Escape');
-        }
-
+        await checkAccount(page, true);
         const ids = [created, ...(await projectIds(page))];
         const menuPaths: Record<string, string> = {
-            Dokumen: '/documents',
+            'Arsip dokumen': '/documents',
             'Semua tagihan': '/invoices',
             'Piutang awal': '/opening-receivables',
             Pembelian: '/purchases',
@@ -481,7 +501,7 @@ test.describe('T-UI-02 reachability', () => {
             Supplier: '/suppliers',
             'Barang & Jasa': '/products',
             'Impor data': '/imports',
-            'Semua proyek': '/projects',
+            'Daftar proyek': '/projects',
         };
         const seeds = [
             '/dashboard',
@@ -500,7 +520,7 @@ test.describe('T-UI-02 reachability', () => {
                 '/settings/two-factor',
             ],
             ...made.extra,
-            ...(await recordPrintPaths(page)),
+            ...(await detailPaths(page, created, true)),
             ...ids.flatMap((id) => [
                 `/projects/${id}`,
                 ...STAGES.map((stage) => `/projects/${id}/${stage}`),
@@ -523,29 +543,19 @@ test.describe('T-UI-02 reachability', () => {
         test.setTimeout(420_000);
         expect(created, 'the Owner test makes the project this test reads').toBeGreaterThan(0);
         // A project of the other company, found as the Owner: out of the new Admin's scope.
-        await page.goto('/projects?q=Pemasangan+Jaringan');
-        const foreign = Number(
-            /(\d+)$/.exec(
-                (await page.locator('[data-test^="project-row-"]').first().getAttribute('data-test')) ?? '',
-            )![1],
-        );
 
-        const admin = await newRestrictedAdmin(browser, page, testInfo);
+        await selectCompany(page, 'C001');
+        await page.goto('/projects');
+        const foreignState = await state(page);
+        const target = foreignState.projects.find((p) => String(p.scope) === String(foreignState.company));
+        expect(target?.serverId).toBeGreaterThan(0);
+        const foreign = target!.serverId;
+        await selectCompany(page, COMPANY);
+        const { page: admin, password } = await newRestrictedAdmin(browser, page, testInfo);
         try {
             const problems = watchProblems(admin);
             await checkMenu(admin, ADMIN_MENU, problems);
-            if (isPhone(admin)) {
-                await openMenu(admin);
-            }
-            await admin.locator('[data-test="account-menu"]:visible').click();
-            const items = (await admin.getByRole('menuitem').allTextContents()).map((item) => item.trim());
-            expect(items).toEqual(expect.arrayContaining(['Profil & keamanan', 'Perangkat ini', 'Keluar']));
-            expect(items.join('|')).not.toMatch(/Perusahaan|Pengguna|Backup|Riwayat aktivitas/);
-            await admin.keyboard.press('Escape');
-            if (isPhone(admin)) {
-                await admin.keyboard.press('Escape');
-            }
-
+            await checkAccount(admin, false);
             await checkStages(admin, created, false, problems);
             const ids = [created, ...(await projectIds(admin, 1))];
             const seeds = [
@@ -563,7 +573,7 @@ test.describe('T-UI-02 reachability', () => {
                 '/stock/counts',
                 '/stock/records',
                 '/settings/password',
-                ...(await recordPrintPaths(admin)),
+                ...(await detailPaths(admin, created, false)),
                 ...ids.flatMap((id) => [
                     `/projects/${id}`,
                     ...STAGES.map((stage) => `/projects/${id}/${stage}`),
@@ -572,7 +582,7 @@ test.describe('T-UI-02 reachability', () => {
                     `/projects/${id}/deliveries/create`,
                 ]),
             ];
-            const { visited, bad } = await crawl(admin, seeds, problems);
+            const { visited, bad } = await crawl(admin, seeds, problems, password);
             expect(bad).toEqual([]);
             expect(visited.length).toBeGreaterThan(25);
             // What this Admin has no capability for is absent from the crawl and refused by address (403).

@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { ChevronsUpDown, LogOut, Search } from 'lucide-react';
+import { LogOut, Search } from 'lucide-react';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -12,6 +12,7 @@ import { useSidebar } from '@/components/ui/sidebar';
 import { requestOpenSearch } from '@/hooks/use-search-dialog';
 import { useInitials } from '@/hooks/use-initials';
 import { actions } from '@/lib/actions';
+import { Icon } from '@/components/native/icon';
 import { accountNav, visibleEntries } from '@/lib/navigation';
 import { logout } from '@/routes';
 
@@ -48,7 +49,7 @@ export function AccountMenu() {
                                 <b className="clip">{auth.user.name} </b>
                                 <small className="clip">{auth.user.role_label}</small>
                             </span>
-                            <ChevronsUpDown className="i i-s" aria-hidden />
+                            <Icon name="chev-up" />
                         </>
                     )}
                 </button>

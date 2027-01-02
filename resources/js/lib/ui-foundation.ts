@@ -1,8 +1,7 @@
 import type { ActionId, Confirmation } from '@/lib/actions';
 import { actions } from '@/lib/actions';
 import { formatDate, parseDateCompact, todayWib } from '@/lib/format';
-import type { AccountEntry, NavEntry } from '@/lib/navigation';
-import { accountNav, canStartProject, mainNav, newProjectBlockedReason, visibleEntries } from '@/lib/navigation';
+import { canStartProject, newProjectBlockedReason } from '@/lib/navigation';
 import { dashboard } from '@/routes';
 import type { Auth, ScopedCompany } from '@/types/auth';
 
@@ -73,8 +72,8 @@ export const JOGJA_A11Y_TARGET_POLICY = {
 /** Prevents duplicating primary CTAs across topbar and page header or embedding internal IDs in UI labels. */
 export const JOGJA_NEW_PROJECT_CTA_POLICY = {
     showInTopbar: false,
-    globalTriggers: ['sidebar', 'command-palette'] as const,
-    pageTriggerScreens: ['projects-index', 'dashboard-empty'] as const,
+    globalTriggers: ['command-palette'] as const,
+    pageTriggerScreens: ['projects-index', 'dashboard'] as const,
 } as const;
 
 const INTERNAL_AUDIT_TOKEN_RE =
@@ -1067,124 +1066,3 @@ export const JOGJA_DOCUMENT_ORIGIN_CATALOG = {
         { kind: 'other', label: 'Dokumen lain' },
     ],
 } as const;
-
-/* -------------------------------------------------------------------------- */
-/* Canonical 7-group navigation architecture                                  */
-/* -------------------------------------------------------------------------- */
-
-export type ProposedNavGroupId =
-    'beranda' | 'proyek' | 'tagihan' | 'pembelian-stok' | 'laporan' | 'data' | 'pengaturan';
-
-export type ProposedNavItem = (NavEntry | AccountEntry) & {
-    actionView?: ActionView;
-};
-
-export type ProposedNavGroup = {
-    id: ProposedNavGroupId;
-    title: string;
-    items: ProposedNavItem[];
-};
-
-function pickMain(match: { activePrefix?: string; command?: 'new-project' }, label?: string): ProposedNavItem {
-    const found = mainNav.find((entry) =>
-        match.command ? entry.command === match.command : entry.activePrefix === match.activePrefix,
-    );
-    if (!found) {
-        throw new Error(`Missing mainNav entry for ${match.command ?? match.activePrefix}`);
-    }
-
-    return label ? { ...found, title: label } : { ...found };
-}
-
-function pickAccount(activePrefix: string, label?: string): ProposedNavItem {
-    const found = accountNav.find((entry) => entry.activePrefix === activePrefix);
-    if (!found) {
-        throw new Error(`Missing accountNav entry for ${activePrefix}`);
-    }
-
-    return label ? { ...found, title: label } : { ...found };
-}
-
-/**
- * Canonical 7-group navigation layout:
- * 1. Beranda, 2. Proyek, 3. Tagihan, 4. Pembelian & Stok, 5. Laporan, 6. Data, 7. Pengaturan.
- * Separates *Saldo piutang awal* (`/opening-receivables`) from *Laporan piutang* (`/reports/receivables`),
- * and exposes *Pengguna* and *Backup & Pemulihan* inside Pengaturan for authorized users.
- */
-export function buildProposedNavGroups(): ProposedNavGroup[] {
-    return [
-        {
-            id: 'beranda',
-            title: 'Beranda',
-            items: [pickMain({ activePrefix: '/dashboard' })],
-        },
-        {
-            id: 'proyek',
-            title: 'Proyek',
-            items: [
-                pickMain({ command: 'new-project' }),
-                pickMain({ activePrefix: '/projects' }),
-                pickMain({ activePrefix: '/documents' }),
-            ],
-        },
-        {
-            id: 'tagihan',
-            title: 'Tagihan',
-            items: [
-                pickMain({ activePrefix: '/invoices' }),
-                pickMain({ activePrefix: '/opening-receivables' }, 'Saldo piutang awal'),
-            ],
-        },
-        {
-            id: 'pembelian-stok',
-            title: 'Pembelian & Stok',
-            items: [pickMain({ activePrefix: '/purchases' }), pickMain({ activePrefix: '/stock' })],
-        },
-        {
-            id: 'laporan',
-            title: 'Laporan',
-            items: [
-                pickMain({ activePrefix: '/reports/receivables' }, 'Laporan piutang'),
-                pickMain({ activePrefix: '/reports/sales' }),
-                pickMain({ activePrefix: '/reports/project-profit' }),
-                pickMain({ activePrefix: '/reports/stock-value' }),
-            ],
-        },
-        {
-            id: 'data',
-            title: 'Data',
-            items: [
-                pickMain({ activePrefix: '/clients' }),
-                pickMain({ activePrefix: '/suppliers' }),
-                pickMain({ activePrefix: '/products' }),
-                pickMain({ activePrefix: '/imports' }),
-            ],
-        },
-        {
-            id: 'pengaturan',
-            title: 'Pengaturan',
-            items: [
-                pickAccount('/settings'),
-                pickAccount('/device'),
-                pickAccount('/settings/companies'),
-                pickAccount('/settings/users'),
-                pickAccount('/settings/activity'),
-                pickAccount('/settings/backups'),
-            ],
-        },
-    ];
-}
-
-/** Filters the 7 canonical navigation groups by user permissions, company scope, and action availability. */
-export function visibleProposedNavigation(auth: Auth, companies: ScopedCompany[]): ProposedNavGroup[] {
-    return buildProposedNavGroups()
-        .map((group) => ({
-            ...group,
-            items: visibleEntries(group.items, auth, companies).map((item) =>
-                'command' in item && item.command === 'new-project'
-                    ? { ...item, actionView: newProjectActionView(auth, companies) }
-                    : item,
-            ),
-        }))
-        .filter((group) => group.items.length > 0);
-}

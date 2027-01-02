@@ -33,6 +33,9 @@
                         "status"
                     ]
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "suppliers": {
                     "type": "object",
                     "properties": {
@@ -113,6 +116,7 @@
             "required": [
                 "canManage",
                 "filters",
+                "pinnedProjects",
                 "suppliers"
             ]
         },
@@ -141,6 +145,9 @@
                         "status"
                     ]
                 },
+                "pinnedProjects": {
+                    "type": "array"
+                },
                 "suppliers": {
                     "type": "object",
                     "properties": {
@@ -221,6 +228,7 @@
             "required": [
                 "canManage",
                 "filters",
+                "pinnedProjects",
                 "suppliers"
             ]
         }

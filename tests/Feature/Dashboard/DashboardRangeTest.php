@@ -7,7 +7,6 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Inertia\Testing\AssertableInertia;
 use Tests\Support\BillingActions;
 use Tests\Support\DeliveryScenario;
 use Tests\Support\SchemaCheck;
@@ -48,7 +47,7 @@ beforeEach(function () {
 
 function dashboardProps(string $query = ''): array
 {
-    return test()->get('/dashboard'.$query)->assertOk()->viewData('page')['props'];
+    return test()->dashboardContract('/dashboard'.$query);
 }
 
 test('T-DASH-02 every preset resolves to its inclusive dates and its comparison window', function () {
@@ -189,7 +188,14 @@ test('T-DASH-02 Admin Operasional never receives the period, the series or the o
     $admin = User::factory()->admin()->create();
     $admin->companies()->sync([$this->s->company->id]);
     $this->actingAs($admin);
-    $this->get('/dashboard?periode=kustom&dari=2026-05-01&sampai=2026-05-31')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+    $html = $this->get('/dashboard')->assertOk()->getContent();
+    expect(preg_match('~<script type="application/json" id="jogja-state">(.*?)</script>~s', $html, $match))->toBe(1);
+    $boot = json_decode($match[1], true, 512, JSON_THROW_ON_ERROR);
+    expect($boot['props']['composition'])->toBe('admin')
+        ->and($boot['actor']['grants'])->toBe([(string) $this->s->company->id])
+        ->and(array_column($boot['state']['companies'], 'id'))->toBe([(string) $this->s->company->id])
+        ->and(array_intersect(['period', 'series', 'aging', 'orders', 'procurement', 'inventory', 'figures', 'chart'], array_keys($boot['props'])))->toBe([]);
+    $this->dashboardContract('/dashboard?periode=kustom&dari=2026-05-01&sampai=2026-05-31', fn ($page) => $page
         ->where('composition', 'admin')->missing('period')->missing('series')->missing('aging')->missing('orders')
         ->missing('procurement')->missing('inventory')->missing('figures')->missing('chart'));
 })->group('T-DASH-02');
@@ -204,8 +210,29 @@ test('T-DASH-02 the owner page runs a bounded number of queries, whatever the ra
         DB::disableQueryLog();
     }
     // The first request also warms per-request lookups; a two-year range of daily facts costs no more than a year.
-    expect(max($counts))->toBeLessThanOrEqual(80)
+    expect(min($counts))->toBeGreaterThan(0)
+        ->and(max($counts))->toBeLessThanOrEqual(80)
         ->and($counts['?periode=kustom&dari=2024-06-11&sampai=2026-06-10'])->toBe($counts['?periode=tahun']);
+})->group('T-DASH-02');
+
+test('T-DASH-02 direct HTML stays within the same query budget without embedding duplicate figures', function () {
+    $counts = [];
+    foreach (['', '?periode=tahun', '?periode=kustom&dari=2024-06-11&sampai=2026-06-10'] as $query) {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $response = $this->get('/dashboard'.$query)->assertOk();
+        $counts[] = count(DB::getQueryLog());
+        DB::disableQueryLog();
+        expect(preg_match('~<script type="application/json" id="jogja-state">(.*?)</script>~s', $response->getContent(), $match))->toBe(1);
+        $boot = json_decode($match[1], true, 512, JSON_THROW_ON_ERROR);
+        expect($boot['page'])->toBe('dashboard')
+            ->and($boot['state']['projects'])->not->toBeEmpty()
+            ->and($boot['state']['companies'])->not->toBeEmpty()
+            ->and(array_intersect(['figures', 'series', 'aging'], array_keys($boot['props'])))->toBe([]);
+    }
+    expect(min($counts))->toBeGreaterThan(0)
+        ->and(max($counts))->toBeLessThanOrEqual(80)
+        ->and($counts[2])->toBe($counts[1]);
 })->group('T-DASH-02');
 
 test('T-DASH-02 the props of both compositions and the published examples follow contracts/dashboard.schema.json', function () {
@@ -215,9 +242,10 @@ test('T-DASH-02 the props of both compositions and the published examples follow
         // The shared workspace is checked independently from the strict dashboard data schema.
         expect(array_keys($props['workspace']))->toBe(['active', 'company', 'recent'])
             ->and($props['workspace']['active'])->toBeNull()
-            ->and($props['workspace']['recent'])->toBeArray();
+            ->and($props['workspace']['recent'])->toBeArray()
+            ->and($props['pinnedProjects'])->toBe([]);
 
-        return collect($props)->except(['errors', 'name', 'auth', 'companies', 'companyFilter', 'sidebarOpen', 'workspace'])->all();
+        return collect($props)->except(['errors', 'name', 'auth', 'companies', 'companyFilter', 'sidebarOpen', 'workspace', 'pinnedProjects'])->all();
     };
 
     expect(SchemaCheck::errors($schema, $page()))->toBe([])
