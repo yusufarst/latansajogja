@@ -77,13 +77,14 @@ async function openQuotationDraft(page: Page, projectId: number): Promise<number
     return Number(/documents\/(\d+)/.exec(page.url())![1]);
 }
 
-/** Below 1280 px the editor has the tabs Data and Pratinjau. */
-async function showTab(page: Page, name: 'Data' | 'Pratinjau'): Promise<void> {
-    // Only a draft has the tabs; a final shows its data and preview together.
-    const tab = page.getByRole('tab', { name });
-    if (isPhone(page) && (await tab.count()) > 0) {
+/* Draft data and final metadata are separate panels. Both must keep the same PDF mounted. */
+async function showTab(page: Page, name: 'Data' | 'Keterangan' | 'Pratinjau'): Promise<void> {
+    if (isPhone(page)) {
+        const tab = page.getByRole('tab', { name, exact: true });
         await tab.click();
+        await expect(tab).toHaveAttribute('aria-selected', 'true');
     }
+    await expect(page.locator(name === 'Pratinjau' ? '#doc-panel-preview' : '#doc-panel-data')).toBeVisible();
 }
 
 /** The preview is drawn by pdf.js: the page indicator and at least one canvas appear. */
@@ -105,6 +106,12 @@ async function finalize(page: Page): Promise<string> {
     await dialog.getByRole('button', { name: 'Finalkan Penawaran' }).click();
     await expect(page.getByText(/Penawaran difinalkan — LJ\/C002\/PNW\//)).toBeVisible();
     await expect(page.locator('[data-test="document-status"]')).toHaveText('Final');
+    if (isPhone(page)) {
+        await expect(page.getByRole('tab', { name: 'Pratinjau' })).toHaveAttribute('aria-selected', 'true');
+        await expect(page.locator('#doc-panel-preview')).toBeVisible();
+        await expect(page.locator('#doc-panel-data')).toBeHidden();
+    }
+    await expect(page.locator('[data-test="download-pdf"]')).toBeVisible();
     const number = (await page.locator('[data-test="document-number"]').textContent()) ?? '';
     expect(number).toMatch(/^LJ\/C002\/PNW\/\d{4}\/\d+$/);
 
@@ -255,6 +262,7 @@ test.describe('T-DOC-04 Unduh, Cetak and Bagikan', () => {
     test('T-DOC-04 Cetak prints from a hidden same-origin frame of the preview', async ({ page }, testInfo) => {
         test.setTimeout(90_000);
         const { documentId } = await finalQuotation(page, testInfo, 'Cetak');
+        await showTab(page, 'Keterangan');
         // Where the frame cannot print the PDF opens in a new tab (P-PRINT); both outcomes keep the page usable.
         await page.getByRole('button', { name: 'Cetak', exact: true }).click();
         const frame = page.locator('iframe#print-frame');
@@ -269,6 +277,7 @@ test.describe('T-DOC-04 Unduh, Cetak and Bagikan', () => {
             Object.defineProperty(navigator, 'canShare', { value: () => false, configurable: true });
         });
         await finalQuotation(page, testInfo, 'Tanpa bagikan');
+        await showTab(page, 'Keterangan');
         await expect(page.locator('[data-test="download-pdf"]')).toBeVisible();
         await expect(page.getByRole('button', { name: 'Bagikan', exact: true })).toHaveCount(0);
     });
@@ -288,6 +297,7 @@ test.describe('T-DOC-04 Unduh, Cetak and Bagikan', () => {
             });
         });
         await finalQuotation(page, testInfo, 'Bagikan');
+        await showTab(page, 'Keterangan');
         await page.getByRole('button', { name: 'Bagikan', exact: true }).click();
         await expect
             .poll(() => page.evaluate(() => (window as unknown as { __shared?: unknown }).__shared))
@@ -302,7 +312,7 @@ test.describe('T-DOC-05 revising and voiding', () => {
         test.setTimeout(90_000);
         const { documentId, number } = await finalQuotation(page, testInfo, 'Revisi');
 
-        await openMenuItem(page, /^Revisi/);
+        await page.getByRole('button', { name: 'Buat revisi', exact: true }).click();
         const dialog = page.getByRole('dialog');
         await expect(dialog).toContainText(`Buat revisi Penawaran ${number}?`);
         await expect(dialog).toContainText('Versi saat ini tetap berlaku sampai revisi difinalkan.');
@@ -323,6 +333,7 @@ test.describe('T-DOC-05 revising and voiding', () => {
         // The first version still stands, and a second revision is refused with its reason.
         await page.goto(`/documents/${documentId}`);
         await expect(page.locator('[data-test="document-status"]')).toHaveText('Final');
+        await showTab(page, 'Keterangan');
         await expect(page.locator('[data-test="revision-draft-note"]')).toContainText('Sudah ada draf revisi.');
         await page.locator('[data-test="overflow-menu"]').click();
         await expect(page.getByRole('menuitem', { name: /^Revisi/ })).toBeDisabled();
@@ -346,6 +357,7 @@ test.describe('T-DOC-05 revising and voiding', () => {
 
         await expect(page.getByText(`Penawaran ${number} dibatalkan.`)).toBeVisible();
         await expect(page.locator('[data-test="document-status"]')).toHaveText('Batal');
+        await showTab(page, 'Keterangan');
         await expect(page.locator('[data-test="void-reason"]')).toHaveText('Klien membatalkan permintaan penawaran.');
         await expect(page.locator('[data-test="document-number"]')).toHaveText(number);
         await expect(page.getByRole('button', { name: 'Cetak', exact: true })).toBeVisible();

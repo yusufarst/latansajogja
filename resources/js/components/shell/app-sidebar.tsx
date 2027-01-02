@@ -1,3 +1,4 @@
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { Link, usePage } from '@inertiajs/react';
 import { Folder, PanelLeft, Search } from 'lucide-react';
 import { AccountMenu } from '@/components/shell/account-menu';
@@ -18,10 +19,12 @@ const shortcutHint = (): string =>
     typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘K' : 'Ctrl K';
 
 export function WorkspaceSearch() {
+    const iconOnly = useMediaQuery('(max-width: 1180px)');
     return (
         <button
             type="button"
             data-test="nav-search"
+            aria-label={iconOnly ? 'Cari di Latansa Jogja' : undefined}
             className="cmd"
             aria-keyshortcuts="Control+K Meta+K"
             onClick={() => requestOpenSearch(false)}

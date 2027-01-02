@@ -1651,3 +1651,182 @@
         flex-shrink: 0;
     }
 }
+
+.ringkas .company-studio .template-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    border-top: 1px solid var(--line-2);
+    gap: 8px;
+}
+.ringkas .company-studio .template-row a {
+    min-width: 0;
+    border-top: 0;
+}
+.ringkas .company-studio .template-row .ib {
+    justify-content: center;
+    padding: 0;
+}
+.ringkas .main .ph:has(.variant-back) .ph-l {
+    position: relative;
+    min-width: 0;
+    padding-inline-start: 38px;
+}
+.ringkas .main .ph .variant-back {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    border: 0;
+    background: transparent;
+    color: var(--ink-2);
+}
+.ringkas .main .ph:has(.variant-back) .ph-c {
+    color: var(--ink-2);
+}
+.ringkas .variant-detail .card-h {
+    align-items: center;
+    flex-wrap: wrap;
+    min-height: 46px;
+    padding: 8px 16px;
+    gap: 8px;
+    border-bottom: 1px solid var(--line-2);
+}
+.ringkas .variant-detail .card-h h2 {
+    overflow-wrap: anywhere;
+}
+.ringkas .variant-detail .card-b {
+    padding: 12px 16px;
+}
+.ringkas .variant-detail .facts,
+.ringkas .variant-dialog .facts {
+    grid-template-columns: 150px minmax(0, 1fr);
+}
+.ringkas .variant-detail .tb {
+    width: 100%;
+}
+.ringkas .variant-detail #template-history {
+    scroll-margin-block-start: 80px;
+}
+.ringkas .variant-detail .tb td.acts {
+    text-align: right;
+    white-space: nowrap;
+}
+.ringkas .template-menu {
+    width: 202px;
+}
+.ringkas dialog.dlg.variant-dialog {
+    margin: auto;
+    width: min(566px, 100%);
+    max-height: min(92dvh, 840px);
+    padding: 0;
+}
+.ringkas dialog.dlg.variant-version {
+    width: min(520px, 100%);
+}
+.ringkas .variant-dialog .dlg-b {
+    display: grid;
+    gap: 14px;
+}
+.ringkas .variant-dialog .field {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+.ringkas .variant-dialog select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    text-overflow: ellipsis;
+}
+.ringkas .variant-dialog .dlg-h h2,
+.ringkas .variant-dialog .facts dt {
+    overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+    .ringkas .main .ph:has(.variant-back) {
+        padding-block: 0;
+        margin: 0 0 12px;
+        background: transparent;
+        border: 0;
+    }
+    .ringkas .main .ph:has(.variant-back) .ph-t {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        min-height: 0;
+        gap: 8px;
+        padding: 0;
+    }
+    .ringkas .main .ph:has(.variant-back) .ph-l {
+        padding-inline-start: 52px;
+        min-height: 44px;
+    }
+    .ringkas .main .ph:has(.variant-back) .row-w {
+        padding: 0;
+        margin: 0;
+        min-height: 0;
+    }
+    .ringkas .variant-detail .card-h,
+    .ringkas .variant-detail .card-b {
+        padding-inline: 12px;
+    }
+    .ringkas .variant-detail .card-h h2 {
+        flex-basis: 100%;
+    }
+    .ringkas .variant-detail .facts,
+    .ringkas .variant-dialog .facts {
+        grid-template-columns: minmax(96px, 38%) minmax(0, 1fr);
+    }
+    .ringkas .variant-detail .tb,
+    .ringkas .variant-detail .tb tbody {
+        display: block;
+        min-width: 0;
+    }
+    .ringkas .variant-detail .tb thead,
+    .ringkas .variant-detail .tb td.num {
+        display: none;
+    }
+    .ringkas .variant-detail .tb tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 4px 8px;
+        padding: 12px;
+    }
+    .ringkas .variant-detail .tb tr > * {
+        display: block;
+        min-width: 0;
+        padding: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        border: 0;
+        grid-column: 1;
+    }
+    .ringkas .variant-detail .tb tr td.acts {
+        grid-column: 2;
+        grid-row: 1 / span 3;
+    }
+    .ringkas dialog.dlg.variant-dialog {
+        margin: auto 0 0;
+        width: 100%;
+        max-width: 100%;
+        border-radius: 8px 8px 0 0;
+    }
+    .ringkas .variant-dialog .dlg-f button {
+        flex: 1 0 auto;
+    }
+    .ringkas [data-radix-popper-content-wrapper]:has(> .template-menu) {
+        inset: auto 0 0 !important;
+        transform: none !important;
+        width: 100%;
+        min-width: 0 !important;
+    }
+    .ringkas .template-menu {
+        width: 100%;
+        max-width: 100%;
+        border-radius: 8px 8px 0 0;
+    }
+    .ringkas .template-menu [role='menuitem'] {
+        min-height: 44px;
+    }
+}

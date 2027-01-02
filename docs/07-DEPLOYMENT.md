@@ -37,7 +37,7 @@ flowchart LR
   H -->|"yes"| TR["Traefik switches traffic, old container stops"]
   H -->|"no"| KEEP["Old container keeps serving, deploy marked failed"]
   TR --> SM["smoke.yml and app:integrity in the deploy log"]
-  SM -->|"failure"| RB["Revert the release PR"]
+  SM -->|"failure"| RB["Hold writes and check compatibility under §7"]
 ```
 
 ### Workflows
@@ -166,10 +166,13 @@ Owned by [10-DATA-PROTECTION](10-DATA-PROTECTION.md): packages, schedule and ret
 
 ## 7. Rollback
 
+The previous integrity reader passed eight checks on a synthetic upgraded schema. A separate rehearsal showed that its backup selector found the final PDF but neither signed version. The candidate selected all three files. After a signed upload or new numbering configuration, keep the compatible backup worker and number guard in place and repair forward. An earlier image alone cannot establish safe recovery. Before reopening writes verify both image versions, authenticated smoke, PDF and signed-version hashes, numbering continuity, company boundaries and sibling health.
+
 | Situation | Action |
 | --- | --- |
-| Bad code, schema unchanged or expanded | Revert the release pull request (previous digest in `deploy/Dockerfile`); expand-only migrations keep the old code working ([03 §8](03-DATABASE.md#8-migrations-seeding-and-rollback)) |
-| Health check fails | Nothing to do for users: the old container keeps serving; fix forward |
+| Failed candidate before new writes | Confirm the old version can still serve the recorded schema, identities, and files. If safe, restore the previously recorded digest pair for web and ops through the protected release path. Keep the database and persistent storage in place. |
+| Writes after cutover or uncertain compatibility | Keep writes and queue consumption on hold. Preserve current data, verify the full backup and repair forward. Never restore a pre-release database over subsequent activity. |
+| Health check fails | Verify which version is still serving and whether the old worker is safe. Preserve healthy routing, limit writes and repair forward. |
 | Migration defect | Fix forward with a new migration; never `migrate:rollback`, `migrate:fresh` or `db:wipe` in production |
 | First release fails | Stop the `latansajogja` application in Coolify; nothing else on the server changes |
 | Data damaged | Real data loss procedure (§6); a failed deployment never triggers a restore |

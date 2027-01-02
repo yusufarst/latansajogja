@@ -184,7 +184,10 @@ test.describe('J2 and J3 a job, its items and its quotation', () => {
         expect(response.headers()['content-type']).toContain('application/pdf');
         expect((await response.body()).subarray(0, 4).toString('latin1')).toBe('%PDF');
         if (isPhone(page)) {
-            await page.getByRole('button', { name: 'Bagikan' }).click();
+            const infoTab = page.getByRole('tab', { name: 'Keterangan', exact: true });
+            await infoTab.click();
+            await expect(infoTab).toHaveAttribute('aria-selected', 'true');
+            await page.getByRole('button', { name: 'Bagikan', exact: true }).click();
             await expect
                 .poll(() => page.evaluate(() => (window as unknown as { __shared?: unknown }).__shared))
                 .toMatchObject({ types: ['application/pdf'] });

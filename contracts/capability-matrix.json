@@ -4214,6 +4214,7 @@
             "handler": "Settings\\CompanyDocumentTextController@update",
             "frontend": [
                 "resources/js/components/companies/company-studio.tsx",
+                "resources/js/components/companies/template-detail.tsx",
                 "resources/js/components/companies/texts-tab.tsx"
             ],
             "endpoints": [
@@ -8457,8 +8458,8 @@
             "recovery": "Restore the file from backup; never re-render a final silently.",
             "handler": "DocumentDownloadController",
             "frontend": [
-                "resources/js/components/documents/final-panel.tsx",
                 "resources/js/components/documents/pack/document-row.tsx",
+                "resources/js/pages/documents/show.tsx",
                 "resources/js/types/document.ts"
             ],
             "endpoints": [

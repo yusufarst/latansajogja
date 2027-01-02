@@ -1473,12 +1473,60 @@ html.ringkas body,
     border-radius: var(--r-l);
     font-family: inherit;
 }
+/* V3 #toasts. Only a toast's visible actions intercept pointer input. */
+.ringkas [data-sonner-toaster][data-x-position='center'] {
+    pointer-events: none;
+    bottom: max(var(--offset-bottom, 16px), env(safe-area-inset-bottom));
+}
 .ringkas [data-sonner-toast][data-styled='true'] {
     font: inherit;
+    font-size: var(--type-text, 13px);
+    font-weight: 400;
     border-radius: var(--r-l);
     border: 1px solid var(--line);
     box-shadow: var(--shadow-surface);
-    min-height: 42px;
+    color: var(--ink);
+    background: var(--popover);
+    min-height: 44px;
+    padding: 8px 4px 8px 12px;
+    pointer-events: none;
+}
+.ringkas [data-sonner-toast][data-styled='true'] [data-content] {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    flex: 1;
+}
+.ringkas [data-sonner-toast][data-styled='true'] [data-title] {
+    font: inherit;
+    font-weight: 500;
+    line-height: 1.4;
+}
+.ringkas [data-sonner-toast][data-visible='true']:not([data-removed='true']) :is(a, button) {
+    pointer-events: auto;
+}
+.ringkas [data-sonner-toast][data-styled='true'] [data-close-button] {
+    position: static;
+    transform: none;
+    height: 32px;
+    width: 32px;
+    flex: none;
+    border: 0;
+    color: var(--ink-3);
+    background: transparent;
+    order: 2;
+    border-radius: var(--r-s);
+}
+.ringkas [data-sonner-toast][data-styled='true'] [data-close-button]:hover {
+    background: var(--tonal);
+}
+@media (max-width: 900px), (pointer: coarse) {
+    .ringkas [data-sonner-toaster][data-x-position='center'] {
+        bottom: max(var(--mobile-offset-bottom, 16px), env(safe-area-inset-bottom));
+    }
+    .ringkas [data-sonner-toast][data-styled='true'] :is([data-close-button], [data-button]) {
+        min-width: 44px;
+        min-height: 44px;
+    }
 }
 .ringkas :is([data-slot='alert'], [role='alert']) {
     overflow-wrap: anywhere;

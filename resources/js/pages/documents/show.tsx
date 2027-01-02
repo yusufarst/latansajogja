@@ -1,5 +1,5 @@
-import { Link, router } from '@inertiajs/react';
-import { ChevronDown, ChevronLeft, ClipboardCheck, EllipsisVertical } from 'lucide-react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { ChevronDown, ChevronLeft, ClipboardCheck, Download, EllipsisVertical, Pencil } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import DocumentController from '@/actions/App/Http/Controllers/DocumentController';
@@ -14,6 +14,7 @@ import { PdfPreview } from '@/components/documents/pdf-preview';
 import { ReasonDialog } from '@/components/documents/reason-dialog';
 import { useDocumentForm } from '@/components/documents/use-document-form';
 import { useLeaveGuard } from '@/components/projects/item-grid/use-item-grid';
+import { ProjectTitle } from '@/components/projects/project-title';
 import { CompanyBadge } from '@/components/projects/badges';
 import { Button } from '@/components/ui/button';
 import {
@@ -43,16 +44,20 @@ export default function DocumentShow(props: DocumentShowProps) {
 
 function Editor(props: DocumentShowProps) {
     const { document, project, company, availability, back } = props;
-    const wide = useMediaQuery('(min-width: 1024px)');
+    const { workspace } = usePage().props;
+    const draft = document.status === 'draft';
+    const wide = useMediaQuery(draft ? '(min-width: 1024px)' : '(min-width: 761px)');
     const tablet = useMediaQuery('(min-width: 768px)');
-    const [tab, setTab] = useState<Tab>('data');
+    // Finalizing the same document ID must open the issued sheet, even from the draft's Data tab.
+    const [draftTab, setDraftTab] = useState<Tab>('data');
+    const [issuedTab, setIssuedTab] = useState<Tab>('preview');
+    const [tab, setTab] = draft ? ([draftTab, setDraftTab] as const) : ([issuedTab, setIssuedTab] as const);
     const [dialog, setDialog] = useState<Dialog>(null);
     const [busy, setBusy] = useState(false);
     const [failure, setFailure] = useState<string | undefined>(undefined);
     // One client_uuid per confirmation, made when the dialog opens and kept for a retry (§9.3).
     const uuid = useRef('');
 
-    const draft = document.status === 'draft';
     const save = availability['A-DOC-05'];
     const finalize = availability['A-DOC-06'];
     const remove = availability['A-DOC-12'];
@@ -130,7 +135,9 @@ function Editor(props: DocumentShowProps) {
     const confirmVoid = (reason: string) =>
         send((options) => router.post(VoidDocumentController.url(document.id), { reason }, options));
 
-    const hasMenu = (draft && remove.visible) || (!draft && (revise.visible || voidAction.visible));
+    const canRevise = !draft && revise.visible && revise.enabled;
+    const hasMenu =
+        (draft && remove.visible) || (!draft && ((revise.visible && !revise.enabled) || voidAction.visible));
     const menuItems = draft ? (
         remove.visible && (
             <DropdownMenuItem
@@ -143,7 +150,7 @@ function Editor(props: DocumentShowProps) {
         )
     ) : (
         <>
-            {revise.visible && (
+            {revise.visible && !revise.enabled && (
                 <DropdownMenuItem
                     disabled={!revise.enabled}
                     data-action="A-DOC-10"
@@ -207,6 +214,27 @@ function Editor(props: DocumentShowProps) {
             </DropdownMenuContent>
         </DropdownMenu>
     ) : undefined;
+
+    const issuedActions = !draft && (
+        <>
+            {canRevise ? (
+                <Button variant="outline" type="button" data-action="A-DOC-10" onClick={() => open('revise')}>
+                    <Pencil aria-hidden="true" />
+                    Buat revisi
+                </Button>
+            ) : revise.visible && props.revisionDraftId !== null ? (
+                <Button variant="outline" asChild>
+                    <Link href={DocumentController.show.url(props.revisionDraftId)}>Buka draf revisi</Link>
+                </Button>
+            ) : null}
+            <Button asChild className="min-h-11 md:min-h-9" data-action="A-DOC-08">
+                <a href={document.download_url} data-test="download-pdf">
+                    <Download aria-hidden="true" />
+                    {actions['A-DOC-08'].label}
+                </a>
+            </Button>
+        </>
+    );
 
     const saveButton = save.visible && draft && (
         <Button
@@ -318,55 +346,93 @@ function Editor(props: DocumentShowProps) {
             backHref={back?.href ?? projectsIndex()}
             hideBottomBar={Boolean(barVisible)}
             editor
-            topBarAction={tablet ? undefined : overflow}
+            workspaceTitle={
+                !draft && project && workspace.active === project.id ? <ProjectTitle showMenu /> : undefined
+            }
+            topBarAction={draft && !tablet ? overflow : undefined}
         >
             <div
                 className={cn(
                     'doc native-editor',
                     tab === 'preview' && 'to-sheet',
-                    !draft && 'native-final',
+                    !draft && 'native-final read',
                     !project && 'standalone-doc',
                 )}
             >
-                <header className="doc-h">
-                    <div className="doc-n">
-                        <h1>
-                            {document.type_label}
-                            {document.number && ' · ' + document.number}
-                        </h1>
-                        {context}
-                    </div>
-                    <div className="doc-a">
-                        {draft && props.readiness && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={inspectFields}
-                                data-test="inspect-fields"
-                                aria-label="Cek isian"
-                                title="Cek isian"
-                            >
-                                <ClipboardCheck aria-hidden />
-                                <span className="hidden sm:inline">Cek isian</span>
-                            </Button>
-                        )}
-                        {wide && finalizeButton}
-                        {tablet && overflow}
-                    </div>
-                </header>
-                <section aria-label="Status dokumen" className="native-document-status">
-                    {project && (
-                        <span className="text-muted-foreground" data-test="document-project">
-                            {project.number} · {project.title}
-                        </span>
-                    )}
-                    <CompanyBadge company={company} withName />
-                    <DocumentStatusBadge status={document.status} label={document.status_label} />
-                    {document.drift && document.status !== 'draft' && (
-                        <DriftBadge label={document.type === 'PO' ? 'Berbeda dengan data pembelian' : undefined} />
-                    )}
-                </section>
-
+                {!draft ? (
+                    <header className="doc-h">
+                        <Link
+                            href={back?.href ?? projectsIndex()}
+                            className="ib"
+                            aria-label={document.type === 'PO' ? 'Kembali ke pembelian' : 'Kembali ke proyek'}
+                            data-test={document.type === 'PO' ? 'back-to-purchase' : 'back-to-project'}
+                        >
+                            <ChevronLeft aria-hidden="true" className="i" />
+                        </Link>
+                        <div className="doc-n">
+                            <h1 className="clip" title={document.type_label}>
+                                {document.type_label}
+                                {document.number && <span className="sr-only">{' · ' + document.number}</span>}
+                            </h1>
+                            <div className="row issued-meta" aria-label="Status dokumen" role="region">
+                                <DocumentStatusBadge status={document.status} label={document.status_label} />
+                                <span className="num">{document.number}</span>
+                                {document.drift && (
+                                    <DriftBadge
+                                        label={document.type === 'PO' ? 'Berbeda dengan data pembelian' : undefined}
+                                    />
+                                )}
+                            </div>
+                        </div>
+                        <div className="doc-a">
+                            {wide && <div className="go row issued-actions">{issuedActions}</div>}
+                            {overflow}
+                        </div>
+                    </header>
+                ) : (
+                    <>
+                        <header className="doc-h">
+                            <div className="doc-n">
+                                <h1>
+                                    {document.type_label}
+                                    {document.number && ' · ' + document.number}
+                                </h1>
+                                {context}
+                            </div>
+                            <div className="doc-a">
+                                {draft && props.readiness && (
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={inspectFields}
+                                        data-test="inspect-fields"
+                                        aria-label="Cek isian"
+                                        title="Cek isian"
+                                    >
+                                        <ClipboardCheck aria-hidden />
+                                        <span className="hidden sm:inline">Cek isian</span>
+                                    </Button>
+                                )}
+                                {wide && finalizeButton}
+                                {tablet && overflow}
+                            </div>
+                        </header>
+                        <section aria-label="Status dokumen" className="native-document-status">
+                            {project && (
+                                <span className="text-muted-foreground" data-test="document-project">
+                                    {project.number} · {project.title}
+                                </span>
+                            )}
+                            <CompanyBadge company={company} withName />
+                            <DocumentStatusBadge status={document.status} label={document.status_label} />
+                            {document.drift && document.status !== 'draft' && (
+                                <DriftBadge
+                                    label={document.type === 'PO' ? 'Berbeda dengan data pembelian' : undefined}
+                                />
+                            )}
+                        </section>
+                    </>
+                )}
                 {wide && finalizeReason && (
                     <p id="finalize-reason" className="text-sm text-muted-foreground" data-test="finalize-reason">
                         {finalizeReason}
@@ -374,7 +440,7 @@ function Editor(props: DocumentShowProps) {
                 )}
 
                 <div className="doc-g" data-test="document-editor">
-                    {draft && !wide && (
+                    {!wide && (
                         <div
                             role="tablist"
                             aria-label="Bagian editor"
@@ -393,14 +459,22 @@ function Editor(props: DocumentShowProps) {
                                     className="-mb-px inline-flex min-h-11 items-center border-b-2 border-transparent px-4 py-2 text-sm font-medium text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=active]:border-primary data-[state=active]:text-foreground"
                                     onClick={() => setTab(value)}
                                     onKeyDown={(event) => {
-                                        if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
-                                            const next = value === 'data' ? 'preview' : 'data';
+                                        if (['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) {
+                                            event.preventDefault();
+                                            const next =
+                                                event.key === 'Home'
+                                                    ? 'data'
+                                                    : event.key === 'End'
+                                                      ? 'preview'
+                                                      : value === 'data'
+                                                        ? 'preview'
+                                                        : 'data';
                                             setTab(next);
                                             window.document.getElementById(`doc-tab-${next}`)?.focus();
                                         }
                                     }}
                                 >
-                                    {value === 'data' ? 'Data' : actions['A-DOC-04'].label}
+                                    {value === 'data' ? (draft ? 'Data' : 'Keterangan') : actions['A-DOC-04'].label}
                                 </button>
                             ))}
                         </div>
@@ -408,32 +482,49 @@ function Editor(props: DocumentShowProps) {
 
                     <div
                         id="doc-panel-data"
-                        role={draft && !wide ? 'tabpanel' : undefined}
-                        aria-labelledby={draft && !wide ? 'doc-tab-data' : undefined}
-                        className={cn('doc-l ins min-w-0', draft && !wide && tab !== 'data' && 'hidden')}
+                        role={!wide ? 'tabpanel' : undefined}
+                        aria-labelledby={!wide ? 'doc-tab-data' : undefined}
+                        className={cn('doc-l ins min-w-0', !wide && tab !== 'data' && 'hidden')}
                     >
                         <div className="ins-h">
-                            <h2>{draft ? 'Isian dokumen' : 'Rincian dokumen'}</h2>
+                            <h2>{draft ? 'Isian dokumen' : 'Keterangan dokumen'}</h2>
                             {dirty && (
                                 <span className="push" role="status">
                                     Belum disimpan
                                 </span>
                             )}
                         </div>
-                        <div className="ins-b">{dataPanel}</div>
+                        <div className="ins-b">
+                            {!draft && (
+                                <div className="issued-owner">
+                                    {project && (
+                                        <span data-test="document-project">
+                                            {project.number} · {project.title}
+                                        </span>
+                                    )}
+                                    <CompanyBadge company={company} withName />
+                                </div>
+                            )}
+                            {dataPanel}
+                        </div>
                     </div>
 
                     {/* One preview for every width: it stays mounted behind the Data tab, so a tab switch never redraws it. */}
                     <div
                         id="doc-panel-preview"
                         data-action="A-DOC-04"
-                        role={draft && !wide ? 'tabpanel' : undefined}
-                        aria-labelledby={draft && !wide ? 'doc-tab-preview' : undefined}
-                        className={cn('stage min-w-0', draft && !wide && tab !== 'preview' && 'hidden')}
+                        role={!wide ? 'tabpanel' : undefined}
+                        aria-labelledby={!wide ? 'doc-tab-preview' : undefined}
+                        className={cn('stage min-w-0', !wide && tab !== 'preview' && 'hidden')}
                     >
                         <PdfPreview url={document.preview_url} orientation={document.orientation} />
                     </div>
                 </div>
+                {!draft && !wide && (
+                    <div data-v3-dock="" className="doc-bb issued-actions">
+                        {issuedActions}
+                    </div>
+                )}
             </div>
 
             {barVisible && (

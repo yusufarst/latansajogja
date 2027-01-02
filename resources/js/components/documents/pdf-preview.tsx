@@ -339,9 +339,16 @@ export function PdfPreview({
                         </Button>
                     </div>
                     <Button asChild variant="outline" className="min-h-11 md:min-h-9">
-                        <a href={url} target="_blank" rel="noopener noreferrer" data-test="open-pdf">
+                        <a
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-test="open-pdf"
+                            aria-label="Buka PDF"
+                            title="Buka PDF"
+                        >
                             <ExternalLink aria-hidden="true" />
-                            Buka PDF
+                            <span className="open-pdf-text">Buka PDF</span>
                         </a>
                     </Button>
                 </div>

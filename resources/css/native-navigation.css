@@ -206,3 +206,257 @@
         min-height: 44px;
     }
 }
+
+/* The issued docFrame uses the immutable PDF first, with the same permission-bound version controls. */
+.ringkas .native-editor.native-final {
+    display: flex;
+    height: calc(100dvh - var(--bar, 54px));
+    min-height: 320px;
+    flex-direction: column;
+    background: var(--paper);
+}
+.ringkas .native-editor.native-final.standalone-doc {
+    height: 100dvh;
+}
+.ringkas .native-editor.native-final .doc-h {
+    display: flex;
+    position: relative;
+    inset: auto;
+    flex: none;
+    align-items: center;
+    min-height: 60px;
+    padding: 6px var(--pad, 16px);
+    gap: 8px;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+}
+.ringkas .native-editor.native-final .doc-n {
+    flex: 1;
+    min-width: 0;
+}
+.ringkas .native-editor.native-final h1.clip {
+    font-size: var(--type-title, 16px);
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+}
+.ringkas .native-final .issued-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+    font-size: var(--type-label, 12px);
+    color: var(--ink-2);
+}
+.ringkas .native-final .issued-meta .num {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.ringkas .native-final .issued-owner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    font-size: var(--type-label, 12px);
+    color: var(--ink-2);
+    padding-bottom: 12px;
+    overflow-wrap: anywhere;
+}
+.ringkas .native-editor.native-final .doc-g {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: min(var(--isi, 400px), 48%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+}
+.ringkas .native-editor.native-final .doc-g > .doc-l.ins:not(.hidden) {
+    display: block;
+    grid-area: auto;
+    min-height: 0;
+    overflow: auto;
+    border-right: 1px solid var(--line);
+}
+.ringkas .native-editor.native-final .doc-g > .stage:not(.hidden) {
+    display: flex;
+    grid-area: auto;
+    height: auto;
+    min-height: 0;
+    overflow: hidden;
+}
+.ringkas .native-editor.native-final .doc-g > .stage:not(.hidden) .stage-b {
+    min-height: 0;
+    overscroll-behavior: contain;
+}
+.ringkas .native-final .issued-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.ringkas .native-editor.native-final .doc-g .stage-h {
+    padding: 4px 12px;
+    align-items: center;
+    gap: 4px;
+    background: var(--desk);
+}
+.ringkas .native-editor.native-final .stage-h [data-test='open-pdf'] {
+    min-width: 36px;
+    padding-inline: 6px;
+}
+.ringkas .native-editor.native-final .stage-h [data-test='zoom-level'] {
+    min-width: 44px;
+}
+@media (max-width: 1023px), (pointer: coarse) {
+    .ringkas
+        .native-editor.native-final
+        :is(.doc-h > .ib, .issued-actions > *, [data-test='overflow-menu'], .stage-h button, .stage-h a) {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}
+@media (max-width: 1200px) {
+    .ringkas .native-final .open-pdf-text {
+        display: none;
+    }
+    .ringkas .native-editor.native-final .stage-h > div:has([data-test='zoom-level']) {
+        margin-inline-start: auto;
+    }
+    .ringkas .native-editor.native-final .stage-h [data-test='page-indicator']:only-child {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+        overflow: hidden;
+    }
+}
+@media (max-width: 760px) {
+    .ringkas .native-editor.native-final,
+    .ringkas .native-editor.native-final.standalone-doc {
+        height: calc(100dvh - var(--bar, 54px));
+    }
+    .ringkas .native-editor.native-final .doc-h {
+        padding: 4px 12px;
+        gap: 6px;
+        border-bottom: 0;
+    }
+    .ringkas .native-editor.native-final .doc-h > .ib {
+        flex: none;
+    }
+    .ringkas .native-editor.native-final .doc-g {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+    .ringkas .native-editor.native-final .doc-g > .hidden {
+        display: none;
+    }
+    .ringkas .native-editor.native-final .doc-g > .doc-l.ins:not(.hidden) {
+        border-right: 0;
+    }
+    .ringkas .native-editor.native-final .doc-g > [role='tablist'] {
+        display: flex;
+        min-height: 44px;
+        padding-inline: 4px;
+    }
+    .ringkas .native-editor.native-final [role='tab'] {
+        min-height: 44px;
+        padding-inline: 12px;
+    }
+    .ringkas .native-editor.native-final .doc-bb.issued-actions {
+        display: flex;
+        position: relative;
+        inset: auto;
+        flex: none;
+        border-top: 1px solid var(--line);
+        padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+        background: var(--paper);
+    }
+    .ringkas .native-editor.native-final .doc-bb.issued-actions > * {
+        flex: 1 1 0;
+        height: auto;
+        min-width: 0;
+        padding-inline: 6px;
+        white-space: normal;
+        text-align: center;
+        line-height: 1.25;
+    }
+    .ringkas .native-editor.native-final .doc-bb.issued-actions > :only-child {
+        max-width: 100%;
+    }
+    .ringkas .native-editor.native-final .stage-h {
+        padding-inline: 8px;
+    }
+    .ringkas .native-editor.native-final .stage-h > div {
+        max-width: 100%;
+        flex-wrap: wrap;
+    }
+}
+
+/* Use the height left by the actual header. Project metadata, browser zoom and wrapped status text can change it. */
+.ringkas .shell .pgw:has(> .main.flush .native-final) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 320px;
+}
+.ringkas .shell .pgw:has(> .main.flush .native-final) > .top {
+    flex: none;
+}
+.ringkas .shell .pgw > .main.flush:has(.native-final) {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+}
+.ringkas .shell .main.flush .native-page:has(> .native-final),
+.ringkas .shell .main.flush .native-page > .native-editor.native-final {
+    height: 100%;
+    min-height: 0;
+}
+.ringkas .shell .native-editor.native-final .doc-n h1 {
+    font-size: 16px;
+    line-height: 1.25;
+}
+@media (max-width: 900px) {
+    .ringkas .shell .top.workspace-context:has(+ .main.flush .native-final) {
+        padding-block: 4px;
+        min-height: 54px;
+        height: auto;
+        margin-bottom: 0;
+    }
+    .ringkas .shell .top.workspace-context:has(+ .main.flush .native-final) .pt {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto;
+        align-items: center;
+        padding: 0;
+        gap: 0;
+        min-width: 0;
+    }
+    .ringkas .shell .top.workspace-context:has(+ .main.flush .native-final) .pt > :is(div, small) {
+        grid-area: 1 / 1;
+    }
+    .ringkas .shell .top.workspace-context:has(+ .main.flush .native-final) .pt .pt-b {
+        padding-block: 0 16px;
+        min-height: 44px;
+        height: auto;
+        font-size: 16px;
+        line-height: 1.25;
+    }
+    .ringkas .shell .top.workspace-context:has(+ .main.flush .native-final) .pt .pt-s {
+        display: flex;
+        align-self: end;
+        align-items: baseline;
+        gap: 8px;
+        margin: 0 0 2px;
+        pointer-events: none;
+        font-size: 12px;
+        line-height: 16px;
+    }
+    .ringkas .shell .top.workspace-context:has(+ .main.flush .native-final) .pt .pt-s .num {
+        flex: none;
+        white-space: nowrap;
+    }
+    .ringkas .shell .top.workspace-context:has(+ .main.flush .native-final) .pt .pt-s .clip {
+        min-width: 0;
+    }
+}

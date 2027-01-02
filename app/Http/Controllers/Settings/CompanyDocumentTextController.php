@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Domain\Documents\DocumentProfiles;
+use App\Domain\Documents\TemplateVariants;
 use App\Exceptions\StaleVersion;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
@@ -21,6 +22,22 @@ class CompanyDocumentTextController extends Controller
 {
     public function update(Request $request, Company $company): RedirectResponse|JsonResponse
     {
+        if ($request->has('purpose')) {
+            $request->validate([
+                'purpose' => ['required', Rule::in(['template', 'series', 'preview', 'template-projects', 'template-targets', 'copy'])],
+            ]);
+        }
+        if (in_array($request->input('purpose'), ['template-projects', 'template-targets'], true)) {
+            $options = TemplateVariants::choices($company, $request->user(), $request->only(['type', 'version']), $request->input('purpose') === 'template-projects');
+
+            return response()->json(['options' => $options], 200, ['Cache-Control' => 'private, no-store']);
+        }
+        if ($request->input('purpose') === 'copy') {
+            $target = TemplateVariants::copy($company, $request->user(), $request->only(['type', 'version', 'target', 'target_version']));
+            Inertia::flash('toast', ['type' => 'success', 'message' => 'Varian templat tersimpan untuk '.$target->legal_name.'.']);
+
+            return to_route('companies.show', [$target, 'tab' => 'templat', 'detail' => $request->input('type')]);
+        }
         if ($request->input('purpose') === 'preview') {
             $pdf = DocumentProfiles::preview($company, $request->user(), $request->only(['document', 'type', 'settings']));
 

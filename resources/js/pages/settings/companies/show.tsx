@@ -6,6 +6,7 @@ import CompanyActivationController from '@/actions/App/Http/Controllers/Settings
 import { BankAccountsTab } from '@/components/companies/bank-accounts-tab';
 import { ConfirmDialog } from '@/components/companies/confirm-dialog';
 import { CompanyStudio, StudioEditor } from '@/components/companies/company-studio';
+import { TemplateDetail } from '@/components/companies/template-detail';
 import type { DocumentStudio } from '@/types/document';
 import { FilesTab } from '@/components/companies/files-tab';
 import { IdentityTab } from '@/components/companies/identity-tab';
@@ -62,7 +63,9 @@ export default function CompanyShow(props: ShowProps) {
     const isWide = useMediaQuery('(min-width: 768px)');
     const { url } = usePage();
     const urlTab = tabFromUrl(url);
-    const code = new URLSearchParams(url.split('?')[1] ?? '').get('code');
+    const search = new URLSearchParams(url.split('?')[1] ?? '');
+    const code = search.get('code');
+    const detail = props.studio.types.find((kind) => kind.code === search.get('detail'));
 
     // The query (`?tab=`) is the source; a redirect without it keeps the section the user was in (phones).
     const [seenTab, setSeenTab] = useState<TabSlug | null>(urlTab);
@@ -125,6 +128,16 @@ export default function CompanyShow(props: ShowProps) {
         return () => window.document.removeEventListener('keydown', listener);
     }, []);
 
+    if (section === 'templat' && detail) {
+        return (
+            <TemplateDetail
+                key={company.id + '-' + detail.code}
+                company={company}
+                studio={props.studio}
+                kind={detail}
+            />
+        );
+    }
     if (
         (section === 'templat' || section === 'deret') &&
         code &&

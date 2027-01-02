@@ -7956,42 +7956,6 @@
                         "max:1400"
                     ]
                 },
-                "cycle": {
-                    "type": null,
-                    "format": null,
-                    "required": true,
-                    "nullable": false,
-                    "conditions": [],
-                    "limits": {
-                        "in": [
-                            "year",
-                            "continuous"
-                        ]
-                    },
-                    "when": [],
-                    "source": "rules",
-                    "rules": [
-                        "required",
-                        "Rule::in(['year', 'continuous'])"
-                    ]
-                },
-                "digits": {
-                    "type": "integer",
-                    "format": null,
-                    "required": true,
-                    "nullable": false,
-                    "conditions": [],
-                    "limits": {
-                        "between": "1,10"
-                    },
-                    "when": [],
-                    "source": "rules",
-                    "rules": [
-                        "required",
-                        "integer",
-                        "between:1,10"
-                    ]
-                },
                 "document": {
                     "type": "integer",
                     "format": null,
@@ -8148,40 +8112,6 @@
                         "Rule::in(['text', 'long', 'date', 'integer', 'choice'])"
                     ]
                 },
-                "first": {
-                    "type": "integer",
-                    "format": null,
-                    "required": true,
-                    "nullable": false,
-                    "conditions": [],
-                    "limits": {
-                        "between": "1,999999999"
-                    },
-                    "when": [],
-                    "source": "rules",
-                    "rules": [
-                        "required",
-                        "integer",
-                        "between:1,999999999"
-                    ]
-                },
-                "format": {
-                    "type": "string",
-                    "format": null,
-                    "required": true,
-                    "nullable": false,
-                    "conditions": [],
-                    "limits": {
-                        "max": 72
-                    },
-                    "when": [],
-                    "source": "rules",
-                    "rules": [
-                        "required",
-                        "string",
-                        "max:72"
-                    ]
-                },
                 "formula": {
                     "type": null,
                     "format": null,
@@ -8326,6 +8256,7 @@
                     "source": "rules",
                     "rules": [
                         "required",
+                        "Rule::in(['template', 'series', 'preview', 'template-projects', 'template-targets', 'copy'])",
                         "Rule::in(['series', 'template'])"
                     ]
                 },
@@ -8372,6 +8303,44 @@
                     "rules": [
                         "required",
                         "boolean"
+                    ]
+                },
+                "target": {
+                    "type": "integer",
+                    "format": null,
+                    "required": false,
+                    "nullable": false,
+                    "conditions": [
+                        "required_if"
+                    ],
+                    "limits": {
+                        "min": 1
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required_if:purpose,copy",
+                        "integer",
+                        "min:1"
+                    ]
+                },
+                "target_version": {
+                    "type": "integer",
+                    "format": null,
+                    "required": false,
+                    "nullable": false,
+                    "conditions": [
+                        "required_if"
+                    ],
+                    "limits": {
+                        "min": 0
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "required_if:purpose,copy",
+                        "integer",
+                        "min:0"
                     ]
                 },
                 "title": {

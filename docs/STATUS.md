@@ -6,6 +6,8 @@ Coolify terakhir mencatat rilis `c0b1e64f0870` untuk aplikasi dan pekerja latar.
 
 Migrasi aditif lulus pada salinan skema lama berisi data sintetis. Uji lokal terpisah mencocokkan hash satu PDF dan dua versi berkas bertanda tangan pada daftar berkas cadangan. Operator tetap perlu memastikan tidak ada operasi aktif, memverifikasi paket lengkap terbaru beserta penjaga penomoran, dan memenuhi prosedur persetujuan migrasi.
 
+Pemeriksa integritas lama lulus 8 pemeriksaan baca pada skema hasil migrasi. Uji terpisah membuktikan pemilih berkas versi lama menemukan PDF, tetapi melewatkan kedua versi bertanda tangan. Kandidat menemukan ketiga berkas. Pemulihan container produksi belum dijalankan.
+
 CI wajib hijau pada revisi akhir. Jangan menggabungkan cabang atau mengganti layanan sampai syarat rilis dan pemulihan terpenuhi. Jika terjadi gangguan, hentikan penulisan terkait, pertahankan data terkini dan ikuti [panduan rilis dan pemulihan](07-DEPLOYMENT.md#7-rollback). Versi lama tidak mencakup berkas bertanda tangan baru dalam daftar pencadangan. Setelah ada penerbitan atau unggahan baru, pertahankan dokumen, berkas dan penjaga nomor. Gunakan perbaikan maju sampai kompatibilitas aplikasi, pekerja latar dan cadangan terbukti. Jangan memulihkan basis data lama secara otomatis.
 
 ## 2 Januari 2027 · Integrasi aplikasi

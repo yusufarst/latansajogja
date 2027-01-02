@@ -1,10 +1,11 @@
 import { actions } from '@/lib/actions';
 import { Link, router } from '@inertiajs/react';
-import { ArrowLeft, Check, ChevronDown, ChevronRight, FileText, Undo2 } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ChevronRight, FileText, Pencil, Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import CompanyDocumentTextController from '@/actions/App/Http/Controllers/Settings/CompanyDocumentTextController';
 import { example, SeriesBuilder, standard } from '@/components/companies/series-builder';
+import { detailUrl, TemplateTrial, TemplateVersion } from '@/components/companies/template-detail';
 import { initialTemplate, panelNames, TemplateFields } from '@/components/companies/template-fields';
 import type { StudioPanel } from '@/components/companies/template-fields';
 import type { CompanyDetail } from '@/components/companies/types';
@@ -56,10 +57,14 @@ export function CompanyStudio({ company, studio, purpose, today }: Props) {
                     );
                     const settings = current?.purpose === 'series' ? current.settings : (general?.settings ?? standard);
                     return (
-                        <li key={kind.code}>
+                        <li key={kind.code} className={isSeries ? undefined : 'template-row'}>
                             <Link
-                                data-test={`studio-${purpose}-${kind.code}`}
-                                href={address(company.id, purpose, kind.code)}
+                                data-test={isSeries ? `studio-${purpose}-${kind.code}` : `studio-detail-${kind.code}`}
+                                href={
+                                    isSeries
+                                        ? address(company.id, purpose, kind.code)
+                                        : detailUrl(company.id, kind.code)
+                                }
                             >
                                 <FileText className="i" aria-hidden />
                                 <span className="grow">
@@ -82,6 +87,17 @@ export function CompanyStudio({ company, studio, purpose, today }: Props) {
                                 </span>
                                 <ChevronRight className="i" aria-hidden />
                             </Link>
+                            {!isSeries && (
+                                <Link
+                                    className="ib"
+                                    data-test={`studio-template-${kind.code}`}
+                                    href={address(company.id, purpose, kind.code)}
+                                    title="Ubah templat"
+                                    aria-label={`Ubah templat ${kind.title}`}
+                                >
+                                    <Pencil className="i" aria-hidden />
+                                </Link>
+                            )}
                         </li>
                     );
                 })}
@@ -331,6 +347,7 @@ function Editor({ company, studio, purpose, kind, today }: Props & { kind: Studi
                             {entry.settings.title || kind.title} · {entry.settings.fields.length} isian tambahan
                         </small>
                     )}
+                    {entry.purpose === 'template' && <TemplateVersion company={company} kind={kind} entry={entry} />}
                     {entry.version !== initial.version && (
                         <button className="btn btn-s" type="button" onClick={() => restore(entry)}>
                             Salin sebagai versi baru
@@ -340,7 +357,12 @@ function Editor({ company, studio, purpose, kind, today }: Props & { kind: Studi
             ))}
         </ol>
     ) : (
-        <p>Belum ada perubahan. Pengaturan bawaan dipakai.</p>
+        <div className="stack">
+            <p>Belum ada perubahan. Pengaturan bawaan dipakai.</p>
+            {!isSeries && (
+                <TemplateVersion company={company} kind={kind} entry={{ version: 0, settings: initialTemplate }} />
+            )}
+        </div>
     );
     const issues = Object.keys(error).length > 0 && (
         <div tabIndex={-1} role="alert" id="studio-errors" className="text-destructive">
@@ -503,6 +525,13 @@ function Editor({ company, studio, purpose, kind, today }: Props & { kind: Studi
                                             harus ditinjau dan disimpan sebelum penerbitan. Versi terbit dan PDF lama
                                             tetap utuh.
                                         </p>
+                                        <TemplateTrial company={company} kind={kind} version={initial.version} />
+                                        <Link
+                                            className="text-primary underline"
+                                            href={detailUrl(company.id, kind.code)}
+                                        >
+                                            Detail &amp; versi
+                                        </Link>
                                         {studio.drafts
                                             .filter((d) => d.type === kind.code)
                                             .map((d) => (

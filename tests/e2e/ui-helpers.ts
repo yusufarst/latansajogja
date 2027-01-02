@@ -42,7 +42,9 @@ export async function openMenu(page: Page): Promise<Locator> {
 }
 
 /** The entries of the menu as the user sees them: a link (title, address) or the *Proyek baru* command (no address). */
-export async function menuEntries(page: Page): Promise<{ title: string; href: string | null }[]> {
+export async function menuEntries(
+    page: Page,
+): Promise<{ title: string; href: string | null; brand: boolean; recent: boolean }[]> {
     const menu = await openMenu(page);
     const entries = await menu.evaluate((root) =>
         Array.from(root.querySelectorAll('a[href], [data-test="nav-new-project"]'))
@@ -51,6 +53,8 @@ export async function menuEntries(page: Page): Promise<{ title: string; href: st
             .map((el) => ({
                 title: (el.textContent ?? '').replace(/\s+/g, ' ').trim(),
                 href: el.getAttribute('href'),
+                brand: el.classList.contains('brand-home'),
+                recent: el.matches('[data-test="recent-project"]'),
             })),
     );
     if (isPhone(page)) {

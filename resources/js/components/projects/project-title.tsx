@@ -16,10 +16,12 @@ export function ProjectTitle({
     client,
     menu,
     heading = false,
+    showMenu = heading,
 }: {
     client?: string;
     menu?: ReactNode;
     heading?: boolean;
+    showMenu?: boolean;
 }) {
     const { workspace, companies } = usePage().props;
     const { openMobile, setOpenMobile } = useSidebar();
@@ -29,7 +31,7 @@ export function ProjectTitle({
     const Title = heading ? 'h1' : 'div';
     return (
         <>
-            {heading && (
+            {showMenu && (
                 <button
                     type="button"
                     className="ib mobile-project-menu"
