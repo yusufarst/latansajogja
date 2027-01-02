@@ -78,10 +78,13 @@ function FollowUp({ followUp, nowMs }: { followUp: OwnerDashboardProps['follow_u
                                 value={<span className="text-muted-foreground">{ageLabel(row.changed_at, nowMs)}</span>}
                             >
                                 <span className="grid">
-                                    <span className="font-medium">
+                                    <span className="clip font-medium" title={row.title}>
+                                        {row.title}
+                                    </span>
+                                    <span className="text-sm text-muted-foreground">
                                         {row.number} · {row.client}
                                     </span>
-                                    <span className="text-sm text-muted-foreground">{row.step ?? row.title}</span>
+                                    {row.step && <span className="text-sm">{row.step}</span>}
                                 </span>
                             </LinkRow>
                         </li>
@@ -315,7 +318,7 @@ function NoProjects() {
                     onClick={openNewProject}
                     data-test="empty-new-project"
                 >
-                    Proyek baru
+                    Buat proyek
                 </Button>
             ) : (
                 showsCreate && (
@@ -328,7 +331,7 @@ function NoProjects() {
                                 aria-describedby="owner-empty-new-reason"
                                 data-test="empty-new-project"
                             >
-                                Proyek baru
+                                Buat proyek
                             </Button>
                             {canManageCompanies && (
                                 <Button asChild variant="outline" className="min-h-11 md:min-h-9">
@@ -396,7 +399,7 @@ export function OwnerDashboard(props: OwnerDashboardProps) {
             ) : (
                 <div
                     aria-busy={navigating}
-                    className="grid grid-cols-[minmax(0,1fr)] gap-6"
+                    className="grid grid-cols-[minmax(0,1fr)] gap-4"
                     data-test="owner-dashboard"
                 >
                     {!wide && <PeriodToolbar period={period} className="flex" />}
@@ -407,17 +410,14 @@ export function OwnerDashboard(props: OwnerDashboardProps) {
                     ) : (
                         <>
                             <FigureStrip figures={figures} period={period} />
-                            <Definitions />
                             {desktop ? (
                                 <>
-                                    <div className="grid grid-cols-12 gap-6">
-                                        <div className="col-span-8 min-w-0">{chartBlock}</div>
-                                        <div className="col-span-4 min-w-0">{attentionBlock}</div>
-                                    </div>
-                                    <div className="grid grid-cols-12 gap-6">
-                                        <div className="col-span-5 min-w-0">{followUp}</div>
-                                        <div className="col-span-3 min-w-0">{stagesBlock}</div>
-                                        <div className="col-span-4 min-w-0">{activityBlock}</div>
+                                    <div className="dash">
+                                        {followUp}
+                                        {chartBlock}
+                                        {attentionBlock}
+                                        {activityBlock}
+                                        {stagesBlock}
                                     </div>
                                 </>
                             ) : (
@@ -429,6 +429,7 @@ export function OwnerDashboard(props: OwnerDashboardProps) {
                                     {activityBlock}
                                 </>
                             )}
+                            <Definitions />
                             {checklistBlock}
                             {per_company.length > 0 && <Companies rows={per_company} />}
                         </>

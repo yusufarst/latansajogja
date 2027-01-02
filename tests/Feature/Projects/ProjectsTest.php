@@ -9,6 +9,7 @@ use App\Models\ClientUnit;
 use App\Models\Company;
 use App\Models\CompanyTaxSetting;
 use App\Models\Project;
+use App\Models\ProjectItem;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
@@ -245,4 +246,72 @@ test('T-PRJ-01 when no active company exists the Owner dashboard and projects in
     $this->get('/projects')->assertOk()->assertInertia(fn ($page) => $page
         ->where('canManage', true)
         ->where('companies', fn ($companies) => collect($companies)->every(fn ($c) => $c['is_active'] === false)));
+})->group('T-PRJ-01');
+
+test('T-PRJ-01 a workspace follows its project through the editor stages, switch and revocation', function () {
+    $this->post('/projects', projectPayload(['title' => 'Arsip ruang rapat']))->assertSessionHasNoErrors();
+    $this->post('/projects', projectPayload(['title' => 'Meja dan kursi']))->assertSessionHasNoErrors();
+    $this->post('/projects', projectPayload(['company_id' => $this->other->id, 'title' => 'Perusahaan kedua']))->assertSessionHasNoErrors();
+    [$a, $b, $c] = Project::query()->orderBy('id')->get();
+    $this->get("/projects/{$a->id}/documents")->assertInertia(fn ($page) => $page
+        ->where('workspace.active', $a->id)->where('workspace.company', $this->company->id)
+        ->where('workspace.recent.0.title', $a->title)->has('workspace.recent', 1));
+    $this->get("/projects/{$b->id}/items")->assertInertia(fn ($page) => $page
+        ->where('workspace.active', $b->id)->where('workspace.recent.1.id', $a->id)
+        ->where('workspace.recent.0.documents', "/projects/{$b->id}/documents"));
+    $this->get("/projects/{$a->id}/activity")->assertInertia(fn ($page) => $page
+        ->where('workspace.active', $a->id)->where('workspace.recent.0.id', $a->id)->has('workspace.recent', 2));
+    $this->from("/projects/{$a->id}/activity")->put('/preferences/company-filter', ['company' => $this->other->id])
+        ->assertRedirect('/projects');
+    $this->get('/projects')->assertInertia(fn ($page) => $page->where('workspace.active', null)->has('workspace.recent', 0));
+    $this->get("/projects/{$c->id}/documents")->assertInertia(fn ($page) => $page
+        ->where('workspace.recent.0.id', $c->id)->has('workspace.recent', 1));
+
+    $this->admin->companies()->detach($this->other->id);
+    $this->admin->forgetScope();
+    $this->get("/projects/{$c->id}")->assertNotFound();
+    $this->get('/projects')->assertInertia(fn ($page) => $page
+        ->where('workspace.active', null)->has('workspace.recent', 2)
+        ->where('workspace.recent.0.id', $a->id)->where('workspace.recent.1.id', $b->id));
+})->group('T-PRJ-01');
+
+test('T-PRJ-01 the optional panel does not disclose PO or cost actions without purchase access', function () {
+    $this->admin->forceFill(['can_purchases' => false, 'can_profit' => false])->save();
+    $this->post('/projects', projectPayload())->assertSessionHasNoErrors();
+    $project = Project::query()->sole();
+    // A new project has suggestions only. Save a real pack so the disclosure assertions exercise actual rows.
+    $this->put("/projects/{$project->id}/document-pack", ['types' => ['PNW', 'SJ', 'INV', 'KW'], 'uploads' => []])
+        ->assertSessionHasNoErrors()->assertRedirect();
+    $initial = $this->get("/projects/{$project->id}/items")->assertInertia(fn ($page) => $page
+        ->missing('workDocuments')->where('workspace.recent.0.costs', null)
+        ->where('canSeePurchasePrices', false));
+    $response = $this->withHeaders([
+        'X-Inertia' => 'true', 'X-Inertia-Partial-Component' => 'projects/show',
+        'X-Inertia-Version' => (string) $initial->inertiaPage()['version'],
+        'X-Inertia-Partial-Data' => 'workDocuments',
+    ])->get("/projects/{$project->id}/items");
+    $response->assertOk()->assertJsonPath('props.workDocuments.project_id', $project->id);
+    $panel = $response->json('props.workDocuments');
+    expect($panel)->toHaveKeys(['rows', 'ready', 'drafts', 'final'])->and($panel['rows'])->not->toBeEmpty();
+    foreach ($panel['rows'] as $row) {
+        expect(array_keys($row))->toBe(['key', 'label', 'context', 'state', 'done', 'required', 'reason', 'href'])
+            ->and($row['label'])->not->toContain('Purchase Order');
+    }
+    $this->get("/projects/{$project->id}/costs")->assertForbidden();
+})->group('T-PRJ-01');
+
+test('T-V3-PROJECT creates a project and its lines once, rolling everything back on a failed amount', function () {
+    $row = ['kind' => 'goods', 'name' => 'Kertas', 'quantity' => '1.5', 'unit' => 'rim', 'unit_price' => 15701];
+    $data = projectPayload(['items' => [$row]]);
+    $this->post('/projects', [...$data, 'items' => [[...$row, 'quantity' => '0']]])->assertSessionHasErrors('items.0.quantity');
+    $this->post('/projects', [...$data, 'items' => [[...$row, 'id' => 25]]])->assertSessionHasErrors('items.0.id');
+    expect(Project::query()->count())->toBe(0)
+        ->and(ActivityLog::query()->where('action', 'A-PRJ-01')->count())->toBe(0);
+    $this->post('/projects', $data)->assertSessionHasNoErrors();
+    $project = Project::query()->sole();
+    $this->post('/projects', $data)->assertSessionHasNoErrors()->assertRedirect("/projects/{$project->id}/documents");
+    expect(Project::query()->count())->toBe(1)
+        ->and($project->number)->toBe('C001-2026-001')
+        ->and(ProjectItem::query()->where('project_id', $project->id)->sole()->amount)->toBe(23552)
+        ->and(ActivityLog::query()->where('action', 'A-PRJ-04')->count())->toBe(1);
 })->group('T-PRJ-01');

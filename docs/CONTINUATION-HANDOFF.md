@@ -1,5 +1,9 @@
 # Continuation handoff — Latansa Jogja R1
 
+## Current entry point · 2027-01-02
+
+Start with [AGENTS](../AGENTS.md), [STATUS](STATUS.md), [04-UI-UX](04-UI-UX.md) and [07-DEPLOYMENT](07-DEPLOYMENT.md). They take precedence over the historical handoff below. Keep the integrated application and the frozen design separate. Release evidence belongs in STATUS. No credential or real business record belongs in this repository.
+
 This document owns the state a replacement agent needs to continue Latansa Jogja R1 without losing or repeating work. It was written on 2026-12-10 (WIB) at a quota-safe checkpoint ordered by the owner. Requirements stay in docs/01–10, `contracts/` and AGENTS.md; this file only points to them.
 
 ## 1. Ownership

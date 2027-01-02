@@ -11,11 +11,9 @@ export function LetterMark({ className }: { className?: string }) {
         <span
             aria-hidden="true"
             className={cn(
-                'flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-base font-bold text-primary-foreground',
+                "flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-base font-bold text-primary-foreground before:content-['J']",
                 className,
             )}
-        >
-            J
-        </span>
+        />
     );
 }

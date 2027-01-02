@@ -34,6 +34,24 @@ declare module '@inertiajs/core' {
             /** The company the switcher narrows every list and figure to (A-DASH-02); null = Semua perusahaan. */
             companyFilter: number | null;
             sidebarOpen: boolean;
+            workspace: {
+                active: number | null;
+                company: number | null;
+                recent: Array<{
+                    id: number;
+                    company_id: number;
+                    title: string;
+                    number: string;
+                    href: string;
+                    documents: string;
+                    items: string;
+                    order: string;
+                    deliveries: string;
+                    billing: string;
+                    costs: string | null;
+                    activity: string;
+                }>;
+            };
             [key: string]: unknown;
         };
     }

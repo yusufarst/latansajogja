@@ -101,7 +101,7 @@ export function DocumentRow({
     return (
         <li
             className={cn(
-                'grid gap-x-3 gap-y-1 py-3.5 md:items-start md:gap-y-0',
+                'dr native-document-row grid gap-x-3 gap-y-1 py-3.5 md:items-start md:gap-y-0',
                 hasSelect ? 'grid-cols-[2rem_1.75rem_minmax(0,1fr)]' : 'grid-cols-[2rem_minmax(0,1fr)]',
                 WIDE_COLUMNS,
             )}

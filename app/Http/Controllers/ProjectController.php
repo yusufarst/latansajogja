@@ -7,6 +7,7 @@ use App\Domain\Numbering\RecordNumber;
 use App\Domain\Projects\NextStep;
 use App\Domain\Projects\ProjectStateBuilder;
 use App\Domain\Projects\ProjectTotals;
+use App\Domain\Projects\StepTargets;
 use App\Enums\Capability;
 use App\Enums\ProjectStatus;
 use App\Enums\TaxMode;
@@ -93,6 +94,7 @@ class ProjectController extends Controller
                     'client' => ['id' => $p->client->id, 'name' => $p->client->name],
                     'value' => $totals[$p->id]->total,
                     'next_step' => NextStep::evaluate($states[$p->id])->text,
+                    'next_action' => StepTargets::present(NextStep::evaluate($states[$p->id]), $p, $user)['button'],
                 ], $projects),
                 'meta' => $page['meta'],
             ],
@@ -106,18 +108,31 @@ class ProjectController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = self::validateProject($request, creating: true);
+        $data += $request->validate(ProjectItemsController::rowRules(creating: true), [
+            'items.*.quantity.regex' => __('projects.quantity_format'),
+            'items.max' => __('projects.too_many_rows'),
+        ]);
         $user = $request->user();
 
         $project = self::createOnce($data, $user, function (Company $company) use ($data, $user): Project {
             $project = self::newProject($company, $data, $user);
             Activity::log('A-PRJ-01', $project, ['number' => [null, $project->number]], companyId: $company->id, projectId: $project->id, userId: $user->id);
 
+            if (! empty($data['items'])) {
+                $project->refresh();
+                ProjectItemsController::write($project, $user, [
+                    'version' => $project->version,
+                    'tax_mode' => $project->tax_mode->value,
+                    'items' => $data['items'],
+                ]);
+            }
+
             return $project;
         });
 
         Inertia::flash('toast', ['type' => 'success', 'message' => Copy::action('A-PRJ-01', 'success', ['nomor' => $project->number])]);
 
-        return redirect()->route('projects.items', $project, 303);
+        return redirect()->route(empty($data['items']) ? 'projects.items' : 'projects.documents', $project, 303);
     }
 
     public function update(Request $request, Project $project): RedirectResponse

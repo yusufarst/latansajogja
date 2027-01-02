@@ -1,3 +1,5 @@
+import { chooseDay } from './calendar-action';
+import { finishNewProject } from './project-wizard';
 import { expect, test } from '@playwright/test';
 import type { Page, TestInfo } from '@playwright/test';
 import { actions } from '../../resources/js/lib/actions';
@@ -25,6 +27,9 @@ async function expectNoHorizontalOverflow(page: Page): Promise<void> {
     expect(offenders).toEqual([]);
 }
 
+// DemoSeeder issues project numbers in the current business year.
+const seededYear = new Intl.DateTimeFormat('id-ID', { year: 'numeric', timeZone: 'Asia/Jakarta' }).format(new Date());
+
 const unique = (testInfo: TestInfo, label: string) => `E2E ${label} ${testInfo.project.name} ${Date.now()}`;
 
 /** Opens a seeded project from Semua proyek by its number. */
@@ -48,7 +53,7 @@ async function createProject(page: Page, title: string, company = 'C001', client
         .first()
         .click();
     await dialog.getByLabel('Nama pekerjaan').fill(title);
-    await dialog.getByRole('button', { name: 'Buat proyek' }).click();
+    await finishNewProject(dialog);
     await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
 
@@ -81,11 +86,11 @@ test.describe('T-PRJ-01 Semua proyek and Proyek baru', () => {
     test('T-PRJ-01 Semua proyek lists the demo projects with number, status, value and next step', async ({
         page,
     }, testInfo) => {
-        await page.goto('/projects?q=C002-2026-001');
+        await page.goto(`/projects?q=C002-${seededYear}-001`);
         await expect(page.getByRole('heading', { level: 1, name: 'Semua proyek' })).toBeVisible();
         const list = page.locator('[data-test="projects-list"]');
         await expect(list).toContainText('Pengadaan ATK Semester Genap');
-        await expect(list).toContainText('C002-2026-001');
+        await expect(list).toContainText(`C002-${seededYear}-001`);
         await expect(list).toContainText('Rp 1.855.920');
         await expect(list).toContainText('Penawaran');
         await expect(list).toContainText('Buat penawaran');
@@ -96,7 +101,7 @@ test.describe('T-PRJ-01 Semua proyek and Proyek baru', () => {
         await expect(page.locator('[data-test="projects-list"]')).toContainText('Pemasangan Jaringan Lab Komputer');
         await page.goto('/projects?status=berjalan&q=Pengadaan ATK');
         await expect(page.locator('[data-test="list-no-match"]')).toBeVisible();
-        await page.goto('/projects?q=C001-2026-002');
+        await page.goto(`/projects?q=C001-${seededYear}-002`);
         await expect(page.locator('[data-test="projects-list"]')).toContainText('Perawatan Printer Kantor');
         await expect(page.locator('[data-test="projects-list"]')).toContainText('Isi barang dan harga');
         await page.goto('/projects?q=tidak-ada-proyek-ini');
@@ -117,8 +122,8 @@ test.describe('T-PRJ-01 Semua proyek and Proyek baru', () => {
         await page.locator('[data-test="add-project"]').click();
         const dialog = page.getByRole('dialog');
         await expect(dialog.getByRole('heading', { name: 'Buat proyek' })).toBeVisible();
-        const submit = dialog.getByRole('button', { name: 'Buat proyek' });
-        await expect(submit).toBeDisabled();
+        await expect(dialog.getByRole('button', { name: 'Lanjutkan', exact: true })).toBeDisabled();
+        await expect(dialog.getByRole('button', { name: 'Buat proyek', exact: true })).toHaveCount(0);
 
         await dialog.getByLabel('PT/CV').click();
         await page.getByRole('option', { name: /^C001/ }).click();
@@ -134,7 +139,7 @@ test.describe('T-PRJ-01 Semua proyek and Proyek baru', () => {
         await expectNoAxeViolations(page);
         await snap(page, testInfo, 'proyek-baru');
 
-        await submit.click();
+        await finishNewProject(dialog);
         await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
         await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
         await expect(page.locator('[data-test="project-number"]')).toHaveText(/^C001-\d{4}-\d{3}$/);
@@ -148,10 +153,7 @@ test.describe('T-PRJ-01 Semua proyek and Proyek baru', () => {
     }) => {
         await page.goto('/dashboard');
         if (test.info().project.name === 'phone') {
-            await page
-                .getByRole('navigation', { name: 'Navigasi bawah' })
-                .getByRole('button', { name: 'Menu' })
-                .click();
+            await page.getByRole('button', { name: 'Buka menu', exact: true }).click();
             const drawer = page.getByRole('dialog');
             await expect(drawer.getByRole('link', { name: 'Semua proyek' })).toBeVisible();
             await drawer.locator('[data-test="nav-new-project"]').click();
@@ -165,10 +167,8 @@ test.describe('T-PRJ-01 Semua proyek and Proyek baru', () => {
         await expect(page).toHaveURL(/\/dashboard$/);
         if (test.info().project.name === 'phone') {
             await expect.poll(() => page.evaluate(() => document.body.style.pointerEvents)).not.toBe('none');
-            await page
-                .getByRole('navigation', { name: 'Navigasi bawah' })
-                .getByRole('link', { name: 'Proyek' })
-                .click();
+            await page.getByRole('button', { name: 'Buka menu' }).click();
+            await page.getByRole('dialog').getByRole('link', { name: 'Semua proyek' }).click();
             await expect(page).toHaveURL(/\/projects$/);
         }
     });
@@ -256,9 +256,7 @@ test.describe('T-PRJ-01 Semua proyek and Proyek baru', () => {
             await expectNoAxeViolations(adminPage);
 
             if (testInfo.project.name === 'phone') {
-                const menuButton = adminPage
-                    .getByRole('navigation', { name: 'Navigasi bawah' })
-                    .getByRole('button', { name: 'Menu' });
+                const menuButton = adminPage.getByRole('button', { name: 'Buka menu', exact: true });
                 await menuButton.click();
                 await expect(adminPage.locator('[data-test="nav-new-project"]:visible')).toBeDisabled();
                 await expect(adminPage.locator('[data-test="nav-new-project-reason"]:visible')).toContainText(
@@ -291,7 +289,7 @@ test.describe('T-PRJ-01 Semua proyek and Proyek baru', () => {
     test('T-PRJ-01 Duplikat proyek copies the items into a new project with a new number', async ({
         page,
     }, testInfo) => {
-        await openByNumber(page, 'C002-2026-001');
+        await openByNumber(page, `C002-${seededYear}-001`);
         await page.getByRole('button', { name: 'Lainnya' }).click();
         await page.getByRole('menuitem', { name: 'Duplikat proyek' }).click();
         const dialog = page.getByRole('dialog');
@@ -302,8 +300,8 @@ test.describe('T-PRJ-01 Semua proyek and Proyek baru', () => {
         await dialog.getByRole('button', { name: 'Duplikat proyek' }).click();
         await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
         await expect(page.locator('[data-test="project-number"]')).toHaveText(/^C002-\d{4}-\d{3}$/);
-        await expect(page.locator('[data-test="project-number"]')).not.toHaveText('C002-2026-001');
-        await expect(page.getByText(/dibuat dari C002-2026-001\./)).toBeVisible();
+        await expect(page.locator('[data-test="project-number"]')).not.toHaveText(`C002-${seededYear}-001`);
+        await expect(page.getByText(`dibuat dari C002-${seededYear}-001.`)).toBeVisible();
         await expect(rows(page)).toHaveCount(3);
         await expect(page.locator('[data-test="project-value"]')).toHaveText('Rp 1.855.920');
     });
@@ -320,14 +318,16 @@ test.describe('T-PRJ-02 the project workspace', () => {
         await expect(page.locator('[data-test="company-badge"]').first()).toHaveText('C001');
         await expect(page.locator('[data-test="next-step"]')).toContainText('Langkah berikutnya');
 
-        if (testInfo.project.name === 'desktop') {
-            const rail = page.locator('[data-test="stage-rail"]');
-            await expect(rail.locator('[aria-current="step"]')).toContainText('Barang & Harga');
-            await expect(rail.locator('[data-test="stage-items"]')).toContainText('Berjalan');
-            await expect(rail.locator('[data-test="stage-order"]')).toContainText('Belum');
-        } else {
-            await expect(page.locator('[data-test="stage-select"]')).toContainText('Barang & Harga');
-        }
+        const active = page.locator('.native-data-tabs [aria-current="page"]');
+        await expect(active).toContainText('Barang & Harga');
+        await expect(active).toBeInViewport();
+        await page.locator('[data-test="work-panel-open"]').click();
+        const rail = page.locator('[data-test="stage-rail"]');
+        await expect(rail.locator('[aria-current="step"]')).toContainText('Barang & Harga');
+        await expect(rail.locator('[data-test="stage-items"]')).toContainText('Berjalan');
+        await expect(rail.locator('[data-test="stage-order"]')).toContainText('Belum');
+        await page.keyboard.press('Escape');
+        await expect(rail).toBeHidden();
 
         // Ubah data proyek: every field and the version; the title changes everywhere.
         await page.getByRole('button', { name: 'Lainnya' }).click();
@@ -367,13 +367,13 @@ test.describe('T-PRJ-02 the project workspace', () => {
         await dialog.getByLabel('Jenis').click();
         await page.getByRole('option', { name: 'SPK' }).click();
         await dialog.getByLabel('Nomor').fill('SPK/E2E/001');
-        const max = await dialog.getByLabel('Tanggal').getAttribute('max');
+        const max = await dialog.getByLabel('Tanggal').and(dialog.locator('input[type="date"]')).getAttribute('max');
         expect(max).toMatch(/^\d{4}-\d{2}-\d{2}$/);
         // A future date is refused beside the field.
-        await dialog.getByLabel('Tanggal').fill('2099-01-01');
+        await dialog.getByLabel('Tanggal').and(dialog.locator('input[type="date"]')).fill('2099-01-01');
         await dialog.getByRole('button', { name: 'Catat pesanan klien' }).click();
         await expect(dialog.getByText('Tanggal tidak boleh setelah hari ini.')).toBeVisible();
-        await dialog.getByLabel('Tanggal').fill(max!);
+        await chooseDay(dialog.getByLabel('Tanggal').and(dialog.locator('input[type="date"]')), max!);
         await dialog.getByRole('button', { name: 'Catat pesanan klien' }).click();
 
         await expect(page.getByText('Pesanan klien dicatat. Langkah berikutnya diperbarui.')).toBeVisible();
@@ -401,7 +401,7 @@ test.describe('T-PRJ-02 the project workspace', () => {
     test('T-PRJ-02 Catat pesanan klien is disabled with its reason while the project has no items', async ({
         page,
     }) => {
-        await openByNumber(page, 'C001-2026-002');
+        await openByNumber(page, `C001-${seededYear}-002`);
         await page.goto(`${new URL(page.url()).pathname.replace(/\/items$/, '')}/order`);
         const button = page.getByRole('button', { name: 'Catat pesanan klien' });
         await expect(button).toBeDisabled();
@@ -410,7 +410,7 @@ test.describe('T-PRJ-02 the project workspace', () => {
     });
 
     test('T-PRJ-02 a project with a client order shows it, with Batalkan pesanan klien', async ({ page }, testInfo) => {
-        await openByNumber(page, 'C001-2026-001');
+        await openByNumber(page, `C001-${seededYear}-001`);
         await expect(page.locator('[data-test="project-status"]')).toHaveText('Berjalan');
         await page.goto(`${new URL(page.url()).pathname.replace(/\/(items|order)$/, '')}/order`);
         await expect(page.locator('[data-test="client-order-number"]')).toHaveText('SPK/CONTOH/001');
@@ -420,7 +420,7 @@ test.describe('T-PRJ-02 the project workspace', () => {
     });
 
     test('T-PRJ-02 a stage whose page does not exist yet says so plainly', async ({ page }) => {
-        await openByNumber(page, 'C001-2026-001');
+        await openByNumber(page, `C001-${seededYear}-001`);
         // The running project's current stage is Pengiriman or Tagihan; its page is not built yet.
         const empty = page.locator('[data-test="stage-empty"]');
         if ((await empty.count()) > 0) {
@@ -435,7 +435,7 @@ test.describe('T-ITEM-01 Barang & Harga totals', () => {
     test('T-ITEM-01 the saved project shows its rows and Total Rp 1.855.920; the tax mode moves the totals live', async ({
         page,
     }, testInfo) => {
-        await openByNumber(page, 'C002-2026-001');
+        await openByNumber(page, `C002-${seededYear}-001`);
         await page.goto(`${new URL(page.url()).pathname.replace(/\/order$/, '').replace(/\/items$/, '')}/items`);
         await expect(rows(page)).toHaveCount(3);
         await expect(page.locator('[data-test="total-subtotal"]')).toHaveText('Rp 1.672.000');
@@ -663,7 +663,7 @@ test.describe('T-ITEM-02 Barang & Harga editing', () => {
     test('T-ITEM-02 the local draft is offered again after a reload', async ({ page }, testInfo) => {
         test.setTimeout(60_000);
         page.on('dialog', (dialog) => void dialog.accept());
-        await openByNumber(page, 'C002-2026-001');
+        await openByNumber(page, `C002-${seededYear}-001`);
         await page.goto(`${new URL(page.url()).pathname.replace(/\/(items|order)$/, '')}/items`);
         await expect(rows(page)).toHaveCount(3);
         const projectId = /projects\/(\d+)/.exec(page.url())![1];

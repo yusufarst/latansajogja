@@ -1,12 +1,12 @@
+import { SignedFiles } from '@/components/documents/signed-files';
 import { Link } from '@inertiajs/react';
-import { Download, Printer, Share2 } from 'lucide-react';
+import { Printer, Share2 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import DocumentController from '@/actions/App/Http/Controllers/DocumentController';
 import { DriftBadge } from '@/components/documents/badges';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { actions } from '@/lib/actions';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { browserPrintEnv, canSharePdf, printDocument } from '@/lib/print-frame';
 import type { DocumentShowProps } from '@/types/document';
@@ -60,12 +60,6 @@ function FinalActions({ props }: { props: DocumentShowProps }) {
 
     return (
         <div className="flex flex-wrap items-center gap-2" data-test="final-actions">
-            <Button asChild className="min-h-11 md:min-h-9" data-action="A-DOC-08">
-                <a href={document.download_url} data-test="download-pdf">
-                    <Download aria-hidden="true" />
-                    {actions['A-DOC-08'].label}
-                </a>
-            </Button>
             <Button
                 ref={trigger}
                 type="button"
@@ -102,6 +96,7 @@ export function FinalPanel({ props }: { props: DocumentShowProps }) {
 
     return (
         <div className="grid gap-5" data-test="final-panel">
+            <SignedFiles document={props.document} />
             <section aria-labelledby="ringkasan-heading" className="grid gap-3">
                 <h2 id="ringkasan-heading" className="text-sm font-semibold">
                     Ringkasan

@@ -25,9 +25,10 @@ class DocumentPackController extends Controller
             'uploads' => ['present', 'array', 'max:'.count(DocumentPack::uploadKinds())],
             'uploads.*' => ['string', 'distinct', Rule::in(DocumentPack::uploadKinds())],
             'preset' => ['nullable', 'string', Rule::in(array_keys(DocumentPack::PRESETS))],
+            'append' => ['sometimes', 'boolean'],
             'remember' => ['sometimes', 'boolean'],
         ]);
-        $made = DocumentPack::save($project, $data['types'], $data['uploads'], $data['preset'] ?? null, (bool) ($data['remember'] ?? true), $request->user());
+        $made = DocumentPack::save($project, $data['types'], $data['uploads'], $data['preset'] ?? null, (bool) ($data['remember'] ?? true), $request->user(), (bool) ($data['append'] ?? false));
         Inertia::flash('toast', ['type' => 'success', 'message' => Copy::action('A-DOC-01', 'success', ['n' => $made])]);
 
         return back(303);

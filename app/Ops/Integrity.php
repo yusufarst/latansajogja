@@ -17,7 +17,7 @@ final class Integrity
 {
     /**
      * @param  bool  $files  Also check the stored files: product photos and thumbnails, company images, uploads and the
-     *                       final PDFs against their SHA-256.
+     *                       final PDFs, plus the size and SHA-256 of each signed version.
      * @param  string|null  $filesRoot  The folder holding the files (a restored copy); the private disk when null.
      * @param  bool  $olderSchemaAllowed  A restored package may come from an older release (S20, docs/10 §9 step 9: the schema is
      *                                    at a *known* migration): pending migrations of this release are then a warning, and a
@@ -194,12 +194,65 @@ final class Integrity
             : $report->fail('owner', ["{$users} user(s) but no active owner"]);
     }
 
+    /**
+     * Every replacement remains evidence for its own issued edition. Never include the path, original name or
+     * recorded digest in diagnostics. A restore can legitimately predate the signed-file register.
+     *
+     * @param  list<string>  $findings
+     */
+    private function signedFiles(string $root, array &$findings): int
+    {
+        if (DB::scalar("select to_regclass('issued_document_files')") === null) {
+            $migration = '2027_01_02_000001_add_company_document_profiles_and_version_files';
+            if (! $this->olderSchemaAllowed || ! in_array($migration, SchemaState::pending(), true)) {
+                $findings[] = 'the signed file register is missing';
+            }
+
+            return 0;
+        }
+
+        $base = realpath($root);
+        $checked = 0;
+        $rows = DB::table('issued_document_files')->select(['id', 'document_id', 'position', 'path', 'size_bytes', 'sha256']);
+        foreach ($rows->lazyById(200) as $row) {
+            $checked++;
+            $label = "document {$row->document_id} signed version {$row->position}";
+            $path = $base === false ? false : realpath($base.DIRECTORY_SEPARATOR.$row->path);
+            $stream = false;
+            if ($path !== false && str_starts_with($path, $base.DIRECTORY_SEPARATOR) && is_file($path)) {
+                // A restore may be incomplete or unreadable. Handle the error here so PHP never prints the private path.
+                $stream = @fopen($path, 'rb');
+            }
+            if ($stream === false) {
+                $findings[] = "{$label}: the file is missing or unreadable";
+
+                continue;
+            }
+            try {
+                $size = (int) $row->size_bytes;
+                if ((@fstat($stream)['size'] ?? null) !== $size) {
+                    $findings[] = "{$label}: the file size does not match";
+
+                    continue;
+                }
+                $hash = hash_init('sha256');
+                if (@hash_update_stream($hash, $stream) !== $size || ! hash_equals($row->sha256, hash_final($hash))) {
+                    $findings[] = "{$label}: the file does not match its SHA-256";
+                }
+            } finally {
+                fclose($stream);
+            }
+        }
+
+        return $checked;
+    }
+
     /** Stored files against the database: they exist and the hashes of photos, uploads and final PDFs match. */
     private function files(IntegrityReport $report): void
     {
         $root = rtrim($this->filesRoot ?? Storage::disk('local')->path(''), '/');
         $findings = [];
-        $checked = 0;
+        $checked = $this->signedFiles($root, $findings);
 
         foreach (DB::table('products')->whereNotNull('photo_sha256')->orderBy('id')->get(['id', 'photo_sha256']) as $product) {
             $checked += 2;

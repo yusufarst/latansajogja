@@ -4,7 +4,7 @@ import { comparisonCaption, comparisonText, compactRupiah, periodCaption, spanLa
 import { cn } from '@/lib/utils';
 import type { OwnerDashboardProps } from '@/types/dashboard';
 
-const cell = 'grid content-start gap-1 p-4';
+const cell = 'stat';
 const link =
     'grid gap-1 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&:hover_.figure-value]:underline';
 
@@ -37,16 +37,16 @@ export function FigureStrip({
 
     return (
         <section aria-label="Angka utama" data-test="figure-strip">
-            <ul className="grid grid-cols-2 divide-x divide-y divide-border rounded-lg border border-border bg-card lg:grid-cols-4 lg:divide-y-0">
+            <ul className="stats native-stats">
                 <li className={cell} data-test="figure-running">
                     <Link href={running.href} className={link}>
-                        <span className="text-sm text-muted-foreground">Proyek berjalan</span>
+                        <span className="stat-l">Proyek berjalan</span>
                         <span className="grid gap-1">
                             <span className="text-xs text-muted-foreground">per hari ini</span>
-                            <span className="figure-value text-2xl font-semibold tabular-nums" data-test="figure-value">
+                            <span className="figure-value stat-v tabular-nums" data-test="figure-value">
                                 {running.count}
                             </span>
-                            <span className="text-sm text-muted-foreground">
+                            <span className="stat-l">
                                 Nilai proyek <Money amount={running.value} className="font-medium text-foreground" />
                             </span>
                             <Comparison>{`vs ${start}: ${running.baseline_count} proyek · ${compactRupiah(running.baseline_value)}`}</Comparison>
@@ -55,30 +55,30 @@ export function FigureStrip({
                 </li>
                 <li className={cell} data-test="figure-invoiced">
                     <Link href={invoiced.href} className={link}>
-                        <span className="text-sm text-muted-foreground">Nilai ditagih</span>
+                        <span className="stat-l">Nilai ditagih</span>
                         <span className="grid gap-1">
                             <span className="text-xs text-muted-foreground">{spanNow}</span>
-                            <Money amount={invoiced.amount} className="figure-value text-2xl font-semibold" />
+                            <Money amount={invoiced.amount} className="figure-value stat-v" />
                             <Comparison>{comparisonText(spanThen, invoiced.previous)}</Comparison>
                         </span>
                     </Link>
                 </li>
                 <li className={cell} data-test="figure-collected">
                     <Link href={collected.href} className={link}>
-                        <span className="text-sm text-muted-foreground">Uang masuk</span>
+                        <span className="stat-l">Uang masuk</span>
                         <span className="grid gap-1">
                             <span className="text-xs text-muted-foreground">{spanNow}</span>
-                            <Money amount={collected.amount} className="figure-value text-2xl font-semibold" />
+                            <Money amount={collected.amount} className="figure-value stat-v" />
                             <Comparison>{comparisonText(spanThen, collected.previous)}</Comparison>
                         </span>
                     </Link>
                 </li>
                 <li className={cell} data-test="figure-receivable">
                     <Link href={receivable.href} className={link}>
-                        <span className="text-sm text-muted-foreground">Piutang</span>
+                        <span className="stat-l">Piutang</span>
                         <span className="grid gap-1">
                             <span className="text-xs text-muted-foreground">per hari ini</span>
-                            <Money amount={receivable.amount} className="figure-value text-2xl font-semibold" />
+                            <Money amount={receivable.amount} className="figure-value stat-v" />
                             <Comparison>{comparisonText(start, receivable.baseline)}</Comparison>
                         </span>
                     </Link>

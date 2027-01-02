@@ -11,15 +11,28 @@ import { expectNoHorizontalOverflow, runningProject, unique } from './project-fl
 
 const isPhone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
 
-/** Opens the company switcher of the width (top bar on a phone, sidebar from 768 px). */
+async function showCompanyControl(page: Page): Promise<void> {
+    const control = page.locator('[data-test="company-switcher"]:visible');
+    if ((page.viewportSize()?.width ?? 0) <= 900 && !(await control.isVisible())) {
+        await page.locator('[data-test="open-menu"]:visible, .mobile-project-menu:visible').click();
+    }
+    await expect(control).toBeVisible();
+}
+
 async function openSwitcher(page: Page): Promise<void> {
+    await showCompanyControl(page);
     await page.locator('[data-test="company-switcher"]:visible').click();
 }
 
-/** Opens Pencarian cepat the way the width does: the search button on a phone, Ctrl+K from 768 px. */
+/** Phone search is in the home header and the navigation drawer elsewhere. */
 async function openSearch(page: Page): Promise<void> {
     if (isPhone(page)) {
-        await page.locator('[data-test="phone-search"]').click();
+        if (await page.locator('[data-test="phone-search"]').isVisible()) {
+            await page.locator('[data-test="phone-search"]').click();
+        } else {
+            await page.locator('[data-test="open-menu"]:visible, .mobile-project-menu:visible').click();
+            await page.locator('[data-test="drawer-search"]').click();
+        }
     } else {
         // The shortcut listener is attached once the page has hydrated; right after a navigation the first key press can
         // arrive before it, so press again until the dialog opens (a press while it is open is ignored, never a toggle).
@@ -106,7 +119,12 @@ test.describe('T-DASH-01 Beranda of the Owner', () => {
         await page.getByRole('menuitemradio', { name: /C002/ }).click();
         try {
             await expect(page.getByText(/^Tampilan dipersempit ke C002/)).toBeVisible();
+            await showCompanyControl(page);
             await expect(page.locator('[data-test="company-switcher"]:visible')).toContainText('C002');
+            if ((page.viewportSize()?.width ?? 0) <= 900) {
+                await page.keyboard.press('Escape');
+                await expect(page.locator('[data-test="company-switcher"]:visible')).toHaveCount(0);
+            }
             // The list follows the switcher: only C002 rows, and no PT/CV select of its own any more.
             const badges = page.locator('[data-test="company-badge"]');
             for (const text of await badges.allInnerTexts()) {
@@ -161,7 +179,7 @@ test.describe('T-DASH-01 Beranda of the Admin Operasional', () => {
         await expect(page.locator('[data-test="chart"]')).toHaveCount(0);
         // No money figure without reports.view.
         await expect(page.locator('[data-test="money"]')).toHaveCount(0);
-        await expect(page.getByRole('button', { name: 'Proyek baru' }).first()).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Buat proyek', exact: true }).first()).toBeVisible();
 
         if (isPhone(page)) {
             await expectNoHorizontalOverflow(page);
@@ -253,12 +271,14 @@ test.describe('T-SRCH-01 Pencarian cepat', () => {
     test('T-SRCH-01 Ctrl+K does not open over another dialog', async ({ page }) => {
         test.skip(isPhone(page), 'The shortcut exists from 768 px; phones use the search button.');
         await page.goto('/dashboard');
-        await page.getByRole('button', { name: 'Proyek baru' }).first().click();
+        const create = page.locator('[data-test="nav-new-project"]:visible');
+        await expect(create).toHaveAccessibleName('Proyek baru');
+        await create.click();
         await expect(page.getByRole('dialog', { name: 'Buat proyek' })).toBeVisible();
         await page.keyboard.press('Control+k');
         await expect(page.getByRole('dialog', { name: 'Pencarian cepat' })).toHaveCount(0);
         await page.keyboard.press('Escape');
-        // And the sidebar entry opens it when nothing else is open.
+        // And the Beranda search opens it when nothing else is open.
         await page.locator('[data-test="nav-search"]').click();
         await expect(page.getByRole('dialog', { name: 'Pencarian cepat' })).toBeVisible();
     });

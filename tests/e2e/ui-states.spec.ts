@@ -222,7 +222,7 @@ test.describe('T-UI-03 the five list states', () => {
  */
 async function undoLifetime(page: Page, remove: () => Promise<void>): Promise<number> {
     // An earlier toast that is still leaving the screen would be counted as this one.
-    await expect(page.getByRole('button', { name: 'Urungkan' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Urungkan', exact: true })).toHaveCount(0);
     await page.evaluate(() => {
         const seen = ((window as unknown as { __undo: unknown }).__undo = {
             shown: null as number | null,
@@ -244,8 +244,8 @@ async function undoLifetime(page: Page, remove: () => Promise<void>): Promise<nu
     });
     await remove();
     await page.mouse.move(0, 0);
-    await expect(page.getByRole('button', { name: 'Urungkan' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Urungkan' })).toBeHidden({ timeout: 12_000 });
+    await expect(page.getByRole('button', { name: 'Urungkan', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Urungkan', exact: true })).toBeHidden({ timeout: 12_000 });
     const seen = await page.evaluate(
         () => (window as unknown as { __undo: { shown: number | null; gone: number | null } }).__undo,
     );
@@ -282,7 +282,7 @@ test.describe('T-UI-03 Hapus baris and Urungkan', () => {
         // Urungkan puts the row back where it was.
         await removeFirst();
         await expect(page.getByText(/Baris .* dihapus\./)).toBeVisible();
-        await page.getByRole('button', { name: 'Urungkan' }).click();
+        await page.getByRole('button', { name: 'Urungkan', exact: true }).click();
         await expect(rows).toHaveCount(2);
 
         // Left alone, the offer lasts 6 seconds (the toast's own exit included) and then the row stays removed.
@@ -396,7 +396,7 @@ test.describe('T-UI-03 the key pages at 360×800', () => {
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toHaveCount(0);
 
-        await page.getByRole('navigation', { name: 'Navigasi bawah' }).getByRole('button', { name: 'Menu' }).click();
+        await page.getByRole('button', { name: 'Buka menu', exact: true }).click();
         await expect(page.locator('[data-sidebar="sidebar"]:visible').first()).toBeVisible();
         expect(await touchProblems(page)).toEqual([]);
     });

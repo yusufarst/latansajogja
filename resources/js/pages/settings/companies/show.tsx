@@ -5,6 +5,9 @@ import { useEffect, useState } from 'react';
 import CompanyActivationController from '@/actions/App/Http/Controllers/Settings/CompanyActivationController';
 import { BankAccountsTab } from '@/components/companies/bank-accounts-tab';
 import { ConfirmDialog } from '@/components/companies/confirm-dialog';
+import { CompanyStudio, StudioEditor } from '@/components/companies/company-studio';
+import { TemplateDetail } from '@/components/companies/template-detail';
+import type { DocumentStudio } from '@/types/document';
 import { FilesTab } from '@/components/companies/files-tab';
 import { IdentityTab } from '@/components/companies/identity-tab';
 import { SignatoriesTab } from '@/components/companies/signatories-tab';
@@ -32,6 +35,7 @@ import { findActiveTabFormSubmit } from '@/lib/shortcuts';
 import { index, show } from '@/routes/companies';
 
 type ShowProps = {
+    studio: DocumentStudio;
     company: CompanyDetail;
     bankAccounts: BankAccount[];
     signatories: Signatory[];
@@ -57,7 +61,11 @@ const tabFromUrl = (url: string): TabSlug | null => {
 export default function CompanyShow(props: ShowProps) {
     const { company, availability } = props;
     const isWide = useMediaQuery('(min-width: 768px)');
-    const urlTab = tabFromUrl(usePage().url);
+    const { url } = usePage();
+    const urlTab = tabFromUrl(url);
+    const search = new URLSearchParams(url.split('?')[1] ?? '');
+    const code = search.get('code');
+    const detail = props.studio.types.find((kind) => kind.code === search.get('detail'));
 
     // The query (`?tab=`) is the source; a redirect without it keeps the section the user was in (phones).
     const [seenTab, setSeenTab] = useState<TabSlug | null>(urlTab);
@@ -120,6 +128,31 @@ export default function CompanyShow(props: ShowProps) {
         return () => window.document.removeEventListener('keydown', listener);
     }, []);
 
+    if (section === 'templat' && detail) {
+        return (
+            <TemplateDetail
+                key={company.id + '-' + detail.code}
+                company={company}
+                studio={props.studio}
+                kind={detail}
+            />
+        );
+    }
+    if (
+        (section === 'templat' || section === 'deret') &&
+        code &&
+        (props.studio.types.some((kind) => kind.code === code) || (section === 'deret' && code === '*'))
+    ) {
+        return (
+            <StudioEditor
+                code={code}
+                purpose={section === 'templat' ? 'template' : 'series'}
+                company={company}
+                today={props.today}
+                studio={props.studio}
+            />
+        );
+    }
     const panel = (slug: TabSlug) => {
         switch (slug) {
             case 'identitas':
@@ -152,6 +185,17 @@ export default function CompanyShow(props: ShowProps) {
                 );
             case 'teks':
                 return <TextsTab company={company} poTitles={props.poTitles} />;
+            case 'templat':
+            case 'deret':
+                return (
+                    <CompanyStudio
+                        key={slug}
+                        purpose={slug === 'templat' ? 'template' : 'series'}
+                        company={company}
+                        studio={props.studio}
+                        today={props.today}
+                    />
+                );
             case 'dokumen':
                 return <FilesTab companyId={company.id} files={props.files} fileKinds={props.fileKinds} />;
         }
@@ -219,7 +263,7 @@ export default function CompanyShow(props: ShowProps) {
 
             {isWide ? (
                 <Tabs value={section ?? 'identitas'} onValueChange={(value) => select(value as TabSlug)}>
-                    <TabsList aria-label="Bagian perusahaan">
+                    <TabsList className="company-settings-tabs" aria-label="Bagian perusahaan">
                         {tabSlugs.map((slug) => (
                             <TabsTrigger key={slug} value={slug} data-test={`company-tab-${slug}`}>
                                 {tabLabels[slug]}
@@ -261,7 +305,9 @@ export default function CompanyShow(props: ShowProps) {
                             Semua bagian
                         </Button>
                     </div>
-                    <h2 className="text-lg font-semibold">{tabLabels[section]}</h2>
+                    {section !== 'templat' && section !== 'deret' && (
+                        <h2 className="text-lg font-semibold">{tabLabels[section]}</h2>
+                    )}
                     {panel(section)}
                 </div>
             )}

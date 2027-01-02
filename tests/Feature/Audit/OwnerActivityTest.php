@@ -36,7 +36,7 @@ function ownerActivity(string $action, User $user, ?Company $company, string $at
 {
     return ActivityLog::query()->create([
         'occurred_at' => CarbonImmutable::parse($at, 'UTC'), 'request_id' => 'uji-'.$action.'-'.$at,
-        'user_id' => $user->id, 'company_id' => $company?->id, 'action' => $action, ...$extra,
+        'user_id' => $user->id, 'actor_name' => $user->name, 'company_id' => $company?->id, 'action' => $action, ...$extra,
     ]);
 }
 
@@ -88,6 +88,14 @@ test('A-AUD-01 lists every entry of every company and user, newest first, with c
         ->and(array_column($props['userOptions'], 'name'))->toBe(['Ani Admin', 'Budi Admin', 'Pemilik Uji'])
         ->and(array_column($props['companyOptions'], 'code'))->toBe(['C001', 'C002'])
         ->and(array_column($props['actionOptions'], 'value'))->toEqualCanonicalizing(['A-AUTH-01', 'A-PRJ-09', 'A-USR-02']);
+})->group('T-AUD-01');
+
+test('A-AUD-01 keeps the name captured at the event and distinguishes legacy entries with no actor name', function () {
+    ownerActivity('A-AUTH-01', $this->ani, null, '2026-06-08 01:00:00', ['actor_name' => null]);
+    ownerActivity('A-AUTH-01', $this->ani, null, '2026-06-09 01:00:00');
+    $this->ani->forceFill(['name' => 'Nama setelah perubahan'])->save();
+    $entries = $this->actingAs($this->owner)->get('/settings/activity')->assertOk()->viewData('page')['props']['entries']['data'];
+    expect(array_column($entries, 'user_name'))->toBe(['Ani Admin', 'Pelaku tidak tercatat']);
 })->group('T-AUD-01');
 
 test('A-AUD-01 pages 25 entries at a time', function () {

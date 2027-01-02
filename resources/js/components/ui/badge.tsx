@@ -36,7 +36,7 @@ function Badge({
 
   return (
     <Comp
-      data-slot="badge"
+      data-slot="badge" data-native-status=""
       className={cn(badgeVariants({ variant }), className)}
       {...props}
     />

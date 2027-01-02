@@ -48,6 +48,10 @@ class CompanyFilterController extends Controller
         if (($host !== null && $host !== $request->getHost()) || ! str_starts_with($path, '/') || str_starts_with($path, '//')) {
             return '/dashboard';
         }
+        // A different company cannot keep the previous project's editor or detail on screen.
+        if (preg_match('~^/(?:projects/\d+|documents/\d+|deliveries/\d+|purchases/(?:create|\d+))(?:/|$)~D', $path)) {
+            return route('projects.index', [], false);
+        }
         $query = [];
         parse_str((string) ($referer['query'] ?? ''), $query);
         unset($query['company'], $query['page']);

@@ -1,6 +1,7 @@
+import { actions } from '@/lib/actions';
 import { Link, router, usePage } from '@inertiajs/react';
-import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { ChevronDown, ChevronRight, Ellipsis, Plus } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import ProjectController from '@/actions/App/Http/Controllers/ProjectController';
 import { SelectField } from '@/components/companies/fields';
 import { ListPagination } from '@/components/list/list-pagination';
@@ -10,6 +11,13 @@ import type { Paged } from '@/components/list/types';
 import { useListQuery } from '@/components/list/use-list-query';
 import { ClientPicker } from '@/components/projects/client-picker';
 import { CompanyBadge, StatusBadge } from '@/components/projects/badges';
+import { newUuid } from '@/lib/uuid';
+import {
+    DropdownMenu,
+    DropdownMenuItem,
+    DropdownMenuContent,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -35,12 +43,75 @@ import { cn } from '@/lib/utils';
 import { index as companiesIndex } from '@/routes/companies';
 import type { ProjectFilters, ProjectRow } from '@/types/project';
 
+function ProjectActions({ project }: { project: ProjectRow }) {
+    const action = project.next_action;
+    const [uuid] = useState(newUuid);
+    const [busy, setBusy] = useState(false);
+    return (
+        <div className="project-row-actions">
+            {action?.method === 'post' ? (
+                <button
+                    type="button"
+                    className="btn btn-s"
+                    disabled={busy}
+                    data-action="A-DOC-02"
+                    title={actions['A-DOC-02'].label.replace('{jenis dokumen}', action.data?.type ?? 'dokumen')}
+                    onClick={() => {
+                        if (busy) return;
+                        setBusy(true);
+                        router.post(
+                            action.href,
+                            { ...action.data, client_uuid: uuid },
+                            { onFinish: () => setBusy(false) },
+                        );
+                    }}
+                >
+                    {busy ? 'Membuat…' : action.label}
+                </button>
+            ) : action ? (
+                <Link className="btn btn-s" href={action.href}>
+                    {action.label}
+                </Link>
+            ) : (
+                <Link className="btn btn-s" href={`/projects/${project.id}`}>
+                    Buka proyek
+                </Link>
+            )}
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <button type="button" className="ib" aria-label={`Tindakan ${project.number}`}>
+                        <Ellipsis className="i" aria-hidden />
+                    </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" sideOffset={6} collisionPadding={16}>
+                    {['documents', 'items', 'activity'].map((section, i) => (
+                        <DropdownMenuItem key={section} asChild>
+                            <Link href={`/projects/${project.id}/${section}`}>
+                                {['Dokumen', 'Data proyek', 'Riwayat'][i]}
+                            </Link>
+                        </DropdownMenuItem>
+                    ))}
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </div>
+    );
+}
 const defaults = { q: '', status: 'aktif', company: '', client: '' };
 
 /**
  * S-20 Semua proyek (A-PRJ-14): two-line rows below 1024 px; from 1024 px a table where Nomor and Klien sit under
  * Pekerjaan and PT/CV is left out (the number starts with the company code), and from 1440 px every column (§8.3, §10).
  */
+// Scroll the status row only. Moving the whole page loses the user's search position.
+function revealStatus(button: HTMLElement | null) {
+    const strip = button?.parentElement;
+    if (!strip || !button) return;
+    const bounds = strip.getBoundingClientRect();
+    const item = button.getBoundingClientRect();
+    const delta = Math.min(0, item.left - bounds.left) || Math.max(0, item.right - bounds.right);
+    if (delta) strip.scrollLeft += delta;
+}
+
 export default function ProjectsIndex({
     projects,
     filters,
@@ -59,6 +130,20 @@ export default function ProjectsIndex({
     const full = useMediaQuery('(min-width: 1440px)');
     const { navigating, slow, failed, retry } = useListLoad();
     const searchRef = useRef<HTMLInputElement>(null);
+    const statusRef = useRef<HTMLElement>(null);
+    useLayoutEffect(() => {
+        const strip = statusRef.current;
+        if (!strip) return;
+        const reveal = () =>
+            revealStatus(
+                strip.querySelector<HTMLButtonElement>('button:focus') ??
+                    strip.querySelector<HTMLButtonElement>('[aria-pressed="true"]'),
+            );
+        reveal();
+        const observer = new ResizeObserver(reveal);
+        observer.observe(strip);
+        return () => observer.disconnect();
+    }, [filters.status]);
     const [pickingClient, setPickingClient] = useState(false);
     const current = {
         q: filters.q,
@@ -76,8 +161,6 @@ export default function ProjectsIndex({
     const blocked = canManage && !canCreate;
     const blockedReason = blocked ? newProjectBlockedReason(auth) : null;
     const canManageCompanies = auth.capabilities.includes('companies.manage');
-    const nothingYet = projects.meta.total === 0 && filters.q === '' && !query.hasFilters;
-
     const createCompanyLink = canManageCompanies && (
         <Button asChild variant="outline" className="min-h-11 md:min-h-9">
             <Link href={companiesIndex()} data-test="projects-create-company">
@@ -86,11 +169,11 @@ export default function ProjectsIndex({
         </Button>
     );
 
-    // One control per action: with nothing yet, the one action sits in the empty state instead of the header.
+    // Keep creation in the same header for the first project and all subsequent projects.
     const newButton = canCreate ? (
         <Button type="button" className="min-h-11 md:min-h-9" data-test="add-project" onClick={openNewProject}>
             <Plus aria-hidden="true" />
-            Proyek baru
+            Buat proyek
         </Button>
     ) : blocked ? (
         <Button
@@ -101,31 +184,32 @@ export default function ProjectsIndex({
             data-test="add-project"
         >
             <Plus aria-hidden="true" />
-            Proyek baru
+            Buat proyek
         </Button>
     ) : undefined;
 
-    const emptyAction = blocked ? (
-        <div className="grid justify-items-start gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-                {newButton}
-                {createCompanyLink}
-            </div>
-            <p
-                id="projects-new-disabled-reason"
-                className="text-sm text-muted-foreground"
-                data-test="new-project-blocked-reason"
-            >
-                {blockedReason}
-            </p>
-        </div>
-    ) : (
-        newButton
-    );
-
     return (
-        <AppLayout title="Semua proyek" topBar="wordmark" context="Proyek" actions={nothingYet ? undefined : newButton}>
-            {!nothingYet && blocked && (
+        <AppLayout
+            title="Semua proyek"
+            topBar="wordmark"
+            actions={newButton}
+            tabs={
+                <nav ref={statusRef} className="tabs native-status-tabs overflow-x-auto" aria-label="Status proyek">
+                    {Object.entries(statuses).map(([value, label]) => (
+                        <button
+                            key={value}
+                            type="button"
+                            aria-pressed={filters.status === value}
+                            onFocus={(event) => revealStatus(event.currentTarget)}
+                            onClick={() => query.setFilters({ status: value })}
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </nav>
+            }
+        >
+            {blocked && (
                 <div
                     id="projects-new-disabled-reason"
                     className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
@@ -150,14 +234,16 @@ export default function ProjectsIndex({
                 }
                 filters={
                     <>
-                        <SelectField
-                            id="project-filter-status"
-                            label="Status"
-                            className="md:w-52"
-                            value={filters.status}
-                            onValueChange={(status) => query.setFilters({ status })}
-                            options={Object.entries(statuses).map(([value, label]) => ({ value, label }))}
-                        />
+                        {!table && (
+                            <SelectField
+                                id="project-filter-status"
+                                label="Status"
+                                className="md:w-60"
+                                value={filters.status}
+                                onValueChange={(status) => query.setFilters({ status })}
+                                options={Object.entries(statuses).map(([value, label]) => ({ value, label }))}
+                            />
+                        )}
                         <div className="grid content-start gap-2 md:w-52">
                             <Label htmlFor="project-filter-client">Klien</Label>
                             <Button
@@ -204,7 +290,6 @@ export default function ProjectsIndex({
                 ) : projects.meta.total === 0 ? (
                     <ListEmpty
                         emptyText="Belum ada proyek."
-                        emptyAction={emptyAction}
                         query={filters.q}
                         hasFilters={query.hasFilters}
                         onClearSearch={() => search.applyNow('')}
@@ -213,7 +298,7 @@ export default function ProjectsIndex({
                 ) : !table ? (
                     <ul className="divide-y divide-border border-y border-border">
                         {projects.data.map((project, index) => (
-                            <li key={project.id}>
+                            <li key={project.id} className="project-compact-row">
                                 <Link
                                     href={`/projects/${project.id}`}
                                     data-test={`project-row-${project.id}`}
@@ -249,6 +334,7 @@ export default function ProjectsIndex({
                                         aria-hidden="true"
                                     />
                                 </Link>
+                                <ProjectActions project={project} />
                             </li>
                         ))}
                     </ul>
@@ -319,7 +405,8 @@ export default function ProjectsIndex({
                                         {formatRupiah(project.value)}
                                     </TableCell>
                                     <TableCell className="max-w-56 align-top break-words whitespace-normal text-muted-foreground">
-                                        {project.next_step ?? '—'}
+                                        <div>{project.next_step ?? '—'}</div>
+                                        <ProjectActions project={project} />
                                     </TableCell>
                                 </TableRow>
                             ))}

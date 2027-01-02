@@ -1,5 +1,13 @@
 # 09 — Documents: catalog, fields and dependencies
 
+## Issuance and company configuration · 2027-01-02
+
+The existing six-digit LJ format remains the default. The Owner may version a company-wide rule or a per-type override. Use the closed components for company, type, year, month and ordinal. Annual resets include the year. The shared series includes the type. Every rule includes company and ordinal. Preview values are illustrative. A draft gets no official number. The server draws a technical sequence only after readiness checks, locks the configured counter, checks the printed value and records the issuance. The database index also rejects a duplicate root. Revisions retain the parent number. The Kuitansi and its generated Lampiran Kuitansi keep the same number under the existing KW/LKW rule. The shared-number default does not settle the outstanding Q-18 business confirmation.
+
+Versioned templates support A4 orientation, text, declared fields and a restricted set of totals and percentage calculations. No arbitrary script or purchase-cost variable is accepted. Preview uses a permitted draft of the same company and type. Without a draft the editor shows an outline. A changed template requires the affected draft to be reviewed and saved before issuance. Later changes cannot mutate an issued snapshot or its official PDF.
+
+Signed PDF and image uploads retain edition, uploader, time, file digest and position. Replacement requires a reason and the current previous file. Download checks both document permission and edition. Separate received papers and tax evidence retain their own business references.
+
 Status: PROPOSED for owner review · Updated: 2026-12-04 (permanent number format and codes; pre-payment Kuitansi line; a commercial invoice is never a tax invoice; directive date formats)
 
 This document owns: the document types, what each prints and needs, numbering codes, versions and cascades, the field dictionary, the dependency matrix, pack presets, snapshot contents and template authoring rules. It is the one additional file the master prompt allows "with clear need": documents are the core of the product and its largest domain. General rules (finalize, revise, void, numbering) are in [01-PRODUCT §5.4](01-PRODUCT.md#54-documents-and-numbering); screens in [04-UI-UX §8.6–8.7](04-UI-UX.md#86-dokumen-proyek-document-pack).

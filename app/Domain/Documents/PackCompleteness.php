@@ -74,7 +74,8 @@ final class PackCompleteness
             ? DB::table('payments')->whereIn('project_id', $ids)->where('status', 'active')->where('cash_amount', '>', 0)
                 ->orderBy('received_date')->orderBy('id')->get(['id', 'project_id', 'invoice_id', 'received_date', 'cash_amount'])->groupBy('project_id')
             : collect();
-        $projectKinds = DB::table('attachments')->whereIn('project_id', $ids)->select('project_id', 'kind')->distinct()->get()
+        // The same files as the ZIP: internal purchase evidence never completes a pack.
+        $projectKinds = Attachment::query()->clientFacing()->whereIn('project_id', $ids)->select('project_id', 'kind')->distinct()->toBase()->get()
             ->groupBy('project_id')->map(fn (Collection $rows) => $rows->pluck('kind')->all());
         $companyIds = collect($packs)->map(fn (array $p) => $p[0]->company_id)->unique()->values()->all();
         $companyKinds = DB::table('attachments')->whereNull('project_id')->whereIn('company_id', $companyIds)->select('company_id', 'kind')->distinct()->get()

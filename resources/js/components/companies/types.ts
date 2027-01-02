@@ -65,7 +65,16 @@ export type CompanyFile = {
     created_at: string;
 };
 
-export const tabSlugs = ['identitas', 'rekening', 'penanda-tangan', 'pajak', 'teks', 'dokumen'] as const;
+export const tabSlugs = [
+    'identitas',
+    'rekening',
+    'penanda-tangan',
+    'pajak',
+    'teks',
+    'dokumen',
+    'templat',
+    'deret',
+] as const;
 export type TabSlug = (typeof tabSlugs)[number];
 
 export const tabLabels: Record<TabSlug, string> = {
@@ -75,6 +84,8 @@ export const tabLabels: Record<TabSlug, string> = {
     pajak: 'Pajak',
     teks: 'Teks dan aturan dokumen',
     dokumen: 'Dokumen perusahaan',
+    templat: 'Templat dokumen',
+    deret: 'Deret nomor',
 };
 
 export const isTabSlug = (value: string | null): value is TabSlug => tabSlugs.includes(value as TabSlug);

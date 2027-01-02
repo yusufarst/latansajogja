@@ -17,6 +17,8 @@ export type DocumentValues = {
     result_note: string;
     /** KW: `client` or `treasurer`; empty for other types. */
     payer: string;
+    profile_version: number | null;
+    profile_values: Record<string, string>;
 };
 
 export const valuesOf = (document: DocumentView): DocumentValues => ({
@@ -29,6 +31,13 @@ export const valuesOf = (document: DocumentView): DocumentValues => ({
     result: document.fields.result ?? '',
     result_note: document.fields.result_note ?? '',
     payer: document.fields.payer ?? '',
+    profile_version: document.profile?.version ?? null,
+    profile_values: Object.fromEntries(
+        (document.profile?.settings.fields ?? []).map((field) => [
+            field.key,
+            String(document.profile_values[field.key] ?? ''),
+        ]),
+    ),
 });
 
 const TEXT_KEYS = [
@@ -57,6 +66,10 @@ function readDraft(document: DocumentView): DocumentValues | null {
         if (
             stored.version !== document.version ||
             !values ||
+            values.profile_version !== (document.profile?.version ?? null) ||
+            !values.profile_values ||
+            typeof values.profile_values !== 'object' ||
+            Object.values(values.profile_values).some((value) => typeof value !== 'string') ||
             TEXT_KEYS.some((key) => typeof values[key] !== 'string') ||
             !Array.isArray(values.scope) ||
             values.scope.some((id) => typeof id !== 'number') ||
@@ -81,7 +94,11 @@ const sameScope = (a: number[], b: number[]): boolean => {
 };
 
 export const sameValues = (a: DocumentValues, b: DocumentValues): boolean =>
-    TEXT_KEYS.every((key) => a[key] === b[key]) && a.show_values === b.show_values && sameScope(a.scope, b.scope);
+    TEXT_KEYS.every((key) => a[key] === b[key]) &&
+    a.show_values === b.show_values &&
+    sameScope(a.scope, b.scope) &&
+    a.profile_version === b.profile_version &&
+    JSON.stringify(a.profile_values) === JSON.stringify(b.profile_values);
 
 /**
  * The form of S-30 for a draft (A-DOC-05): the fields, the unsaved-changes flag, the local draft (P-DRAFT) and the save
@@ -96,12 +113,14 @@ export function useDocumentForm(document: DocumentView, editable: boolean) {
     });
     const form = useForm<DocumentValues>(opened ?? saved);
     const [restored, setRestored] = useState(opened !== null);
-    const dirty = editable && !sameValues(form.data, saved);
+    const changed = editable && !sameValues(form.data, saved);
+    const dirty =
+        editable && (changed || (!!document.profile && document.profile.version !== document.profile_version));
 
     // P-DRAFT: every change is written, and the copy goes when nothing is unsaved any more.
     useEffect(() => {
         try {
-            if (dirty) {
+            if (changed) {
                 window.localStorage.setItem(
                     draftKey(document.id),
                     JSON.stringify({ version: document.version, values: form.data } satisfies StoredDraft),
@@ -112,7 +131,7 @@ export function useDocumentForm(document: DocumentView, editable: boolean) {
         } catch {
             // Storage may be full or blocked: the form still works, only the local copy is missing.
         }
-    }, [dirty, form.data, document.id, document.version]);
+    }, [changed, form.data, document.id, document.version]);
 
     const save = () => {
         if (!dirty || form.processing) {
@@ -121,6 +140,9 @@ export function useDocumentForm(document: DocumentView, editable: boolean) {
         const joint = document.type === 'BAST' || document.type === 'BAPB';
         form.transform((data) => ({
             version: document.version,
+            ...(data.profile_version
+                ? { profile_version: data.profile_version, profile_values: data.profile_values }
+                : {}),
             document_date: data.document_date,
             signatory_id: data.signatory_id === '' ? null : Number(data.signatory_id),
             validity_date: data.validity_date === '' ? null : data.validity_date,

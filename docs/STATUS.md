@@ -1,8 +1,40 @@
 # STATUS — Latansa Jogja
 
+## 2 Januari 2027 · Rilis produksi tertahan
+
+Coolify terakhir mencatat rilis `c0b1e64f0870` untuk aplikasi dan pekerja latar. Metadata image yang disematkan menunjuk kode `ee5b98decd33`. HTTPS meminta Basic Auth. Pemeriksaan internal belum berhasil, sehingga versi di balik login dan akses Owner belum terkonfirmasi. Belum ada penerapan, perubahan akun atau migrasi produksi pada tahap ini. Verifikasi otomatis antarmuka diizinkan, sedangkan penilaian pribadi pemilik belum dilakukan.
+
+Migrasi aditif lulus pada salinan skema lama berisi data sintetis. Uji lokal terpisah mencocokkan hash satu PDF dan dua versi berkas bertanda tangan pada daftar berkas cadangan. Operator tetap perlu memastikan tidak ada operasi aktif, memverifikasi paket lengkap terbaru beserta penjaga penomoran, dan memenuhi prosedur persetujuan migrasi.
+
+Pemeriksa integritas lama lulus 8 pemeriksaan baca pada skema hasil migrasi. Uji terpisah membuktikan pemilih berkas versi lama menemukan PDF, tetapi melewatkan kedua versi bertanda tangan. Kandidat menemukan ketiga berkas. Pemulihan container produksi belum dijalankan.
+
+CI wajib hijau pada revisi akhir. Jangan menggabungkan cabang atau mengganti layanan sampai syarat rilis dan pemulihan terpenuhi. Jika terjadi gangguan, hentikan penulisan terkait, pertahankan data terkini dan ikuti [panduan rilis dan pemulihan](07-DEPLOYMENT.md#7-rollback). Versi lama tidak mencakup berkas bertanda tangan baru dalam daftar pencadangan. Setelah ada penerbitan atau unggahan baru, pertahankan dokumen, berkas dan penjaga nomor. Gunakan perbaikan maju sampai kompatibilitas aplikasi, pekerja latar dan cadangan terbukti. Jangan memulihkan basis data lama secara otomatis.
+
+## 2 Januari 2027 · Integrasi aplikasi
+
+Mandat terbaru mengizinkan rilis bersyarat dan menggantikan pembatasan M1 untuk Latansa. Acuan tampilan adalah `LATANSA-HTML-V3-20270102.2`. Pemeriksaan otomatis diizinkan untuk rilis ini. Pemilik belum meninjau tampilan secara pribadi. Catatan M1 dan catatan sebelumnya di bawah ini adalah riwayat.
+
+- Pengujian lokal memakai PostgreSQL terpisah, akun sintetis dan aplikasi Laravel. Masuk dengan email serta faktor kedua Owner berhasil. Pemilih dokumen menambahkan lebih dari satu jenis ke satu ruang kerja. Penawaran menghasilkan PDF 36.311 bita. Setelah dua unggahan bertanda tangan dan pembuatan draf revisi, hash PDF awal tetap sama. Pengujian server juga menuntaskan revisi dan memastikan berkas lama hanya bisa diunduh dari edisi asal.
+- Pengujian server mencakup pelaku riwayat setelah nama akun berubah, unggahan terkait tagihan, pengaturan perusahaan dan nomor, serta pembatasan akses lintas perusahaan. Pengujian profil memeriksa 28 asersi. Sembilan pengujian pembatasan berkas dan antrean memeriksa 167 asersi.
+- Lima pengujian proyek dan laporan memeriksa 162 asersi. Permintaan proyek yang sama hanya menulis sekali. Kesalahan jumlah membatalkan transaksi. Laba perusahaan dihitung dari kelompok proyek yang diizinkan. Biaya yang belum lengkap tetap ditandai.
+- Nomor Kuitansi dan Lampiran Kuitansi mengikuti aturan bersama yang sudah berjalan. Q-18 tetap menunggu penegasan kebijakan. Nama pelaku lama yang tidak pernah direkam tidak boleh diterka. Angka manajemen terkait PPN masih mengikuti catatan Q-04.
+- Hasil pengujian lokal di atas tidak membuktikan status produksi. Pertahankan Basic Auth, email dan 2FA Owner. Lihat [panduan operasi](07-DEPLOYMENT.md) serta [pemulihan](10-DATA-PROTECTION.md) sebelum mengganti versi.
+
 Dokumen ini memuat ringkasan operasional untuk pemilik dan untuk tinjauan kedua eksternal: status eksekusi, kemajuan slice, perlindungan data production, isu yang masih terbuka, tindakan pemilik dan kesiapan rilis. Log teknis per slice ada di [08-EXECUTION §10](08-EXECUTION.md#10-progress-log). Persyaratan produk tidak ditulis di sini.
 
-**Terakhir diperbarui:** 2026-12-17 (PR #62 tergabung ke `main` `10f441a`; cabang S23 `s23-lj023-frontend-e2e` dikerjakan; PR rilis `#61` terbuka belum di-merge)
+## 2 Januari 2027 · M1 lokal
+
+**Build lokal berhasil. Rilis belum diizinkan.** Aplikasi Laravel dan Inertia memakai fondasi `m0-native` dengan identitas Corporate Petrol. Akses melalui email dan 2FA Owner tetap wajib. Pengguna yang berhak dapat membuat proyek dari daftar, berpindah proyek lewat bilah samping, lalu membuka dokumen, pengiriman, tagihan dan riwayat sesuai izin.
+
+- Di Chrome, proyek berhasil dibuat dan dipilih. Penawaran dibuat, diperiksa lewat pratinjau PDF, difinalkan dan direvisi. Versi final sebelumnya tetap tersimpan. Pengiriman dari stok dan langsung dari pemasok berhasil dikonfirmasi dengan foto penerimaan. Tampilan ponsel diuji untuk perpindahan tahap dan penyesuaian lebar halaman PDF.
+- Penagihan Rp146.520 menaikkan piutang sebesar nilai tersebut. Setelah penerimaan Rp145.520 dan potongan PPh 22 Rp1.000, status berubah menjadi *Lunas* dan piutang kembali nol. Penerbitan pertama melewati batas waktu tunggu layar. Pemeriksaan basis data memastikan faktur hanya terbit sekali. Skenario asli lulus pada basis data terpisah dengan cache PHP aktif.
+- Seluruh 153 ID tindakan tetap ada. Uji lokal mencakup pembatasan perusahaan dan perlindungan harga beli. Belum semua tindakan diuji di peramban. CI dan produksi belum diverifikasi untuk perubahan ini.
+- Sebelum rilis, ikuti [prosedur M1](07-DEPLOYMENT.md#51-m1-readiness-on-the-existing-hostinger--coolify-stack) untuk persetujuan, cadangan, pemulihan, penyiapan akun dan pemeriksaan layanan. Basic Auth dipertahankan. Belum ada perubahan akun atau data produksi.
+- **P3 ditunda** hingga sesudah tinjauan fungsi. Rapikan jarak ikon dan teks pada tab sempit serta proporsi panel pendamping dokumen.
+
+## Riwayat sebelum M1
+
+**Catatan 17 Desember 2026** (PR #62 tergabung ke `main` `10f441a`; cabang S23 `s23-lj023-frontend-e2e` dikerjakan; PR rilis `#61` terbuka belum di-merge)
 
 Status bukti selalu disebut terpisah:
 - **lokal**: hanya di sesi cloud;

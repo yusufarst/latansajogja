@@ -1,5 +1,6 @@
 <?php
 
+use App\Backup\FileSet;
 use App\Domain\Numbering\DocumentNumber;
 use App\Domain\Numbering\NumberingGuard;
 use App\Models\Client;
@@ -12,8 +13,10 @@ use App\Models\Purchase;
 use App\Models\PurchaseLine;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Ops\Integrity;
 use App\Support\ProductPhotos;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -152,6 +155,9 @@ test('T-OPS-02 a document number used twice fails the run', function () {
     expect(opsIntRun()[0])->toBe(0);
 
     // The database forbids it (unique index, final rows frozen), so both are lifted inside the test's transaction.
+    // Both independent uniqueness guards must exist before we simulate legacy corruption.
+    expect(DB::scalar("select count(*) from pg_indexes where schemaname = current_schema() and tablename = 'documents' and indexname in ('documents_number_unique', 'documents_printed_root_number_unique')"))->toBe(2);
+    DB::statement('drop index documents_printed_root_number_unique');
     DB::statement('drop index documents_number_unique');
     DB::statement('alter table documents disable trigger documents_freeze');
     DB::table('documents')->where('id', $second->id)->update(['sequence' => $first->sequence, 'number' => $first->number]);
@@ -268,4 +274,77 @@ test('T-OPS-02 --database checks another connection and writes no run to it', fu
     config(['database.connections.ops_copy' => [...config('database.connections.pgsql'), 'port' => 1]]);
     expect(Artisan::call('app:integrity', ['--database' => 'ops_copy']))->toBe(1)
         ->and(Artisan::output())->toContain('The checks could not run');
+})->group('T-OPS-02');
+
+test('T-OPS-02 --files checks all signed versions for missing, truncated and altered files in the selected volume', function () {
+    $document = opsIntFinalDocument('Penawaran bertanda tangan');
+    $disk = Storage::disk('local');
+    $pdf = $disk->get($document->pdf_path);
+    $previous = 0;
+    foreach (['arsip-awal.pdf', 'arsip-pengganti.pdf'] as $name) {
+        $this->patch("/documents/{$document->id}", [
+            'upload_signed' => true,
+            'previous_file' => $previous,
+            'replacement_reason' => $previous ? 'Pindaian lengkap' : null,
+            'signed_file' => UploadedFile::fake()->createWithContent($name, $pdf),
+        ])->assertSessionHasNoErrors();
+        $previous = DB::table('issued_document_files')->where('document_id', $document->id)->max('id');
+    }
+    $versions = DB::table('issued_document_files')->where('document_id', $document->id)->orderBy('position')->get();
+    expect($versions->pluck('position')->all())->toBe([1, 2]);
+    [$first, $last] = $versions->all();
+    $restored = Storage::fake('integrity-signed-restore');
+    foreach ([$document->pdf_path, $first->path, $last->path] as $path) {
+        $restored->put($path, $disk->get($path));
+    }
+    $local = ['--files' => ''];
+    $copy = ['--files' => $restored->path('')];
+    foreach ([$local, $copy] as $options) {
+        [$code, $output] = opsIntRun($options);
+        expect($code)->toBe(0)->and($output)->toContain('3 stored file(s) exist and match');
+    }
+
+    // The superseded upload must still be recoverable. A healthy replacement cannot hide its loss.
+    $disk->delete($first->path);
+    expect(opsIntRun()[0])->toBe(0)->and(opsIntRun($copy)[0])->toBe(0);
+    [$code, $output] = opsIntRun($local);
+    expect($code)->toBe(1)
+        ->and($output)->toContain("FAIL  files: document {$document->id} signed version 1: the file is missing or unreadable")
+        ->not->toContain($first->path)->not->toContain($first->original_name)->not->toContain($first->sha256);
+
+    $disk->put($first->path, $pdf);
+    $restored->put($first->path, '!'.substr($pdf, 1));
+    $restored->put($last->path, substr($pdf, 1));
+    [$code, $output] = opsIntRun($copy);
+    expect($code)->toBe(1)
+        ->and($output)->toContain("document {$document->id} signed version 1: the file does not match its SHA-256")
+        ->toContain("document {$document->id} signed version 2: the file size does not match")
+        ->not->toContain($first->path)->not->toContain($last->path)->not->toContain($restored->path(''))
+        ->and(opsIntRun($local)[0])->toBe(0)
+        ->and($restored->get($first->path))->toBe('!'.substr($pdf, 1))
+        ->and(DB::table('issued_document_files')->orderBy('position')->get()->all())->toEqual($versions->all());
+})->group('T-OPS-02');
+
+test('T-OPS-02 signed versions can be absent only on a known older schema', function () {
+    // Transaction-scoped schema fixtures. A missing table on a migrated database must fail closed.
+    DB::statement('alter table issued_document_files rename to hidden_signed_versions');
+    $failure = null;
+    try {
+        FileSet::referenced(DB::connection());
+    } catch (RuntimeException $exception) {
+        $failure = $exception->getMessage();
+    }
+    expect($failure)->toBe('The signed file register is missing.');
+    $current = (new Integrity(files: true, olderSchemaAllowed: true))->run();
+    expect($current->ok())->toBeFalse()
+        ->and($current->problems)->toContain('files: the signed file register is missing');
+
+    $migration = '2027_01_02_000001_add_company_document_profiles_and_version_files';
+    expect(DB::table('migrations')->where('migration', $migration)->delete())->toBe(1);
+    expect(FileSet::referenced(DB::connection()))->toBe([]);
+    $older = (new Integrity(files: true, olderSchemaAllowed: true))->run();
+    expect($older->ok())->toBeTrue()
+        ->and($older->warnings[0])->toContain('migration(s) of this release have not run')
+        ->and($older->passed['files'])->toContain('0 stored file(s)')
+        ->and((new Integrity(files: true))->run()->ok())->toBeFalse();
 })->group('T-OPS-02');

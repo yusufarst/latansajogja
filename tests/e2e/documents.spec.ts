@@ -1,3 +1,5 @@
+import { chooseDay } from './calendar-action';
+import { finishNewProject } from './project-wizard';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { Page, TestInfo } from '@playwright/test';
@@ -34,7 +36,7 @@ async function createProjectWithItem(
         await page.getByRole('option', { name: unit }).click();
     }
     await dialog.getByLabel('Nama pekerjaan').fill(title);
-    await dialog.getByRole('button', { name: 'Buat proyek' }).click();
+    await finishNewProject(dialog);
     await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     const id = Number(/projects\/(\d+)\//.exec(page.url())![1]);
@@ -75,13 +77,14 @@ async function openQuotationDraft(page: Page, projectId: number): Promise<number
     return Number(/documents\/(\d+)/.exec(page.url())![1]);
 }
 
-/** Below 1280 px the editor has the tabs Data and Pratinjau. */
-async function showTab(page: Page, name: 'Data' | 'Pratinjau'): Promise<void> {
-    // Only a draft has the tabs; a final shows its data and preview together.
-    const tab = page.getByRole('tab', { name });
-    if (isPhone(page) && (await tab.count()) > 0) {
+/* Draft data and final metadata are separate panels. Both must keep the same PDF mounted. */
+async function showTab(page: Page, name: 'Data' | 'Keterangan' | 'Pratinjau'): Promise<void> {
+    if (isPhone(page)) {
+        const tab = page.getByRole('tab', { name, exact: true });
         await tab.click();
+        await expect(tab).toHaveAttribute('aria-selected', 'true');
     }
+    await expect(page.locator(name === 'Pratinjau' ? '#doc-panel-preview' : '#doc-panel-data')).toBeVisible();
 }
 
 /** The preview is drawn by pdf.js: the page indicator and at least one canvas appear. */
@@ -103,6 +106,12 @@ async function finalize(page: Page): Promise<string> {
     await dialog.getByRole('button', { name: 'Finalkan Penawaran' }).click();
     await expect(page.getByText(/Penawaran difinalkan — LJ\/C002\/PNW\//)).toBeVisible();
     await expect(page.locator('[data-test="document-status"]')).toHaveText('Final');
+    if (isPhone(page)) {
+        await expect(page.getByRole('tab', { name: 'Pratinjau' })).toHaveAttribute('aria-selected', 'true');
+        await expect(page.locator('#doc-panel-preview')).toBeVisible();
+        await expect(page.locator('#doc-panel-data')).toBeHidden();
+    }
+    await expect(page.locator('[data-test="download-pdf"]')).toBeVisible();
     const number = (await page.locator('[data-test="document-number"]').textContent()) ?? '';
     expect(number).toMatch(/^LJ\/C002\/PNW\/\d{4}\/\d+$/);
 
@@ -133,7 +142,9 @@ test.describe('T-DOC-01 the document editor', () => {
         const projectId = await createProjectWithItem(page, title);
         await openQuotationDraft(page, projectId);
 
-        await expect(page.getByRole('heading', { level: 1 })).toContainText(/^Penawaran · Draf · C002-\d{4}-\d{3}$/);
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Penawaran');
+        await expect(page.getByRole('region', { name: 'Status dokumen' })).toContainText('Draf');
+        await expect(page.locator('[data-test="document-project"]')).toContainText(/^C002-\d{4}-\d{3} · /);
         await expect(page.locator('[data-test="document-status"]')).toHaveText('Draf');
         await expect(page.getByRole('link', { name: 'Kembali ke proyek' })).toBeVisible();
 
@@ -221,7 +232,8 @@ test.describe('T-DOC-03 finalizing', () => {
         await expectPreview(page);
 
         const number = await finalize(page);
-        await expect(page.getByRole('heading', { level: 1 })).toContainText(`Penawaran · Final · ${number}`);
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Penawaran · ${number}`);
+        await expect(page.getByRole('region', { name: 'Status dokumen' })).toContainText('Final');
         await expect(page.locator('[data-test="final-panel"]')).toContainText(number);
         await expect(page.locator('[data-test="document-form"]')).toHaveCount(0);
         await expect(page.locator('[data-test="download-pdf"]')).toHaveAttribute(
@@ -250,12 +262,13 @@ test.describe('T-DOC-04 Unduh, Cetak and Bagikan', () => {
     test('T-DOC-04 Cetak prints from a hidden same-origin frame of the preview', async ({ page }, testInfo) => {
         test.setTimeout(90_000);
         const { documentId } = await finalQuotation(page, testInfo, 'Cetak');
+        await showTab(page, 'Keterangan');
         // Where the frame cannot print the PDF opens in a new tab (P-PRINT); both outcomes keep the page usable.
-        await page.getByRole('button', { name: 'Cetak' }).click();
+        await page.getByRole('button', { name: 'Cetak', exact: true }).click();
         const frame = page.locator('iframe#print-frame');
         await expect(frame).toHaveAttribute('src', new RegExp(`/documents/${documentId}/preview\\?v=`));
         await expect(frame).toHaveAttribute('aria-hidden', 'true');
-        await expect(page.getByRole('button', { name: 'Cetak' })).toBeEnabled({ timeout: 20_000 });
+        await expect(page.getByRole('button', { name: 'Cetak', exact: true })).toBeEnabled({ timeout: 20_000 });
     });
 
     test('T-DOC-04 Bagikan is hidden where the browser cannot share files', async ({ page }, testInfo) => {
@@ -264,8 +277,9 @@ test.describe('T-DOC-04 Unduh, Cetak and Bagikan', () => {
             Object.defineProperty(navigator, 'canShare', { value: () => false, configurable: true });
         });
         await finalQuotation(page, testInfo, 'Tanpa bagikan');
+        await showTab(page, 'Keterangan');
         await expect(page.locator('[data-test="download-pdf"]')).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Bagikan' })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Bagikan', exact: true })).toHaveCount(0);
     });
 
     test('T-DOC-04 Bagikan shares the PDF file where the browser can', async ({ page }, testInfo) => {
@@ -283,7 +297,8 @@ test.describe('T-DOC-04 Unduh, Cetak and Bagikan', () => {
             });
         });
         await finalQuotation(page, testInfo, 'Bagikan');
-        await page.getByRole('button', { name: 'Bagikan' }).click();
+        await showTab(page, 'Keterangan');
+        await page.getByRole('button', { name: 'Bagikan', exact: true }).click();
         await expect
             .poll(() => page.evaluate(() => (window as unknown as { __shared?: unknown }).__shared))
             .toMatchObject({ types: ['application/pdf'], names: [expect.stringMatching(/PNW.*\.pdf$/)] });
@@ -297,7 +312,7 @@ test.describe('T-DOC-05 revising and voiding', () => {
         test.setTimeout(90_000);
         const { documentId, number } = await finalQuotation(page, testInfo, 'Revisi');
 
-        await openMenuItem(page, /^Revisi/);
+        await page.getByRole('button', { name: 'Buat revisi', exact: true }).click();
         const dialog = page.getByRole('dialog');
         await expect(dialog).toContainText(`Buat revisi Penawaran ${number}?`);
         await expect(dialog).toContainText('Versi saat ini tetap berlaku sampai revisi difinalkan.');
@@ -318,6 +333,7 @@ test.describe('T-DOC-05 revising and voiding', () => {
         // The first version still stands, and a second revision is refused with its reason.
         await page.goto(`/documents/${documentId}`);
         await expect(page.locator('[data-test="document-status"]')).toHaveText('Final');
+        await showTab(page, 'Keterangan');
         await expect(page.locator('[data-test="revision-draft-note"]')).toContainText('Sudah ada draf revisi.');
         await page.locator('[data-test="overflow-menu"]').click();
         await expect(page.getByRole('menuitem', { name: /^Revisi/ })).toBeDisabled();
@@ -341,9 +357,10 @@ test.describe('T-DOC-05 revising and voiding', () => {
 
         await expect(page.getByText(`Penawaran ${number} dibatalkan.`)).toBeVisible();
         await expect(page.locator('[data-test="document-status"]')).toHaveText('Batal');
+        await showTab(page, 'Keterangan');
         await expect(page.locator('[data-test="void-reason"]')).toHaveText('Klien membatalkan permintaan penawaran.');
         await expect(page.locator('[data-test="document-number"]')).toHaveText(number);
-        await expect(page.getByRole('button', { name: 'Cetak' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Cetak', exact: true })).toBeVisible();
         await expectNoAxeViolations(page);
     });
 });
@@ -370,11 +387,14 @@ test.describe('T-PRJ-02 a client order from the final Penawaran', () => {
         await page.getByRole('option', { name: 'Penawaran disetujui' }).click();
         await expect(dialog.getByLabel('Nomor')).toHaveCount(0);
         await expect(dialog.locator('[data-test="order-quotation"]')).toHaveText(`Penawaran ${number}`);
-        await expect(dialog.getByLabel('Tanggal disetujui')).toBeVisible();
+        await expect(dialog.getByRole('button', { name: /^Tanggal disetujui,/ })).toBeVisible();
         const submit = dialog.getByRole('button', { name: 'Catat pesanan klien' });
         await expect(submit).toBeDisabled();
-        const max = await dialog.getByLabel('Tanggal disetujui').getAttribute('max');
-        await dialog.getByLabel('Tanggal disetujui').fill(max!);
+        const max = await dialog
+            .getByLabel('Tanggal disetujui')
+            .and(dialog.locator('input[type="date"]'))
+            .getAttribute('max');
+        await chooseDay(dialog.getByLabel('Tanggal disetujui').and(dialog.locator('input[type="date"]')), max!);
         await submit.click();
 
         await expect(page.getByText('Pesanan klien dicatat. Langkah berikutnya diperbarui.')).toBeVisible();

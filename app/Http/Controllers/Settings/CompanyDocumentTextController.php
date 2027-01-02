@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Domain\Documents\DocumentProfiles;
+use App\Domain\Documents\TemplateVariants;
 use App\Exceptions\StaleVersion;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\User;
 use App\Support\Activity;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,8 +20,35 @@ use Inertia\Inertia;
 /** A-CO-08 Simpan teks dan aturan dokumen, including *Stok boleh minus* (BR-103). */
 class CompanyDocumentTextController extends Controller
 {
-    public function update(Request $request, Company $company): RedirectResponse
+    public function update(Request $request, Company $company): RedirectResponse|JsonResponse
     {
+        if ($request->has('purpose')) {
+            $request->validate([
+                'purpose' => ['required', Rule::in(['template', 'series', 'preview', 'template-projects', 'template-targets', 'copy'])],
+            ]);
+        }
+        if (in_array($request->input('purpose'), ['template-projects', 'template-targets'], true)) {
+            $options = TemplateVariants::choices($company, $request->user(), $request->only(['type', 'version']), $request->input('purpose') === 'template-projects');
+
+            return response()->json(['options' => $options], 200, ['Cache-Control' => 'private, no-store']);
+        }
+        if ($request->input('purpose') === 'copy') {
+            $target = TemplateVariants::copy($company, $request->user(), $request->only(['type', 'version', 'target', 'target_version']));
+            Inertia::flash('toast', ['type' => 'success', 'message' => 'Varian templat tersimpan untuk '.$target->legal_name.'.']);
+
+            return to_route('companies.show', [$target, 'tab' => 'templat', 'detail' => $request->input('type')]);
+        }
+        if ($request->input('purpose') === 'preview') {
+            $pdf = DocumentProfiles::preview($company, $request->user(), $request->only(['document', 'type', 'settings']));
+
+            return response()->json(['pdf' => base64_encode($pdf)], 200, ['Cache-Control' => 'private, no-store']);
+        }
+        if ($request->has('purpose')) {
+            DocumentProfiles::publish($company, $request->user(), $request->only(['purpose', 'type', 'version', 'settings']));
+            Inertia::flash('toast', ['type' => 'success', 'message' => 'Versi baru tersimpan. Dokumen terbit tetap utuh.']);
+
+            return to_route('companies.show', [$company, 'tab' => $request->input('purpose') === 'series' ? 'deret' : 'templat', 'code' => $request->input('type')]);
+        }
         $data = $request->validate([
             'payment_terms_text' => ['nullable', 'string', 'max:500'],
             'due_days' => ['required', 'integer', 'between:0,365'],

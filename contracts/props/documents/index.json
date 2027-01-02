@@ -183,6 +183,9 @@
                         "final": {
                             "type": "string"
                         },
+                        "register": {
+                            "type": "string"
+                        },
                         "revised": {
                             "type": "string"
                         },
@@ -196,6 +199,7 @@
                     "required": [
                         "draft",
                         "final",
+                        "register",
                         "revised",
                         "semua",
                         "void"
@@ -435,6 +439,9 @@
                         "final": {
                             "type": "string"
                         },
+                        "register": {
+                            "type": "string"
+                        },
                         "revised": {
                             "type": "string"
                         },
@@ -448,6 +455,7 @@
                     "required": [
                         "draft",
                         "final",
+                        "register",
                         "revised",
                         "semua",
                         "void"

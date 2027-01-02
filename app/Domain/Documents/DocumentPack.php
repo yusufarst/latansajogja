@@ -119,15 +119,26 @@ final class DocumentPack
      * @param  list<string>  $types
      * @param  list<string>  $uploads
      */
-    public static function save(Project $project, array $types, array $uploads, ?string $preset, bool $remember, User $user): int
+    public static function save(Project $project, array $types, array $uploads, ?string $preset, bool $remember, User $user, bool $append = false): int
     {
-        return Tx::run(function () use ($project, $types, $uploads, $preset, $remember, $user): int {
+        return Tx::run(function () use ($project, $types, $uploads, $preset, $remember, $user, $append): int {
             /** @var Project $locked */
             $locked = Project::query()->whereKey($project->id)->lock('for no key update')->firstOrFail();
             if ($locked->status->value === 'cancelled') {
                 throw ValidationException::withMessages(['types' => __('projects.closed')]);
             }
             $before = is_array($locked->pack) ? self::shape($locked->pack) : null;
+            if ($append) {
+                // A second editor may already have added other types since this drawer opened.
+                $types = array_values(array_diff($types, $before['types'] ?? []));
+                if ($types === []) {
+                    throw ValidationException::withMessages(['types' => 'Dokumen sudah ada di proyek ini.']);
+                }
+                $types = array_merge($before['types'] ?? [], $types);
+                $uploads = $before['uploads'] ?? [];
+                $remember = false;
+                $preset = null;
+            }
             $pack = self::shape(['types' => $types, 'uploads' => $uploads, 'preset' => $preset]);
 
             // The pack is a preference of the job, not project data: it does not move the project's version, so

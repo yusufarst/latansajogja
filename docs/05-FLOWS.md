@@ -1,5 +1,12 @@
 # 05 — Flows
 
+## Integrated flows · 2027-01-02
+
+- A-PRJ-01 opens Data utama, Barang & harga and Periksa. The first two steps retain input. Review permits corrections, then one submission creates the project. Rows are optional. An empty set continues to the item grid, a populated set to the project's documents.
+- The project document picker appends checked types under the current project lock. Search includes existing types as read-only results. The full pack editor retains preset and removal behavior. Issuance checks dependencies again, including in batch operations.
+- Company settings contain template and numbering versions. A draft used as a preview source stays private. The number register includes earlier editions and retired numbers. Signed copies stay on the edition selected at upload. The recorded invoice tax reference identifies the corresponding evidence.
+- Profit uses the same authorized projects for rows, company subtotals, combined figures and exports. A company filter can only narrow the account's scope.
+
 Status: PROPOSED for owner review · Updated: 2026-12-05 (navigation per COMMON-STANDARD 1.4.1 §5.3: sidebar, rail and drawer, role labels and start pages, *Proyek › Proyek baru*; numbering guard on finalize; returns; product photo action)
 
 This document owns: the sitemap, end-to-end and per-feature flows (happy, alternate and error paths), state machines, the next-step rules, the failure/recovery matrix and the page → action map. Each action's contract (permission, route, handler, validation, effect, test) is in [`contracts/actions.json`](../contracts/actions.json); rules referenced as BR-xx are in [01-PRODUCT §5](01-PRODUCT.md#5-business-rules); screen layouts in [04-UI-UX](04-UI-UX.md).

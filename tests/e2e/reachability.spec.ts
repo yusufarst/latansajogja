@@ -1,3 +1,4 @@
+import { chooseDay } from './calendar-action';
 import { expect, test } from '@playwright/test';
 import type { Browser, Page, TestInfo } from '@playwright/test';
 import { demo } from './support';
@@ -7,7 +8,7 @@ import { actionIds, deadControls, isPhone, menuEntries, openMenu, registry, watc
 
 /*
 | T-UI-02 reachability crawler, per role (docs/06 §3). Each role starts at Beranda and must be able to open every entry of
-| the navigation (the sidebar from 768 px, the drawer on a phone), the *Proyek baru* dialog over the current page, every
+| the navigation (the sidebar from 901 px, the drawer on a phone), the *Proyek baru* dialog over the current page, every
 | stage of a project and, by following links, every page of the `pages` registry of contracts/actions.json that the role
 | may open. No visit may end in a 4xx or 5xx, a console error or an uncaught exception, no link may be dead and no visible
 | control may be nameless or point nowhere. The data the registry's detail pages need (a quotation draft, a draft Surat
@@ -229,7 +230,7 @@ async function makeDetailData(page: Page, testInfo: TestInfo): Promise<{ project
         .getByRole('button', { name: /SMA Contoh/ })
         .first()
         .click();
-    await opening.getByLabel('Tanggal efektif').fill('2026-01-02');
+    await chooseDay(opening.getByLabel('Tanggal efektif').and(opening.locator('input[type="date"]')), '2026-01-02');
     await opening.getByLabel('Sisa piutang (Rp)').fill('1250000');
     await opening.locator('[data-test="opening-submit"]').click();
     await expect(page).toHaveURL(/\/opening-receivables\/\d+$/);
@@ -267,15 +268,31 @@ async function checkMenu(page: Page, expected: string[], problems: string[]): Pr
     await page.goto('/dashboard');
     await expect(page.getByRole('heading', { level: 1, name: 'Beranda' })).toBeVisible();
     const entries = await menuEntries(page);
-    expect(entries.map((entry) => entry.title)).toEqual(expected);
+    const brand = entries.filter((entry) => entry.brand);
+    const recent = entries.filter((entry) => entry.recent);
+    const navigation = entries.filter((entry) => !entry.brand && !entry.recent);
+    expect(navigation.map((entry) => entry.title)).toEqual(expected);
+    expect(brand.map(({ title, href }) => ({ title, href }))).toEqual([{ title: 'Latansa Jogja', href: '/dashboard' }]);
+    if (expected === OWNER_MENU) expect(recent.length).toBeGreaterThan(0);
+    expect(recent.length).toBeLessThanOrEqual(4);
+    expect(new Set(recent.map(({ href }) => href)).size).toBe(recent.length);
+    for (const entry of recent) expect(entry.href).toMatch(/^\/projects\/\d+$/);
 
     for (const entry of entries.filter((e) => e.href !== null)) {
-        // The click path of the width: the drawer on a phone, the sidebar from 768 px.
-        await openMenu(page);
-        await page
-            .locator('[data-sidebar="sidebar"]:visible')
-            .getByRole('link', { name: entry.title, exact: true })
-            .click();
+        // Compare each destination with its source. A project narrows recents to its company.
+        // Home links must start on another page so the old heading cannot satisfy a pending visit.
+        if (entry.recent || entry.href === '/dashboard') {
+            const fromHome = entry.recent;
+            await page.goto(fromHome ? '/dashboard' : '/clients');
+            await expect(page.getByRole('heading', { level: 1, name: fromHome ? 'Beranda' : 'Klien' })).toBeVisible();
+        }
+        const menu = await openMenu(page);
+        // Recent project titles need not be unique. Always follow the corresponding project ID.
+        const link = entry.recent
+            ? menu.locator(`[data-test="recent-project"][href="${entry.href}"]`)
+            : menu.getByRole('link', { name: entry.title, exact: true });
+        await expect(link).toHaveAccessibleName(entry.title);
+        await link.click();
         await expect(page).toHaveURL(new RegExp(`${entry.href!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\?.*)?$`));
         await expect(page.locator('h1').first()).toBeVisible();
         await expect(page.locator('script[data-page]')).toHaveCount(1);
@@ -298,36 +315,31 @@ async function checkMenu(page: Page, expected: string[], problems: string[]): Pr
     expect(problems).toEqual([]);
 }
 
-/** Every stage of a project opens (the rail from 1024 px, the *Tahap* selector below it); the costs stage needs purchases.manage. */
+/** Every stage of a project opens (Panel kerja at every width); the costs stage needs purchases.manage. */
 async function checkStages(page: Page, id: number, costs: boolean, problems: string[]): Promise<void> {
     await page.goto(`/projects/${id}`);
     await expect(page.locator('h1').first()).toBeVisible();
-    const wide = (page.viewportSize()?.width ?? 0) >= 1024;
     for (const stage of STAGES) {
-        if (wide) {
-            await page
-                .getByRole('navigation', { name: 'Alur proyek' })
-                .locator(`[data-test="stage-${stage}"]`)
-                .getByRole('link')
-                .click();
-        } else {
-            await page.locator('#project-stage').click();
-            // The option reads "{stage} · {state}", and a state can be the word *Selesai* too: match the stage at the start.
-            await page
-                .getByRole('option', {
-                    name: new RegExp(`^${stageLabel[stage]!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} · `),
-                })
-                .click();
-        }
+        await page.locator('[data-test="work-panel-open"]').click();
+        const rail = page.getByRole('navigation', { name: 'Alur proyek' });
+        const target = rail.locator(`[data-test="stage-${stage}"]`).getByRole('link');
+        await expect(target).toContainText(stageLabel[stage]!);
+        await expect(target).toHaveAttribute('href', `/projects/${id}/${stage}`);
+        await target.click();
         await expect(page).toHaveURL(new RegExp(`/projects/${id}/${stage}$`));
+        await expect(rail).toBeHidden();
         await expect(page.locator('h1').first()).toBeVisible();
+        await expect(page.locator(`[data-test="project-tab-${stage}"][aria-current="page"]`).first()).toBeVisible();
     }
     // The costs stage is a page beside the rail for those who may buy; for the others it is absent and the URL answers 403.
     await page.goto(`/projects/${id}/documents`);
-    const costsLink = page.getByRole('link', { name: /Biaya & Pembelian/ });
+    const costsLink = page.getByRole('link', { name: /Biaya & pembelian/i });
     if (costs) {
-        await expect(costsLink.first()).toBeVisible();
-        await page.goto(`/projects/${id}/costs`);
+        const costsTab = page.locator('[data-test="project-tab-costs"]');
+        await expect(costsTab).toBeVisible();
+        await expect(costsTab).toHaveAccessibleName(/Biaya & pembelian/i);
+        await costsTab.click();
+        await expect(page).toHaveURL(new RegExp(`/projects/${id}/costs$`));
         await expect(page.locator('h1').first()).toBeVisible();
     } else {
         await expect(costsLink).toHaveCount(0);

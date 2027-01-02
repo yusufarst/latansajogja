@@ -158,7 +158,7 @@ class CountController extends Controller
                 'counted' => $d['counted'],
                 'difference' => $d['difference'],
                 'current' => $d['current'],
-                'value' => $costs ? $d['value'] : null,
+                'value' => $costs && ! $d['incomplete'] ? $d['value'] : null,
                 'cost_incomplete' => $costs ? $d['incomplete'] : false,
             ];
         })->values();
@@ -176,7 +176,7 @@ class CountController extends Controller
             'equal' => count($diffs) - $rows->count(),
             'decrease' => $different->filter(fn (array $d) => BigDecimal::of($d['difference'])->isNegative())->count(),
             'increase' => $different->filter(fn (array $d) => BigDecimal::of($d['difference'])->isPositive())->count(),
-            'totalValue' => $costs ? $different->sum('value') : null,
+            'totalValue' => $costs && ! $different->contains('incomplete', true) ? $different->sum('value') : null,
             'uncounted' => [
                 'total' => $uncountedTotal,
                 'products' => $uncounted->orderByRaw('lower(products.name)')->limit(self::UNCOUNTED_LISTED)->get(['products.id', 'products.code', 'products.name', 'products.unit'])

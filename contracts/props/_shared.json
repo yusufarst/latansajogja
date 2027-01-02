@@ -89,6 +89,86 @@
                 },
                 "sidebarOpen": {
                     "type": "boolean"
+                },
+                "workspace": {
+                    "type": "object",
+                    "properties": {
+                        "active": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        },
+                        "company": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        },
+                        "recent": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "activity": {
+                                        "type": "string"
+                                    },
+                                    "billing": {
+                                        "type": "string"
+                                    },
+                                    "company_id": {
+                                        "type": "integer"
+                                    },
+                                    "costs": {
+                                        "type": "string"
+                                    },
+                                    "deliveries": {
+                                        "type": "string"
+                                    },
+                                    "documents": {
+                                        "type": "string"
+                                    },
+                                    "href": {
+                                        "type": "string"
+                                    },
+                                    "id": {
+                                        "type": "integer"
+                                    },
+                                    "items": {
+                                        "type": "string"
+                                    },
+                                    "number": {
+                                        "type": "string"
+                                    },
+                                    "order": {
+                                        "type": "string"
+                                    },
+                                    "title": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "activity",
+                                    "billing",
+                                    "company_id",
+                                    "costs",
+                                    "deliveries",
+                                    "documents",
+                                    "href",
+                                    "id",
+                                    "items",
+                                    "number",
+                                    "order",
+                                    "title"
+                                ]
+                            }
+                        }
+                    },
+                    "required": [
+                        "active",
+                        "company",
+                        "recent"
+                    ]
                 }
             },
             "required": [
@@ -96,7 +176,8 @@
                 "companyFilter",
                 "errors",
                 "name",
-                "sidebarOpen"
+                "sidebarOpen",
+                "workspace"
             ]
         },
         "guest": {
@@ -133,6 +214,25 @@
                 },
                 "sidebarOpen": {
                     "type": "boolean"
+                },
+                "workspace": {
+                    "type": "object",
+                    "properties": {
+                        "active": {
+                            "type": "null"
+                        },
+                        "company": {
+                            "type": "null"
+                        },
+                        "recent": {
+                            "type": "array"
+                        }
+                    },
+                    "required": [
+                        "active",
+                        "company",
+                        "recent"
+                    ]
                 }
             },
             "required": [
@@ -141,7 +241,8 @@
                 "companyFilter",
                 "errors",
                 "name",
-                "sidebarOpen"
+                "sidebarOpen",
+                "workspace"
             ]
         },
         "must_change": {
@@ -151,10 +252,7 @@
                     "type": "object",
                     "properties": {
                         "capabilities": {
-                            "type": "array",
-                            "items": {
-                                "type": "string"
-                            }
+                            "type": "array"
                         },
                         "user": {
                             "type": "object",
@@ -194,30 +292,7 @@
                     ]
                 },
                 "companies": {
-                    "type": "array",
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "code": {
-                                "type": "string"
-                            },
-                            "id": {
-                                "type": "integer"
-                            },
-                            "is_active": {
-                                "type": "boolean"
-                            },
-                            "legal_name": {
-                                "type": "string"
-                            }
-                        },
-                        "required": [
-                            "code",
-                            "id",
-                            "is_active",
-                            "legal_name"
-                        ]
-                    }
+                    "type": "array"
                 },
                 "companyFilter": {
                     "type": "null"
@@ -232,6 +307,25 @@
                 },
                 "sidebarOpen": {
                     "type": "boolean"
+                },
+                "workspace": {
+                    "type": "object",
+                    "properties": {
+                        "active": {
+                            "type": "null"
+                        },
+                        "company": {
+                            "type": "null"
+                        },
+                        "recent": {
+                            "type": "array"
+                        }
+                    },
+                    "required": [
+                        "active",
+                        "company",
+                        "recent"
+                    ]
                 }
             },
             "required": [
@@ -240,7 +334,8 @@
                 "companyFilter",
                 "errors",
                 "name",
-                "sidebarOpen"
+                "sidebarOpen",
+                "workspace"
             ]
         },
         "owner": {
@@ -331,6 +426,86 @@
                 },
                 "sidebarOpen": {
                     "type": "boolean"
+                },
+                "workspace": {
+                    "type": "object",
+                    "properties": {
+                        "active": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        },
+                        "company": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        },
+                        "recent": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "activity": {
+                                        "type": "string"
+                                    },
+                                    "billing": {
+                                        "type": "string"
+                                    },
+                                    "company_id": {
+                                        "type": "integer"
+                                    },
+                                    "costs": {
+                                        "type": "string"
+                                    },
+                                    "deliveries": {
+                                        "type": "string"
+                                    },
+                                    "documents": {
+                                        "type": "string"
+                                    },
+                                    "href": {
+                                        "type": "string"
+                                    },
+                                    "id": {
+                                        "type": "integer"
+                                    },
+                                    "items": {
+                                        "type": "string"
+                                    },
+                                    "number": {
+                                        "type": "string"
+                                    },
+                                    "order": {
+                                        "type": "string"
+                                    },
+                                    "title": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "activity",
+                                    "billing",
+                                    "company_id",
+                                    "costs",
+                                    "deliveries",
+                                    "documents",
+                                    "href",
+                                    "id",
+                                    "items",
+                                    "number",
+                                    "order",
+                                    "title"
+                                ]
+                            }
+                        }
+                    },
+                    "required": [
+                        "active",
+                        "company",
+                        "recent"
+                    ]
                 }
             },
             "required": [
@@ -338,7 +513,8 @@
                 "companyFilter",
                 "errors",
                 "name",
-                "sidebarOpen"
+                "sidebarOpen",
+                "workspace"
             ]
         }
     },

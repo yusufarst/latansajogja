@@ -20,6 +20,14 @@ use Laravel\Fortify\Fortify;
  */
 class FortifyServiceProvider extends ServiceProvider
 {
+    /** The rate limiter runs before the login form request validates scalar input. */
+    private static function loginEmail(Request $request): string
+    {
+        $value = $request->input(Fortify::username());
+
+        return is_string($value) ? Str::lower(trim($value)) : '';
+    }
+
     public function boot(): void
     {
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
@@ -34,7 +42,7 @@ class FortifyServiceProvider extends ServiceProvider
         // only follows a correct password, so it never reveals whether an e-mail exists (T-AUTH-01).
         Fortify::authenticateUsing(function (Request $request): ?User {
             $user = User::query()
-                ->whereRaw('lower(email) = ?', [Str::lower((string) $request->input(Fortify::username()))])
+                ->whereRaw('lower(email) = ?', [self::loginEmail($request)])
                 ->first();
             if (! $user || ! Hash::check((string) $request->input('password'), $user->password)) {
                 return null;
@@ -49,9 +57,9 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('two-factor', fn (Request $request) => Limit::perMinute(5)->by((string) $request->session()->get('login.id')));
 
         RateLimiter::for('login', function (Request $request) {
-            $key = Str::transliterate(Str::lower((string) $request->input(Fortify::username())).'|'.$request->ip());
+            $key = self::loginEmail($request).'|'.$request->ip();
 
-            return Limit::perMinute(5)->by($key);
+            return Limit::perMinute(5)->by(hash('sha256', $key));
         });
     }
 }

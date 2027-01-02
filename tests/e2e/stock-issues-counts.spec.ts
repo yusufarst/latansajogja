@@ -44,11 +44,13 @@ async function openStock(page: Page, code: string, quantity: number): Promise<vo
     await expect(page.getByRole('heading', { level: 1, name: 'Terima barang' })).toBeVisible();
     await page.getByLabel('Sumber').click();
     await page.getByRole('option', { name: 'Stok awal' }).click();
-    const company = page.getByLabel('Perusahaan');
-    if (await company.isVisible()) {
-        await company.click();
-        await page.getByRole('option', { name: /^C001/ }).click();
-    }
+    // Wait for the source popover to release the form before choosing its company.
+    const company = page.locator('#receipt-company');
+    await expect(company).toBeVisible();
+    await expect(company).toHaveAccessibleName('Perusahaan');
+    await company.click();
+    await page.getByRole('option', { name: new RegExp('^' + 'C001' + ' ') }).click();
+    await expect(company).toContainText('C001');
     await page.getByLabel('No. surat jalan supplier').fill(`E2E-${code}-${Date.now()}`);
     const scan = page.locator('#receipt-scan');
     const input = page.locator('[data-test="receipt-quantity"]').first();

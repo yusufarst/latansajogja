@@ -15,6 +15,7 @@ use App\Models\ProjectItem;
 use App\Support\Availability;
 use App\Support\BusinessDate;
 use App\Support\Copy;
+use App\Support\ProjectNavigation;
 use Brick\Math\BigDecimal;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -212,6 +213,8 @@ class DeliveryController extends Controller
             $project->contact?->name,
             ...$project->client->contacts->pluck('name')->all(),
         ])));
+
+        ProjectNavigation::activate($request, $project);
 
         return Inertia::render('deliveries/form', [
             'project' => [

@@ -14,7 +14,10 @@ import { ItemGrid } from '@/components/projects/item-grid/item-grid';
 import { OrderStage } from '@/components/projects/order-stage';
 import { ProjectDialog } from '@/components/projects/project-dialog';
 import type { ProjectDialogMode } from '@/components/projects/project-dialog';
-import { ProjectLinks, StageRail, StageSelect, viewedKey } from '@/components/projects/stage-rail';
+import { ProjectTitle } from '@/components/projects/project-title';
+import { viewedKey } from '@/components/projects/stage-rail';
+import { WorkPanel } from '@/components/projects/work-panel';
+import { WorkspaceTabs } from '@/components/projects/workspace-tabs';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -28,17 +31,12 @@ import AppLayout from '@/layouts/app-layout';
 import { actions } from '@/lib/actions';
 import { formatRupiah } from '@/lib/format';
 import { newUuid } from '@/lib/uuid';
-import { index as projectsIndex } from '@/routes/projects';
 import type { NextStepButton, ProjectShowProps } from '@/types/project';
 
 /** What a stage with nothing to show says: the plain fact, never a fabricated record. */
 const EMPTY_STAGE: Record<string, string> = {};
 
-/**
- * S-22 Proyek (A-PRJ-13): the header, *Langkah berikutnya*, the stage rail (a *Tahap* selector below 1024 px) and the
- * stage on view (S-23 Barang & Harga, S-24 Penawaran & Pesanan, S-25 Pengiriman, S-27 Selesai) or a page beside the
- * stages (S-28 Dokumen proyek, S-29 Biaya & Pembelian, S-32 Riwayat).
- */
+/** One project, one workspace. Every tab retains the server-supplied target and stage permissions. */
 export default function ProjectShow({
     project,
     stage,
@@ -77,7 +75,7 @@ export default function ProjectShow({
     const cancel = availability['A-PRJ-12'];
     const hasMenu = edit.visible || duplicate.visible || finish.visible || cancel.visible;
 
-    const stepButton = (step: NextStepButton, primary: boolean) => {
+    const stepButton = (step: NextStepButton, primary: boolean, closePanel?: () => void) => {
         const size = 'min-h-11 md:min-h-9';
         if (step.method === 'post') {
             return (
@@ -86,14 +84,17 @@ export default function ProjectShow({
                     variant={primary ? 'default' : 'outline'}
                     className={size}
                     disabled={posting}
-                    data-test={primary ? 'next-step-button' : undefined}
-                    onClick={() =>
+                    data-action="A-PRJ-15"
+                    title={actions['A-PRJ-15'].label}
+                    data-test={primary && !closePanel ? 'next-step-button' : undefined}
+                    onClick={() => {
+                        closePanel?.();
                         router.post(
                             step.href,
                             { ...step.data, client_uuid: stepUuid.current },
                             { onStart: () => setPosting(true), onFinish: () => setPosting(false) },
-                        )
-                    }
+                        );
+                    }}
                 >
                     {step.label}
                 </Button>
@@ -105,9 +106,13 @@ export default function ProjectShow({
                 asChild
                 variant={primary ? 'default' : 'outline'}
                 className={size}
-                data-test={primary ? 'next-step-button' : undefined}
+                data-action="A-PRJ-15"
+                title={actions['A-PRJ-15'].label}
+                data-test={primary && !closePanel ? 'next-step-button' : undefined}
             >
-                <Link href={step.href}>{step.label}</Link>
+                <Link href={step.href} onClick={closePanel}>
+                    {step.label}
+                </Link>
             </Button>
         );
     };
@@ -203,12 +208,44 @@ export default function ProjectShow({
         </DropdownMenu>
     ) : undefined;
 
+    const next = nextStep.text && (
+        <section aria-labelledby="next-step-heading" data-test="next-step" className="native-next">
+            <div className="grid gap-0.5">
+                <h2 id="next-step-heading" className="text-sm font-medium text-muted-foreground">
+                    Langkah berikutnya
+                </h2>
+                <p className="font-medium break-words" data-test="next-step-text">
+                    {nextStep.text}
+                </p>
+            </div>
+            {(nextStep.button || nextStep.secondary) && (
+                <div className="flex flex-wrap items-center gap-2">
+                    {nextStep.secondary && stepButton(nextStep.secondary, false)}
+                    {nextStep.button && stepButton(nextStep.button, true)}
+                </div>
+            )}
+        </section>
+    );
+
     return (
         <AppLayout
             title={project.title}
-            topBarTitle={viewed && stage ? `${viewed.label} · ${project.number}` : project.number}
-            topBar="back"
-            backHref={projectsIndex()}
+            workspaceTitle={<ProjectTitle client={project.client.name} heading />}
+            workspaceActions={
+                <>
+                    <WorkPanel
+                        key={project.id + '/' + stage}
+                        project={project}
+                        documents={documents}
+                        links={links}
+                        renderNext={(close) => (nextStep.button ? stepButton(nextStep.button, true, close) : null)}
+                        rail={rail}
+                        viewing={beside ? undefined : viewing}
+                        nextStep={nextStep}
+                    />
+                    {overflow}
+                </>
+            }
             hideBottomBar={
                 (grid && availability['A-PRJ-04'].enabled) ||
                 // The sticky bar of *Finalkan terpilih* takes the bottom of a phone.
@@ -218,81 +255,40 @@ export default function ProjectShow({
                     documents.availability['A-DOC-07'].visible &&
                     documents.summary.drafts > 0)
             }
-            context={
-                <>
-                    <Link href={projectsIndex()} className="underline-offset-4 hover:underline focus-visible:underline">
-                        Proyek
-                    </Link>{' '}
-                    › <span data-test="project-number">{project.number}</span>
-                </>
-            }
-            actions={wide ? overflow : undefined}
-            topBarAction={wide ? undefined : overflow}
         >
-            <section aria-label="Data proyek" className="grid gap-2 text-sm" data-test="project-header">
-                <p className="break-words">
-                    <span data-test="project-client">{project.client.name}</span>
-                    {project.unit && <> · {project.unit.name}</>}
-                </p>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <CompanyBadge company={project.company} withName />
-                    <StatusBadge status={project.status} label={project.status_label} />
-                    <span className="text-muted-foreground" data-test="project-channel">
-                        {project.channel_label}
-                    </span>
-                </div>
-                {project.contact && (
-                    <p className="break-words text-muted-foreground">
-                        PIC:{' '}
-                        {[project.contact.name, project.contact.position, project.contact.phone]
-                            .filter(Boolean)
-                            .join(' · ')}
+            <WorkspaceTabs rail={rail} links={links} current={beside ? (stage ?? undefined) : viewing} />
+            <div className="native-project-summary">
+                <section aria-label="Data proyek" className="native-project-info" data-test="project-header">
+                    <p className="break-words">
+                        <span data-test="project-client">{project.client.name}</span>
+                        {project.unit && <> · {project.unit.name}</>}
                     </p>
-                )}
-                <p className="flex items-baseline justify-between gap-4 md:justify-start">
-                    <span className="text-muted-foreground">Nilai proyek</span>
-                    <span className="text-base font-semibold tabular-nums" data-test="project-value">
-                        {formatRupiah(project.value)}
-                    </span>
-                </p>
-            </section>
-
-            {nextStep.text && (
-                <section
-                    aria-labelledby="next-step-heading"
-                    data-test="next-step"
-                    className="grid gap-2 border-y border-border py-3 md:flex md:flex-wrap md:items-center md:justify-between md:gap-4"
-                >
-                    <div className="grid gap-0.5">
-                        <h2 id="next-step-heading" className="text-sm font-medium text-muted-foreground">
-                            Langkah berikutnya
-                        </h2>
-                        <p className="font-medium break-words" data-test="next-step-text">
-                            {nextStep.text}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                        <CompanyBadge company={project.company} withName />
+                        <StatusBadge status={project.status} label={project.status_label} />
+                        <span className="text-muted-foreground" data-test="project-channel">
+                            {project.channel_label}
+                        </span>
+                    </div>
+                    {project.contact && (
+                        <p className="break-words text-muted-foreground">
+                            PIC:{' '}
+                            {[project.contact.name, project.contact.position, project.contact.phone]
+                                .filter(Boolean)
+                                .join(' · ')}
                         </p>
-                    </div>
-                    {(nextStep.button || nextStep.secondary) && (
-                        <div className="flex flex-wrap items-center gap-2">
-                            {nextStep.secondary && stepButton(nextStep.secondary, false)}
-                            {nextStep.button && stepButton(nextStep.button, true)}
-                        </div>
                     )}
+                    <p className="flex items-baseline justify-between gap-4 md:justify-start">
+                        <span className="text-muted-foreground">Nilai proyek</span>
+                        <span className="text-base font-semibold tabular-nums" data-test="project-value">
+                            {formatRupiah(project.value)}
+                        </span>
+                    </p>
                 </section>
-            )}
 
-            <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
-                <aside className="grid content-start gap-4">
-                    <StageSelect
-                        rail={rail}
-                        viewing={beside ? undefined : viewing}
-                        page={beside && viewed ? { key: `page-${stage}`, label: viewed.label } : undefined}
-                    />
-                    <div className="hidden lg:block">
-                        <StageRail rail={rail} viewing={beside ? undefined : viewing} />
-                    </div>
-                    <ProjectLinks links={links} />
-                </aside>
-
+                {next}
+            </div>
+            <div className="native-stage">
                 <div className="min-w-0" data-test="stage-content" data-stage={beside ? stage : viewing}>
                     {grid ? (
                         <>

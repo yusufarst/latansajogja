@@ -181,6 +181,9 @@
                 "document": {
                     "type": "object",
                     "properties": {
+                        "can_sign": {
+                            "type": "boolean"
+                        },
                         "delivery": {
                             "type": [
                                 "null",
@@ -299,11 +302,23 @@
                         "number": {
                             "type": "string"
                         },
+                        "orientation": {
+                            "type": "string"
+                        },
                         "page_count": {
                             "type": "integer"
                         },
                         "preview_url": {
                             "type": "string"
+                        },
+                        "profile": {
+                            "type": "null"
+                        },
+                        "profile_values": {
+                            "type": "array"
+                        },
+                        "profile_version": {
+                            "type": "null"
                         },
                         "revision": {
                             "type": "integer"
@@ -313,6 +328,9 @@
                         },
                         "signatory_id": {
                             "type": "integer"
+                        },
+                        "signed_files": {
+                            "type": "array"
                         },
                         "status": {
                             "type": "string"
@@ -343,6 +361,7 @@
                         }
                     },
                     "required": [
+                        "can_sign",
                         "delivery",
                         "document_date",
                         "download_url",
@@ -353,11 +372,16 @@
                         "finalized_by_name",
                         "id",
                         "number",
+                        "orientation",
                         "page_count",
                         "preview_url",
+                        "profile",
+                        "profile_values",
+                        "profile_version",
                         "revision",
                         "revision_reason",
                         "signatory_id",
+                        "signed_files",
                         "status",
                         "status_label",
                         "title",
@@ -661,6 +685,9 @@
                 "document": {
                     "type": "object",
                     "properties": {
+                        "can_sign": {
+                            "type": "boolean"
+                        },
                         "delivery": {
                             "type": "null"
                         },
@@ -737,11 +764,23 @@
                         "number": {
                             "type": "string"
                         },
+                        "orientation": {
+                            "type": "string"
+                        },
                         "page_count": {
                             "type": "integer"
                         },
                         "preview_url": {
                             "type": "string"
+                        },
+                        "profile": {
+                            "type": "null"
+                        },
+                        "profile_values": {
+                            "type": "array"
+                        },
+                        "profile_version": {
+                            "type": "null"
                         },
                         "revision": {
                             "type": "integer"
@@ -751,6 +790,9 @@
                         },
                         "signatory_id": {
                             "type": "integer"
+                        },
+                        "signed_files": {
+                            "type": "array"
                         },
                         "status": {
                             "type": "string"
@@ -781,6 +823,7 @@
                         }
                     },
                     "required": [
+                        "can_sign",
                         "delivery",
                         "document_date",
                         "download_url",
@@ -791,11 +834,16 @@
                         "finalized_by_name",
                         "id",
                         "number",
+                        "orientation",
                         "page_count",
                         "preview_url",
+                        "profile",
+                        "profile_values",
+                        "profile_version",
                         "revision",
                         "revision_reason",
                         "signatory_id",
+                        "signed_files",
                         "status",
                         "status_label",
                         "title",

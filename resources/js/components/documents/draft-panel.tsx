@@ -112,6 +112,62 @@ export function DraftPanel({
                     onSubmit();
                 }}
             >
+                {document.profile && (
+                    <fieldset className="grid min-w-0 gap-3" disabled={!editable}>
+                        <legend className="mb-2 font-medium">
+                            Templat perusahaan · Versi {document.profile.version + 1}
+                        </legend>
+                        {document.profile_version !== document.profile.version && (
+                            <p className="text-muted-foreground">
+                                Periksa isian lalu simpan untuk menggunakan versi ini.
+                            </p>
+                        )}
+                        {document.profile.settings.fields.map((field) => {
+                            const config = {
+                                id: field.key,
+                                label: field.label + (field.required ? ' *' : ''),
+                                error: errors[field.key] ?? errors[`profile_values.${field.key}`],
+                                value: values.profile_values[field.key] ?? '',
+                                onValueChange: (value: string) =>
+                                    onChange('profile_values', { ...values.profile_values, [field.key]: value }),
+                                disabled: !editable,
+                            };
+                            if (field.type === 'long')
+                                return <TextAreaField key={field.key} {...config} maxLength={500} />;
+                            if (field.type === 'choice')
+                                return (
+                                    <SelectField
+                                        key={field.key}
+                                        {...config}
+                                        placeholder="Pilih"
+                                        emptyLabel="Belum dipilih"
+                                        options={Array.from(
+                                            new Set(
+                                                (field.options ?? '')
+                                                    .split('\n')
+                                                    .map((option) => option.trim())
+                                                    .filter(Boolean),
+                                            ),
+                                        ).map((value) => ({ value, label: value }))}
+                                    />
+                                );
+                            return (
+                                <TextField
+                                    key={field.key}
+                                    {...config}
+                                    type={field.type === 'integer' ? 'number' : field.type}
+                                    maxLength={130}
+                                    min={field.type === 'integer' ? 0 : undefined}
+                                    max={field.type === 'integer' ? 999999999999 : undefined}
+                                />
+                            );
+                        })}
+                        {!!document.profile.settings.fields.some((field) => field.required) && (
+                            <small>* Wajib diisi sebelum dokumen difinalkan.</small>
+                        )}
+                        {errors.profile_values && <p role="alert">{errors.profile_values}</p>}
+                    </fieldset>
+                )}
                 <TextField
                     id="doc-date"
                     label="Tanggal dokumen"

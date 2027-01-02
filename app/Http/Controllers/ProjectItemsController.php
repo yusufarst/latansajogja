@@ -11,6 +11,7 @@ use App\Exceptions\StaleVersion;
 use App\Models\Product;
 use App\Models\Project;
 use App\Models\ProjectItem;
+use App\Models\User;
 use App\Support\Activity;
 use App\Support\Copy;
 use App\Support\Quantity;
@@ -32,6 +33,22 @@ class ProjectItemsController extends Controller
 {
     public const MAX_ROWS = 500;
 
+    /** @return array<string, list<mixed>> */
+    public static function rowRules(bool $creating = false): array
+    {
+        return [
+            'items' => [$creating ? 'sometimes' : 'present', 'array', 'list', 'max:'.self::MAX_ROWS],
+            'items.*.id' => $creating ? ['prohibited'] : ['nullable', 'integer'],
+            'items.*.product_id' => ['nullable', 'integer'],
+            'items.*.kind' => ['required', Rule::in(['goods', 'service'])],
+            'items.*.name' => ['required', 'string', 'max:500', 'not_regex:/^\s*$/'],
+            'items.*.specification' => ['nullable', 'string', 'max:5000'],
+            'items.*.quantity' => ['required', 'string', 'regex:/^\d{1,11}(\.\d{1,3})?$/'],
+            'items.*.unit' => ['required', 'string', 'max:32', 'not_regex:/^\s*$/'],
+            'items.*.unit_price' => ['required', 'integer', 'min:0', 'max:999999999999'],
+        ];
+    }
+
     public function update(Request $request, Project $project): RedirectResponse
     {
         if ($project->status->isClosed()) {
@@ -40,20 +57,27 @@ class ProjectItemsController extends Controller
         $data = $request->validate([
             'version' => ['required', 'integer'],
             'tax_mode' => ['required', Rule::enum(TaxMode::class)],
-            'items' => ['present', 'array', 'max:'.self::MAX_ROWS],
-            'items.*.id' => ['nullable', 'integer'],
-            'items.*.product_id' => ['nullable', 'integer'],
-            'items.*.kind' => ['required', Rule::in(['goods', 'service'])],
-            'items.*.name' => ['required', 'string', 'max:500', 'not_regex:/^\s*$/'],
-            'items.*.specification' => ['nullable', 'string', 'max:5000'],
-            'items.*.quantity' => ['required', 'string', 'regex:/^\d{1,11}(\.\d{1,3})?$/'],
-            'items.*.unit' => ['required', 'string', 'max:32', 'not_regex:/^\s*$/'],
-            'items.*.unit_price' => ['required', 'integer', 'min:0', 'max:999999999999'],
+            ...self::rowRules(),
         ], [
             'items.*.quantity.regex' => __('projects.quantity_format'),
             'items.max' => __('projects.too_many_rows'),
         ]);
 
+        $summary = self::write($project, $request->user(), $data);
+        Inertia::flash('toast', ['type' => 'success', 'message' => Copy::action('A-PRJ-04', 'success')]);
+        Inertia::flash('saved', ['version' => $summary['version']]);
+
+        return back(303);
+    }
+
+    /**
+     * Both the creation and editing paths use the same money, inventory, version and audit rules.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{version: int}
+     */
+    public static function write(Project $project, User $user, array $data): array
+    {
         $rows = array_values($data['items']);
         $errors = [];
         $productIds = array_values(array_unique(array_filter(array_map(fn ($r) => $r['product_id'] ?? null, $rows))));
@@ -76,9 +100,8 @@ class ProjectItemsController extends Controller
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
         }
-        $user = $request->user();
 
-        $summary = Tx::run(function () use ($project, $data, $rows, $products, $user): array {
+        return Tx::run(function () use ($project, $data, $rows, $products, $user): array {
             /** @var Project $locked */
             $locked = Project::query()->whereKey($project->id)->lock('for no key update')->firstOrFail();
             StaleVersion::check((int) $data['version'], $locked->version, $locked->editor?->name);
@@ -206,9 +229,5 @@ class ProjectItemsController extends Controller
             return ['version' => $locked->version];
         });
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => Copy::action('A-PRJ-04', 'success')]);
-        Inertia::flash('saved', ['version' => $summary['version']]);
-
-        return back(303);
     }
 }

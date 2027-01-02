@@ -1,0 +1,12 @@
+/* COMMON-STANDARD 2.0.0 §0.3. m0-native layers in source order. */
+@import '../foundation/styles.css';
+@import '../foundation/warehouse.css';
+@import '../foundation/assets.css';
+@import '../foundation/org.css';
+@import '../foundation/ringkas.css';
+@import '../foundation/ringkas-tata.css';
+@import '../foundation/ringkas-kartu.css';
+@import '../foundation/tema.css';
+@import '../foundation/ringkas-rev08.css';
+@import '../foundation/meja.css';
+@import '../adapt.css';

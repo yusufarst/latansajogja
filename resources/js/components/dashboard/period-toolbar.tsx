@@ -9,11 +9,7 @@ import type { DashboardPeriod } from '@/types/dashboard';
  */
 export function PeriodToolbar({ period, className }: { period: DashboardPeriod; className?: string }) {
     return (
-        <nav
-            aria-label="Periode"
-            data-test="period-toolbar"
-            className={cn('inline-flex rounded-md border border-border bg-background p-0.5', className)}
-        >
+        <nav aria-label="Periode" data-test="period-toolbar" className={cn('native-period', className)}>
             {(Object.entries(period.options) as [DashboardPeriod['key'], string][]).map(([key, label]) => {
                 const on = key === period.key;
 

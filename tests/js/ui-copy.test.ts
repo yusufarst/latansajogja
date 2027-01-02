@@ -11,7 +11,7 @@ const skip = ['resources/js/routes', 'resources/js/actions', 'resources/js/wayfi
 function files(dir: string, out: string[] = []): string[] {
     for (const name of readdirSync(dir)) {
         const path = join(dir, name);
-        const rel = relative(root, path);
+        const rel = relative(root, path).replaceAll('\\', '/');
         if (skip.some((s) => rel === s || rel.startsWith(`${s}/`))) {
             continue;
         }
@@ -64,7 +64,10 @@ const kitStrings = [
 ];
 
 describe('T-UI-01 Indonesian copy and the generated catalogue', () => {
-    const sources = files(sourceDir).map((path) => ({ path: relative(root, path), src: readFileSync(path, 'utf8') }));
+    const sources = files(sourceDir).map((path) => ({
+        path: relative(root, path).replaceAll('\\', '/'),
+        src: readFileSync(path, 'utf8'),
+    }));
 
     test('T-UI-01 no English string from the starter kit remains', () => {
         const found: string[] = [];

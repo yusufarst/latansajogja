@@ -1,0 +1,462 @@
+/* Native mobile frame shared with the project menu and company drawer. */
+.ringkas .shell .lj-home-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: var(--space-12, 12px);
+}
+.ringkas [data-slot='sheet-content'].native-drawer {
+    display: flex;
+    flex-direction: column;
+    width: min(290px, 88vw);
+    max-width: none;
+}
+.ringkas .native-drawer > .side {
+    display: flex;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+.ringkas .native-drawer > .side > .nav {
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+.ringkas .shell .lj-phone .top-l {
+    min-width: 0;
+}
+.ringkas .shell .lj-phone .top-r {
+    flex: none;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+.ringkas .shell .lj-phone .burger,
+.ringkas .workspace-context .mobile-project-menu {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+}
+.ringkas .lj-phone .ib.native-attention {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+}
+.ringkas .lj-phone .native-attention .native-count {
+    background: var(--error);
+}
+@media (min-width: 901px) {
+    .ringkas .shell .workspace-context .mobile-project-menu {
+        display: none;
+    }
+}
+@media (max-width: 900px) {
+    .ringkas .shell:has(.lj-phone),
+    .ringkas .shell:has(.workspace-context) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .ringkas .shell .top.lj-phone.finds {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+    }
+    .ringkas .shell .top.lj-phone.bare {
+        display: flex;
+        height: var(--bar);
+        min-height: var(--bar);
+        margin-bottom: 0;
+        align-items: center;
+        justify-content: space-between;
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+        pointer-events: auto;
+    }
+    .ringkas .shell .top.lj-phone.bare + .main:not(.flush) {
+        padding-top: var(--space-16, 16px);
+    }
+    .ringkas .shell .lj-phone .cmd {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+    .ringkas .shell .lj-phone .cmd :is(span, kbd) {
+        display: none;
+    }
+    .ringkas .shell .lj-phone .top-l h1.h {
+        margin: 0;
+        font-weight: 600;
+        font-size: 16px;
+        line-height: 1.4;
+    }
+    .ringkas .shell .top.workspace-context .mobile-project-menu,
+    .ringkas .shell .lj-phone .ib {
+        width: 44px;
+        height: 44px;
+    }
+    .ringkas .shell .top.workspace-context .top-l {
+        min-width: 0;
+    }
+    .ringkas .native-drawer .side .nav :is(a, button) {
+        min-height: 44px;
+    }
+}
+
+.ringkas .native-drawer > button.absolute {
+    top: 5px;
+    right: 4px;
+    display: inline-flex;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    color: var(--sidebar-foreground);
+    background: transparent;
+    opacity: 1;
+}
+.ringkas .native-drawer > button.absolute:hover {
+    background: var(--sidebar-accent);
+}
+.ringkas .native-drawer > button.absolute:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -4px;
+}
+
+/* Project tabs keep their own scroll area when all sections do not fit. */
+.ringkas .pj-t .tabr,
+.ringkas .pj-t .tabs.overflow-x-auto {
+    min-width: 0;
+    max-width: 100%;
+}
+.ringkas .pj-t .tabs.overflow-x-auto {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+}
+/* Set target sizes in CSS pixels, independent of the compact root font. */
+@media (max-width: 767px), (pointer: coarse) {
+    .ringkas
+        :is(
+            a,
+            button,
+            select,
+            textarea,
+            [role='button'],
+            [role='tab'],
+            [role='menuitem'],
+            [role='menuitemradio'],
+            label
+        ):is(.min-h-11, .h-11, .size-11) {
+        min-height: 44px;
+    }
+    .ringkas
+        :is(a, button, [role='button'], [role='tab'], .tabs > a, .native-data-tabs > a, [data-slot='button']):not(
+            .cal *
+        ) {
+        min-height: 44px;
+        min-width: 44px;
+    }
+    .ringkas :is(.min-h-12, .h-12, [data-native-size='lg']) {
+        min-height: 48px;
+    }
+    .ringkas
+        :is(
+            select,
+            textarea,
+            input:not([type='date'], [type='hidden'], [type='checkbox'], [type='radio'], [type='file']),
+            [role='combobox']
+        ) {
+        min-height: 44px;
+        font-size: 16px;
+    }
+    .ringkas .v3-day input[type='date'] {
+        pointer-events: none;
+    }
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+    .ringkas[data-product='jogja']
+        :is(
+            .min-h-12,
+            .h-12,
+            button[type='submit'].btn-p,
+            .ph .btn-p,
+            [data-test='next-step-button'],
+            .btn[data-native-variant='default']:not([data-native-size='icon']),
+            button[data-action='A-AUTH-01'],
+            button[data-action='A-DOC-06']
+        ) {
+        min-height: 48px;
+    }
+    .ringkas[data-product='jogja']
+        button:is(.size-11, .w-11, [aria-label='Tampilkan kata sandi'], [aria-label='Sembunyikan kata sandi']) {
+        min-width: 44px;
+        min-height: 44px;
+    }
+    .ringkas .native-page[data-native-view='dashboard'] a:not(.btn, .flex, .grid, .block) {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+}
+
+/* The issued docFrame uses the immutable PDF first, with the same permission-bound version controls. */
+.ringkas .native-editor.native-final {
+    display: flex;
+    height: calc(100dvh - var(--bar, 54px));
+    min-height: 320px;
+    flex-direction: column;
+    background: var(--paper);
+}
+.ringkas .native-editor.native-final.standalone-doc {
+    height: 100dvh;
+}
+.ringkas .native-editor.native-final .doc-h {
+    display: flex;
+    position: relative;
+    inset: auto;
+    flex: none;
+    align-items: center;
+    min-height: 60px;
+    padding: 6px var(--pad, 16px);
+    gap: 8px;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+}
+.ringkas .native-editor.native-final .doc-n {
+    flex: 1;
+    min-width: 0;
+}
+.ringkas .native-editor.native-final h1.clip {
+    font-size: var(--type-title, 16px);
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+}
+.ringkas .native-final .issued-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+    font-size: var(--type-label, 12px);
+    color: var(--ink-2);
+}
+.ringkas .native-final .issued-meta .num {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.ringkas .native-final .issued-owner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    font-size: var(--type-label, 12px);
+    color: var(--ink-2);
+    padding-bottom: 12px;
+    overflow-wrap: anywhere;
+}
+.ringkas .native-editor.native-final .doc-g {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: min(var(--isi, 400px), 48%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+}
+.ringkas .native-editor.native-final .doc-g > .doc-l.ins:not(.hidden) {
+    display: block;
+    grid-area: auto;
+    min-height: 0;
+    overflow: auto;
+    border-right: 1px solid var(--line);
+}
+.ringkas .native-editor.native-final .doc-g > .stage:not(.hidden) {
+    display: flex;
+    grid-area: auto;
+    height: auto;
+    min-height: 0;
+    overflow: hidden;
+}
+.ringkas .native-editor.native-final .doc-g > .stage:not(.hidden) .stage-b {
+    min-height: 0;
+    overscroll-behavior: contain;
+}
+.ringkas .native-final .issued-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.ringkas .native-editor.native-final .doc-g .stage-h {
+    padding: 4px 12px;
+    align-items: center;
+    gap: 4px;
+    background: var(--desk);
+}
+.ringkas .native-editor.native-final .stage-h [data-test='open-pdf'] {
+    min-width: 36px;
+    padding-inline: 6px;
+}
+.ringkas .native-editor.native-final .stage-h [data-test='zoom-level'] {
+    min-width: 44px;
+}
+@media (max-width: 1023px), (pointer: coarse) {
+    .ringkas
+        .native-editor.native-final
+        :is(.doc-h > .ib, .issued-actions > *, [data-test='overflow-menu'], .stage-h button, .stage-h a) {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}
+@media (max-width: 1200px) {
+    .ringkas .native-final .open-pdf-text {
+        display: none;
+    }
+    .ringkas .native-editor.native-final .stage-h > div:has([data-test='zoom-level']) {
+        margin-inline-start: auto;
+    }
+    .ringkas .native-editor.native-final .stage-h [data-test='page-indicator']:only-child {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+        overflow: hidden;
+    }
+}
+@media (max-width: 760px) {
+    .ringkas .native-editor.native-final,
+    .ringkas .native-editor.native-final.standalone-doc {
+        height: calc(100dvh - var(--bar, 54px));
+    }
+    .ringkas .native-editor.native-final .doc-h {
+        padding: 4px 12px;
+        gap: 6px;
+        border-bottom: 0;
+    }
+    .ringkas .native-editor.native-final .doc-h > .ib {
+        flex: none;
+    }
+    .ringkas .native-editor.native-final .doc-g {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+    .ringkas .native-editor.native-final .doc-g > .hidden {
+        display: none;
+    }
+    .ringkas .native-editor.native-final .doc-g > .doc-l.ins:not(.hidden) {
+        border-right: 0;
+    }
+    .ringkas .native-editor.native-final .doc-g > [role='tablist'] {
+        display: flex;
+        min-height: 44px;
+        padding-inline: 4px;
+    }
+    .ringkas .native-editor.native-final [role='tab'] {
+        min-height: 44px;
+        padding-inline: 12px;
+    }
+    .ringkas .native-editor.native-final .doc-bb.issued-actions {
+        display: flex;
+        position: relative;
+        inset: auto;
+        flex: none;
+        border-top: 1px solid var(--line);
+        padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+        background: var(--paper);
+    }
+    .ringkas .native-editor.native-final .doc-bb.issued-actions > * {
+        flex: 1 1 0;
+        height: auto;
+        min-width: 0;
+        padding-inline: 6px;
+        white-space: normal;
+        text-align: center;
+        line-height: 1.25;
+    }
+    .ringkas .native-editor.native-final .doc-bb.issued-actions > :only-child {
+        max-width: 100%;
+    }
+    .ringkas .native-editor.native-final .stage-h {
+        padding-inline: 8px;
+    }
+    .ringkas .native-editor.native-final .stage-h > div {
+        max-width: 100%;
+        flex-wrap: wrap;
+    }
+}
+
+/* Use the height left by the actual header. Project metadata, browser zoom and wrapped status text can change it. */
+.ringkas .shell .pgw:has(> .main.flush .native-final) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 320px;
+}
+.ringkas .shell .pgw:has(> .main.flush .native-final) > .top {
+    flex: none;
+}
+.ringkas .shell .pgw > .main.flush:has(.native-final) {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+}
+.ringkas .shell .main.flush .native-page:has(> .native-final),
+.ringkas .shell .main.flush .native-page > .native-editor.native-final {
+    height: 100%;
+    min-height: 0;
+}
+.ringkas .shell .native-editor.native-final .doc-n h1 {
+    font-size: 16px;
+    line-height: 1.25;
+}
+@media (max-width: 900px) {
+    .ringkas .shell .top.workspace-context:has(+ .main.flush .native-final) {
+        padding-block: 4px;
+        min-height: 54px;
+        height: auto;
+        margin-bottom: 0;
+    }
+    .ringkas .shell .top.workspace-context:has(+ .main.flush .native-final) .pt {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto;
+        align-items: center;
+        padding: 0;
+        gap: 0;
+        min-width: 0;
+    }
+    .ringkas .shell .top.workspace-context:has(+ .main.flush .native-final) .pt > :is(div, small) {
+        grid-area: 1 / 1;
+    }
+    .ringkas .shell .top.workspace-context:has(+ .main.flush .native-final) .pt .pt-b {
+        padding-block: 0 16px;
+        min-height: 44px;
+        height: auto;
+        font-size: 16px;
+        line-height: 1.25;
+    }
+    .ringkas .shell .top.workspace-context:has(+ .main.flush .native-final) .pt .pt-s {
+        display: flex;
+        align-self: end;
+        align-items: baseline;
+        gap: 8px;
+        margin: 0 0 2px;
+        pointer-events: none;
+        font-size: 12px;
+        line-height: 16px;
+    }
+    .ringkas .shell .top.workspace-context:has(+ .main.flush .native-final) .pt .pt-s .num {
+        flex: none;
+        white-space: nowrap;
+    }
+    .ringkas .shell .top.workspace-context:has(+ .main.flush .native-final) .pt .pt-s .clip {
+        min-width: 0;
+    }
+}

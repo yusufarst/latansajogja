@@ -579,7 +579,7 @@ final class CapabilityMatrix
         $files = [];
         foreach ($iterator as $f) {
             if (preg_match('/\.(php|ts|tsx)$/', $f->getFilename())) {
-                $files[] = $f->getPathname();
+                $files[] = str_replace('\\', '/', $f->getPathname());
             }
         }
         sort($files);
@@ -598,7 +598,7 @@ final class CapabilityMatrix
         $iterator = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS));
         $files = [];
         foreach ($iterator as $f) {
-            $rel = substr($f->getPathname(), strlen($this->root) + 1);
+            $rel = str_replace('\\', '/', substr($f->getPathname(), strlen($this->root) + 1));
             // Generated: the action catalogue and the Wayfinder route and action helpers.
             if (preg_match('#^resources/js/(lib/actions\.ts|routes/|actions/|wayfinder/)#', $rel) || ! preg_match('/\.(ts|tsx)$/', $rel)) {
                 continue;
@@ -608,7 +608,7 @@ final class CapabilityMatrix
         sort($files);
         foreach ($files as $rel) {
             $src = (string) file_get_contents($this->root.'/'.$rel);
-            preg_match_all("/'(A-[A-Z]+-\\d+)'/", $src, $m);
+            preg_match_all("/(?:'|data-action=\")(A-[A-Z]+-\\d+)['\"]/", $src, $m);
             foreach (array_unique($m[1]) as $id) {
                 $this->frontend[$id][] = $rel;
             }

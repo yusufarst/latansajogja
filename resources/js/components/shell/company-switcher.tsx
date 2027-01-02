@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { Building2, ChevronDown, ChevronsUpDown } from 'lucide-react';
+import { Building2, Check, ChevronDown, ChevronsUpDown } from 'lucide-react';
 import { useState } from 'react';
 import CompanyFilterController from '@/actions/App/Http/Controllers/CompanyFilterController';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,6 @@ import {
     DropdownMenuRadioItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { activeCompany, switcherLabel, switcherValue } from '@/lib/company-filter';
 
 /** Sends the choice (A-DASH-02): the server stores it per user and reloads the page with the lists and figures narrowed. */
@@ -36,22 +35,28 @@ function Options({ value, onChoose }: { value: string; onChoose: (value: string)
         <>
             <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">Tampilkan data</DropdownMenuLabel>
             <DropdownMenuRadioGroup value={value} onValueChange={onChoose}>
-                <DropdownMenuRadioItem value="all" className="min-h-11 md:min-h-9" data-test="company-option-all">
-                    Semua perusahaan
+                <DropdownMenuRadioItem
+                    value="all"
+                    aria-current={value === 'all' ? 'true' : undefined}
+                    data-test="company-option-all"
+                >
+                    <span className="grow">Semua perusahaan</span>
+                    {value === 'all' && <Check className="i" aria-hidden />}
                 </DropdownMenuRadioItem>
                 {companies.map((company) => (
                     <DropdownMenuRadioItem
                         key={company.id}
                         value={String(company.id)}
-                        className="min-h-11 items-start py-2 md:min-h-9"
+                        aria-current={value === String(company.id) ? 'true' : undefined}
                         data-test={`company-option-${company.id}`}
                     >
-                        <span className="grid min-w-0">
+                        <span className="grid min-w-0 grow">
                             <span className="font-medium">{company.code}</span>
                             <span className="text-xs break-words whitespace-normal text-muted-foreground">
                                 {company.legal_name}
                             </span>
                         </span>
+                        {value === String(company.id) && <Check className="i" aria-hidden />}
                     </DropdownMenuRadioItem>
                 ))}
             </DropdownMenuRadioGroup>
@@ -65,7 +70,8 @@ function Options({ value, onChoose }: { value: string; onChoose: (value: string)
  * the phone top bar. Lists and figures follow it; the choice is remembered per user.
  */
 export function CompanySwitcher({ variant }: { variant: 'sidebar' | 'bar' }) {
-    const { companies, companyFilter } = usePage().props;
+    const { companies, companyFilter: stored, workspace } = usePage().props;
+    const companyFilter = workspace.company ?? stored;
     const { busy, choose } = useCompanyChoice();
 
     if (companies.length < 2) {
@@ -90,7 +96,12 @@ export function CompanySwitcher({ variant }: { variant: 'sidebar' | 'bar' }) {
                         <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
                     </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-2rem)]">
+                <DropdownMenuContent
+                    align="start"
+                    sideOffset={6}
+                    collisionPadding={16}
+                    className="company-choices keep"
+                >
                     <Options value={value} onChoose={choose} />
                 </DropdownMenuContent>
             </DropdownMenu>
@@ -98,36 +109,34 @@ export function CompanySwitcher({ variant }: { variant: 'sidebar' | 'bar' }) {
     }
 
     return (
-        <SidebarMenu>
-            <SidebarMenuItem>
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <SidebarMenuButton
-                            size="lg"
-                            tooltip={`Perusahaan: ${switcherLabel(active)}`}
-                            className="data-[state=open]:bg-sidebar-accent"
-                            aria-busy={busy}
-                            data-test="company-switcher"
-                        >
-                            <Building2 aria-hidden="true" />
-                            <span className="grid min-w-0 flex-1 text-left text-sm leading-tight">
-                                <span className="truncate text-xs text-muted-foreground">Perusahaan</span>
-                                <span className="truncate font-medium" data-test="company-switcher-value">
-                                    {active ? active.code : 'Semua perusahaan'}
-                                </span>
-                            </span>
-                            <ChevronsUpDown className="ml-auto size-4" aria-hidden="true" />
-                        </SidebarMenuButton>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent
-                        align="start"
-                        side="bottom"
-                        className="w-(--radix-dropdown-menu-trigger-width) min-w-64"
+        <div className="org-switch">
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <button
+                        type="button"
+                        data-pop="company"
+                        title={`Perusahaan: ${switcherLabel(active)}`}
+                        aria-label={`Perusahaan: ${switcherLabel(active)}`}
+                        aria-busy={busy}
+                        data-test="company-switcher"
                     >
-                        <Options value={value} onChoose={choose} />
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            </SidebarMenuItem>
-        </SidebarMenu>
+                        <Building2 className="i" aria-hidden />
+                        <span className="clip" data-test="company-switcher-value">
+                            {active ? active.code : 'Semua perusahaan'}
+                        </span>
+                        <ChevronsUpDown className="i i-s" aria-hidden />
+                    </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                    align="start"
+                    side="bottom"
+                    sideOffset={6}
+                    collisionPadding={16}
+                    className="company-choices keep"
+                >
+                    <Options value={value} onChoose={choose} />
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </div>
     );
 }

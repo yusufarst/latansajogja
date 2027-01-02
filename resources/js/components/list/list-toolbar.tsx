@@ -1,4 +1,4 @@
-import { SlidersHorizontal } from 'lucide-react';
+import { Search, SlidersHorizontal } from 'lucide-react';
 import type { ReactNode, RefObject } from 'react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -38,7 +38,8 @@ export function ListSearch({
     useFocusKey('/', inputRef);
 
     return (
-        <div className="grid min-w-0 gap-2">
+        <div className="find min-w-0">
+            <Search className="i" aria-hidden="true" />
             <Label htmlFor={id} className="sr-only">
                 {label}
             </Label>
@@ -51,7 +52,7 @@ export function ListSearch({
                 autoComplete="off"
                 value={text}
                 placeholder={placeholder}
-                className="h-11 md:h-9"
+                className="in h-11 md:h-9"
                 data-test="list-search"
                 onChange={(event) => onChange(event.target.value)}
                 onKeyDown={(event) => {
@@ -87,9 +88,8 @@ export function ListToolbar({
 
     if (inline) {
         return (
-            <div className="flex flex-wrap items-start gap-3" data-test="list-toolbar">
-                {/* 22 px = the height of a select's label and its gap, so the inputs share one line. */}
-                {search && <div className="min-w-56 flex-1 basis-64 pt-[22px]">{search}</div>}
+            <div className="bar native-list-tools" data-test="list-toolbar">
+                {search}
                 {filters}
                 {trailing}
             </div>
@@ -97,7 +97,7 @@ export function ListToolbar({
     }
 
     return (
-        <div className="grid gap-3" data-test="list-toolbar">
+        <div className="bar native-list-tools native-list-phone" data-test="list-toolbar">
             {search}
             <div className="flex flex-wrap items-center gap-2">
                 <Button

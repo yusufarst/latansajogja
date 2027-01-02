@@ -1,3 +1,5 @@
+import { chooseDay } from './calendar-action';
+import { finishNewProject } from './project-wizard';
 import { expect } from '@playwright/test';
 import type { Page, TestInfo } from '@playwright/test';
 import { hidScan } from './support';
@@ -86,11 +88,13 @@ export async function openingStock(page: Page, code: string, quantity: number): 
     await expect(page.getByRole('heading', { level: 1, name: 'Terima barang' })).toBeVisible();
     await page.getByLabel('Sumber').click();
     await page.getByRole('option', { name: 'Stok awal' }).click();
-    const company = page.getByLabel('Perusahaan');
-    if (await company.isVisible()) {
-        await company.click();
-        await page.getByRole('option', { name: new RegExp(`^${COMPANY}`) }).click();
-    }
+    // Wait for the source popover to release the form before choosing its company.
+    const company = page.locator('#receipt-company');
+    await expect(company).toBeVisible();
+    await expect(company).toHaveAccessibleName('Perusahaan');
+    await company.click();
+    await page.getByRole('option', { name: new RegExp('^' + COMPANY + ' ') }).click();
+    await expect(company).toContainText(COMPANY);
     await page.getByLabel('No. surat jalan supplier').fill(`E2E-${code}-${Date.now()}`);
     const scan = page.locator('#receipt-scan');
     const input = page.locator('[data-test="receipt-quantity"]').first();
@@ -143,7 +147,7 @@ export async function runningProject(page: Page, title: string, goods: Seed[], s
     await dialog.getByLabel('Unit (opsional)').click();
     await page.getByRole('option', { name: UNIT }).click();
     await dialog.getByLabel('Nama pekerjaan').fill(title);
-    await dialog.getByRole('button', { name: 'Buat proyek' }).click();
+    await finishNewProject(dialog);
     await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     const id = Number(/projects\/(\d+)\//.exec(page.url())![1]);
@@ -160,8 +164,8 @@ export async function runningProject(page: Page, title: string, goods: Seed[], s
     await order.getByLabel('Jenis').click();
     await page.getByRole('option', { name: 'SPK' }).click();
     await order.getByLabel('Nomor').fill(`SPK/E2E/${Date.now()}`);
-    const max = await order.getByLabel('Tanggal').getAttribute('max');
-    await order.getByLabel('Tanggal').fill(max!);
+    const max = await order.getByLabel('Tanggal').and(order.locator('input[type="date"]')).getAttribute('max');
+    await chooseDay(order.getByLabel('Tanggal').and(order.locator('input[type="date"]')), max!);
     await order.getByRole('button', { name: 'Catat pesanan klien' }).click();
     await expect(page.locator('[data-test="project-status"]')).toHaveText('Berjalan');
 

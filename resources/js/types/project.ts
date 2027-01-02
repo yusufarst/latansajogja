@@ -29,6 +29,7 @@ export type ProjectRow = {
     /** Integer rupiah, the project value (the grand total of its items). */
     value: number;
     next_step: string | null;
+    next_action?: NextStepButton | null;
 };
 
 export type ProjectFilters = { q: string; status: string; company: number | null; client: number | null };
@@ -177,8 +178,10 @@ export type UploadItem = {
     uploaded_by_name: string | null;
     /** Same-origin URL that streams the file (A-DOC-15). */
     url: string;
-    /** `pembayaran` or `penerimaan` when the upload is the proof of an active record; it then cannot be deleted. */
+    /** `pembayaran`, `penerimaan` or `biaya` when the upload is the proof of an active record; it then cannot be deleted. */
     proof_of: string | null;
+    /** The proof of a supplier payment or a project cost: sent only with `purchases.manage`, never part of the ZIP. */
+    internal: boolean;
 };
 
 export type UploadsView = {
@@ -186,13 +189,32 @@ export type UploadsView = {
     kinds: Record<string, string>;
     /** The kinds that carry a number and a date (client documents). */
     referenced_kinds: string[];
+    tax_invoices?: { id: number; number: string | null; label: string }[];
 };
 
 /** A page of the project beside its stages (*Dokumen proyek*, *Biaya & Pembelian*); `count` is the number beside the label. */
 export type ProjectLink = { key: string; label: string; href: string; current: boolean; count: number | null };
 
 /** The props of `projects/show`. */
+export type WorkDocuments = {
+    project_id: number;
+    ready: number;
+    drafts: number;
+    final: number;
+    rows: {
+        key: string;
+        label: string;
+        context: string | null;
+        state: string;
+        done: boolean;
+        required: boolean;
+        reason: string | null;
+        href: string | null;
+    }[];
+};
+
 export type ProjectShowProps = {
+    workDocuments?: WorkDocuments;
     project: ProjectDetail;
     stage: 'items' | 'order' | 'costs' | 'deliveries' | 'billing' | 'documents' | 'completion' | 'activity' | null;
     rail: RailItem[];

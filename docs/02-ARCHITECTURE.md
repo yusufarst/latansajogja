@@ -1,5 +1,11 @@
 # 02 — Architecture
 
+## Integration boundary · 2027-01-02
+
+Use [04-UI-UX](04-UI-UX.md) and COMMON-STANDARD 2.2.0 §0.5 for presentation. The native HTML structure and CSS run through narrow Inertia adapters. Laravel resolves the account, company scope, private files, issued snapshots and monetary values. Browser controls can preview inputs. The database transaction determines the saved result. A frozen design fixture is never a production dependency.
+
+Project creation can submit the first item set and header with one client UUID under the project creation transaction. The same server checks and decimal arithmetic apply when editing the grid. Printed numbers use the allocation rules in [09-DOCUMENTS](09-DOCUMENTS.md). Run the application, its workers, storage and PostgreSQL separately from the retail system.
+
 Status: PROPOSED for owner review · Updated: 2026-12-05 (conforms to COMMON-STANDARD 1.4.1: shared and brand token files, role labels; global document sequence with a restore guard, directive date formats, product photos; shared files volume, scheduler and file backup)
 
 This document owns Latansa Jogja's technical design: how it uses the shared stack, its alternatives, code structure, authorization, document engine, money and stock arithmetic, concurrency, files, frontend, background work, configuration and resource budget. Everything both Latansa apps share is [COMMON-STANDARD 1.4.1][cs] (stack §2, architecture patterns §3, authentication §4, security §11, delivery §12) and is linked, not repeated. Tables and constraints are in [03-DATABASE](03-DATABASE.md), deployment and operations in [07-DEPLOYMENT](07-DEPLOYMENT.md), tests and security controls in [06-TEST-SECURITY](06-TEST-SECURITY.md).

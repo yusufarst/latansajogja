@@ -142,7 +142,6 @@ export default function CountsIndex({ counts, company, companies, scopes }: Prop
                 {counts.length === 0 ? (
                     <ListEmpty
                         emptyText="Belum ada hitungan yang sedang berjalan."
-                        emptyAction={start}
                         query=""
                         hasFilters={false}
                         onClearSearch={() => undefined}

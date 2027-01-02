@@ -93,3 +93,10 @@ test('sign-out invalidates the session and authenticated pages are not cached', 
         ->and(session()->token())->not->toBe($token);
     $this->get('/dashboard')->assertRedirect('/login');
 })->group('T-AUTH-01');
+
+it('rejects missing, legacy-only and malformed email fields without starting a session', function () {
+    foreach ([['username' => 'legacy'], ['email' => ['unexpected']]] as $input) {
+        $this->post('/login', $input + ['password' => 'invalid-test-value'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+});

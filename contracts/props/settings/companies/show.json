@@ -343,6 +343,71 @@
                         ]
                     }
                 },
+                "studio": {
+                    "type": "object",
+                    "properties": {
+                        "drafts": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "date": {
+                                        "type": "string"
+                                    },
+                                    "id": {
+                                        "type": "integer"
+                                    },
+                                    "project": {
+                                        "type": "string"
+                                    },
+                                    "type": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "date",
+                                    "id",
+                                    "project",
+                                    "type"
+                                ]
+                            }
+                        },
+                        "history": {
+                            "type": "array"
+                        },
+                        "types": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "code": {
+                                        "type": "string"
+                                    },
+                                    "money": {
+                                        "type": "boolean"
+                                    },
+                                    "number_code": {
+                                        "type": "string"
+                                    },
+                                    "title": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "code",
+                                    "money",
+                                    "number_code",
+                                    "title"
+                                ]
+                            }
+                        }
+                    },
+                    "required": [
+                        "drafts",
+                        "history",
+                        "types"
+                    ]
+                },
                 "taxSettings": {
                     "type": "array",
                     "items": {
@@ -397,6 +462,7 @@
                 "legalForms",
                 "poTitles",
                 "signatories",
+                "studio",
                 "taxSettings",
                 "today"
             ]

@@ -1,4 +1,4 @@
-import { ExternalLink, Minus, Plus, TriangleAlert } from 'lucide-react';
+import { ChevronDown, ChevronUp, ExternalLink, Minus, Plus, TriangleAlert } from 'lucide-react';
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -6,9 +6,6 @@ import { Spinner } from '@/components/ui/spinner';
 
 /** The zoom steps of − and + (1 = fit to width). */
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
-
-/** The horizontal padding of the scroll box (Tailwind `p-2`, both sides). */
-const BOX_PADDING = 16;
 
 /** The canvas is rendered at the screen's pixel density, capped so a phone never allocates a huge bitmap. */
 const MAX_OUTPUT_SCALE = 2;
@@ -39,7 +36,11 @@ class PreviewFailed extends Error {
 /** Fetches the PDF from our own origin (the session cookie rides along); a failure keeps the request ID as reference. */
 type OpenDocument = { doc: PDFDocumentProxy; close: () => void };
 
-async function loadDocument(lib: Pdfjs, url: string): Promise<OpenDocument> {
+async function loadDocument(lib: Pdfjs, url: string, bytes?: Uint8Array): Promise<OpenDocument> {
+    if (bytes) {
+        const task = lib.getDocument({ data: bytes.slice() });
+        return { doc: await task.promise, close: () => void task.destroy() };
+    }
     let response: Response;
     try {
         response = await fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/pdf' } });
@@ -102,11 +103,20 @@ type Phase = 'loading' | 'ready' | 'error';
  * A new `url` (the version changed after a save) loads in the background; the previous render stays on screen until
  * the new one is ready (*Memperbarui pratinjau…*). A failure keeps the old render and offers *Coba lagi*.
  */
-export function PdfPreview({ url }: { url: string }) {
+export function PdfPreview({
+    url,
+    bytes,
+    orientation = 'portrait',
+}: {
+    url: string;
+    bytes?: Uint8Array;
+    orientation?: 'portrait' | 'landscape';
+}) {
     const scroller = useRef<HTMLDivElement>(null);
     const holder = useRef<HTMLDivElement>(null);
     const docs = useRef(new Map<string, Promise<OpenDocument>>());
     const [width, setWidth] = useState(0);
+    const [fit, setFit] = useState<'page' | 'width'>('page');
     const [zoom, setZoom] = useState(1);
     const [phase, setPhase] = useState<Phase>('loading');
     const [reference, setReference] = useState<string | null>(null);
@@ -121,11 +131,19 @@ export function PdfPreview({ url }: { url: string }) {
             return;
         }
         let timer: number | undefined;
+        const measureWidth = () => {
+            const style = window.getComputedStyle(element);
+            const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+            const usableWidth = element.clientWidth - padding;
+            const usableHeight = element.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+            const pageWidth = usableHeight * (orientation === 'portrait' ? 210 / 297 : 297 / 210);
+            setWidth(Math.max(0, Math.floor(fit === 'page' ? Math.min(usableWidth, pageWidth) : usableWidth)));
+        };
         const measure = () => {
             window.clearTimeout(timer);
-            timer = window.setTimeout(() => setWidth(Math.floor(element.clientWidth)), 120);
+            timer = window.setTimeout(measureWidth, 120);
         };
-        setWidth(Math.floor(element.clientWidth));
+        measureWidth();
         const observer = new ResizeObserver(measure);
         observer.observe(element);
 
@@ -133,7 +151,7 @@ export function PdfPreview({ url }: { url: string }) {
             window.clearTimeout(timer);
             observer.disconnect();
         };
-    }, []);
+    }, [fit, orientation]);
 
     useEffect(() => {
         const open = docs.current;
@@ -147,7 +165,7 @@ export function PdfPreview({ url }: { url: string }) {
     }, []);
 
     useEffect(() => {
-        if (width < 120 + BOX_PADDING) {
+        if (width < 120) {
             return;
         }
         let cancelled = false;
@@ -160,7 +178,7 @@ export function PdfPreview({ url }: { url: string }) {
                 const lib = await loadPdfjs();
                 let pending = docs.current.get(url);
                 if (!pending) {
-                    pending = loadDocument(lib, url);
+                    pending = loadDocument(lib, url, bytes);
                     docs.current.set(url, pending);
                 }
                 let doc: PDFDocumentProxy;
@@ -170,7 +188,7 @@ export function PdfPreview({ url }: { url: string }) {
                     docs.current.delete(url);
                     throw error;
                 }
-                const canvases = await renderPages(doc, Math.round((width - BOX_PADDING) * zoom), isCurrent, tasks);
+                const canvases = await renderPages(doc, Math.round(width * zoom), isCurrent, tasks);
                 if (!canvases || cancelled) {
                     return;
                 }
@@ -201,7 +219,7 @@ export function PdfPreview({ url }: { url: string }) {
                 task.cancel();
             }
         };
-    }, [url, width, zoom, attempt]);
+    }, [url, width, zoom, attempt, bytes]);
 
     // The page in view: the first one whose bottom edge is below the top of the reading area.
     const updateCurrent = useCallback(() => {
@@ -233,15 +251,61 @@ export function PdfPreview({ url }: { url: string }) {
     };
 
     const shown = Math.min(current, Math.max(pages, 1));
+    const turnPage = (page: number) => {
+        const pane = scroller.current;
+        const sheet = holder.current?.children[page - 1];
+        if (!pane || !sheet) return;
+        // Move only the PDF pane, leaving the form cursor and application scroll position intact.
+        const padding = parseFloat(getComputedStyle(pane).paddingTop);
+        pane.scrollTop += sheet.getBoundingClientRect().top - pane.getBoundingClientRect().top - padding;
+        updateCurrent();
+    };
 
     return (
         <div className="grid min-w-0 gap-2" data-test="pdf-preview" data-phase={phase}>
-            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                <p className="text-sm text-muted-foreground" data-test="page-indicator">
-                    {pages > 0 ? `Halaman ${shown} dari ${pages}` : 'Pratinjau'}
-                </p>
+            <div className="stage-h flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                <div className="flex items-center gap-1" role="group" aria-label="Halaman PDF">
+                    {pages > 1 && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            aria-label="Halaman sebelumnya"
+                            disabled={shown === 1 || phase !== 'ready'}
+                            onClick={() => turnPage(shown - 1)}
+                        >
+                            <ChevronUp aria-hidden />
+                        </Button>
+                    )}
+                    <p className="text-sm text-muted-foreground" data-test="page-indicator" aria-live="polite">
+                        {pages > 0 ? `Halaman ${shown} dari ${pages}` : 'Pratinjau'}
+                    </p>
+                    {pages > 1 && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            aria-label="Halaman berikutnya"
+                            disabled={shown === pages || phase !== 'ready'}
+                            onClick={() => turnPage(shown + 1)}
+                        >
+                            <ChevronDown aria-hidden />
+                        </Button>
+                    )}
+                </div>
                 <div className="flex items-center gap-1">
-                    <div className="hidden items-center gap-1 md:flex" role="group" aria-label="Perbesar pratinjau">
+                    <div className="flex items-center gap-1" role="group" aria-label="Perbesar pratinjau">
+                        <button
+                            className="btn btn-s"
+                            type="button"
+                            title={fit === 'page' ? 'Pas lebar' : 'Pas halaman'}
+                            onClick={() => {
+                                setFit(fit === 'page' ? 'width' : 'page');
+                                setZoom(1);
+                            }}
+                        >
+                            {fit === 'page' ? 'Pas lebar' : 'Pas halaman'}
+                        </button>
                         <Button
                             type="button"
                             variant="outline"
@@ -253,9 +317,15 @@ export function PdfPreview({ url }: { url: string }) {
                         >
                             <Minus aria-hidden="true" />
                         </Button>
-                        <span className="w-12 text-center text-sm tabular-nums" data-test="zoom-level">
+                        <button
+                            type="button"
+                            aria-label={`Atur ulang perbesaran, ${Math.round(zoom * 100)}%`}
+                            className="text-center text-sm tabular-nums"
+                            data-test="zoom-level"
+                            onClick={() => setZoom(1)}
+                        >
                             {Math.round(zoom * 100)}%
-                        </span>
+                        </button>
                         <Button
                             type="button"
                             variant="outline"
@@ -269,9 +339,16 @@ export function PdfPreview({ url }: { url: string }) {
                         </Button>
                     </div>
                     <Button asChild variant="outline" className="min-h-11 md:min-h-9">
-                        <a href={url} target="_blank" rel="noopener noreferrer" data-test="open-pdf">
+                        <a
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            data-test="open-pdf"
+                            aria-label="Buka PDF"
+                            title="Buka PDF"
+                        >
                             <ExternalLink aria-hidden="true" />
-                            Buka PDF
+                            <span className="open-pdf-text">Buka PDF</span>
                         </a>
                     </Button>
                 </div>
@@ -315,7 +392,7 @@ export function PdfPreview({ url }: { url: string }) {
                 role="region"
                 aria-label="Pratinjau dokumen"
                 tabIndex={0}
-                className="min-h-64 [scrollbar-gutter:stable] overflow-auto rounded-md border border-border bg-muted/40 p-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 xl:max-h-[calc(100dvh-14rem)]"
+                className="stage-b min-h-64 [scrollbar-gutter:stable] overflow-auto rounded-md border border-border bg-muted/40 p-2 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 xl:max-h-[calc(100dvh-14rem)]"
             >
                 <div ref={holder} className="mx-auto w-max min-w-full [&>canvas]:mx-auto" data-test="pdf-pages" />
             </div>

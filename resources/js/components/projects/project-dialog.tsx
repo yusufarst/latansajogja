@@ -1,6 +1,6 @@
 import { useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import ProjectController from '@/actions/App/Http/Controllers/ProjectController';
 import ProjectDuplicateController from '@/actions/App/Http/Controllers/ProjectDuplicateController';
 import { SelectField, TextField } from '@/components/companies/fields';
@@ -22,6 +22,10 @@ import { actions } from '@/lib/actions';
 import { loadClient } from '@/lib/client-api';
 import type { ClientDetailJson } from '@/lib/client-api';
 import { formKeyDown } from '@/lib/forms';
+import { ProjectLines, projectSubtotal } from './project-lines';
+import { ProjectCheck, ProjectSteps } from './project-steps';
+import { allIssues, emptyRow, toPayloadItems } from '@/lib/item-grid';
+import type { GridRow } from '@/lib/item-grid';
 import { newUuid } from '@/lib/uuid';
 import type { ProjectDetail } from '@/types/project';
 import { projectChannels } from '@/types/project';
@@ -55,7 +59,12 @@ export function ProjectDialog({
 }) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className={sheetClass} data-test="project-dialog" data-mode={mode}>
+            <DialogContent
+                placement={mode === 'create' ? 'workspace' : 'center'}
+                className={mode === 'create' ? 'new-project-pane' : sheetClass}
+                data-test="project-dialog"
+                data-mode={mode}
+            >
                 {open && <ProjectForm mode={mode} project={project} onClose={() => onOpenChange(false)} />}
             </DialogContent>
         </Dialog>
@@ -77,6 +86,12 @@ function ProjectForm({
     const action = ACTION[mode];
     const canCreateClient = auth.capabilities.includes('masterdata.manage');
     const [clientUuid] = useState(newUuid);
+    const creating = mode === 'create';
+    const projectForm = useRef<HTMLFormElement>(null);
+    const [destination, setDestination] = useState<{ step: number } | null>(null);
+    const current = destination?.step ?? 0;
+    const [lines, setLines] = useState<GridRow[]>(() => (creating ? [emptyRow(newUuid())] : []));
+    const [validate, setValidate] = useState(false);
     const [client, setClient] = useState<PickedClient | null>(mode === 'create' ? null : (project?.client ?? null));
     const [detail, setDetail] = useState<ClientDetailJson | null>(null);
 
@@ -140,17 +155,74 @@ function ProjectForm({
                   client_unit_id: data.client_unit_id === '' ? null : Number(data.client_unit_id),
                   client_contact_id: data.client_contact_id === '' ? null : Number(data.client_contact_id),
                   channel: data.channel,
-                  ...(mode === 'create' ? { client_uuid: clientUuid } : { version: project?.version }),
+                  ...(mode === 'create'
+                      ? { client_uuid: clientUuid, items: toPayloadItems(lines) }
+                      : { version: project?.version }),
               }),
     }));
 
+    // On first open the dialog owns focus. On a step change, move focus before the next keystroke
+    // can hit the reused submit button. A validation failure can target the same step again.
+    useLayoutEffect(() => {
+        if (!destination || !projectForm.current) return;
+        const root = projectForm.current;
+        const invalid = root.querySelector<HTMLElement>('[aria-invalid="true"]');
+        if (invalid) {
+            invalid.focus();
+            return;
+        }
+        const body = root.querySelector<HTMLElement>('.stp-b');
+        if (body) body.scrollTop = 0;
+        root.querySelector<HTMLElement>('#project-step-title')?.focus({ preventScroll: true });
+    }, [destination]);
+
+    function move(step: number) {
+        setDestination({ step });
+    }
+
+    function go(step: number) {
+        if (form.processing) return;
+        if (step > current) {
+            if (!ready) {
+                const field =
+                    form.data.company_id === ''
+                        ? '#project-company'
+                        : !client
+                          ? 'input[type="search"],input[role="combobox"],input[id$="-search"]'
+                          : '#project-title';
+                document.querySelector('[data-test="project-form"]')?.querySelector<HTMLElement>(field)?.focus();
+                return;
+            }
+            if (current === 0) {
+                move(1);
+                return;
+            }
+            if (Object.keys(allIssues(lines)).length || projectSubtotal(lines) === null) {
+                setValidate(true);
+                move(current);
+                return;
+            }
+        }
+        if (step >= 0) move(step);
+    }
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         if (!ready || form.processing) {
             return;
         }
+        if (creating && current < 2) {
+            go(current + 1);
+            return;
+        }
         const options = {
             preserveScroll: true,
+            onError: (fields: Record<string, string>) => {
+                if (!creating) return;
+                if (Object.keys(fields).some((key) => key === 'items' || key.startsWith('items.'))) {
+                    setValidate(true);
+                    move(1);
+                } else move(0);
+            },
             onSuccess: (page: { flash?: { toast?: { type?: string } } }) => {
                 // A stale version comes back as an error toast on the same page: the input stays to be re-applied.
                 if (page.flash?.toast?.type !== 'error') {
@@ -169,45 +241,37 @@ function ProjectForm({
 
     const hintId = 'project-dialog-hint';
 
-    return (
-        <form onSubmit={submit} onKeyDown={formKeyDown} className="grid gap-4" data-test="project-form" noValidate>
-            <DialogHeader>
-                <DialogTitle>{actions[action].label}</DialogTitle>
-                <DialogDescription>
-                    {mode === 'duplicate' && project
-                        ? `Dari ${project.number}. ${DESCRIPTION.duplicate}`
-                        : DESCRIPTION[mode]}
-                </DialogDescription>
-            </DialogHeader>
-
-            <SelectField
-                id="project-company"
-                label="PT/CV"
-                value={form.data.company_id}
-                onValueChange={(value) => form.setData('company_id', value)}
-                options={companies.map((c) => ({ value: String(c.id), label: `${c.code} · ${c.legal_name}` }))}
-                error={errors.company_id}
-                disabled={companyLocked}
-                hint={companyLocked ? actions['A-PRJ-03'].disabled_reason : undefined}
-                placeholder="Pilih PT/CV"
-            />
-
-            {full && (
-                <ClientPicker
-                    value={client}
-                    onChange={(next) => {
-                        setClient(next);
-                        setDetail(null);
-                        form.setData((data) => ({ ...data, client_unit_id: '', client_contact_id: '' }));
-                        form.clearErrors();
-                    }}
-                    error={errors.client_id}
-                    canCreate={canCreateClient}
-                    disabled={clientLock !== null}
-                    hint={clientLock ?? undefined}
+    const basics = (
+        <>
+            <div className="native-company-fields">
+                <SelectField
+                    id="project-company"
+                    label="PT/CV"
+                    value={form.data.company_id}
+                    onValueChange={(value) => form.setData('company_id', value)}
+                    options={companies.map((c) => ({ value: String(c.id), label: `${c.code} · ${c.legal_name}` }))}
+                    error={errors.company_id}
+                    disabled={companyLocked}
+                    hint={companyLocked ? actions['A-PRJ-03'].disabled_reason : undefined}
+                    placeholder="Pilih PT/CV"
                 />
-            )}
 
+                {full && (
+                    <ClientPicker
+                        value={client}
+                        onChange={(next) => {
+                            setClient(next);
+                            setDetail(null);
+                            form.setData((data) => ({ ...data, client_unit_id: '', client_contact_id: '' }));
+                            form.clearErrors();
+                        }}
+                        error={errors.client_id}
+                        canCreate={canCreateClient}
+                        disabled={clientLock !== null}
+                        hint={clientLock ?? undefined}
+                    />
+                )}
+            </div>
             {full && client !== null && units.length > 0 && (
                 <SelectField
                     id="project-unit"
@@ -265,7 +329,111 @@ function ProjectForm({
                 </p>
             )}
             {errors.version && <p className="text-sm text-destructive">{errors.version}</p>}
+        </>
+    );
+    if (creating) {
+        const company = companies.find((c) => String(c.id) === form.data.company_id);
+        return (
+            <form
+                onSubmit={submit}
+                onKeyDown={formKeyDown}
+                ref={projectForm}
+                className="native-project-form stp-pg"
+                data-test="project-form"
+                noValidate
+            >
+                <DialogHeader>
+                    <DialogTitle>{actions[action].label}</DialogTitle>
+                    <DialogDescription className="sr-only">{DESCRIPTION.create}</DialogDescription>
+                </DialogHeader>
+                <ProjectSteps
+                    current={current}
+                    go={go}
+                    disabled={form.processing}
+                    footer={
+                        <>
+                            <button
+                                type="button"
+                                className="btn"
+                                disabled={form.processing}
+                                onClick={() => (current ? go(current - 1) : onClose())}
+                            >
+                                {current ? 'Kembali' : 'Batal'}
+                            </button>
+                            <span className="stp-e" />
+                            <button
+                                type="submit"
+                                className="btn btn-p"
+                                disabled={!ready || form.processing}
+                                aria-describedby={ready ? undefined : hintId}
+                                data-action={current === 2 ? action : undefined}
+                            >
+                                {form.processing ? (
+                                    <>
+                                        <Spinner /> Memproses…
+                                    </>
+                                ) : current === 2 ? (
+                                    'Buat proyek'
+                                ) : (
+                                    'Lanjutkan'
+                                )}
+                            </button>
+                        </>
+                    }
+                >
+                    {current === 0 ? (
+                        <div className="wizard-basics">{basics}</div>
+                    ) : current === 1 ? (
+                        <ProjectLines
+                            rows={lines}
+                            setRows={(values) => {
+                                setLines(values);
+                                form.clearErrors();
+                            }}
+                            validate={validate}
+                            errors={errors}
+                        />
+                    ) : (
+                        <ProjectCheck
+                            go={go}
+                            disabled={form.processing}
+                            rows={lines}
+                            details={[
+                                ['Nama proyek', form.data.title.trim()],
+                                ['Perusahaan', company?.legal_name],
+                                ['Klien', client?.name],
+                                ['Unit', units.find((u) => String(u.id) === form.data.client_unit_id)?.name],
+                                [
+                                    'Narahubung',
+                                    contacts.find((c) => String(c.id) === form.data.client_contact_id)?.name,
+                                ],
+                                ['Saluran', projectChannels[form.data.channel]],
+                                ['Pajak', 'Mengikuti pengaturan perusahaan saat proyek dibuat.'],
+                            ]}
+                        />
+                    )}
+                </ProjectSteps>
+            </form>
+        );
+    }
+    return (
+        <form
+            onSubmit={submit}
+            onKeyDown={formKeyDown}
+            className="native-project-form"
+            data-test="project-form"
+            noValidate
+        >
+            <DialogHeader>
+                <DialogTitle>{actions[action].label}</DialogTitle>
+                <DialogDescription>
+                    {mode === 'duplicate' && project
+                        ? `Dari ${project.number}. ${DESCRIPTION.duplicate}`
+                        : DESCRIPTION[mode]}
+                </DialogDescription>
+            </DialogHeader>
 
+            {basics}
             <DialogFooter>
                 <Button
                     type="button"

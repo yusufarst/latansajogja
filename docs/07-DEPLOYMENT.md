@@ -1,5 +1,11 @@
 # 07 — Deployment and operations
 
+## Current release procedure · 2027-01-02
+
+The Owner authorized conditional delivery of this application. Keep Basic Auth in place and preserve existing accounts, keys, database, volumes and workers. Confirm the deployed revision and automatic deployment settings before merging. Verify a fresh restorable backup, test the migration separately, then release only after mandatory checks clear. The coordinator records the actual release and smoke results in [STATUS](STATUS.md).
+
+For application rollback retain the additive schema and all newly recorded files. Restore a compatible prior image and its worker versions together. If that version cannot respect the active series or render the new data safely, hold affected writes and deploy a compatible repair. Verify the register, storage and access boundaries before reopening writes. Follow [10-DATA-PROTECTION](10-DATA-PROTECTION.md) for recovery. Never reverse this migration by discarding evidence.
+
 Status: PROPOSED for owner review · Updated: 2026-12-05 (production data protection, separate database identities, ops container, deploy through the Coolify API from a protected environment, encrypted backup packages and safe recovery: [10-DATA-PROTECTION](10-DATA-PROTECTION.md), which overrides this file where they differ)
 
 The shared release, backup, preview and server rules are in [COMMON-STANDARD §12][cs12] and are not repeated here. Data protection, database identities, backups and recovery are owned by [10-DATA-PROTECTION](10-DATA-PROTECTION.md). This file owns Latansa Jogja's boundaries, release pipeline, one-time setup, variables, release, backup and rollback steps, monitoring, go-live sequence, preview use and Hostinger Agent prompt. Runtime design: [02-ARCHITECTURE §1](02-ARCHITECTURE.md#1-system-context); gates and device checks: [06-TEST-SECURITY](06-TEST-SECURITY.md).
@@ -31,7 +37,7 @@ flowchart LR
   H -->|"yes"| TR["Traefik switches traffic, old container stops"]
   H -->|"no"| KEEP["Old container keeps serving, deploy marked failed"]
   TR --> SM["smoke.yml and app:integrity in the deploy log"]
-  SM -->|"failure"| RB["Revert the release PR"]
+  SM -->|"failure"| RB["Hold writes and check compatibility under §7"]
 ```
 
 ### Workflows
@@ -98,7 +104,7 @@ Server steps are run by the Hostinger Agent with the prompt of §13, or by the o
 12. **Backups:** the app's encrypted packages run from `latansajogja-ops` at 02:30 WIB once the owner has created the recovery key in *Backup & Pemulihan* ([10 §8.2](10-DATA-PROTECTION.md#82-schedule-retention-and-copies)). As an extra, independent layer, Coolify's scheduled backup of `latansajogja-db` runs at 04:30 WIB (cron `30 21 * * *` when the server clock is UTC) keeping 7 copies. The optional off-site bucket of Q-11 receives the newest encrypted package.
 13. **First release**, when the owner authorizes it:
     1. Merge the first release pull request and wait until the deployment is healthy.
-    2. The owner opens the application terminal in Coolify and runs `php artisan app:create-owner`; the temporary password is shown once, to the owner only.
+    2. The owner opens the application terminal in Coolify and runs `php artisan app:create-owner --private`. Enter the verified email and name, then enter the authorized initial password twice at hidden prompts.
     3. The owner signs in, sets a new password and 2FA, and stores the recovery codes offline.
 14. **Verify** G-07 to G-10 ([06 §8](06-TEST-SECURITY.md#8-release-gate)), including the first recovery rehearsal (§6), and record the setup date in the private runbook.
 
@@ -138,6 +144,18 @@ Rotation: the database password and bucket keys after staff changes or any suspi
    - G-07 and G-08 pass only when it prints `smoke: passed` and exits 0, and the deployment log shows `app:integrity` passed. After go-live (Basic Auth removed, the two credentials deleted) `smoke.yml` runs every check again.
 8. On any failure, go to §7.
 
+### 5.1 M1 readiness on the existing Hostinger / Coolify stack
+
+Operator procedure only. Keep Basic Auth, Q-20, §5 approvals and the shared deployment lock. No production change or provisioning is authorized by this note.
+
+1. Record the release SHA, previous web and ops digests, intended database identity, sibling health and the latest clean restore rehearsal. Check the operations lock. Before the change, make and verify a fresh encrypted package from *Backup & Pemulihan* or `php artisan backup:run --kind=manual` in ops, save the external copy privately and compare `php artisan app:integrity` with the baseline. Preserve the complete document volume and signing material through the established backup process.
+2. M1 uses the existing email schema. Compare pending migrations to the approved release. Stop for unexpected differences. Only a separately authorized migration goes through §5 with `php artisan app:migrate --release=<sha>` in the matching ops image and its verified pre-migration package. Never migrate at startup. Deploy the approved digest pair serially under §5 only after authorization.
+3. Verify §5 authenticated `php artisan ops:smoke`, integrity, exact version and Kasir health. Check email and Owner 2FA with authorized accounts. Verify a restricted admin's company scope, existing project selection, document list and final PDF, invoice balance and absence of unauthorized purchase prices. Use read-only navigation. Do not create business events to smoke-test production.
+4. Provision the client only with separate account authorization. Check the normalized address and existing role first. Never duplicate, promote or reset an existing identity implicitly. For an approved new Owner use §3 in a private terminal. No password arguments, logs or screen recordings. The Owner must replace the initial password, enroll 2FA and retain recovery codes privately.
+5. Stop on any mismatch. Keep traffic restricted and follow §7 with the previous compatible web and ops digests, preserving the database and files. Run integrity and authenticated smoke again before reopening. Restore only through the separately approved §6 recovery process after a successful rehearsal.
+
+The optional approved product PNGs are private volume files `storage/app/private/branding/mark.png` and `mark-white.png` (up to 32 KiB each). Document logos remain company-specific.
+
 ## 6. Backups and restore
 
 Owned by [10-DATA-PROTECTION](10-DATA-PROTECTION.md): packages, schedule and retention (§8–§8.2), external copies (§7), the owner's recovery workflow (§9), numbering after a restore (§10.1) and the disaster runbook (§12). Targets: RPO 24 hours (less with *Cadangkan sekarang* before risky work); RTO 4 hours.
@@ -148,10 +166,13 @@ Owned by [10-DATA-PROTECTION](10-DATA-PROTECTION.md): packages, schedule and ret
 
 ## 7. Rollback
 
+The previous integrity reader passed eight checks on a synthetic upgraded schema. A separate rehearsal showed that its backup selector found the final PDF but neither signed version. The candidate selected all three files. After a signed upload or new numbering configuration, keep the compatible backup worker and number guard in place and repair forward. An earlier image alone cannot establish safe recovery. Before reopening writes verify both image versions, authenticated smoke, PDF and signed-version hashes, numbering continuity, company boundaries and sibling health.
+
 | Situation | Action |
 | --- | --- |
-| Bad code, schema unchanged or expanded | Revert the release pull request (previous digest in `deploy/Dockerfile`); expand-only migrations keep the old code working ([03 §8](03-DATABASE.md#8-migrations-seeding-and-rollback)) |
-| Health check fails | Nothing to do for users: the old container keeps serving; fix forward |
+| Failed candidate before new writes | Confirm the old version can still serve the recorded schema, identities, and files. If safe, restore the previously recorded digest pair for web and ops through the protected release path. Keep the database and persistent storage in place. |
+| Writes after cutover or uncertain compatibility | Keep writes and queue consumption on hold. Preserve current data, verify the full backup and repair forward. Never restore a pre-release database over subsequent activity. |
+| Health check fails | Verify which version is still serving and whether the old worker is safe. Preserve healthy routing, limit writes and repair forward. |
 | Migration defect | Fix forward with a new migration; never `migrate:rollback`, `migrate:fresh` or `db:wipe` in production |
 | First release fails | Stop the `latansajogja` application in Coolify; nothing else on the server changes |
 | Data damaged | Real data loss procedure (§6); a failed deployment never triggers a restore |
@@ -172,7 +193,7 @@ Owned by [10-DATA-PROTECTION](10-DATA-PROTECTION.md): packages, schedule and ret
 ## 9. Go-live sequence
 
 1. **Decisions:** Q-01 (companies), Q-11 (backup provider), Q-20 (release date); D-18 production authorization rule confirmed.
-2. **Setup and first release** (§3), then `app:create-owner`, the owner's password and 2FA.
+2. **Setup and first release** (§3), then `app:create-owner --private`, the owner's password and 2FA.
 3. **Restore drill** passes (G-10).
 4. **Owner checks in the preview Codespace** (§12) with synthetic data: the visual verdict and UAT Part A, which is also the UX validation with a new admin and a warehouse person ([06 §5](06-TEST-SECURITY.md#5-ux-validation), [UAT script](06-TEST-SECURITY.md#uat-script)); HW-04 to HW-07 on the real phones and printers.
 5. **Real setup in production** (UAT Part B): companies with their permanent codes, bank accounts, signatories and tax settings (U-20); master data import and admin accounts (U-21); HW-01, HW-02 and HW-03 with *Perangkat ini* and labels of real products, which store nothing; opening stock as *Stok awal* receipts per company (U-22, Q-22).
@@ -185,7 +206,7 @@ Owned by [10-DATA-PROTECTION](10-DATA-PROTECTION.md): packages, schedule and ret
 
 **Kept offline by the owner:** `APP_KEY`, the backup recovery key, the bucket keys and the 2FA recovery codes (§4).
 
-**Then:** run `app:create-owner` personally (§3 step 13); create the recovery key in *Backup & Pemulihan*, save an external copy (HW-08) and review the recovery rehearsal result; give the visual verdict and run UAT Part A in the preview; give the go-live decision.
+**Then:** run `app:create-owner --private` personally (§3 step 13); create the recovery key in *Backup & Pemulihan*, save an external copy (HW-08) and review the recovery rehearsal result; give the visual verdict and run UAT Part A in the preview; give the go-live decision.
 
 ## 11. Private runbook boundary
 

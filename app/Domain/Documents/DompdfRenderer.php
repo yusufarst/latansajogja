@@ -20,7 +20,7 @@ class DompdfRenderer implements DocumentRenderer
             $html = view('documents.'.$type, ['s' => $snapshot, 'draft' => $draft, 'images' => $images])->render();
 
             $dompdf = new Dompdf(self::options());
-            $dompdf->setPaper('a4', 'portrait');
+            $dompdf->setPaper('a4', ($snapshot['profile']['orientation'] ?? '') === 'landscape' ? 'landscape' : 'portrait');
             $dompdf->loadHtml($html, 'UTF-8');
             $dompdf->render();
 

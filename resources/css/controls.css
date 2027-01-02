@@ -1,0 +1,1832 @@
+/* Frozen HTML v3 component bindings, COMMON-STANDARD 2.2.0 §0.5. */
+
+/* A compact command is one unit. Leave long data, user text and descriptions wrappable.
+   The intrinsic width belongs to the command. On narrow cards only groups wrap. */
+@media screen {
+    .ringkas .tb td.acts[data-value],
+    .ringkas .tb th.acts {
+        white-space: nowrap;
+        word-break: normal;
+        overflow-wrap: normal;
+    }
+    .ringkas .tb :is(td, th) :is(.btn, .ib),
+    .ringkas .tb .btn > span:not(.cnt) {
+        flex-shrink: 0;
+        min-inline-size: min-content;
+        word-break: normal;
+        overflow-wrap: normal;
+        white-space: nowrap;
+    }
+    .ringkas .tb td.acts > .row {
+        align-items: center;
+        gap: var(--g5, 5px);
+        justify-content: flex-end;
+    }
+    @container tw (width >= 640px) {
+        .ringkas .tb td.acts > .row {
+            inline-size: max-content;
+            margin-inline-start: auto;
+            flex-wrap: nowrap;
+        }
+        .ringkas .tb td.acts[data-value] {
+            max-inline-size: none;
+        }
+    }
+    @container tw (width < 640px) {
+        .ringkas .tb td.acts[data-value] {
+            margin-inline-start: auto;
+            max-inline-size: 100%;
+            width: auto;
+        }
+        .ringkas .tb td.acts > .row {
+            flex-wrap: wrap;
+            min-inline-size: 0;
+            row-gap: 6px;
+        }
+        .ringkas .tb td.acts .btn {
+            min-inline-size: 0;
+            max-inline-size: 100%;
+            height: auto;
+            white-space: normal;
+        }
+        .ringkas .tb td.acts .btn > span {
+            white-space: normal;
+        }
+    }
+    .ringkas .v3-actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        padding-block: 12px;
+        padding-inline: 16px;
+        border-top: 1px solid var(--line-2);
+        background: var(--paper);
+        grid-column: 1/-1;
+    }
+    .ringkas .v3-actions > .btn:first-child:not(:only-child) {
+        margin-inline-end: auto;
+    }
+    .ringkas .v3-actions .btn {
+        flex: 0 0 auto;
+        max-width: 100%;
+        overflow-wrap: normal;
+    }
+    .ringkas .fld:has(.v3-issue) {
+        scroll-margin-block: 16px;
+    }
+    .ringkas .v3-issue {
+        width: 100%;
+        color: var(--bad);
+        font-size: var(--type-caption, 12px);
+        margin: 4px 0 0;
+    }
+    .ringkas :is(.in, .sel, .cb)[aria-invalid='true'] {
+        border-color: var(--bad);
+    }
+    .ringkas .pop.v3-account,
+    .ringkas .pop.company-choices {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    .ringkas .pop.v3-account > * {
+        flex-shrink: 0;
+    }
+    .ringkas .pop.keep.company-choices::backdrop {
+        background: transparent;
+        pointer-events: none;
+    }
+    .ringkas .pop.keep.company-choices {
+        max-width: calc(100vw - 32px);
+    }
+    .ringkas .pop.keep.company-choices .menu :is(button, a) {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .ringkas #toasts.toasts,
+    .ringkas #toasts.toasts .toast {
+        pointer-events: none;
+    }
+    .ringkas #toasts.toasts .toast button {
+        pointer-events: auto;
+    }
+    .ringkas #toasts.toasts {
+        inset: auto auto var(--v3-lift, 18px) 50%;
+        translate: -50% 0;
+        max-width: calc(100vw - 32px);
+        width: max-content;
+    }
+    .ringkas #toasts.toasts .toast {
+        max-width: 100%;
+    }
+    @media (max-width: 760px) {
+        .ringkas .v3-actions {
+            position: sticky;
+            z-index: 3;
+            bottom: 0;
+            gap: 6px;
+            padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+        }
+        .ringkas .v3-actions .btn {
+            padding-inline: 10px;
+        }
+        .ringkas .v3-actions .btn > span {
+            overflow-wrap: normal;
+        }
+        .ringkas .v3-stock-label.btn:has(.i) > span,
+        .ringkas .btn[data-act='labels-list']:has(.i) > span {
+            position: absolute;
+            clip-path: inset(50%);
+            overflow: hidden;
+            inline-size: 1px;
+            block-size: 1px;
+            white-space: nowrap;
+        }
+        .ringkas :is(.btn.v3-stock-label, .btn[data-act='labels-list']):has(.i) {
+            padding-inline: 0;
+            min-inline-size: 36px;
+            min-block-size: 36px;
+            flex: none;
+        }
+        .ringkas #toasts.toasts {
+            bottom: max(var(--v3-lift, 16px), env(safe-area-inset-bottom));
+        }
+    }
+}
+
+@media screen {
+    .ringkas .v3-day {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        min-width: 0;
+        max-width: 100%;
+        vertical-align: middle;
+    }
+    .ringkas .v3-day > input[type='date'] {
+        position: absolute;
+        inset: 0 auto auto 0;
+        pointer-events: none;
+        overflow: hidden;
+        min-width: 0;
+        min-height: 0;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        clip-path: inset(50%);
+        padding: 0;
+        border: 0;
+    }
+    .ringkas .v3-day > .cb {
+        width: 100%;
+        white-space: nowrap;
+    }
+    .ringkas .fld > .v3-day,
+    .ringkas .fld > .v3-day > .cb {
+        width: 100%;
+        max-width: 100%;
+    }
+    .ringkas .bar .v3-day,
+    .ringkas .v3-day[data-source='report-as'] {
+        flex: 0 0 auto;
+        width: auto;
+        min-width: 148px;
+    }
+    .ringkas .v3-day[data-source='report-as'] .cb {
+        min-height: var(--ctl);
+    }
+    .ringkas .v3-calendar .cal :is(td, th) {
+        min-width: 0;
+        overflow-wrap: normal;
+    }
+    .ringkas .v3-attach {
+        min-width: 0;
+        max-width: 100%;
+        display: grid;
+        gap: 6px;
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .ringkas .v3-attach .drop {
+        width: 100%;
+        min-width: 0;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+    }
+    .ringkas .v3-attach .drop input[type='file'] {
+        box-sizing: border-box;
+        width: 100%;
+        height: 100%;
+        max-width: 100%;
+        min-width: 0;
+        padding: 0;
+    }
+    .ringkas .v3-attach .filer .grow {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .ringkas .v3-attach .drop:has([aria-invalid='true']) {
+        border-color: var(--bad);
+    }
+    .ringkas .v3-attach .drop:has(:focus-visible) {
+        outline: 2px solid var(--navy);
+        outline-offset: 2px;
+    }
+    .ringkas .v3-attach .drop:has(:disabled) {
+        opacity: 0.65;
+        cursor: not-allowed;
+    }
+    .ringkas .v3-attach .filer[hidden],
+    .ringkas .v3-day[hidden],
+    .ringkas [data-v3-index] [hidden],
+    .ringkas .v3-short {
+        display: none;
+    }
+    .ringkas [data-v3-index] {
+        min-height: 0;
+    }
+    .ringkas .ntf small {
+        flex-wrap: wrap;
+    }
+    .ringkas .ntf time {
+        white-space: nowrap;
+    }
+    .ringkas #org-report.sel {
+        width: auto;
+        inline-size: auto;
+        field-sizing: content;
+        min-inline-size: min(174px, 100%);
+        max-inline-size: 100%;
+        flex: 0 1 auto;
+    }
+    @media (max-width: 760px) {
+        .ringkas .perq > .segc,
+        .ringkas .perq .v3-long {
+            display: none;
+        }
+        .ringkas .perq .v3-short {
+            display: inline;
+        }
+        .ringkas .perq {
+            display: inline-flex;
+            align-items: center;
+            width: auto;
+            flex: 0 1 auto;
+            margin: 0;
+            min-width: 0;
+            max-width: 100%;
+        }
+        .ringkas .perq > .cb {
+            width: auto;
+            min-width: 0;
+            max-width: 100%;
+            gap: 6px;
+            overflow-wrap: normal;
+        }
+        .ringkas .perq > .cb > .v {
+            white-space: normal;
+            line-height: 1.3;
+            overflow: visible;
+            overflow-wrap: normal;
+            text-overflow: clip;
+        }
+        .ringkas .v3-attach .drop {
+            padding: 14px 12px;
+        }
+        .ringkas #org-report.sel {
+            width: auto;
+            max-width: 100%;
+        }
+    }
+}
+
+/* The token controls inherit org.css. Fixed supplier prefixes are editable by their Owner. */
+@media screen {
+    .ringkas #num-builder .nr-seg-col,
+    .ringkas #num-builder .nr-fam,
+    .ringkas #num-builder .nr-segs {
+        min-width: 0;
+    }
+    .ringkas #num-builder .nr-tok {
+        white-space: normal;
+        overflow-wrap: normal;
+        display: block;
+    }
+    .ringkas #num-builder .nr-sep {
+        width: 52px;
+        min-width: 40px;
+        padding-inline: 5px 14px;
+        flex: none;
+        background-position: right 4px center;
+    }
+    .ringkas #num-builder .nr-lit {
+        max-width: 100%;
+        min-width: 0;
+    }
+    .ringkas #num-builder .nr-seg-m {
+        flex-shrink: 0;
+    }
+    .ringkas #num-builder .nr-fam-h :is(.num, b, #example-number) {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        min-width: 0;
+    }
+    .ringkas #num-builder .nr-seg {
+        scroll-margin-block: 90px;
+    }
+    @media (max-width: 450px) {
+        .ringkas #num-builder .nr-seg {
+            padding-inline: 5px;
+            gap: 3px;
+        }
+        .ringkas #num-builder .nr-sep {
+            width: 42px;
+            min-width: 36px;
+            padding-inline: 4px 12px;
+        }
+        .ringkas #num-builder .nr-seg-m {
+            gap: 0;
+        }
+        .ringkas #num-builder .nr-lit {
+            width: 68px;
+        }
+        .ringkas #num-builder .nr-tok {
+            padding-inline: 2px;
+            line-height: 1.25;
+        }
+        .ringkas #num-builder .nr-seg-col {
+            flex: 1 1 auto;
+        }
+    }
+    @media (max-width: 345px) {
+        .ringkas #num-builder .nr-seg {
+            flex-wrap: wrap;
+        }
+        .ringkas #num-builder .nr-seg-m {
+            margin-inline-start: auto;
+        }
+        .ringkas #num-builder .nr-seg-col {
+            min-width: 74px;
+        }
+    }
+}
+
+/* Supplier templates use PALAPA's .doc.tabbed, .stage and native section / field controls. */
+@media screen {
+    .ringkas .tp-studio .doc {
+        --isi: 400px;
+    }
+    .ringkas .tp-studio :is(.tp-section, .tp-entry, .tp-field, .cfg-field)[hidden],
+    .ringkas .tp-studio [hidden],
+    .ringkas .tp-studio .doc:not(.tp-dirty) .go {
+        display: none;
+    }
+    .ringkas .tp-studio .doc-l,
+    .ringkas .tp-studio .doc-t,
+    .ringkas .tp-studio .doc-t > .tabr {
+        min-width: 0;
+    }
+    .ringkas .tp-studio .tp-section,
+    .ringkas .tp-studio .tp-field,
+    .ringkas .tp-studio .cfg-field,
+    .ringkas .tp-studio .tp-entry {
+        min-width: 0;
+        max-width: 100%;
+    }
+    .ringkas .tp-studio .tp-section > .stack-s + .stack-s {
+        border-top: 1px solid var(--line);
+        padding-block-start: 16px;
+    }
+    .ringkas .tp-studio .tp-entry {
+        display: grid;
+        gap: 8px;
+        margin-block: 8px;
+    }
+    .ringkas .tp-studio .tp-entry .row:last-child {
+        justify-content: flex-end;
+    }
+    .ringkas .tp-studio .cfg-field .fg {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .ringkas .tp-studio .cfg-field label,
+    .ringkas .tp-studio .set-l {
+        overflow-wrap: anywhere;
+        min-width: 0;
+    }
+    .ringkas .tp-studio .tp-src {
+        max-width: min(43%, 230px);
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+    .ringkas .tp-studio .tp-src span {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .ringkas .tp-studio .tp-src .i {
+        flex: none;
+    }
+    .ringkas .tp-studio .stage-k .num {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .ringkas .tp-studio .stage-h {
+        flex-wrap: nowrap;
+        gap: 6px;
+    }
+    .ringkas .tp-studio .pgs {
+        flex: none;
+    }
+    .ringkas .tp-studio .tp-commit {
+        overflow-wrap: normal;
+        white-space: nowrap;
+    }
+    .ringkas .tp-studio .doc-t > .go {
+        flex: none;
+    }
+    .ringkas .tp-studio .stage .native-paper {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+    @container main (width < 930px) {
+        .ringkas .tp-studio .tp-src,
+        .ringkas .tp-studio .tp-src.btn-s {
+            min-width: 44px;
+            max-width: 44px;
+            justify-content: center;
+            padding-inline: 6px;
+        }
+        .ringkas .tp-studio .tp-src span {
+            display: none;
+        }
+    }
+    @media (max-width: 760px) {
+        .ringkas .tp-studio .doc-t {
+            gap: 6px;
+        }
+        .ringkas .tp-studio .doc-t > .tabr {
+            flex: 1 1 auto;
+            overflow: hidden;
+        }
+        .ringkas .tp-studio .stage-h {
+            gap: 4px;
+        }
+        .ringkas .tp-studio .tp-commit {
+            padding-inline: 8px;
+        }
+    }
+}
+
+@media screen {
+    .ringkas .tp-studio .set-r > .set-l {
+        flex: 1;
+        min-width: 0;
+    }
+    .ringkas .tp-studio .set-r > .ib {
+        flex: none;
+        margin-left: auto;
+    }
+}
+
+.ringkas .company-choices .menu button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    white-space: normal;
+    text-align: left;
+    padding-block: 8px;
+}
+.ringkas .company-choices button[aria-current] {
+    color: var(--primary);
+    background: var(--navy-soft);
+}
+.ringkas .company-choices .menu small {
+    display: block;
+    color: var(--ink-3);
+    font-size: var(--type-label, 12px);
+    font-weight: 400;
+}
+.ringkas .company-choices .menu .grow {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.ringkas .project-summary :is(.pop-b, .pop-h) {
+    padding: 8px 12px;
+}
+.ringkas .project-summary .pop-h h2 {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.ringkas .palapa-add-docs #add-doc-list {
+    margin-top: 16px;
+}
+.ringkas .palapa-add-docs .picks .ck {
+    flex-wrap: nowrap;
+}
+.ringkas .palapa-add-docs .ck > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.ringkas .palapa-add-docs .ck small {
+    font-weight: 400;
+}
+@media (pointer: coarse) {
+    .ringkas .org-switch button[data-pop='company'] {
+        min-height: 44px;
+    }
+}
+
+/* The popover primitive owns keyboard, dismissal and focus restoration. */
+.ringkas [data-slot='dropdown-menu-content']:is(.v3-account, .company-choices) {
+    width: min(264px, calc(100vw - 32px));
+    max-height: min(var(--radix-dropdown-menu-content-available-height), calc(100dvh - 32px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    font: inherit;
+    padding: 4px;
+    border-radius: var(--r);
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    box-shadow: var(--pop);
+}
+.ringkas .v3-account .account-identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    font-weight: 400;
+}
+.ringkas .v3-account .account-identity .av {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--primary);
+    font-weight: 600;
+}
+.ringkas :is(.v3-account, .company-choices) :is([role='menuitem'], [role='menuitemradio']) {
+    display: flex;
+    min-width: 0;
+    gap: 8px;
+    padding: 4px 8px;
+    min-height: 30px;
+    cursor: pointer;
+    font-size: var(--type-text, 12px);
+    font-weight: 500;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border-radius: var(--r-s);
+}
+.ringkas .company-choices [role='menuitemradio'] {
+    padding-block: 8px;
+}
+.ringkas .company-choices [role='menuitemradio'] > span:first-child {
+    display: none;
+}
+.ringkas .company-choices [role='menuitemradio'][aria-current] {
+    color: var(--primary);
+    background: var(--tonal);
+}
+.ringkas .side .org-switch [data-test='company-switcher'] {
+    min-height: 32px;
+    padding: 4px 12px;
+    border: 0;
+}
+.ringkas .shell.rail .org-switch [data-test='company-switcher'] {
+    padding-inline: 0;
+}
+.ringkas .palapa-add-docs {
+    --w: 560px;
+}
+.ringkas .palapa-add-docs .find {
+    width: 100%;
+}
+.ringkas .palapa-add-docs .picks .ck {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    width: 100%;
+    cursor: pointer;
+}
+.ringkas .palapa-add-docs .picks input[type='checkbox'] {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    accent-color: var(--primary);
+}
+.ringkas .palapa-add-docs .picks .ck small {
+    display: block;
+    margin-top: 2px;
+    color: var(--ink-2);
+    font-size: var(--type-label, 11px);
+}
+.ringkas .palapa-add-docs .dlg-h > .grow {
+    min-width: 0;
+}
+.ringkas .palapa-add-docs .picks li.had .grow {
+    overflow-wrap: anywhere;
+}
+.ringkas .palapa-add-docs .dlg-f .btn {
+    white-space: nowrap;
+}
+.ringkas .palapa-add-docs .picks li.had .tag {
+    flex: none;
+}
+.ringkas .palapa-add-docs .picks li.had .grow {
+    min-width: 0;
+}
+@media (pointer: coarse), (max-width: 640px) {
+    .ringkas :is(.v3-account, .company-choices) :is([role='menuitem'], [role='menuitemradio']) {
+        min-height: 44px;
+        font-size: 14px;
+    }
+    .ringkas .side .org-switch [data-test='company-switcher'] {
+        min-height: 44px;
+    }
+    .ringkas .palapa-add-docs .picks input[type='checkbox'] {
+        width: 20px;
+        height: 20px;
+    }
+    .ringkas .palapa-add-docs .picks .ck {
+        min-height: 44px;
+    }
+}
+
+/* Leave the real input over the whole target to preserve the native browser picker and drop handling. */
+.ringkas .v3-attach.drop {
+    position: relative;
+    isolation: isolate;
+    min-width: 0;
+    min-height: 93px;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 8px;
+    padding: 16px;
+    border-radius: var(--r);
+    border: 1px dashed var(--input);
+    text-align: center;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+.ringkas .v3-attach.drop input[type='file'] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+.ringkas .v3-attach.drop :is(svg, span) {
+    pointer-events: none;
+    min-width: 0;
+    max-width: 100%;
+}
+.ringkas .v3-attach.drop:focus-within,
+.ringkas .v3-attach.drop.over {
+    outline: 2px solid var(--ring);
+    background: var(--tonal);
+}
+.ringkas .v3-attach.drop.is-disabled {
+    opacity: 0.65;
+}
+.ringkas .signed-files {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+}
+.ringkas .signed-files h3,
+.ringkas .signed-copy {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.ringkas .signed-files .btn {
+    justify-self: start;
+}
+.ringkas .signed-copy {
+    justify-content: space-between;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.ringkas .signed-copy small {
+    display: block;
+    color: var(--ink-2);
+    margin-top: 2px;
+}
+.ringkas .signed-files summary {
+    cursor: pointer;
+}
+.ringkas .signed-files details > .signed-copy {
+    margin-block: 8px;
+}
+@media (max-width: 640px) {
+    .ringkas .signed-dialog {
+        top: auto;
+        bottom: 0;
+        translate: -50% 0;
+        width: 100%;
+        max-width: none;
+        max-height: 94dvh;
+        border-radius: var(--r) var(--r) 0 0;
+        overflow: auto;
+    }
+    .ringkas .v3-attach.drop {
+        min-height: 97px;
+    }
+}
+
+/* Native calendar and anchored positioning from the frozen date controls. */
+.ringkas dialog.v3-calendar {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    box-shadow: var(--pop);
+    min-width: 0;
+    max-width: calc(100vw - 32px);
+    background: var(--paper);
+    color: var(--ink);
+    overscroll-behavior: contain;
+    overflow: auto;
+}
+.ringkas dialog.v3-calendar::backdrop {
+    background: transparent;
+}
+.ringkas dialog.v3-calendar .cal-title {
+    display: none;
+}
+.ringkas dialog.v3-calendar .cal table {
+    width: 100%;
+    table-layout: fixed;
+}
+.ringkas dialog.v3-calendar .cal td {
+    padding: 1px;
+    border: 0;
+}
+.ringkas dialog.v3-calendar .cal th {
+    padding: 4px 0;
+    border: 0;
+    text-align: center;
+    font-size: var(--type-label, 11px);
+}
+.ringkas dialog.v3-calendar .cal .cal-h .sel {
+    width: auto;
+    max-width: 43%;
+    min-width: 0;
+    padding-right: 23px;
+}
+.ringkas dialog.v3-calendar .cal td button {
+    padding: 0;
+    min-width: 0;
+    font-size: inherit;
+    line-height: 1;
+    text-align: center;
+}
+.ringkas .v3-day {
+    width: 100%;
+}
+.ringkas .v3-day > .cb {
+    min-height: var(--ctl);
+    font-size: inherit;
+    max-width: none;
+}
+.ringkas .v3-day > input[type='date'] {
+    position: absolute;
+}
+.ringkas .v3-day .cb > .i {
+    flex: none;
+}
+.ringkas .v3-day .cb .v {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+}
+.ringkas dialog.v3-calendar .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.ringkas dialog.v3-calendar .push {
+    margin-left: auto;
+}
+.ringkas [data-test='pdf-preview'] .stage-h {
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.ringkas [data-test='pdf-preview'] .stage-h [data-test='zoom-level'] {
+    min-width: 44px;
+    min-height: 30px;
+}
+.ringkas [data-test='pdf-preview'] .stage-h .btn {
+    white-space: nowrap;
+}
+@media (pointer: coarse), (max-width: 640px) {
+    .ringkas .v3-day > .cb,
+    .ringkas [data-test='pdf-preview'] .stage-h [data-test='zoom-level'] {
+        min-height: 44px;
+    }
+    .ringkas dialog.v3-calendar .cal-h .sel {
+        min-height: 44px;
+    }
+    .ringkas dialog.v3-calendar .cal {
+        width: 330px;
+    }
+    .ringkas dialog.v3-calendar .cal td button {
+        height: 44px;
+        aspect-ratio: auto;
+    }
+}
+@media (max-width: 640px) {
+    .ringkas dialog.v3-calendar {
+        bottom: 0;
+        left: 0;
+        top: auto;
+        width: 100%;
+        max-width: none;
+        max-height: 94dvh;
+        border-radius: var(--r) var(--r) 0 0;
+    }
+    .ringkas dialog.v3-calendar::backdrop {
+        background: rgb(15 23 42 / 0.3);
+    }
+    .ringkas dialog.v3-calendar .cal {
+        width: auto;
+    }
+    .ringkas dialog.v3-calendar .cal-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        justify-content: space-between;
+        padding: 4px 8px 0 12px;
+    }
+    .ringkas [data-test='pdf-preview'] .stage-h > div:last-child {
+        width: 100%;
+        justify-content: space-between;
+    }
+    .ringkas [data-test='pdf-preview'] .stage-h [data-test='open-pdf'] {
+        white-space: nowrap;
+        padding-inline: 6px;
+    }
+    .ringkas [data-test='pdf-preview'] .stage-h .btn {
+        padding-inline: 6px;
+    }
+}
+
+/* Controls stay adjacent to their report. The business period only changes when the range is applied. */
+.ringkas .report-toolbar {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.ringkas .report-toolbar > div {
+    min-width: 0;
+    max-width: 100%;
+    width: auto;
+}
+.ringkas .report-toolbar .v3-company-selector {
+    max-width: min(100%, 320px);
+    min-width: min(174px, 100%);
+}
+.ringkas .report-toolbar .v3-company-selector [data-slot='select-trigger'] {
+    width: auto;
+    min-width: 100%;
+    max-width: 100%;
+}
+.ringkas .report-toolbar .perq .segc button {
+    white-space: nowrap;
+}
+.ringkas .period-picker {
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+}
+.ringkas .period-shortcuts {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px;
+    border-right: 1px solid var(--line-2);
+}
+.ringkas .period-shortcuts button {
+    min-height: 30px;
+    padding: 4px 8px;
+    white-space: nowrap;
+    border-radius: var(--r-s);
+    text-align: left;
+    font-weight: 500;
+}
+.ringkas .period-shortcuts button:hover,
+.ringkas .period-shortcuts button[aria-pressed='true'] {
+    background: var(--tonal);
+    color: var(--primary);
+}
+.ringkas .period-days {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+}
+.ringkas .period-days .cal {
+    flex: 1 1 272px;
+    min-width: 0;
+}
+.ringkas .company-settings-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    height: auto;
+    gap: 4px;
+    justify-content: flex-start;
+}
+@media (max-width: 760px) {
+    .ringkas .report-toolbar > div {
+        flex: 1 1 auto;
+    }
+    .ringkas .report-toolbar .v3-company-selector {
+        flex-basis: 100%;
+    }
+    .ringkas .period-picker {
+        flex-direction: column;
+    }
+    .ringkas .period-shortcuts {
+        flex-direction: row;
+        overflow: auto;
+        max-width: 100%;
+        border: 0;
+        border-bottom: 1px solid var(--line-2);
+    }
+    .ringkas .period-shortcuts button {
+        min-height: 44px;
+    }
+    .ringkas .v3-calendar.range-panel .dlg-f {
+        position: sticky;
+        bottom: 0;
+        background: var(--paper);
+    }
+}
+@media (pointer: coarse) {
+    .ringkas .period-shortcuts button {
+        min-height: 44px;
+    }
+}
+
+/* Workspace titles and the native add sheet. */
+.ringkas .workspace-context .pt,
+.ringkas .workspace-context .pt-b,
+.ringkas .workspace-context .pt-b b {
+    min-width: 0;
+    max-width: 100%;
+}
+.ringkas .workspace-context .pt-b .clip-fit {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+.ringkas .workspace-context .pt-b .i-s {
+    flex: none;
+}
+.ringkas .palapa-add-docs .find {
+    display: flex;
+    align-items: center;
+    position: relative;
+    max-width: none;
+}
+.ringkas .palapa-add-docs .find .i {
+    position: absolute;
+    left: 10px;
+    pointer-events: none;
+}
+.ringkas .palapa-add-docs .find input.in {
+    display: block;
+    width: 100%;
+    padding: 4px 12px 4px 34px;
+    height: 32px;
+    min-height: 32px;
+    min-width: 0;
+}
+@media (pointer: coarse), (max-width: 640px) {
+    .ringkas .palapa-add-docs .find input.in {
+        height: 44px;
+        min-height: 44px;
+        font-size: 16px;
+    }
+}
+/* Company profile list and native A4 workspace. */
+.ringkas .company-studio,
+.ringkas .company-studio .studio-list,
+.ringkas .studio-history,
+.ringkas .series-panel,
+.ringkas .studio-field,
+.ringkas .nr-format {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+}
+.ringkas .company-studio p,
+.ringkas .studio-list small,
+.ringkas .studio-history small,
+.ringkas .series-panel p,
+.ringkas .nr-seg small {
+    display: block;
+    color: var(--ink-2);
+}
+.ringkas .company-studio .studio-list {
+    gap: 0;
+}
+.ringkas .studio-list a,
+.ringkas .studio-history li {
+    display: flex;
+    align-items: center;
+    padding: 10px 4px;
+    gap: 12px;
+    color: inherit;
+    border-top: 1px solid var(--line-2);
+}
+.ringkas .studio-list :is(.grow, small, .num),
+.ringkas .studio-history li {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.ringkas .studio-list a:hover {
+    background: var(--tonal);
+}
+.ringkas .studio-list .i {
+    flex: none;
+}
+.ringkas .studio-editor {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+}
+.ringkas .studio-editor > .doc-h {
+    position: relative;
+    inset: auto;
+    z-index: auto;
+}
+.ringkas .studio-editor > .studio-tabs {
+    isolation: isolate;
+}
+.ringkas .studio-template > .doc-g {
+    grid-template-rows: minmax(0, 1fr);
+}
+.ringkas .studio-template > .doc-g > .stage:not(.hidden) {
+    height: auto;
+    min-height: 0;
+}
+.ringkas .studio-template > .doc-g > .stage:not(.hidden) .stage-b {
+    min-height: 0;
+}
+.ringkas .studio-editor .doc-h {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    padding: 6px 16px;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line-2);
+}
+.ringkas .studio-editor .doc-h .doc-n {
+    flex: 1;
+    min-width: 0;
+}
+.ringkas .studio-editor .doc-h .doc-n h1 {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+}
+.ringkas .studio-editor .doc-h > .ib {
+    flex: none;
+}
+.ringkas .studio-editor .doc-h .tag {
+    flex: none;
+}
+.ringkas .studio-editor .doc-h .clip {
+    min-width: 0;
+}
+.ringkas .studio-editor .studio-tabs {
+    display: flex;
+    align-items: center;
+    flex: none;
+    min-width: 0;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line-2);
+}
+.ringkas .studio-editor .studio-tabs .tabs {
+    scroll-padding-inline: 12px;
+    display: flex;
+    align-items: stretch;
+    gap: 16px;
+    min-width: 0;
+    flex: 1;
+    padding-inline: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.ringkas .studio-editor .tabs [role='tab'] {
+    border-bottom: 2px solid transparent;
+    padding: 8px 0;
+    flex: none;
+    white-space: nowrap;
+}
+.ringkas .studio-editor .tabs [aria-selected='true'] {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+    font-weight: 600;
+}
+.ringkas .studio-choose {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    position: relative;
+    margin-right: 12px;
+    flex: none;
+    border: 1px solid var(--line);
+    border-radius: var(--r-s);
+}
+.ringkas .studio-choose select {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+}
+.ringkas .studio-choose:focus-within {
+    outline: 2px solid var(--ring);
+}
+.ringkas .studio-template .doc-g {
+    display: grid;
+    flex: 1 1 auto;
+    min-height: 0;
+    grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+    overflow: hidden;
+}
+.ringkas .studio-template .doc-g > .doc-l:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 0;
+    overflow: auto;
+    padding: 16px;
+    background: var(--paper);
+}
+.ringkas .studio-template .doc-g > .doc-l > * {
+    flex: none;
+}
+.ringkas .studio-template .doc-g > .stage {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+.ringkas .studio-source {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    flex: none;
+}
+.ringkas .studio-source label {
+    white-space: nowrap;
+}
+.ringkas .studio-source .sel {
+    flex: 1;
+    min-width: 0;
+}
+.ringkas .studio-template .stage > [data-test='pdf-preview'] {
+    flex: 1;
+    min-height: 0;
+}
+.ringkas .studio-history li {
+    display: grid;
+    gap: 4px;
+}
+.ringkas .studio-history :is(.btn, code) {
+    justify-self: start;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+}
+.ringkas .studio-field {
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+}
+.ringkas .studio-field legend {
+    font-weight: 600;
+    padding: 0 4px;
+}
+.ringkas .studio-no-source {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    overflow: auto;
+    padding: 12px;
+}
+.ringkas .studio-no-source > p {
+    width: 100%;
+    background: var(--paper);
+    padding: 8px;
+}
+.ringkas .studio-outline {
+    width: min(420px, 100%);
+    aspect-ratio: 210/297;
+    overflow-wrap: anywhere;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    box-shadow: var(--pop);
+    padding: 6%;
+    font-family: serif;
+    font-size: 13px;
+}
+.ringkas .studio-outline.landscape {
+    aspect-ratio: 297/210;
+}
+.ringkas .studio-outline :is(strong, small, h2) {
+    display: block;
+    text-align: center;
+}
+.ringkas .studio-outline h2 {
+    margin: 12px 0;
+    border-top: 2px solid currentColor;
+    padding: 12px 0 4px;
+    text-transform: uppercase;
+}
+.ringkas .studio-outline p {
+    white-space: pre-line;
+    margin-bottom: 8px;
+}
+.ringkas .studio-outline small:last-child {
+    margin-top: 24px;
+}
+.ringkas .nr-editor .nr-main {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 16px;
+    width: min(100%, 850px);
+    margin-inline: auto;
+}
+.ringkas .nr-editor .nr-format {
+    padding: 12px;
+    border-radius: var(--r);
+    border: 1px solid var(--line);
+}
+.ringkas .nr-editor .nr-format .num {
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+.ringkas .nr-editor .nr-parts {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+}
+.ringkas .nr-editor .nr-seg {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    padding: 4px 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-s);
+    background: var(--muted);
+}
+.ringkas .nr-editor .nr-seg .sel {
+    width: 42px;
+    min-width: 0;
+    min-height: 28px;
+    padding: 2px 16px 2px 4px;
+}
+.ringkas .nr-editor .nr-seg .ib {
+    flex: none;
+}
+.ringkas .nr-editor .nr-seg .in {
+    width: 68px;
+    min-height: 28px;
+    padding: 2px 6px;
+}
+.ringkas .nr-editor .nr-seg .grow {
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+.ringkas .studio-editor .v3-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 10px 16px;
+    background: var(--paper);
+    border-top: 1px solid var(--line-2);
+    flex: none;
+    flex-wrap: wrap;
+}
+.ringkas .studio-editor summary {
+    cursor: pointer;
+    padding-block: 8px;
+}
+.ringkas .studio-editor :is(.btn, summary) {
+    overflow-wrap: normal;
+}
+@media (max-width: 900px) {
+    .ringkas .studio-editor {
+        height: calc(100dvh - 54px);
+    }
+    .ringkas .studio-template .doc-g {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+    }
+    .ringkas .studio-template .doc-g > .stage:not([hidden]) {
+        grid-column: 1;
+        grid-row: 1;
+        height: auto;
+    }
+    .ringkas .studio-template .doc-g > .doc-l:not([hidden]) {
+        grid-column: 1;
+        grid-row: 1;
+        height: auto;
+    }
+    .ringkas .studio-editor .tabs [role='tab'] {
+        min-height: 44px;
+    }
+    .ringkas .studio-editor .doc-h {
+        padding: 4px 12px;
+    }
+    .ringkas .studio-editor .v3-actions {
+        padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+        gap: 6px;
+    }
+    .ringkas .studio-editor .v3-actions .btn {
+        padding-inline: 8px;
+    }
+    .ringkas .studio-editor .nr-main {
+        padding: 12px;
+    }
+}
+
+/* Project registers + stock decisions */
+.ringkas .project-row-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    justify-content: flex-end;
+    max-width: 100%;
+    flex-wrap: wrap;
+}
+.ringkas .project-row-actions .btn {
+    white-space: nowrap;
+    min-width: max-content;
+    overflow-wrap: normal;
+}
+.ringkas .project-compact-row {
+    padding: 0 12px 8px;
+}
+.ringkas .project-compact-row > a {
+    padding-bottom: 4px;
+}
+.ringkas .native-status-tabs {
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+}
+.ringkas .native-status-tabs button {
+    flex: none;
+    white-space: nowrap;
+}
+.ringkas [data-test='count-list'] {
+    padding: 12px 16px;
+}
+.ringkas .stock-detail,
+.ringkas .native-page [data-test='stock-item-picker'] {
+    padding: 12px 16px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+}
+.ringkas .stock-detail > h2 {
+    border-bottom: 1px solid var(--line-2);
+    padding-bottom: 10px;
+}
+.ringkas .main .stock-decision {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0;
+    position: static;
+}
+.ringkas .stock-decision button {
+    flex: 0 0 auto;
+    max-width: 100%;
+    width: auto;
+    min-width: 0;
+    white-space: nowrap;
+}
+.ringkas .native-page:has(> .stock-commit) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    padding-bottom: 0;
+}
+.ringkas .native-page .stock-commit {
+    position: sticky;
+    bottom: 0;
+    z-index: 8;
+    margin-top: auto;
+    display: grid;
+    gap: 8px;
+    padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+    background: var(--paper);
+    border-top: 1px solid var(--line-2);
+}
+.ringkas .stock-commit [data-test$='-progress'] {
+    font-size: var(--type-label, 12px);
+}
+@media (max-width: 480px) {
+    .ringkas .stock-decision [data-slot='button'] {
+        padding-inline: 8px;
+        font-size: 13px;
+    }
+}
+
+.ringkas .side .nav [data-test='drawer-search'] {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: none;
+    width: 100%;
+    text-align: left;
+    padding: 4px 12px;
+    min-height: 44px;
+    color: inherit;
+}
+.ringkas .side .nav [data-test='drawer-search']:hover {
+    background: var(--sidebar-accent);
+}
+.ringkas .workspace-context .pt :is(h1, div):has(> .pt-b) {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+}
+.ringkas .workspace-context .pt .pt-b {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    min-width: 0;
+    align-items: center;
+}
+.ringkas .workspace-context .pt .pt-b b {
+    display: block;
+    flex: 1 1 auto;
+}
+.ringkas .workspace-context .pt .pt-b b .clip-fit {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    word-break: normal;
+}
+.ringkas .workspace-context .top-l {
+    min-width: 0;
+    flex: 1 1 0;
+}
+.ringkas .workspace-context .top-r {
+    flex: none;
+}
+.ringkas .palapa-add-docs .dlg-h .ib,
+.ringkas .palapa-add-docs .dlg-t .ib {
+    border-color: transparent;
+    box-shadow: none;
+}
+.ringkas .palapa-add-docs .ck small {
+    font-size: var(--type-label, 11px);
+}
+
+/* A-PRJ-01 uses the native three-step surface. Only the last step writes data. */
+.ringkas [data-slot='dialog-content'][data-test='project-dialog'].new-project-pane {
+    --project-gap: 20px;
+    inset: 0 0 0 232px;
+    width: auto;
+    max-width: none;
+    max-height: 100dvh;
+    overflow: hidden;
+    padding: 0 var(--project-gap) var(--project-gap);
+    border: 0;
+    border-radius: 0;
+    background: var(--bg, var(--background));
+    color: var(--ink);
+}
+.ringkas:has(.shell.rail) [data-slot='dialog-content'][data-test='project-dialog'].new-project-pane {
+    left: 56px;
+}
+.ringkas:has(.new-project-pane) [data-slot='dialog-overlay'].native-panel-shade {
+    background: rgb(0 0 0 / 0.08);
+}
+.ringkas .new-project-pane .native-project-form.stp-pg {
+    height: 100%;
+    display: flex;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 0;
+}
+.ringkas .new-project-pane .native-project-form [data-slot='dialog-header'] {
+    padding: 0 40px 0 0;
+    min-height: 56px;
+    justify-content: center;
+    text-align: left;
+    border: 0;
+}
+.ringkas .new-project-pane [data-slot='dialog-title'] {
+    font-size: var(--type-title, 16px);
+}
+.ringkas .new-project-pane .stp {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: 100%;
+    margin: 0;
+}
+.ringkas .new-project-pane .stp-b {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    min-height: 0;
+    scroll-padding-block: 12px;
+}
+.ringkas .new-project-pane :is(.stp-r, .stp-f, .stp-m) {
+    flex: none;
+}
+.ringkas .new-project-pane .stp-f {
+    margin: 0;
+    position: static;
+    background: var(--paper);
+}
+.ringkas .new-project-pane .stp-f .btn {
+    white-space: nowrap;
+    min-width: max-content;
+}
+.ringkas .new-project-pane :is(.wizard-basics, .new-project-lines, .wizard-line) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    min-width: 0;
+}
+.ringkas .new-project-pane .wizard-line {
+    border: 1px solid var(--line);
+    border-radius: var(--r-l, 8px);
+    padding: 12px;
+}
+.ringkas .new-project-pane .new-project-lines > .btn {
+    justify-self: start;
+}
+.ringkas .new-project-pane .wizard-line input {
+    max-width: 100%;
+}
+.ringkas .new-project-pane .wizard-line input[inputmode] {
+    font-variant-numeric: tabular-nums;
+}
+@media (min-width: 1060px) {
+    .ringkas .new-project-pane .wizard-line {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+        align-items: start;
+    }
+    .ringkas .new-project-pane .wizard-line > div:first-of-type,
+    .ringkas .new-project-pane .wizard-line > div:last-of-type {
+        grid-column: 1/-1;
+    }
+    .ringkas .new-project-pane .wizard-line > div:has([id^='line-spec']) {
+        grid-column: 2/-1;
+    }
+}
+@media (max-width: 900px) {
+    .ringkas [data-slot='dialog-content'][data-test='project-dialog'].new-project-pane,
+    .ringkas:has(.shell.rail) [data-slot='dialog-content'][data-test='project-dialog'].new-project-pane {
+        left: 0;
+        --project-gap: 12px;
+    }
+    .ringkas .new-project-pane .native-project-form [data-slot='dialog-header'] {
+        min-height: 52px;
+    }
+    .ringkas .new-project-pane .stp-f .btn {
+        min-height: 44px;
+    }
+    .ringkas .new-project-pane .wizard-line input {
+        font-size: 16px;
+    }
+}
+
+.ringkas [data-slot='alert'].text-destructive-foreground,
+.ringkas [data-slot='alert'].text-destructive-foreground > [data-slot='alert-description'] {
+    color: var(--destructive);
+    background-color: var(--paper);
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+    .ringkas .shell .workspace-top .top-r :is([data-test='project-ready'], [data-test='work-panel-open']) {
+        min-width: 44px;
+        min-height: 44px;
+        flex-shrink: 0;
+    }
+}
+
+.ringkas .company-studio .template-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    border-top: 1px solid var(--line-2);
+    gap: 8px;
+}
+.ringkas .company-studio .template-row a {
+    min-width: 0;
+    border-top: 0;
+}
+.ringkas .company-studio .template-row .ib {
+    justify-content: center;
+    padding: 0;
+}
+.ringkas .main .ph:has(.variant-back) .ph-l {
+    position: relative;
+    min-width: 0;
+    padding-inline-start: 38px;
+}
+.ringkas .main .ph .variant-back {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    border: 0;
+    background: transparent;
+    color: var(--ink-2);
+}
+.ringkas .main .ph:has(.variant-back) .ph-c {
+    color: var(--ink-2);
+}
+.ringkas .variant-detail .card-h {
+    align-items: center;
+    flex-wrap: wrap;
+    min-height: 46px;
+    padding: 8px 16px;
+    gap: 8px;
+    border-bottom: 1px solid var(--line-2);
+}
+.ringkas .variant-detail .card-h h2 {
+    overflow-wrap: anywhere;
+}
+.ringkas .variant-detail .card-b {
+    padding: 12px 16px;
+}
+.ringkas .variant-detail .facts,
+.ringkas .variant-dialog .facts {
+    grid-template-columns: 150px minmax(0, 1fr);
+}
+.ringkas .variant-detail .tb {
+    width: 100%;
+}
+.ringkas .variant-detail #template-history {
+    scroll-margin-block-start: 80px;
+}
+.ringkas .variant-detail .tb td.acts {
+    text-align: right;
+    white-space: nowrap;
+}
+.ringkas .template-menu {
+    width: 202px;
+}
+.ringkas dialog.dlg.variant-dialog {
+    margin: auto;
+    width: min(566px, 100%);
+    max-height: min(92dvh, 840px);
+    padding: 0;
+}
+.ringkas dialog.dlg.variant-version {
+    width: min(520px, 100%);
+}
+.ringkas .variant-dialog .dlg-b {
+    display: grid;
+    gap: 14px;
+}
+.ringkas .variant-dialog .field {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+.ringkas .variant-dialog select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    text-overflow: ellipsis;
+}
+.ringkas .variant-dialog .dlg-h h2,
+.ringkas .variant-dialog .facts dt {
+    overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+    .ringkas .main .ph:has(.variant-back) {
+        padding-block: 0;
+        margin: 0 0 12px;
+        background: transparent;
+        border: 0;
+    }
+    .ringkas .main .ph:has(.variant-back) .ph-t {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        min-height: 0;
+        gap: 8px;
+        padding: 0;
+    }
+    .ringkas .main .ph:has(.variant-back) .ph-l {
+        padding-inline-start: 52px;
+        min-height: 44px;
+    }
+    .ringkas .main .ph:has(.variant-back) .row-w {
+        padding: 0;
+        margin: 0;
+        min-height: 0;
+    }
+    .ringkas .variant-detail .card-h,
+    .ringkas .variant-detail .card-b {
+        padding-inline: 12px;
+    }
+    .ringkas .variant-detail .card-h h2 {
+        flex-basis: 100%;
+    }
+    .ringkas .variant-detail .facts,
+    .ringkas .variant-dialog .facts {
+        grid-template-columns: minmax(96px, 38%) minmax(0, 1fr);
+    }
+    .ringkas .variant-detail .tb,
+    .ringkas .variant-detail .tb tbody {
+        display: block;
+        min-width: 0;
+    }
+    .ringkas .variant-detail .tb thead,
+    .ringkas .variant-detail .tb td.num {
+        display: none;
+    }
+    .ringkas .variant-detail .tb tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 4px 8px;
+        padding: 12px;
+    }
+    .ringkas .variant-detail .tb tr > * {
+        display: block;
+        min-width: 0;
+        padding: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        border: 0;
+        grid-column: 1;
+    }
+    .ringkas .variant-detail .tb tr td.acts {
+        grid-column: 2;
+        grid-row: 1 / span 3;
+    }
+    .ringkas dialog.dlg.variant-dialog {
+        margin: auto 0 0;
+        width: 100%;
+        max-width: 100%;
+        border-radius: 8px 8px 0 0;
+    }
+    .ringkas .variant-dialog .dlg-f button {
+        flex: 1 0 auto;
+    }
+    .ringkas [data-radix-popper-content-wrapper]:has(> .template-menu) {
+        inset: auto 0 0 !important;
+        transform: none !important;
+        width: 100%;
+        min-width: 0 !important;
+    }
+    .ringkas .template-menu {
+        width: 100%;
+        max-width: 100%;
+        border-radius: 8px 8px 0 0;
+    }
+    .ringkas .template-menu [role='menuitem'] {
+        min-height: 44px;
+    }
+}

@@ -48,8 +48,15 @@ function Button({
 
   return (
     <Comp
-      data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
+      data-slot="button" data-native-size={size ?? 'default'} data-native-variant={variant ?? 'default'}
+      className={cn(
+              !variant || variant === 'default' ? 'btn btn-p'
+                  : variant === 'destructive' ? 'btn btn-dp'
+                  : variant === 'outline' ? 'btn'
+                  : variant === 'secondary' ? 'btn btn-t'
+                  : undefined,
+              buttonVariants({ variant, size, className }),
+          )}
       {...props}
     />
   )

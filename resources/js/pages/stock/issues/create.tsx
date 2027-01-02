@@ -410,19 +410,29 @@ function IssueForm({
                     {disabledReason ?? ''}
                 </p>
             )}
-            <Button
-                type="button"
-                className="min-h-11 w-full md:min-h-9"
-                disabled={!ready || processing}
-                aria-describedby={ready ? undefined : 'issue-disabled-reason'}
-                aria-keyshortcuts="Control+Enter"
-                data-action="A-STK-03"
-                data-test="issue-save"
-                onClick={submit}
-            >
-                {processing && <Spinner />}
-                {processing ? 'Memproses…' : actions['A-STK-03'].label}
-            </Button>
+            <div className="v3-actions stock-decision">
+                <Button
+                    type="button"
+                    variant="outline"
+                    disabled={processing}
+                    onClick={() => router.visit(stockIndex.url())}
+                >
+                    Batalkan
+                </Button>
+                <Button
+                    type="button"
+                    className="min-h-11 w-full md:min-h-9"
+                    disabled={!ready || processing}
+                    aria-describedby={ready ? undefined : 'issue-disabled-reason'}
+                    aria-keyshortcuts="Control+Enter"
+                    data-action="A-STK-03"
+                    data-test="issue-save"
+                    onClick={submit}
+                >
+                    {processing && <Spinner />}
+                    {processing ? 'Memproses…' : actions['A-STK-03'].label}
+                </Button>
+            </div>
         </div>
     );
 
@@ -453,7 +463,8 @@ function IssueForm({
             >
                 <div className={cn('grid items-start gap-6', wide ? 'grid-cols-[minmax(0,1fr)_22rem]' : 'grid-cols-1')}>
                     <div className="grid min-w-0 grid-cols-1 gap-4">
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div className="stock-detail grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <h2 className="sm:col-span-2">Rincian</h2>
                             {companies.length > 1 ? (
                                 <SelectField
                                     id="issue-company"
@@ -633,10 +644,7 @@ function IssueForm({
             </div>
 
             {!wide && (
-                <div
-                    data-test="issue-bar"
-                    className="sticky bottom-0 z-20 -mx-4 grid gap-2 border-t border-border bg-background px-4 py-3 shadow-bar md:-mx-6 md:px-6"
-                >
+                <div data-test="issue-bar" className="stock-commit">
                     <div className="mx-auto grid w-full max-w-180 gap-2">
                         <p className="text-sm font-medium" role="status" data-test="issue-progress">
                             {progress}

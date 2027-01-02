@@ -237,6 +237,9 @@ test('T-RPT-01 project profit is the invoiced price without PPN less cost (BR-83
         [$this->d->second->number, 'Klien Kedua', 'Berjalan', '2026-06-05', 0, 0, 0, 0],
     ]);
     expect(ReportData::section($report, 'projects')['totals'])->toMatchArray(['revenue' => 15_000_000, 'cost' => 155_000, 'write_off' => 0, 'profit' => 14_845_000]);
+    $companies = ReportData::section($report, 'companies');
+    expect(array_sum(array_column($companies['rows'], 'profit')))->toBe(14_845_000)
+        ->and($companies['totals'])->toBe(ReportData::section($report, 'projects')['totals']);
     // Management figures until the tax adviser confirms the PPN basis (Q-04).
     expect(implode(' ', $report['notes']))->toContain('penasihat pajak')->and(implode(' ', $report['notes']))->toContain('Laba proyek');
 
@@ -268,6 +271,7 @@ test('T-RPT-01 project profit flags a cost that is only a lower bound (HPP belum
 
     $report = ReportData::report('/reports/project-profit');
     $row = ReportData::section($report, 'projects')['rows'][0];
+    expect(array_column(ReportData::section($report, 'companies')['rows'], 'cost_note'))->toContain('HPP belum lengkap');
     expect($row['cost'])->toBe(ProjectCost::of($s->project)['total'])->and($row['cost_note'])->toBe('HPP belum lengkap')
         ->and(implode(' ', $report['notes']))->toContain('1 proyek bertanda HPP belum lengkap');
 })->group('T-RPT-01');

@@ -1,5 +1,13 @@
 # 08 — Execution plan
 
+## Current checkpoint · 2027-01-02
+
+The HTML baseline is frozen as `LATANSA-HTML-V3-20270102.2`. Its Corporate Petrol integration reuses Laravel, Inertia and PostgreSQL. The latest mandate authorizes automated visual verification for this release and a conditional deployment. Personal Owner visual review remains outstanding. Follow [STATUS](STATUS.md) for verified checks and remaining gates. Earlier phase holds in this log describe prior checkpoints.
+
+A-CO-08 includes a read-only template detail and version history. Testing opens an existing authorized project draft without issuing a number. A copy uses the stored source edition and creates a new target version only after both company scopes, activity states and version counters pass. The destination retains its identity, letterhead, signatories and numbering. The service refuses known source identity literals in transferable text. T-V3-VARIANT covers these boundaries.
+
+T-OPS-02 now checks the recorded byte length and SHA-256 of every signed file, including superseded uploads. Both `app:integrity --files` and `--files=<restored-folder>` identify problems by document ID and signed version while keeping private file names and paths out of diagnostics. Restore checks accept a missing register only when the corresponding migration is pending on a known older schema. The normal deployment schema gate still applies.
+
 Status: PROPOSED for owner review · Updated: 2026-12-05 (planning checkpoint in §10; the bootstrap prompt reads the standard version recorded in §10 and follows the routing policy in CLAUDE.md) · 2026-12-04 (3 build days with the release at the end of Day 3 and two owner checkpoints before coding, owner directive 2026-12-04; one pull request per slice merged after the `gate` check, per COMMON-STANDARD 1.4.1 §12.1 and §13)
 
 This document owns the build order (vertical slices), daily checkpoints, the scope-cut ladder, risks, owner inputs by date, the R1 acceptance criteria, working rules, the progress log and the cloud execution bootstrap prompt. What each slice must do is defined elsewhere (rules in [01](01-PRODUCT.md), screens in [04](04-UI-UX.md), flows in [05](05-FLOWS.md), contracts in [`contracts/`](../contracts/actions.json), tests in [06](06-TEST-SECURITY.md)); this document only orders the work.
@@ -157,6 +165,14 @@ Never cut: sign-in security, permissions and company scope, numbering, snapshots
 - The build session reports in Indonesian at each checkpoint: what works, the Codespace and CI artifact links, open questions with their defaults.
 
 ## 10. Progress log
+
+### 2027-01-02 WIB · M1 local checkpoint
+
+Working tree based on `c0b1e64`. The Owner authorized sequential local checks with portable runtimes, locked dependencies and isolated synthetic PostgreSQL. No Git writes, CI run or production operations. Entries below retain the history of their respective checkpoints.
+
+- Integrated the approved native shell, private Owner provisioning and scoped company and project navigation. Server-filtered project history stores IDs. The authorized page determines the target. Project readiness, stage actions, document editing and PDF navigation use the existing services. See [deployment §5.1](07-DEPLOYMENT.md#51-m1-readiness-on-the-existing-hostinger--coolify-stack).
+- All 153 action IDs retained against the base. The generated registry check and 14 selected contract tests passed. Selected test runs covered authentication and onboarding (38), isolation and authorization (20), document rendering and packs (37), and project items, inventory, deliveries, invoices and payments (75). Groups overlap and do not represent a full-suite total. A fixture requiring elevated setup passed separately in the disposable cluster.
+- The build, TypeScript and scoped format/lint checks passed. Chrome exercised Owner sign-in with a second factor, project creation, switching, company filtering, mobile PDF fit, finalization and revision. The original J5 journey passed for mixed stock and direct supplier delivery with a receipt photo. The first J6 run timed out while awaiting the final invoice. Confirmed one numbered document and reconciled the original payment against PostgreSQL. Re-ran the unchanged J6 journey with PHP OPcache enabled against a fresh database and it passed. Production evidence remains pending.
 
 Filled by the build session in each slice's pull request; the owner reads it at checkpoints.
 

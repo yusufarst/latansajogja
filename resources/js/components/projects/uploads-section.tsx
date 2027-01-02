@@ -212,6 +212,11 @@ export function UploadsSection({
                                                 .filter(Boolean)
                                                 .join(' · ')}
                                         </span>
+                                        {item.internal && (
+                                            <span className="text-sm text-muted-foreground" data-test="upload-internal">
+                                                Bukti pembelian internal, tidak masuk ZIP.
+                                            </span>
+                                        )}
                                         {blocked && item.proof_of && (
                                             <span
                                                 id={`upload-${item.id}-reason`}
@@ -302,16 +307,41 @@ function UploadForm({
     disabled: boolean;
     onClose: () => void;
 }) {
-    const form = useForm<{ kind: string; file: File | null; reference_number: string; reference_date: string }>({
+    const form = useForm<{
+        kind: string;
+        file: File | null;
+        reference_number: string;
+        reference_date: string;
+        invoice_id: string;
+        replace_tax: boolean;
+    }>({
         kind: initialKind,
+        invoice_id:
+            initialKind === 'faktur_pajak' && uploads.tax_invoices?.length === 1
+                ? String(uploads.tax_invoices[0].id)
+                : '',
+        replace_tax: false,
         file: null,
-        reference_number: '',
+        reference_number:
+            initialKind === 'faktur_pajak' && uploads.tax_invoices?.length === 1
+                ? (uploads.tax_invoices[0].number ?? '')
+                : '',
         reference_date: '',
     });
     const [fileProblem, setFileProblem] = useState<string | undefined>(undefined);
     const [preparing, setPreparing] = useState(false);
     const errors: Partial<Record<string, string>> = form.errors;
     const referenced = uploads.referenced_kinds.includes(form.data.kind);
+    const tax = form.data.kind === 'faktur_pajak';
+    const linked = tax && uploads.tax_invoices?.find((entry) => String(entry.id) === form.data.invoice_id);
+    const chooseTax = (id: string, kind = 'faktur_pajak') =>
+        form.setData({
+            ...form.data,
+            kind,
+            invoice_id: id,
+            replace_tax: false,
+            reference_number: uploads.tax_invoices?.find((x) => String(x.id) === id)?.number ?? '',
+        });
     const ready = form.data.kind !== '' && form.data.file !== null && !preparing && !disabled;
 
     // A photo is shrunk in the browser, a PDF goes as picked; another type or a file over 10 MB is refused here.
@@ -342,6 +372,9 @@ function UploadForm({
         form.transform((data) => ({
             kind: data.kind,
             file: data.file,
+            ...(linked
+                ? { invoice_id: linked.id, reference_number: data.reference_number, replace_tax: data.replace_tax }
+                : {}),
             ...(referenced
                 ? { reference_number: data.reference_number.trim(), reference_date: data.reference_date }
                 : {}),
@@ -369,7 +402,14 @@ function UploadForm({
                 id="upload-kind"
                 label="Jenis"
                 value={form.data.kind}
-                onValueChange={(value) => form.setData('kind', value)}
+                onValueChange={(value) =>
+                    chooseTax(
+                        value === 'faktur_pajak' && uploads.tax_invoices?.length === 1
+                            ? String(uploads.tax_invoices[0].id)
+                            : '',
+                        value,
+                    )
+                }
                 options={Object.entries(uploads.kinds).map(([value, label]) => ({ value, label }))}
                 error={errors.kind}
                 placeholder="Pilih jenis"
@@ -382,6 +422,44 @@ function UploadForm({
                 error={fileProblem ?? errors.file}
                 onFileChange={(file) => void pick(file)}
             />
+            {tax && !!uploads.tax_invoices?.length && (
+                <label className="fld">
+                    Hubungkan ke tagihan
+                    <select className="sel" value={form.data.invoice_id} onChange={(e) => chooseTax(e.target.value)}>
+                        <option value="">Arsip proyek saja</option>
+                        {uploads.tax_invoices.map((x) => (
+                            <option key={x.id} value={x.id}>
+                                {x.label}
+                            </option>
+                        ))}
+                    </select>
+                    {errors.invoice_id && <span role="alert">{errors.invoice_id}</span>}
+                </label>
+            )}
+            {linked && (
+                <>
+                    <TextField
+                        id="upload-tax-number"
+                        label="Nomor faktur pajak"
+                        value={form.data.reference_number}
+                        onValueChange={(value) =>
+                            form.setData({ ...form.data, reference_number: value, replace_tax: false })
+                        }
+                        error={errors.reference_number}
+                        maxLength={40}
+                    />
+                    {linked.number && linked.number !== form.data.reference_number.replace(/[.\s-]/g, '') && (
+                        <label className="ck">
+                            <input
+                                type="checkbox"
+                                checked={form.data.replace_tax}
+                                onChange={(e) => form.setData('replace_tax', e.target.checked)}
+                            />
+                            Ganti nomor {linked.number} pada tagihan dan simpan berkas lama.
+                        </label>
+                    )}
+                </>
+            )}
             {referenced && (
                 <div className="grid gap-4 sm:grid-cols-2">
                     <TextField

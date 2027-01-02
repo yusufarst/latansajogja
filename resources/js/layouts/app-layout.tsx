@@ -2,21 +2,23 @@ import { Head, usePage } from '@inertiajs/react';
 import type { InertiaLinkProps } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { AppSidebar } from '@/components/shell/app-sidebar';
+import { Workspace, NativeRegister } from '@/components/native/workspace';
+import { ProjectTitle } from '@/components/projects/project-title';
+import { AppSidebar, WorkspaceSearch } from '@/components/shell/app-sidebar';
 import { NewProjectHost } from '@/components/projects/new-project-host';
-import { BottomBar } from '@/components/shell/bottom-bar';
 import { PageHeader } from '@/components/shell/page-header';
 import { PhoneTopBar } from '@/components/shell/phone-top-bar';
 import { SearchHost } from '@/components/shell/search-host';
 import { ShortcutHelpDialog } from '@/components/shell/shortcut-help-dialog';
 import type { TopBarMode } from '@/components/shell/phone-top-bar';
-import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
+import { SidebarProvider } from '@/components/ui/sidebar';
 import { useMediaQuery } from '@/hooks/use-media-query';
 
 type Props = {
     /** Page title: the h1, the phone top bar and the tab title `{title} · Latansa Jogja`. */
     title: string;
     context?: ReactNode;
+    tabs?: ReactNode;
     /** The phone top bar text when it differs from the title (a project shows its number). */
     topBarTitle?: string;
     /** Shown at the right of the phone top bar (a page's `⋯` menu); the page then keeps it out of `actions` on phones. */
@@ -24,33 +26,59 @@ type Props = {
     actions?: ReactNode;
     topBar?: TopBarMode;
     backHref?: NonNullable<InertiaLinkProps['href']>;
-    /** Task screens with a sticky action bar hide the phone bottom bar. */
+    /** Older page calls may supply this flag. The workspace now always uses a drawer. */
     hideBottomBar?: boolean;
+    workspaceTitle?: ReactNode;
+    workspaceActions?: ReactNode;
+    editor?: boolean;
     children: ReactNode;
 };
 
-/**
-| Application shell per width (docs/04-UI-UX.md §7.1, COMMON-STANDARD §5.2): from 1280 px the expanded
-| 240 px sidebar, which the user may collapse to the rail; from 768 px the 64 px icon rail; below 768 px the top
-| bar, the bottom bar and the drawer. The page sits in the white inset panel on the canvas.
-*/
+/** The server provides the current project's identity even on its attachment and document pages. */
 export default function AppLayout({
     title,
     context,
+    tabs,
     topBarTitle,
     topBarAction,
     actions,
     topBar = 'title',
     backHref,
-    hideBottomBar = false,
     children,
+    workspaceTitle,
+    workspaceActions,
+    editor = false,
 }: Props) {
-    const { sidebarOpen } = usePage().props;
-    const wide = useMediaQuery('(min-width: 1280px)');
-    const [userOpen, setUserOpen] = useState<boolean>(sidebarOpen);
+    const {
+        props: { sidebarOpen, workspace },
+        url,
+        component,
+    } = usePage();
+    const listing = [
+        'clients/index',
+        'suppliers/index',
+        'products/index',
+        'invoices/index',
+        'opening-receivables/index',
+        'projects/index',
+        'documents/index',
+        'purchases/index',
+        'stock/index',
+        'stock/records/index',
+        'stock/counts/index',
+        'settings/users',
+        'settings/activity',
+        'settings/companies/index',
+    ].includes(component);
+    const wide = useMediaQuery('(min-width: 1024px)');
+    const desktop = useMediaQuery('(min-width: 901px)');
+    const [userOpen, setUserOpen] = useState<boolean | null>(null);
+    const open = userOpen ?? (wide && sidebarOpen);
+    const current = workspace.recent.find((p) => p.id === workspace.active);
+    const home = url.split('?')[0] === '/dashboard';
 
     return (
-        <SidebarProvider open={wide && userOpen} onOpenChange={(open) => wide && setUserOpen(open)}>
+        <SidebarProvider open={open} onOpenChange={setUserOpen} className="block">
             <Head title={title} />
             <a
                 href="#konten"
@@ -58,21 +86,49 @@ export default function AppLayout({
             >
                 Lewati ke konten
             </a>
-            <AppSidebar />
-            <SidebarInset className="min-w-0 overflow-x-clip">
-                <PhoneTopBar mode={topBar} title={topBarTitle ?? title} backHref={backHref} action={topBarAction} />
-                <div
-                    id="konten"
-                    tabIndex={-1}
-                    className={hideBottomBar ? 'flex-1 outline-none' : 'flex-1 pb-20 outline-none md:pb-0'}
-                >
-                    <div className="page-enter mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
-                        <PageHeader title={title} context={context} actions={actions} />
-                        {children}
-                    </div>
+            <Workspace
+                sidebar={<AppSidebar />}
+                mainId="konten"
+                rail={desktop && !open}
+                title={title}
+                home={home && desktop}
+                project={workspaceTitle ?? (!home && current && desktop ? <ProjectTitle /> : undefined)}
+                actions={desktop || workspaceTitle ? workspaceActions : undefined}
+                search={<WorkspaceSearch />}
+                mobileBar={
+                    !desktop &&
+                    !workspaceTitle && (
+                        <PhoneTopBar
+                            mode={topBar}
+                            title={topBarTitle ?? title}
+                            backHref={backHref}
+                            action={
+                                <>
+                                    {topBarAction}
+                                    {workspaceActions}
+                                </>
+                            }
+                        />
+                    )
+                }
+                editor={editor}
+            >
+                <div className="native-page page-enter" data-native-view={component}>
+                    {!workspaceTitle &&
+                        !editor &&
+                        (!home || context || actions || tabs) &&
+                        (home ? (
+                            <div className="lj-home-controls">
+                                {context}
+                                {actions}
+                                {tabs}
+                            </div>
+                        ) : (
+                            <PageHeader title={title} context={context} actions={actions} tabs={tabs} />
+                        ))}
+                    {listing ? <NativeRegister>{children}</NativeRegister> : children}
                 </div>
-            </SidebarInset>
-            {!hideBottomBar && <BottomBar />}
+            </Workspace>
             <NewProjectHost />
             <SearchHost />
             <ShortcutHelpDialog />

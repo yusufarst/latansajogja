@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Http\Middleware\RequestId;
 use App\Models\ActivityLog;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -25,10 +26,13 @@ final class Activity
         ?string $ipAddress = null,
         ?int $userId = null,
     ): ActivityLog {
+        $actor = $userId ?? auth()->id();
+
         return ActivityLog::query()->create([
             'occurred_at' => now(),
             'request_id' => RequestId::current(),
-            'user_id' => $userId ?? auth()->id(),
+            'user_id' => $actor,
+            'actor_name' => $actor === null ? null : User::query()->whereKey($actor)->value('name'),
             'company_id' => $companyId,
             'project_id' => $projectId,
             'subject_type' => $subject ? $subject->getMorphClass() : null,

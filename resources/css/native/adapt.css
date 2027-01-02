@@ -1,0 +1,241 @@
+/* Control only branding. Neutral surfaces, steps, panel geometry, states, type and breakpoints stay upstream. */
+.ringkas[data-product=jogja]{
+ --primary:#18665f;--primary-hover:#104b47;--accent:#d9edea;--accent-foreground:#0e514b;--ring:#16776d;--tonal:#edf7f5;
+ --sidebar:#163637;--sidebar-accent:#285554;--sidebar-border:#102829;--sidebar-line:#325051;--sidebar-count:#336766;--sidebar-primary:#78d7bf;--sidebar-ring:#9fe3d6
+}
+.ringkas[data-product=kasir]{
+ --primary:#795632;--primary-hover:#583b20;--accent:#f1e6d9;--accent-foreground:#603e1d;--ring:#895d2b;--tonal:#faf4ec;
+ --sidebar:#332922;--sidebar-accent:#574234;--sidebar-border:#251e19;--sidebar-line:#504037;--sidebar-count:#735233;--sidebar-primary:#eeba72;--sidebar-ring:#f0ca99
+}
+.ringkas[data-tema=gelap][data-product]{--primary:var(--sidebar-primary);--primary-hover:var(--sidebar-ring);--accent:var(--sidebar-accent);--accent-foreground:#fff;--tonal:var(--sidebar);--ring:var(--sidebar-primary)}
+.ringkas .mark img,.ringkas .auth-b img{object-fit:contain}
+.ringkas .org-switch :is(button,div){display:flex;width:100%;align-items:center;border:none;gap:8px;font-weight:500;min-height:32px;padding:4px 12px;background:none;color:inherit;border-radius:var(--radius-control);font-size:inherit;text-align:left}
+.ringkas .org-switch .clip{flex:1;min-width:0}
+.ringkas .org-switch button:hover{background:var(--sidebar-accent)}
+.ringkas .rail>.side .org-switch .clip,.ringkas .rail>.side .org-switch .i-s{display:none}
+.ringkas .rail>.side .org-switch :is(button,div){justify-content:center;padding-inline:0}
+.ringkas .nav a.pj>span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.ringkas .self-indicator{cursor:default;pointer-events:none}
+.ringkas .self-indicator .av{width:24px;height:24px;font-size:11px}
+.ringkas .amt,.ringkas .num.amt{font-family:var(--font-sans);white-space:nowrap;overflow:visible;text-overflow:clip;font-variant-numeric:tabular-nums}
+.ringkas .tb td:has(.amt){white-space:nowrap;overflow:visible;text-overflow:clip}
+.ringkas .tb td.acts .row{justify-content:flex-end;gap:4px}
+.ringkas .total-line{display:flex;gap:16px;justify-content:flex-end;padding:12px 16px;flex-wrap:wrap;border-top:1px solid var(--line-soft)}
+.ringkas .checkline{display:flex;gap:8px;align-items:center;min-height:30px}
+.ringkas [hidden]{display:none!important}
+.ringkas .fld .flab{display:flex;align-items:center;gap:5px}
+.ringkas .fld :is(input,select,textarea){width:100%;min-width:0}
+.ringkas .fld textarea.in{resize:vertical;height:auto;min-height:72px}
+.ringkas .search-head{border-bottom:1px solid var(--line-soft);padding-bottom:12px}
+.ringkas #cmdl{max-height:min(440px,60dvh);padding:6px 8px 10px}
+.ringkas #cmdl .push{max-width:42%}
+.ringkas .group-label{padding:9px 9px 3px}
+.ringkas .list-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:12px;padding:16px;background:var(--muted)}
+.ringkas .list-cards .card-f{display:flex;flex-wrap:wrap;gap:4px;justify-content:space-between}
+.ringkas .bar .find{min-width:min(180px,100%)}
+.ringkas .bar :is(.sel,.in){max-width:100%}
+.ringkas .sheet1{color:#253141;text-align:left;padding:56px 24px}
+.ringkas .sheet1 hr{margin-top:12px;border:0;border-top:1px solid #c5cfdc}
+.ringkas .auth .sheet1 img{width:32px;object-fit:contain;display:block}
+.ringkas .ntf li a .grow{min-width:0;display:grid;gap:3px}
+.ringkas .ntf li a small{color:var(--muted-foreground)}
+.ringkas .pt-b b{min-width:0}
+.ringkas .pt-b .clip-fit{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ringkas .top-l:has(.pt){min-width:0}
+.ringkas .pt .pt-s{min-width:0}
+.ringkas .pt .pt-s .clip{min-width:0}
+.ringkas .menu a span,.ringkas .menu button span{min-width:0}
+.ringkas .native-projects .pin-cell{padding-left:0;padding-right:0;text-align:center}
+.ringkas .main .tb :is(.mx,.head,.mn){min-width:0}
+.ringkas .native-projects .acts .btn{white-space:nowrap}
+.ringkas .bar .segc button[aria-pressed=true],.ringkas .segc button[aria-pressed=true]{background:var(--card);color:var(--foreground);font-weight:600}
+@media(max-width:1100px) and (min-width:801px){
+ .ringkas .native-projects tr>:nth-child(3),.ringkas .native-projects tr>:nth-child(4),.ringkas .native-projects tr>:nth-child(7){display:none}
+}
+@media(max-width:800px){
+ .ringkas .top .self-indicator{display:none}
+ .ringkas .top .bn-b{min-width:32px;padding-inline:7px}
+ .ringkas .top .bn-b>span{display:none}
+ .ringkas .top .bn-b>.i{display:inline-block}
+ .ringkas .native-projects .pin-cell{display:none}
+ .ringkas .native-projects td.acts .row{justify-content:flex-start;flex-wrap:wrap}
+ .ringkas .tb td .amt{white-space:nowrap}
+ .ringkas .bar>.find{flex:1 1 140px}
+}
+@media(max-width:640px){
+ .ringkas .top:has(.pt){height:auto;min-height:var(--bar);gap:4px;align-items:center;padding-block:5px}
+ .ringkas .top:has(.pt) .top-l{flex:1 1 0;gap:2px;max-width:none}
+ .ringkas .top:has(.pt) .pt{width:100%;flex:1;display:grid;align-content:center;gap:3px;min-width:0;height:auto}
+ .ringkas .top:has(.pt) .pt h1,.ringkas .top .pt-b{width:100%;max-width:none;min-width:0;position:relative;display:flex;align-items:center;gap:2px}
+ .ringkas .top:has(.pt) .pt b{display:block;white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.25;max-height:none}
+ .ringkas .top:has(.pt) .pt .clip-fit,.ringkas .top:has(.pt) .pt b .clip{overflow:visible;text-overflow:clip;white-space:normal;line-height:inherit;max-height:none;display:inline;overflow-wrap:anywhere}
+ .ringkas .top:has(.pt) .pt-s{display:flex;flex-wrap:wrap;gap:0 6px;height:auto;line-height:1.35;white-space:normal}
+ .ringkas .top:has(.pt) .pt-s .num{flex:none;white-space:nowrap}
+ .ringkas .top:has(.pt) .pt-s .clip{display:none}
+ .ringkas .top:has(.pt) .top-r{gap:0}
+ .ringkas .top:has(.pt) .top-r :is(.ib,.btn){width:36px;min-width:36px}
+ .ringkas .total-line{gap:6px}
+ .ringkas .bar .push.row{flex-wrap:wrap;justify-content:flex-start;margin-left:0}
+ .ringkas .top:has(.pt) .pt-b .i{flex:none}
+}
+
+.ringkas .tl.tl-c{padding:8px 16px 16px}
+.ringkas .stage .stage-b .a4 {flex:none;max-width:none}
+.ringkas .stage .paper{max-width:none}
+.ringkas .ins .grp>.fg>.full{grid-column:1/-1;width:100%;min-width:0}
+.ringkas .ins .grp>.fg input[type=file]{max-width:100%}
+.ringkas .ins .grp>summary h2{flex-shrink:0}
+.ringkas .ins .grp>.fg>.fld+.fld{margin-top:0}
+.ringkas .doc .stage-h .segc button{white-space:nowrap}
+.ringkas .doc .ins .grp-h #gap-count>.btn{padding:0;height:auto;min-height:0;background:none;color:inherit;text-decoration:underline}
+.ringkas .doc .ins .grp details>summary{cursor:pointer}
+.ringkas .doc .ins .grp .facts{margin-bottom:12px}
+.ringkas .doc .ins-s{touch-action:none}
+.ringkas .tabr[data-live-over]{min-width:0}
+@media(max-width:760px){
+ .ringkas .doc .stage-h{gap:4px;flex-wrap:wrap}
+ .ringkas .doc .stage-h .segc button{font-size:12px;padding-inline:6px}
+ .ringkas .doc .stage-h .pgs:has(>[data-pages]:only-child){display:none}
+ .ringkas .pj-t .tabr{flex:1 1 0;width:100%;max-width:100%;min-width:0}
+ .ringkas .pj-t .tabr[data-live-over]>.tabs-all{display:inline-flex;flex:none}
+ .ringkas .pj-t .tabs{max-width:100%;overflow:auto}
+ .ringkas .pt-s .num{font-size:12px}
+}
+
+.ringkas .wh-pic .product-art{display:block;width:100%;height:100%;max-height:100%;object-fit:contain;background:linear-gradient(to bottom,#e6eaee 0%,#f6f8fa 74%,#e9edf0)}
+.ringkas .wh-shelf li:nth-child(3n+2) .product-art{background:linear-gradient(to bottom,#e1ebee,#eff4f6 74%,#e1e7e9)}
+.ringkas .wh-shelf li:nth-child(3n+3) .product-art{background:linear-gradient(to bottom,#edecea,#f7f6f5 74%,#e6e6e5)}
+.ringkas .wh-shelf>li,.ringkas .counter-list>li{cursor:pointer}
+.ringkas .wh-shelf>li:has(>.btn[disabled]){cursor:default}
+.ringkas .wh-shelf .wh-card{gap:4px}
+.ringkas .wh-card small,.ringkas .product-meta,.ringkas .split-line,.ringkas .sale-price,.ringkas .cart-caption{display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap}
+.ringkas .sale-price{min-height:24px}
+.ringkas .sale-price>.amt,.ringkas .cart-caption>.amt{font-weight:600}
+.ringkas .sale-price>small{font-size:12px;color:var(--ink-3)}
+.ringkas .wh-shop .bar .find{min-width:150px}
+.ringkas .wh-shop .bar .segc{flex:none;gap:1px}
+.ringkas .wh-shop .bar .segc button{padding-inline:6px}
+.ringkas .wh-shop .bar .segc .i{width:15px;height:15px}
+.ringkas #scan-hint:not(:empty){padding:0 16px 4px}
+.ringkas .wh-shop #shelf{min-width:0}
+.ringkas .sell-unit{min-height:26px;max-width:106px;padding:2px 22px 2px 8px;font-size:12px}
+.ringkas .wh-step>.muted{min-width:0;flex:0 1 auto}
+.ringkas .wh-shelf .wh-step>.in{min-width:30px}
+.ringkas .wh-step .sell-unit{width:100%;min-width:60px}
+.ringkas .wh-step .ib{flex:none}
+.ringkas .wh-cart .wh-step .in{width:54px}
+.ringkas .wh-buy .wh-step{gap:6px;min-width:0}
+.ringkas .wh-buy .wh-step>.in{flex:0 1 58px;min-width:39px}
+.ringkas .wh-buy .wh-step>.muted{overflow:hidden}
+.ringkas .wh-buy .wh-step .sell-unit{max-width:90px}
+.ringkas .wh-cart .wh-buy .th,.ringkas .item-thumb .th,.ringkas .wh-cart-d .th,.ringkas .counter-list .th{display:grid;place-items:center;width:36px;height:36px;flex:none;overflow:hidden;background:#eef1f5;border-radius:var(--radius-small)}
+.ringkas .th .product-art{width:100%;height:100%;display:block}
+.ringkas .cart-caption{align-items:baseline;gap:3px 6px}
+.ringkas .cart-caption .amt{font-size:12px}
+.ringkas .wh-cart-foot .split-line .btn-t{min-height:26px}
+.ringkas .split-line.total{font-size:15px;padding-top:4px;line-height:1.4}
+.ringkas .wh-cart .wh-cart-cta .btn-p{min-height:36px}
+.ringkas .counter-list{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.ringkas .counter-list li{display:flex;gap:12px;align-items:center;padding:10px 12px;flex-wrap:wrap}
+.ringkas .counter-list li+li{border-top:1px solid var(--line-soft)}
+.ringkas .counter-list li.on{background:var(--tonal)}
+.ringkas .counter-list li .grow{flex:1 1 135px}
+.ringkas .counter-list .grow>.sale-price,.ringkas .counter-list .grow>.product-meta{justify-content:flex-start}
+.ringkas .counter-list .product-meta{font-size:12px}
+.ringkas .wh-cart-d .wh-cart-foot{padding-inline:0}
+.ringkas .wh-cart-d .wh-buy-wrap{padding-inline:0}
+.ringkas .wh-cart-d .wh-cart-f{max-height:calc(100dvh - 175px)}
+.ringkas .wh-cart-d .wh-cart-cta .btn-p{min-height:44px}
+.ringkas .tender{display:grid;grid-template-columns:minmax(120px,.8fr) minmax(125px,1fr);align-items:end;gap:12px}
+.ringkas .tender .row{min-width:0}
+.ringkas .tender .row select{flex:1;min-width:0}
+.ringkas .tender .fld:last-child:nth-child(3){grid-column:1/-1}
+.ringkas .tender+.tender{border-top:1px solid var(--line-soft);padding-top:12px}
+.ringkas .printed-slip{font-family:var(--font-mono);font-size:12px;text-align:center;padding:12px 14px;background:#fff;color:#172536;border:1px solid #d5dce5}
+.ringkas .printed-slip .line-name{text-align:left;margin-top:8px;font-weight:600}
+.ringkas .printed-slip hr{border:0;border-top:1px dashed #76869a;margin-block:12px}
+.ringkas .printed-slip .split-line{margin-block:4px}
+.ringkas .detail-box{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.ringkas .detail-box .detail-art{width:min(100%,148px);background:var(--muted);border-radius:var(--radius)}
+.ringkas .detail-box .detail-art svg{width:100%;height:auto}
+@media(max-width:760px){
+ .ringkas .doc.to-sheet{height:calc(100dvh - var(--context-h,var(--bar)))}
+ .ringkas .wh-shop .bar .find{flex:1 0 100%;width:100%}
+ .ringkas .wh-shop .bar :is(.sel,.segc button){min-height:40px}
+ .ringkas .wh-shop .bar .sel{flex:1;min-width:0}
+ .ringkas .wh-buy li{gap:6px}
+ .ringkas .wh-buy li .wh-step{gap:4px}
+ .ringkas .wh-cart-d .wh-buy .wh-step .ib{width:38px;height:40px}
+ .ringkas .wh-cart-d .wh-buy .wh-step .in{min-width:34px;max-width:54px;height:40px;padding-inline:6px}
+ .ringkas .wh-step .sell-unit{height:40px;min-width:48px;max-width:86px}
+ .ringkas .wh-shelf .wh-card small,.ringkas .wh-shelf .wh-card .sale-price{font-size:12px;line-height:1.35}
+ .ringkas .wh-shelf .wh-step{gap:4px;flex-wrap:wrap}
+ .ringkas .wh-shelf .wh-step .in{width:40px;min-width:32px;padding-inline:4px}
+ .ringkas .wh-shelf .wh-step .ib{width:36px;height:40px;min-width:36px}
+ .ringkas .wh-shelf .wh-card .sell-unit{font-size:14px;height:40px}
+ .ringkas .wh-float{z-index:24}
+ .ringkas .wh-shop{padding-bottom:85px}
+ .ringkas .tender{grid-template-columns:1fr}
+ .ringkas .wh-cart-d .wh-cart-f{max-height:calc(100dvh - 164px)}
+}
+@media print{
+ body:has(#slip)>:not(.receipt-d),body:has(#slip) :is(.dlg-f,.dlg-h){display:none!important}
+ body:has(#slip) dialog.receipt-d{position:static;display:block;border:0;box-shadow:none;max-height:none}
+ .receipt-d::backdrop{display:none}
+ .ringkas .printed-slip{border:0}
+}
+
+/* The upstream sticky strip needs the scrolling main as its containing block. */
+.ringkas #mobile-checkout{display:contents}
+.ringkas .wh-cart-d .wh-buy-wrap{padding-inline:16px}
+.ringkas .wh-cart-d .wh-cart-foot{padding-inline:16px}
+.ringkas .wh-cart-d .wh-cart-foot .btn-t{min-height:38px}
+.ringkas .wh-cart .wh-buy-wrap{min-height:72px}
+.ringkas .top .pt-b .clip-fit,.ringkas .nav .pj{color:inherit}
+.ringkas .top .pt .pt-s{color:var(--ink-3)}
+.ringkas .top .pt-b>.i-s{flex:none}
+.ringkas .toasts .toast{pointer-events:none}
+.ringkas .toasts .toast button{pointer-events:auto}
+.ringkas .native-paper{display:block;width:100%;height:100%}
+.ringkas .native-projects .pin-cell .ib[aria-pressed=true]{color:var(--primary)}
+.ringkas .wh-pic{position:relative}
+.ringkas .wh-shelf li:focus-within{border-color:var(--primary)}
+.ringkas .wh-shop+.wh-float{z-index:24}
+.ringkas .ntf-b .ntf li a{flex:1}
+.ringkas .dlg.cmdk .find{min-width:0}
+@media(max-width:640px){
+ .ringkas .top:has(.pt){position:relative;top:auto}
+ .ringkas .doc.to-sheet{height:calc(100dvh - var(--context-h,var(--bar)));min-height:360px}
+ .ringkas .doc.to-sheet .doc-bb{flex:none}
+ .ringkas .top:not(:has(.pt)).bare .h.off{display:inline-block;opacity:1;visibility:visible;transform:none}
+ .ringkas .doc-h .go.row button{max-width:100%;min-width:0}
+ .ringkas .doc-bb .btn{min-width:0;gap:4px;padding-inline:6px}
+ .ringkas .doc-bb .btn>span{white-space:normal}
+ .ringkas .wh-cart-d .wh-buy .wh-step>.muted{min-width:0}
+ .ringkas .wh-cart-d .wh-step .sell-unit{min-width:40px;margin-left:0}
+ .ringkas .wh-step>.muted:has(.sell-unit){display:inline-flex}
+ .ringkas .wh-shelf li>.wh-step>.muted:has(.sell-unit){display:inline-flex;flex:1 1 100%}
+ .ringkas .wh-shelf li>.wh-step>.muted .sell-unit{width:100%;max-width:none}
+ .ringkas .wh-shelf>li{justify-content:space-between}
+ .ringkas .wh-shelf>li>.btn{min-height:44px}
+ .ringkas .wh-shelf>li>.wh-step .ib{height:44px}
+ .ringkas .wh-shop .bare .bar{gap:8px}
+ .ringkas .bar .segc button{min-width:38px;min-height:40px}
+ .ringkas .wh-cart-d .wh-cart-f{overflow:auto}
+ .ringkas .wh-shop{padding-bottom:0}
+ .ringkas .wh-float-m .amt{font-variant-numeric:tabular-nums}
+}
+
+.ringkas .auth-v .fan .sheet1{padding:0}
+.ringkas .auth-v .fan .sheet1 img{top:6.5%;width:10%;object-fit:contain}
+.ringkas .short-brand{display:none}
+.ringkas .nav a[aria-current=page]>.i{color:var(--sidebar-primary)}
+.ringkas .nav a[aria-current=page]::before{background-color:var(--sidebar-primary)}
+.ringkas .tl.tl-c li:first-child{padding-top:3px}
+.ringkas .top .pt-s .num{color:var(--muted-foreground)}
+@media(max-width:640px){
+ .ringkas .top.bare .h.off{display:none!important}
+ .ringkas .top.bare .h.off+.short-brand{display:block;min-width:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .ringkas .top .pt-b b .clip-fit{max-width:100%}
+ .ringkas .main .bar .find{min-width:0}
+}
