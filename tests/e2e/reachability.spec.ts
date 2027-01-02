@@ -279,6 +279,13 @@ async function checkMenu(page: Page, expected: string[], problems: string[]): Pr
     for (const entry of recent) expect(entry.href).toMatch(/^\/projects\/\d+$/);
 
     for (const entry of entries.filter((e) => e.href !== null)) {
+        // Compare each destination with its source. A project narrows recents to its company.
+        // Home links must start on another page so the old heading cannot satisfy a pending visit.
+        if (entry.recent || entry.href === '/dashboard') {
+            const fromHome = entry.recent;
+            await page.goto(fromHome ? '/dashboard' : '/clients');
+            await expect(page.getByRole('heading', { level: 1, name: fromHome ? 'Beranda' : 'Klien' })).toBeVisible();
+        }
         const menu = await openMenu(page);
         // Recent project titles need not be unique. Always follow the corresponding project ID.
         const link = entry.recent

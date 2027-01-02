@@ -1,6 +1,6 @@
 import { useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import ProjectController from '@/actions/App/Http/Controllers/ProjectController';
 import ProjectDuplicateController from '@/actions/App/Http/Controllers/ProjectDuplicateController';
 import { SelectField, TextField } from '@/components/companies/fields';
@@ -87,7 +87,9 @@ function ProjectForm({
     const canCreateClient = auth.capabilities.includes('masterdata.manage');
     const [clientUuid] = useState(newUuid);
     const creating = mode === 'create';
-    const [current, setCurrent] = useState(0);
+    const projectForm = useRef<HTMLFormElement>(null);
+    const [destination, setDestination] = useState<{ step: number } | null>(null);
+    const current = destination?.step ?? 0;
     const [lines, setLines] = useState<GridRow[]>(() => (creating ? [emptyRow(newUuid())] : []));
     const [validate, setValidate] = useState(false);
     const [client, setClient] = useState<PickedClient | null>(mode === 'create' ? null : (project?.client ?? null));
@@ -159,18 +161,25 @@ function ProjectForm({
               }),
     }));
 
+    // On first open the dialog owns focus. On a step change, move focus before the next keystroke
+    // can hit the reused submit button. A validation failure can target the same step again.
+    useLayoutEffect(() => {
+        if (!destination || !projectForm.current) return;
+        const root = projectForm.current;
+        const invalid = root.querySelector<HTMLElement>('[aria-invalid="true"]');
+        if (invalid) {
+            invalid.focus();
+            return;
+        }
+        const body = root.querySelector<HTMLElement>('.stp-b');
+        if (body) body.scrollTop = 0;
+        root.querySelector<HTMLElement>('#project-step-title')?.focus({ preventScroll: true });
+    }, [destination]);
+
     function move(step: number) {
-        setCurrent(step);
-        requestAnimationFrame(() => {
-            const form = document.querySelector<HTMLFormElement>('[data-test="project-form"]');
-            const body = form?.querySelector<HTMLElement>('.stp-b');
-            if (body) body.scrollTop = 0;
-            (
-                form?.querySelector<HTMLElement>('[aria-invalid="true"]') ??
-                form?.querySelector<HTMLElement>('#project-step-title')
-            )?.focus();
-        });
+        setDestination({ step });
     }
+
     function go(step: number) {
         if (form.processing) return;
         if (step > current) {
@@ -190,9 +199,7 @@ function ProjectForm({
             }
             if (Object.keys(allIssues(lines)).length || projectSubtotal(lines) === null) {
                 setValidate(true);
-                requestAnimationFrame(() =>
-                    document.querySelector<HTMLElement>('[data-test="project-form"] [aria-invalid="true"]')?.focus(),
-                );
+                move(current);
                 return;
             }
         }
@@ -330,6 +337,7 @@ function ProjectForm({
             <form
                 onSubmit={submit}
                 onKeyDown={formKeyDown}
+                ref={projectForm}
                 className="native-project-form stp-pg"
                 data-test="project-form"
                 noValidate

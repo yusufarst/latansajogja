@@ -69,7 +69,7 @@ export function ProjectSteps({
                 })}
             </ol>
             <div className="stp-b" key={current}>
-                <header className={`stp-h${item.title ? '' : 'same'}${item.text ? 'txt' : ''}`}>
+                <header className={['stp-h', !item.title && 'same', item.text && 'txt'].filter(Boolean).join(' ')}>
                     <span className="stp-k">
                         Langkah {current + 1} dari {steps.length}
                     </span>

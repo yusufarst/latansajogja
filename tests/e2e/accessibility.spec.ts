@@ -176,11 +176,11 @@ test.describe('T-UI-04 J2 and J3 with the keyboard only', () => {
         await tabTo(page, advance);
         await page.keyboard.press('Enter');
         await expect(dialog.getByRole('button', { name: 'Tambah baris', exact: true })).toBeVisible();
-        if (!(await advance.evaluate((el) => document.activeElement === el))) {
-            await tabTo(page, advance);
-        }
+        await expect(dialog.locator('.stp-h.same.txt #project-step-title')).toBeFocused();
+        await tabTo(page, advance);
         await page.keyboard.press('Enter');
         await expect(dialog.getByRole('button', { name: 'Buat proyek', exact: true })).toBeVisible();
+        await expect(dialog.getByRole('heading', { name: 'Periksa sebelum dibuat' })).toBeFocused();
         await tabTo(page, dialog.getByRole('button', { name: 'Buat proyek' }));
         await page.keyboard.press('Enter');
         await expect(page).toHaveURL(/\/projects\/\d+\/items$/);

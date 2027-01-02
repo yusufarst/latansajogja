@@ -5,9 +5,10 @@ namespace App\Backup;
 use App\Domain\Numbering\NumberingGuard;
 use App\Support\ProductPhotos;
 use Illuminate\Database\ConnectionInterface;
+use RuntimeException;
 
 /**
- * The files a database snapshot refers to (docs/10 §8): final PDFs, uploads, product photos and thumbnails, company logos,
+ * The files a database snapshot refers to (docs/10 §8): final PDFs, all signed versions, uploads, product photos and thumbnails, company logos,
  * stamps and signatures, and the numbering guard. Read in the same snapshot as the dump; the files themselves are read
  * afterwards, which is consistent because files are immutable (docs/10 §5).
  */
@@ -25,11 +26,13 @@ final class FileSet
         foreach ($db->select('select path, sha256 as sha from attachments') as $row) {
             $files[$row->path] = $row->sha;
         }
-        // A recovery check may be reading a snapshot predating the introduction of signed versions.
+        // The snapshot can predate signed versions. Check its own ledger, never the default connection.
         if ($db->selectOne("select to_regclass('issued_document_files') as relation")->relation !== null) {
             foreach ($db->select('select path, sha256 as sha from issued_document_files') as $row) {
                 $files[$row->path] = $row->sha;
             }
+        } elseif ($db->table('migrations')->where('migration', '2027_01_02_000001_add_company_document_profiles_and_version_files')->exists()) {
+            throw new RuntimeException('The signed file register is missing.');
         }
         foreach ($db->select('select distinct photo_sha256 as sha from products where photo_sha256 is not null') as $row) {
             $files[ProductPhotos::path($row->sha, 'full')] = $row->sha;

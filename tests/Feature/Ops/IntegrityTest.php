@@ -1,5 +1,6 @@
 <?php
 
+use App\Backup\FileSet;
 use App\Domain\Numbering\DocumentNumber;
 use App\Domain\Numbering\NumberingGuard;
 use App\Models\Client;
@@ -327,12 +328,20 @@ test('T-OPS-02 --files checks all signed versions for missing, truncated and alt
 test('T-OPS-02 signed versions can be absent only on a known older schema', function () {
     // Transaction-scoped schema fixtures. A missing table on a migrated database must fail closed.
     DB::statement('alter table issued_document_files rename to hidden_signed_versions');
+    $failure = null;
+    try {
+        FileSet::referenced(DB::connection());
+    } catch (RuntimeException $exception) {
+        $failure = $exception->getMessage();
+    }
+    expect($failure)->toBe('The signed file register is missing.');
     $current = (new Integrity(files: true, olderSchemaAllowed: true))->run();
     expect($current->ok())->toBeFalse()
         ->and($current->problems)->toContain('files: the signed file register is missing');
 
     $migration = '2027_01_02_000001_add_company_document_profiles_and_version_files';
     expect(DB::table('migrations')->where('migration', $migration)->delete())->toBe(1);
+    expect(FileSet::referenced(DB::connection()))->toBe([]);
     $older = (new Integrity(files: true, olderSchemaAllowed: true))->run();
     expect($older->ok())->toBeTrue()
         ->and($older->warnings[0])->toContain('migration(s) of this release have not run')

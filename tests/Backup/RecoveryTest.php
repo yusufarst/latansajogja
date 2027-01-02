@@ -1,11 +1,13 @@
 <?php
 
+use App\Backup\Age;
 use App\Backup\BackupCatalog;
 use App\Backup\BackupHealth;
 use App\Backup\BackupService;
 use App\Backup\Faults;
 use App\Backup\OpsQueue;
 use App\Backup\PackageBuilder;
+use App\Backup\PackageContents;
 use App\Backup\Recoveries;
 use App\Backup\Recovery\RecoveryControl;
 use App\Backup\Recovery\RecoveryDatabases;
@@ -16,14 +18,17 @@ use App\Backup\Refusal;
 use App\Backup\Retention;
 use App\Backup\Uploads;
 use App\Backup\Volume;
+use App\Domain\Documents\SignedFiles;
 use App\Domain\Numbering\NumberingGuard;
 use App\Domain\Numbering\RecordNumber;
 use App\Models\BackupPackage;
 use App\Models\Company;
 use App\Models\Product;
+use App\Ops\Integrity;
 use App\Ops\OperationsBusy;
 use App\Ops\OperationsLock;
 use App\Support\ProductPhotos;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -505,4 +510,72 @@ test('T-BAK-04 external copy confirmation and off-site timestamp survive a recov
     file_put_contents($sidecarPath, json_encode($sidecar, JSON_THROW_ON_ERROR));
     BackupCatalog::sync();
     expect($restoredB->fresh()->copy_state)->toBe('confirmed');
+})->group('T-BAK-04');
+
+test('T-BAK-04 a recovery keeps both signed versions on their issued edition and advances the numbering guard', function () {
+    $document = $this->data['document'];
+    $owner = $this->data['owner'];
+    $disk = Storage::disk('local');
+    $pdf = $disk->get($document->pdf_path);
+    $signed = [$pdf."\n% scan 1\n", $pdf."\n% scan 2\n"];
+    $previous = 0;
+    foreach ($signed as $index => $bytes) {
+        SignedFiles::store($document, $owner, UploadedFile::fake()->createWithContent("arsip-{$index}.pdf", $bytes),
+            $previous, $previous ? 'Pindaian lengkap' : null);
+        $previous = DB::table('issued_document_files')->where('document_id', $document->id)->max('id');
+    }
+    $rows = DB::table('issued_document_files')->orderBy('position')->get();
+    $history = SignedFiles::history($document);
+    expect($rows->pluck('position')->all())->toBe([1, 2])
+        ->and($rows->pluck('document_id')->all())->toBe([$document->id, $document->id])
+        ->and($rows->pluck('uploaded_by')->all())->toBe([$owner->id, $owner->id])
+        ->and(array_column($history, 'actor'))->toBe([$owner->name, $owner->name])
+        ->and(array_column($history, 'reason'))->toBe(['Pindaian lengkap', null]);
+
+    $this->travel(2)->seconds();
+    $package = (new PackageBuilder)->build('manual', $owner->id);
+    $path = Volume::packagePath($package->file_name);
+    $folder = sys_get_temp_dir().'/lj-signed-'.bin2hex(random_bytes(6));
+    mkdir($folder, 0700, true);
+    try {
+        Age::decrypt($path, $this->world->key['secret'], function ($plain) use ($package, $folder, $rows, $signed) {
+            $manifest = PackageContents::read($plain, (int) $package->size_bytes, $folder);
+            $hashes = array_column($manifest['files'], 'sha256', 'path');
+            expect($manifest['row_counts']['issued_document_files'])->toBe(2);
+            foreach ($rows as $i => $row) {
+                $entry = 'files/'.$row->path;
+                expect($row->sha256)->toBe(hash('sha256', $signed[$i]))
+                    ->and($hashes[$entry])->toBe($row->sha256)
+                    ->and(hash_file('sha256', $folder.'/'.$entry))->toBe($row->sha256);
+            }
+        }, 120);
+
+        $later = BackupWorld::finalDocument($this, $this->data['company'], 'Proyek setelah cadangan');
+        // Simulate a lost historical scan on the disposable volume. The replacement remains intact.
+        $disk->delete($rows[0]->path);
+        expect($disk->exists($rows[0]->path))->toBeFalse()->and($disk->exists($rows[1]->path))->toBeTrue();
+        $accepted = $this->world->accept($path);
+        expect(BackupWorld::runRecovery($accepted))->toBe(0);
+        $restored = $document->fresh();
+        expect($restored->revision)->toBe($document->revision)
+            ->and($restored->number)->toBe($document->number)
+            ->and($restored->pdf_sha256)->toBe(hash('sha256', $pdf))
+            ->and(DB::table('issued_document_files')->orderBy('position')->get()->all())->toEqual($rows->all())
+            ->and(SignedFiles::history($restored))->toBe($history)
+            ->and(DB::table('activity_log')->where('action', 'A-DOC-14')->orderBy('id')->pluck('actor_name')->all())->toBe([$owner->name, $owner->name]);
+        foreach ($rows as $i => $row) {
+            expect(SignedFiles::download($restored, $row->id, false)->getContent())->toBe($signed[$i]);
+        }
+        $report = (new Integrity(files: true, filesRoot: $folder.'/files'))->run();
+        expect($report->problems)->toBeEmpty()->and($report->passed['files'])->toContain('5 stored file(s)')
+            ->and((new Integrity(files: true))->run()->ok())->toBeTrue()
+            ->and(RecoveryControl::find($accepted['id'])->state()['numbering']['locked'])->toBeFalse()
+            ->and(BackupWorld::guard())->toBe((int) $later->sequence)
+            ->and(RecoveryNumbering::register(DB::connection()))->toBe((int) $later->sequence);
+        $next = BackupWorld::finalDocument($this, $this->data['company'], 'Proyek sesudah pemulihan');
+        expect((int) $next->sequence)->toBe((int) $later->sequence + 1)
+            ->and(BackupWorld::guard())->toBe((int) $next->sequence);
+    } finally {
+        Volume::removeTree($folder);
+    }
 })->group('T-BAK-04');
