@@ -5,6 +5,7 @@ namespace App\Domain\Documents;
 use App\Domain\Billing\InvoiceFinalizer;
 use App\Domain\Billing\InvoicePlan;
 use App\Domain\Deliveries\DeliveryStock;
+use App\Domain\Numbering\CompanySeries;
 use App\Domain\Numbering\DocumentNumber;
 use App\Domain\Numbering\NumberingGuard;
 use App\Exceptions\IdempotencyMismatch;
@@ -90,7 +91,7 @@ final class FinalizeDocument
                 $locked->forceFill([
                     'sequence' => $sequence,
                     'issue_year' => $year,
-                    'number' => DocumentNumber::format($snapshot['company']['code'], $locked->number_code, $year, $sequence),
+                    'number' => CompanySeries::allocate($locked, $snapshot['company']['code'], $sequence),
                 ]);
             } else {
                 // A revision keeps its number; the guard still holds every finalization after a restore (§6.6).

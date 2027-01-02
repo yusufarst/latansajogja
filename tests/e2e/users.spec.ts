@@ -45,10 +45,7 @@ test.describe('T-USR-02 an admin', () => {
     test('T-USR-02 an admin does not see Pengguna and gets 403 on its URL', async ({ page }, testInfo) => {
         await signIn(page, demo.adminEmail);
         if (testInfo.project.name === 'phone') {
-            await page
-                .getByRole('navigation', { name: 'Navigasi bawah' })
-                .getByRole('button', { name: 'Menu' })
-                .click();
+            await page.getByRole('button', { name: 'Buka menu', exact: true }).click();
         }
         await page.locator('[data-test="account-menu"]:visible').click();
         await expect(page.getByRole('menuitem', { name: 'Profil & keamanan' })).toBeVisible();

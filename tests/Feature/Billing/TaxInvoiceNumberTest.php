@@ -6,6 +6,7 @@ use App\Models\Invoice;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\Support\BillingActions;
@@ -136,3 +137,22 @@ test('a unique constraint race on NSFP returns HTTP 422 instead of HTTP 500', fu
 
     expect($second->fresh()->tax_invoice_number)->toBeNull();
 })->group('T-INV-04');
+
+test('T-V3-TAX binds the tax reference and its replacements to one invoice only', function () {
+    BillingActions::prepare($this->s, 'exclusive');
+    $this->actingAs($this->s->owner);
+    $invoice = BillingActions::final(['kind' => 'termin', 'termin_percent' => '50']);
+    $url = '/invoices/'.$invoice->id.'/tax-invoice';
+    $payload = fn ($number) => [
+        'tax_invoice_number' => $number,
+        'file' => UploadedFile::fake()->createWithContent('faktur.pdf', "%PDF-1.7\nfixture\n%%EOF"),
+    ];
+    saveTaxNumber($invoice, '0100002612345628')->assertSessionHasNoErrors();
+    $this->post($url, $payload('0100002612345629'))->assertSessionHasErrors('reference_number');
+    $this->post($url, $payload('0100002612345628'))->assertSessionHasNoErrors();
+    saveTaxNumber($invoice, '0100002612345629')->assertSessionHasErrors('tax_invoice_number');
+    $this->post($url, [...$payload('0100002612345629'), 'replace_tax' => true])->assertSessionHasNoErrors();
+    expect($invoice->fresh()->tax_invoice_number)->toBe('0100002612345629');
+    expect(DB::table('invoice_tax_files')->where('invoice_id', $invoice->id)->orderBy('id')->pluck('number')->all())
+        ->toBe(['0100002612345628', '0100002612345629']);
+})->group('T-V3-TAX');

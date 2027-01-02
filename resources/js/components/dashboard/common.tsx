@@ -32,19 +32,15 @@ export function Section({
     children: ReactNode;
 }) {
     return (
-        <section
-            aria-labelledby={id}
-            className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3', className)}
-            data-test={id}
-        >
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <section aria-labelledby={id} className={cn('card native-dash-section min-w-0', className)} data-test={id}>
+            <header className="card-h flex-wrap">
                 <h2 id={id} tabIndex={-1} className="text-base font-semibold outline-none">
                     {title}
                     {count !== undefined && <span className="font-normal text-muted-foreground"> ({count})</span>}
                 </h2>
                 {action}
-            </div>
-            {children}
+            </header>
+            <div className="card-b">{children}</div>
         </section>
     );
 }

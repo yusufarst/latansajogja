@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 /* T-USR-01 Owner manages users (A-USR-01, A-USR-03…A-USR-06) and app:create-owner. */
 
@@ -184,3 +185,37 @@ test('app:create-owner creates an owner with a temporary password printed once',
 
     expect(Artisan::call('app:create-owner', ['email' => 'pemilik@example.test', 'name' => 'Lagi']))->toBe(1);
 })->group('T-USR-01');
+
+test('T-USR-01 private setup never echoes either secret and cannot take over an existing identity', function () {
+    $secret = Str::random(32);
+    $args = ['email' => 'Client.Owner@Example.invalid', 'name' => 'Pemilik Uji', '--private' => true];
+    $this->artisan('app:create-owner', $args)->expectsQuestion('Kata sandi awal Owner', $secret)
+        ->expectsQuestion('Ulangi kata sandi awal', $secret)->doesntExpectOutputToContain($secret)->assertSuccessful();
+
+    $user = User::query()->where('email', 'client.owner@example.invalid')->sole();
+    expect($user->isOwner())->toBeTrue()->and($user->must_change_password)->toBeTrue()
+        ->and(Hash::check($secret, $user->password))->toBeTrue();
+    $this->artisan('app:create-owner', $args)->assertFailed();
+    expect($user->fresh()->password)->toBe($user->password);
+})->group('T-USR-01');
+
+test('T-USR-01 rolls back and conceals the insert if the address is claimed after the operator precheck', function () {
+    $email = 'race@example.invalid';
+    $secret = Str::random(32);
+    // Deterministically force the real PostgreSQL constraint between validation and Eloquent's insert.
+    // The extra row is part of the same savepoint fixture and must roll back with it.
+    User::creating(function (User $user) use ($email) {
+        if ($user->email === $email) {
+            DB::table('users')->insert([
+                'name' => 'Concurrent fixture', 'email' => $email, 'role' => 'admin',
+                'password' => Hash::make(Str::random(32)),
+            ]);
+        }
+    });
+
+    $this->artisan('app:create-owner', ['email' => $email, 'name' => 'Uji', '--private' => true])->expectsQuestion('Kata sandi awal Owner', $secret)
+        ->expectsQuestion('Ulangi kata sandi awal', $secret)
+        ->expectsOutputToContain('Data berubah')
+        ->doesntExpectOutputToContain($email)->doesntExpectOutputToContain($secret)->assertFailed();
+    expect(User::query()->where('email', $email)->exists())->toBeFalse();
+});

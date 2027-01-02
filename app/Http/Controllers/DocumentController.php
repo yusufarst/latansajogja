@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Domain\Billing\InvoiceDocuments;
 use App\Domain\Documents\DocumentDrafts;
 use App\Domain\Documents\DocumentPdf;
+use App\Domain\Documents\DocumentProfiles;
 use App\Domain\Documents\DocumentScope;
 use App\Domain\Documents\DocumentType;
 use App\Domain\Documents\DriftDetector;
 use App\Domain\Documents\JointRecordSnapshot;
 use App\Domain\Documents\ReceiptSnapshot;
+use App\Domain\Documents\SignedFiles;
 use App\Domain\Numbering\DocumentNumber;
 use App\Enums\Capability;
 use App\Exceptions\StaleVersion;
@@ -28,6 +30,7 @@ use App\Support\BusinessDate;
 use App\Support\CompanyFilter;
 use App\Support\Copy;
 use App\Support\Listing;
+use App\Support\ProjectNavigation;
 use App\Support\Quantity;
 use App\Support\Tx;
 use Illuminate\Http\RedirectResponse;
@@ -45,7 +48,7 @@ use Inertia\Response;
 class DocumentController extends Controller
 {
     /** The status filter of S-31: every state of a document, or one. */
-    public const STATUS_FILTERS = ['semua' => 'Semua status', 'draft' => 'Draf', 'final' => 'Final', 'revised' => 'Direvisi', 'void' => 'Batal'];
+    public const STATUS_FILTERS = ['semua' => 'Semua status', 'register' => 'Register nomor', 'draft' => 'Draf', 'final' => 'Final', 'revised' => 'Direvisi', 'void' => 'Batal'];
 
     /**
      * S-31 *Daftar dokumen* (A-DOC-13): the documents of every project in the user's scope and company filter, newest
@@ -74,7 +77,10 @@ class DocumentController extends Controller
         if ($type !== '') {
             $query->where('documents.type', $type);
         }
-        if ($status !== 'semua') {
+        if ($status === 'register') {
+            // Draft revisions can already carry the root number. They are not new register entries.
+            $query->whereNotNull('documents.number')->where('documents.status', '<>', 'draft');
+        } elseif ($status !== 'semua') {
             $query->where('documents.status', $status);
         }
         if ($from !== '') {
@@ -88,6 +94,9 @@ class DocumentController extends Controller
             $query->where(fn ($w) => $w->whereRaw('lower(documents.number) like ?', [$like])
                 ->orWhereRaw('lower(p.number) like ?', [$like])->orWhereRaw('lower(p.title) like ?', [$like])
                 ->orWhereRaw('lower(c.name) like ?', [$like]));
+        }
+        if ($status === 'register') {
+            $query->orderByDesc('documents.finalized_at');
         }
         $query->orderByDesc('documents.document_date')->orderByDesc('documents.id');
 
@@ -156,7 +165,7 @@ class DocumentController extends Controller
     public function show(Request $request, Document $document): Response
     {
         $user = $request->user();
-        $document->load(['project:id,number,title,company_id,status', 'company:id,code,legal_name', 'finalizer:id,name', 'editor:id,name']);
+        $document->load(['project:id,number,title,company_id,status', 'company:id,code,legal_name', 'editor:id,name']);
         $type = $document->type();
         $manage = $user->hasCapability(Capability::ProjectsManage);
         $draft = $document->isDraft();
@@ -176,6 +185,8 @@ class DocumentController extends Controller
         $activePayments = in_array($document->type, ['INV', 'NOTA'], true)
             ? (int) Invoice::query()->whereKey($document->source_id)->withCount(['payments as active_payments' => fn ($q) => $q->where('status', 'active')])->value('active_payments')
             : 0;
+
+        ProjectNavigation::activate($request, $document->project);
 
         return Inertia::render('documents/show', [
             'document' => [
@@ -208,7 +219,7 @@ class DocumentController extends Controller
                         ? $delivery->address : ($document->fields['address'] ?? null),
                 ],
                 'finalized_at' => $document->finalized_at?->toIso8601String(),
-                'finalized_by_name' => $document->finalizer?->name,
+                'finalized_by_name' => $draft ? null : ($document->snapshot['meta']['finalized_by'] ?? 'Pelaku tidak tercatat'),
                 'voided_at' => $document->voided_at?->toIso8601String(),
                 'void_reason' => $document->void_reason,
                 'page_count' => $document->page_count,
@@ -217,6 +228,12 @@ class DocumentController extends Controller
                 'file_name' => DocumentPdf::fileName($document),
                 'preview_url' => route('documents.preview', ['document' => $document, 'v' => $document->version], false),
                 'download_url' => route('documents.download', $document, false),
+                'signed_files' => SignedFiles::history($document),
+                'profile' => $draft ? DocumentProfiles::latest($document->company_id, 'template', $document->type) : null,
+                'profile_version' => $document->fields['profile_version'] ?? null,
+                'profile_values' => $document->fields['profile_values'] ?? [],
+                'orientation' => $draft ? (DocumentProfiles::latest($document->company_id, 'template', $document->type)['settings']['orientation'] ?? 'portrait') : ($document->snapshot['profile']['orientation'] ?? 'portrait'),
+                'can_sign' => $manage && $projectOpen && $document->status === 'final',
                 // A Surat Jalan prints its delivery: its date is the send date and, before a revision, its address and notes
                 // are edited on the delivery form (docs/09 §4.2).
                 'delivery' => $delivery ? [
@@ -291,11 +308,24 @@ class DocumentController extends Controller
 
     public function update(Request $request, Document $document): RedirectResponse
     {
+        if ($request->boolean('upload_signed')) {
+            $upload = $request->validate([
+                'signed_file' => ['required', 'file', 'max:10240'],
+                'previous_file' => ['required', 'integer', 'min:0'],
+                'replacement_reason' => ['nullable', 'string', 'max:500'],
+            ]);
+            SignedFiles::store($document, $request->user(), $request->file('signed_file'), (int) $upload['previous_file'], $upload['replacement_reason'] ?? null);
+            Inertia::flash('toast', ['type' => 'success', 'message' => 'Berkas bertanda tangan tersimpan pada versi ini.']);
+
+            return back(303);
+        }
         $data = $request->validate([
             'version' => ['required', 'integer'],
             'document_date' => ['required', 'date_format:Y-m-d'],
             'signatory_id' => ['nullable', 'integer'],
             'validity_date' => ['nullable', 'date_format:Y-m-d'],
+            'profile_version' => ['nullable', 'integer', 'min:1'],
+            'profile_values' => ['nullable', 'array', 'max:12'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'address' => ['nullable', 'string', 'max:1000'],
             'scope' => ['sometimes', 'array', 'max:100'],
@@ -353,7 +383,7 @@ class DocumentController extends Controller
                 throw ValidationException::withMessages(['document' => __('documents.not_draft')]);
             }
             StaleVersion::check((int) $data['version'], $locked->version, $locked->editor?->name);
-            $fields = $locked->fields ?? [];
+            $fields = [...($locked->fields ?? []), ...DocumentProfiles::validateFields($locked, $data)];
             if ($locked->type === 'PNW') {
                 $fields['validity_date'] = $data['validity_date'] ?? null;
             }

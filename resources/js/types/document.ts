@@ -15,7 +15,55 @@ export type Readiness = {
     reason: string | null;
 };
 
+export type SignedCopy = {
+    id: number;
+    name: string;
+    reason: string | null;
+    actor: string;
+    created_at: string;
+    size: number;
+    url: string;
+};
+export type ProfileField = {
+    key: string;
+    label: string;
+    type: 'text' | 'long' | 'date' | 'integer' | 'choice';
+    required: boolean;
+    options?: string | null;
+};
+export type TemplateSettings = {
+    title?: string | null;
+    orientation: 'portrait' | 'landscape';
+    letter?: string | null;
+    body?: string | null;
+    fields: ProfileField[];
+    formula: 'none' | 'dpp' | 'ppn' | 'percent' | 'total';
+    formula_label?: string | null;
+    percent?: number | string | null;
+};
+export type SeriesSettings = {
+    format: string;
+    digits: number | string;
+    first: number | string;
+    cycle: 'year' | 'continuous';
+};
+export type StudioType = { code: string; title: string; number_code: string; money: boolean };
+export type ProfileMetadata = { type: string; version: number; actor: string; created_at: string };
+export type TemplateProfile = ProfileMetadata & { purpose: 'template'; settings: TemplateSettings };
+export type SeriesProfile = ProfileMetadata & { purpose: 'series'; settings: SeriesSettings };
+export type StudioDraft = { id: number; project: string | null; type: string; date: string };
+export type DocumentStudio = {
+    drafts: StudioDraft[];
+    types: StudioType[];
+    history: (TemplateProfile | SeriesProfile)[];
+};
 export type DocumentView = {
+    can_sign: boolean;
+    signed_files: SignedCopy[];
+    profile: TemplateProfile | null;
+    profile_version: number | null;
+    profile_values: Record<string, string | number | null>;
+    orientation: 'portrait' | 'landscape';
     id: number;
     type: string;
     type_label: string;

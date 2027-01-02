@@ -355,6 +355,7 @@ function SaveExternalBody({
                                 className="min-h-11 md:min-h-9"
                                 disabled={working}
                                 onClick={() => void saveToFile()}
+                                data-action="A-BAK-05"
                                 data-test="save-stream"
                             >
                                 <HardDriveDownload />
@@ -367,6 +368,7 @@ function SaveExternalBody({
                             className="min-h-11 md:min-h-9"
                             disabled={working}
                             onClick={() => void downloadPlain()}
+                            data-action="A-BAK-05"
                             data-test="save-download"
                         >
                             <Download />

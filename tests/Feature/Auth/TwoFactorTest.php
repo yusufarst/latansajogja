@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\ActivityLog;
+use App\Models\Company;
 use App\Models\User;
 use Laravel\Fortify\Features;
 use PragmaRX\Google2FA\Google2FA;
@@ -79,6 +80,7 @@ test('2FA is enabled only after a confirming code, and confirming is logged', fu
 
 test('an owner without confirmed 2FA is sent to set it up from every route except sign-out', function () {
     $owner = User::factory()->create(['role' => 'owner']);
+    Company::factory()->create();
     $this->actingAs($owner);
 
     foreach (['/dashboard', '/settings/profile', '/settings/password', '/settings/users', '/account/password/new'] as $uri) {
@@ -90,7 +92,9 @@ test('an owner without confirmed 2FA is sent to set it up from every route excep
     // The setup itself stays reachable.
     $this->get('/settings/two-factor')->assertRedirect('/user/confirm-password');
     $this->get('/user/confirm-password')->assertOk();
-    $this->withSession(['auth.password_confirmed_at' => time()])->get('/settings/two-factor')->assertOk();
+    $this->withSession(['auth.password_confirmed_at' => time()])->get('/settings/two-factor')->assertOk()
+        ->assertInertia(fn ($p) => $p->where('auth.capabilities', [])->where('companies', [])
+            ->where('workspace.active', null)->where('workspace.recent', [])->where('companyFilter', null));
     $this->post('/logout')->assertRedirect('/');
 })->group('T-AUTH-02');
 

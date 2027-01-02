@@ -1,5 +1,8 @@
+import { Upload } from 'lucide-react';
+import { useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 import InputError from '@/components/input-error';
+import { DateControl } from '@/components/native/calendar';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -41,15 +44,27 @@ export function TextField({
     return (
         <div className={cn('grid content-start gap-2', className)}>
             <Label htmlFor={id}>{label}</Label>
-            <Input
-                id={id}
-                value={value}
-                onChange={(event) => onValueChange(event.target.value)}
-                className="h-11 md:h-9"
-                aria-invalid={error ? true : undefined}
-                aria-describedby={describedBy(id, hint, error)}
-                {...rest}
-            />
+            {rest.type === 'date' ? (
+                <DateControl
+                    {...rest}
+                    id={id}
+                    label={label}
+                    value={value}
+                    onValueChange={onValueChange}
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={describedBy(id, hint, error)}
+                />
+            ) : (
+                <Input
+                    id={id}
+                    value={value}
+                    onChange={(event) => onValueChange(event.target.value)}
+                    className="h-11 md:h-9"
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={describedBy(id, hint, error)}
+                    {...rest}
+                />
+            )}
             <Hint id={id}>{hint}</Hint>
             <InputError id={`${id}-error`} message={error} />
         </div>
@@ -198,20 +213,37 @@ export function FileField({
     inputKey?: number;
     onFileChange: (file: File | null) => void;
 }) {
+    const [choice, setChoice] = useState<{ name: string; key?: number }>();
+    const [dragging, setDragging] = useState(false);
     return (
         <div className={cn('grid content-start gap-2', className)}>
             <Label htmlFor={id}>{label}</Label>
-            <Input
-                key={inputKey}
-                id={id}
-                type="file"
-                accept={accept}
-                disabled={disabled}
-                className="h-11 py-2 md:h-9 md:py-1"
-                onChange={(event) => onFileChange(event.target.files?.[0] ?? null)}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={describedBy(id, hint, error)}
-            />
+            <div
+                className={cn('v3-attach drop', dragging && 'over', disabled && 'is-disabled')}
+                onDragEnter={() => !disabled && setDragging(true)}
+                onDragLeave={() => setDragging(false)}
+                onDrop={() => setDragging(false)}
+            >
+                <Upload className="i" aria-hidden />
+                <span aria-live="polite">
+                    {choice?.key === inputKey && choice?.name ? choice.name : 'Pilih atau letakkan berkas di sini'}
+                </span>
+                <Input
+                    key={inputKey}
+                    id={id}
+                    type="file"
+                    accept={accept}
+                    disabled={disabled}
+                    className="h-11 py-2 md:h-9 md:py-1"
+                    onChange={(event) => {
+                        const next = event.target.files?.[0] ?? null;
+                        setChoice(next ? { name: next.name, key: inputKey } : undefined);
+                        onFileChange(next);
+                    }}
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={describedBy(id, hint, error)}
+                />
+            </div>
             <Hint id={id}>{hint}</Hint>
             <InputError id={`${id}-error`} message={error} />
         </div>

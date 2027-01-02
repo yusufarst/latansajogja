@@ -290,7 +290,7 @@ export function ItemGrid({
     const editingRow = state.rows.find((row) => row.key === editing) ?? null;
 
     return (
-        <div className="grid gap-4" onPaste={handlePaste} data-test="item-grid-screen">
+        <div className="card native-item-grid" onPaste={handlePaste} data-test="item-grid-screen">
             {grid.restored && (
                 <div
                     role="status"

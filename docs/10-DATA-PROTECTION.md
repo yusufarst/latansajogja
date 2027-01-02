@@ -1,5 +1,11 @@
 # 10 — Production data protection, backup and recovery
 
+## Recovery extension · 2027-01-02
+
+Back up the database, private storage including signed copies, and the issuance guard together. `FileSet` enumerates signed-copy paths and digests. Verify the chain from issued edition to official PDF and each attachment during isolated recovery. Never backfill an unknown actor with the reader's name.
+
+After a recovery gap, block issuance until the register and guard have been reconciled. For configured printed series also reconcile the last externally issued ordinal and restore a safe next value per company, type and applicable period. A technical sequence alone cannot establish a missing custom ordinal. Preserve intervening writes and files. Escalate ambiguous evidence instead of replacing the live database with an older copy.
+
 Status: APPROVED by owner directive 2026-12-05 (*Permanent production data protection, external backup, safe recovery and autonomous CI/CD*); design PROPOSED for owner review · Updated: 2026-12-10 (S15: operations, `app:migrate`, `ops:lock`, deployment workflows)
 
 This document owns the **Production Data Protection — Zero Destructive Access** policy and everything that implements it:

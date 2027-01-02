@@ -76,7 +76,36 @@ export default function DocumentsIndex({ documents, filters, typeOptions, status
     const multiCompany = companies.length > 1;
 
     return (
-        <AppLayout title="Dokumen" context="Daftar dokumen semua proyek">
+        <AppLayout
+            title="Dokumen"
+            context={
+                filters.status === 'register' ? 'Nomor terbit, revisi dan pembatalan' : 'Daftar dokumen semua proyek'
+            }
+            tabs={
+                <nav className="tabs native-status-tabs" aria-label="Daftar dokumen">
+                    <button
+                        aria-pressed={filters.status !== 'register'}
+                        type="button"
+                        onClick={() => query.setFilters({ status: 'semua' })}
+                    >
+                        Semua dokumen
+                    </button>
+                    <button
+                        aria-pressed={filters.status === 'register'}
+                        type="button"
+                        onClick={() => query.setFilters({ status: 'register' })}
+                    >
+                        Register nomor
+                    </button>
+                </nav>
+            }
+        >
+            {filters.status === 'register' && (
+                <p className="px-4 py-2 text-muted-foreground">
+                    Nomor dialokasikan saat penerbitan. Lampiran Kuitansi memakai nomor Kuitansi. Pilih nomor untuk
+                    melihat riwayat dan berkas bertanda tangan.
+                </p>
+            )}
             <ListToolbar
                 activeFilters={activeFilters}
                 search={

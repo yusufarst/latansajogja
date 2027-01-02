@@ -2,6 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import { EllipsisVertical, FileArchive, FilePlus2, TriangleAlert } from 'lucide-react';
 import { useRef, useState } from 'react';
 import DocumentController from '@/actions/App/Http/Controllers/DocumentController';
+import { AddDocuments } from '@/components/documents/pack/add-documents';
 import { BulkDialog } from '@/components/documents/pack/bulk-dialog';
 import { DocumentRow, WIDE_COLUMNS } from '@/components/documents/pack/document-row';
 import { FactsDialog } from '@/components/documents/pack/facts-dialog';
@@ -30,7 +31,7 @@ import { cn } from '@/lib/utils';
 import type { DocumentsView, PackCreate } from '@/types/document-pack';
 import type { ProjectDetail } from '@/types/project';
 
-type Modal = 'pack' | 'facts' | 'bulk' | null;
+type Modal = 'add' | 'pack' | 'facts' | 'bulk' | null;
 
 /** The phone action bar, exactly as the other forms use it. */
 export const STICKY_BAR =
@@ -64,6 +65,21 @@ export function DocumentsStage({
     const createUuids = useRef<Record<string, string>>({});
 
     const rows = view.rows;
+    // Reuse the document type classification supplied by the selected supplier pack.
+    // Keep original row indices for bulk confirmation and never drop a type outside a preset.
+    const typeGroups = new Map(
+        view.pack.groups.flatMap((group) => group.types.map((type) => [type.code, group] as const)),
+    );
+    const sections = new Map<string, { label: string; entries: { row: (typeof rows)[number]; index: number }[] }>();
+    rows.forEach((row, index) => {
+        const category = typeGroups.get(row.type);
+        const key = category?.key ?? 'other';
+        const section: { label: string; entries: { row: (typeof rows)[number]; index: number }[] } = sections.get(
+            key,
+        ) ?? { label: category?.label ?? 'Dokumen lainnya', entries: [] };
+        section.entries.push({ row, index });
+        sections.set(key, section);
+    });
     // A row that stopped being a *Siap* draft (after a reload) drops out of the selection.
     const selected = pruneSelection(picked, rows);
     const ready = selectAllReady(rows);
@@ -164,6 +180,17 @@ export function DocumentsStage({
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-lg font-semibold">{label}</h2>
                 <div className="flex flex-wrap items-center gap-2">
+                    {pack.visible && (
+                        <button
+                            type="button"
+                            className="btn btn-p"
+                            disabled={!pack.enabled}
+                            onClick={() => open('add')}
+                            data-test="open-add-docs"
+                        >
+                            <FilePlus2 className="i" aria-hidden /> Tambah dokumen
+                        </button>
+                    )}
                     {pack.visible && !empty && (
                         <Button
                             type="button"
@@ -334,27 +361,35 @@ export function DocumentsStage({
                         <span>Status</span>
                         <span className="text-right">Tindakan</span>
                     </div>
-                    <ol
-                        className="divide-y divide-border border-b border-border md:border-t-0"
-                        data-test="document-rows"
-                    >
-                        {rows.map((row, index) => (
-                            <DocumentRow
-                                key={row.key}
-                                row={row}
-                                index={index}
-                                selected={selected.includes(row.key)}
-                                hasSelect={hasSelect}
-                                onToggle={(key, on) =>
-                                    setPicked((current) => toggleKey(pruneSelection(current, rows), key, on))
-                                }
-                                onCompleteFacts={() => open('facts')}
-                                canEditFacts={edit.visible && edit.enabled}
-                                onCreate={create}
-                                creating={creating}
-                            />
+                    <div className="dl native-documents" data-test="document-rows">
+                        {Array.from(sections.entries()).map(([key, section]) => (
+                            <section className="dl-s" key={key}>
+                                <h3 className="dl-h">
+                                    {section.label} <span className="cnt">{section.entries.length}</span>
+                                </h3>
+                                <ol>
+                                    {section.entries.map(({ row, index }) => (
+                                        <DocumentRow
+                                            key={row.key}
+                                            row={row}
+                                            index={index}
+                                            selected={selected.includes(row.key)}
+                                            hasSelect={hasSelect}
+                                            onToggle={(key, on) =>
+                                                setPicked((current) =>
+                                                    toggleKey(pruneSelection(current, rows), key, on),
+                                                )
+                                            }
+                                            onCompleteFacts={() => open('facts')}
+                                            canEditFacts={edit.visible && edit.enabled}
+                                            onCreate={create}
+                                            creating={creating}
+                                        />
+                                    ))}
+                                </ol>
+                            </section>
                         ))}
-                    </ol>
+                    </div>
                     {canFinalize && selected.length === 0 && wide && (
                         <p id="bulk-reason" className="text-sm text-muted-foreground" data-test="bulk-reason">
                             {bulkReason}
@@ -397,6 +432,7 @@ export function DocumentsStage({
                 </div>
             )}
 
+            {modal === 'add' && <AddDocuments projectId={project.id} view={view} onClose={close} />}
             {modal === 'pack' && <PackSheet projectId={project.id} pack={view.pack} onClose={close} />}
             {modal === 'facts' && <FactsDialog projectId={project.id} view={view} onClose={close} />}
             {modal === 'bulk' && (

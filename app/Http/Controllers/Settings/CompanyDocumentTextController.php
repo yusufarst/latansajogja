@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Domain\Documents\DocumentProfiles;
 use App\Exceptions\StaleVersion;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\User;
 use App\Support\Activity;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,8 +19,19 @@ use Inertia\Inertia;
 /** A-CO-08 Simpan teks dan aturan dokumen, including *Stok boleh minus* (BR-103). */
 class CompanyDocumentTextController extends Controller
 {
-    public function update(Request $request, Company $company): RedirectResponse
+    public function update(Request $request, Company $company): RedirectResponse|JsonResponse
     {
+        if ($request->input('purpose') === 'preview') {
+            $pdf = DocumentProfiles::preview($company, $request->user(), $request->only(['document', 'type', 'settings']));
+
+            return response()->json(['pdf' => base64_encode($pdf)], 200, ['Cache-Control' => 'private, no-store']);
+        }
+        if ($request->has('purpose')) {
+            DocumentProfiles::publish($company, $request->user(), $request->only(['purpose', 'type', 'version', 'settings']));
+            Inertia::flash('toast', ['type' => 'success', 'message' => 'Versi baru tersimpan. Dokumen terbit tetap utuh.']);
+
+            return to_route('companies.show', [$company, 'tab' => $request->input('purpose') === 'series' ? 'deret' : 'templat', 'code' => $request->input('type')]);
+        }
         $data = $request->validate([
             'payment_terms_text' => ['nullable', 'string', 'max:500'],
             'due_days' => ['required', 'integer', 'between:0,365'],

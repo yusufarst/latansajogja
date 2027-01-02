@@ -779,7 +779,7 @@ export const actions = {
         "kind": "navigate",
         "permission": "authenticated",
         "method": "GET",
-        "route": "/projects/{project}[/{stage}]",
+        "route": "/projects/{project} | /projects/{project}/items | /projects/{project}/order | /projects/{project}/deliveries | /projects/{project}/billing | /projects/{project}/completion | /projects/{project}/documents | /projects/{project}/costs",
         "confirmation": null,
         "disabled_reason": null,
         "success": "Stage shown with Langkah berikutnya.",
@@ -1019,7 +1019,7 @@ export const actions = {
         "confirmation": null,
         "disabled_reason": null,
         "success": "File opens or downloads.",
-        "failure": "404 when out of scope."
+        "failure": "404 when out of scope or not permitted."
     },
     "A-DOC-16": {
         "label": "Hapus unggahan",

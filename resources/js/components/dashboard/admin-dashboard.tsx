@@ -29,31 +29,19 @@ function focusGroup(key: QueueGroupKey): void {
  */
 function CountStrip({ strip }: { strip: AdminDashboardProps['queue']['strip'] }) {
     return (
-        <ul
-            aria-label="Jumlah pekerjaan"
-            className="grid grid-cols-5 divide-x divide-border rounded-lg border border-border bg-card"
-            data-test="queue-strip"
-        >
+        <ul aria-label="Jumlah pekerjaan" className="tiles native-queue-tiles" data-test="queue-strip">
             {strip.map((item) => (
                 <li key={item.key} className="min-w-0" data-test={`queue-count-${item.key}`}>
                     <button
                         type="button"
                         disabled={item.count === 0}
                         onClick={() => focusGroup(item.key)}
-                        className="grid min-h-16 w-full content-start justify-items-center gap-0.5 rounded-lg px-0 py-2 text-center outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-default disabled:hover:bg-transparent sm:px-1"
+                        className="stat w-full min-w-0 text-left enabled:hover:bg-muted"
                     >
-                        <span
-                            className={cn(
-                                'text-xl font-semibold tabular-nums',
-                                item.count === 0 && 'text-muted-foreground',
-                            )}
-                        >
+                        <span className={cn('stat-v tabular-nums', item.count === 0 && 'text-muted-foreground')}>
                             {item.count}
                         </span>
-                        <span
-                            className="text-[0.6875rem] leading-tight tracking-tight break-words text-muted-foreground sm:text-xs sm:tracking-normal"
-                            data-test="queue-count-label"
-                        >
+                        <span className="stat-l" data-test="queue-count-label">
                             {item.label}
                         </span>
                     </button>
@@ -157,10 +145,13 @@ function Running({
                                 }
                             >
                                 <span className="grid">
-                                    <span className="font-medium">
+                                    <span className="clip font-medium" title={row.title}>
+                                        {row.title}
+                                    </span>
+                                    <span className="text-sm text-muted-foreground">
                                         {row.number} · {row.client}
                                     </span>
-                                    <span className="text-sm text-muted-foreground">{row.step ?? row.title}</span>
+                                    {row.step && <span className="text-sm">{row.step}</span>}
                                 </span>
                             </LinkRow>
                         </li>
@@ -227,7 +218,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
                 data-test="dashboard-new-project"
             >
                 <Plus aria-hidden="true" />
-                Proyek baru
+                Buat proyek
             </Button>
         ) : (
             <div className="grid justify-items-end gap-1">
@@ -239,7 +230,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
                     data-test="dashboard-new-project"
                 >
                     <Plus aria-hidden="true" />
-                    Proyek baru
+                    Buat proyek
                 </Button>
                 <p
                     id="admin-new-project-reason"
@@ -251,9 +242,8 @@ export function AdminDashboard(props: AdminDashboardProps) {
             </div>
         )
     ) : undefined;
-    // The strip's five groups always list; the other groups only appear while they have rows.
-    const stripKeys = new Set(queue.strip.map((item) => item.key));
-    const groups = queue.groups.filter((group) => stripKeys.has(group.key) || group.count > 0);
+    // Zero counts remain visible in the strip. Only actionable groups need detail rows.
+    const groups = queue.groups.filter((group) => group.count > 0);
 
     return (
         <AppLayout
@@ -285,7 +275,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
                                 data-test="empty-new-project"
                             >
                                 <Plus aria-hidden="true" />
-                                Proyek baru
+                                Buat proyek
                             </Button>
                         ) : (
                             <div className="grid justify-items-start gap-2">
@@ -297,7 +287,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
                                     data-test="empty-new-project"
                                 >
                                     <Plus aria-hidden="true" />
-                                    Proyek baru
+                                    Buat proyek
                                 </Button>
                                 <p
                                     id="admin-empty-new-reason"
@@ -312,7 +302,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
             ) : (
                 <div
                     aria-busy={navigating}
-                    className="grid grid-cols-[minmax(0,1fr)] gap-6"
+                    className="grid grid-cols-[minmax(0,1fr)] gap-4"
                     data-test="admin-dashboard"
                 >
                     {!wide && newProject}
@@ -323,8 +313,8 @@ export function AdminDashboard(props: AdminDashboardProps) {
                     ) : (
                         <>
                             <CountStrip strip={queue.strip} />
-                            <div className="grid gap-6 lg:grid-cols-12">
-                                <div className="min-w-0 lg:col-span-8">
+                            <div className="grid gap-4 lg:grid-cols-12">
+                                <div className="min-w-0 lg:col-span-7">
                                     <Section id="queue" title="Pekerjaan" count={queue.total}>
                                         {queue.total === 0 && <Quiet>Tidak ada pekerjaan yang menunggu.</Quiet>}
                                         <div className="grid gap-5">
@@ -334,7 +324,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
                                         </div>
                                     </Section>
                                 </div>
-                                <div className="grid min-w-0 content-start gap-6 lg:col-span-4">
+                                <div className="grid min-w-0 content-start gap-4 lg:col-span-5">
                                     <Running rows={running} count={running_count} href={running_href} nowMs={nowMs} />
                                     {money && <MoneyPanel money={money} />}
                                 </div>

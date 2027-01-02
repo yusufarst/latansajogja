@@ -86,6 +86,7 @@ export function ProductPhotoButton({
                 variant="ghost"
                 className="size-24 shrink-0 rounded-md p-0 focus-visible:ring-offset-2"
                 aria-label={`Lihat foto ${name}`}
+                data-action="A-MD-11"
                 data-test="photo-open"
                 onClick={() => setOpen(true)}
             >

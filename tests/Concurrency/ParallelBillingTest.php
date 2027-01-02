@@ -6,13 +6,16 @@ use App\Domain\Billing\InvoiceDocuments;
 use App\Domain\Billing\InvoiceWriter;
 use App\Domain\Billing\Payments;
 use App\Domain\Documents\DocumentDrafts;
+use App\Domain\Documents\DocumentProfiles;
 use App\Domain\Documents\FinalizeDocument;
 use App\Http\Controllers\InvoiceTaxNumberController;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Models\Project;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\Support\BillingActions;
@@ -165,3 +168,24 @@ test('two parallel requests saving the same NSFP on different invoices let one s
         ->and($refused[0]['errors']['tax_invoice_number'][0] ?? null)->toBe('Nomor faktur pajak ini sudah dipakai tagihan lain perusahaan ini.')
         ->and(Invoice::query()->where('tax_invoice_number', '0100002612345678')->count())->toBe(1);
 })->group('T-INV-04');
+
+test('T-V3-SERIES two projects issuing concurrently receive distinct company ordinals and register entries', function () {
+    $s = $this->s;
+    DocumentProfiles::publish($s->company, $s->owner, [
+        'type' => 'PNW', 'purpose' => 'series', 'version' => 0,
+        'settings' => ['format' => '{usaha}/{jenis}/{tahun}/{urut}', 'digits' => 4, 'first' => 19, 'cycle' => 'year'],
+    ]);
+    $second = Project::factory()->for($s->company)->for($s->project->client)->withItems([['Kertas', '2', 35000]])->create();
+    $jobs = [];
+    foreach ([$s->project, $second] as $project) {
+        [$document] = DocumentDrafts::create($project, 'PNW', (string) Str::uuid(), $s->owner);
+        $draft = $document->fresh();
+        $jobs['project-'.$project->id] = fn () => app(FinalizeDocument::class)->run($draft, $draft->version, (string) Str::uuid(), $s->owner)->number;
+    }
+    $outcomes = ParallelRunner::run($jobs);
+    expect(array_column($outcomes, 'ok'))->toBe([true, true]);
+    $numbers = array_column($outcomes, 'result');
+    sort($numbers);
+    expect($numbers)->toBe(['C001/PNW/2026/0019', 'C001/PNW/2026/0020'])
+        ->and(DB::table('document_issues')->where('event', 'issued')->whereIn('number', $numbers)->distinct()->count('sequence'))->toBe(2);
+})->group('T-NUM-01');

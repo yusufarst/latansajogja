@@ -1,0 +1,478 @@
+/*
+ * Latansa Jogja — M0 UI/UX Design Token Foundation (light theme only).
+ * Corporate Indigo identity kept distinct from Kasir Latansa;
+ * opt-in for M1 adoption without altering current :root styles.
+ */
+
+:root {
+    /* Surfaces & Text */
+    --lj-canvas: #f6f7fb;
+    --lj-surface: #ffffff;
+    --lj-surface-subtle: #eff1f7;
+    --lj-text: #20243b;
+    --lj-text-muted: #565e75;
+    --lj-border: #dfe3ef;
+    --lj-input-border: #6f7894;
+
+    /* Primary & Accent (Corporate Indigo + Comparison Teal) */
+    --lj-primary: #4945a4;
+    --lj-primary-hover: #393681;
+    --lj-primary-active: #ededfc;
+    --lj-primary-foreground: #ffffff;
+    --lj-ring: #4945a4;
+    --lj-comparison: #087a73;
+    --lj-comparison-tint: #e6f4f3;
+
+    /* Semantic Status */
+    --lj-success: #166543;
+    --lj-success-tint: #e7f5ee;
+    --lj-warning: #87520c;
+    --lj-warning-tint: #fcf2e3;
+    --lj-danger: #b42332;
+    --lj-danger-hover: #931b28;
+    --lj-danger-tint: #fdedef;
+    --lj-danger-foreground: #ffffff;
+
+    /* Typography Scale (Inter Variable, rem) */
+    --lj-font-sans: 'Inter Variable', system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
+    --lj-text-display: 2.75rem;
+    --lj-leading-display: 3.125rem;
+    --lj-text-h1: 1.75rem;
+    --lj-leading-h1: 2.125rem;
+    --lj-text-kpi: 1.5rem;
+    --lj-leading-kpi: 1.875rem;
+    --lj-text-h2: 1.25rem;
+    --lj-leading-h2: 1.625rem;
+    --lj-text-body-lg: 1rem;
+    --lj-leading-body-lg: 1.5rem;
+    --lj-text-body: 0.875rem;
+    --lj-leading-body: 1.25rem;
+    --lj-text-caption: 0.75rem;
+    --lj-leading-caption: 1rem;
+
+    /* Spacing Rhythm (8 / 16 / 24 core) */
+    --lj-space-1: 0.25rem;
+    --lj-space-2: 0.5rem;
+    --lj-space-3: 0.75rem;
+    --lj-space-4: 1rem;
+    --lj-space-6: 1.5rem;
+    --lj-space-8: 2rem;
+    --lj-gap-tight: 0.5rem;
+    --lj-gap-base: 1rem;
+    --lj-gap-section: 1.5rem;
+
+    /* Radius Scale (8 / 12 / 16) */
+    --lj-radius-sm: 0.5rem;
+    --lj-radius-md: 0.75rem;
+    --lj-radius-lg: 1rem;
+
+    /* Sidebar Brand Header & Shell Geometry */
+    --lj-sidebar-w: 240px;
+    --lj-sidebar-collapsed-w: 72px;
+    --lj-brand-slot-h: 64px;
+
+    /* Inline Navigation Badge (never overlays icons) */
+    --lj-badge-gap: 8px;
+    --lj-badge-h: 20px;
+    --lj-badge-min-w: 22px;
+    --lj-badge-px: 6px;
+
+    /* Uniform Form Alignment */
+    --lj-control-h: 42px;
+    --lj-form-gap: 16px;
+    --lj-form-max-w: 680px;
+
+    /* Interactive Target & Touch Sizing (A11Y-07) */
+    --lj-target-min: 24px;
+    --lj-touch-target-min: 44px;
+    --lj-mobile-primary-h: 48px;
+
+    /* Single Anchored Period Dropdown & Range Calendar Popover */
+    --lj-period-trigger-h: 42px;
+    --lj-period-popover-w: 580px;
+    --lj-period-popover-narrow-w: 320px;
+
+    /* Product Photo Thumbnail Sizes (fixed dimensions, zero CLS) */
+    --lj-thumb-xs: 32px;
+    --lj-thumb-sm: 40px;
+    --lj-thumb-md: 48px;
+    --lj-thumb-lg: 96px;
+
+    /* Focus Ring & Elevation */
+    --lj-focus-width: 2px;
+    --lj-focus-offset: 2px;
+    --lj-shadow-raised: 0 1px 2px rgb(32 36 59 / 0.05);
+    --lj-shadow-overlay: 0 10px 28px rgb(32 36 59 / 0.12), 0 2px 6px rgb(32 36 59 / 0.07);
+    --lj-shadow-bar: 0 -4px 12px rgb(32 36 59 / 0.06);
+
+    /* Motion Tokens (V13) */
+    --lj-dur-instant: 0ms;
+    --lj-dur-fast: 120ms;
+    --lj-dur-base: 180ms;
+    --lj-dur-slow: 240ms;
+    --lj-dur-highlight: 600ms;
+    --lj-motion-distance: 4px;
+    --lj-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --lj-ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --lj-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/*
+ * Scoped M1 theme bridge: leaves current :root defaults intact during M0
+ * while allowing M1 layouts to activate the Jogja palette via data-lj-theme="indigo".
+ */
+[data-lj-theme='indigo'] {
+    --background: var(--lj-surface);
+    --card: var(--lj-surface);
+    --popover: var(--lj-surface);
+    --canvas: var(--lj-canvas);
+    --sidebar: var(--lj-canvas);
+    --foreground: var(--lj-text);
+    --sidebar-foreground: var(--lj-text);
+    --muted: var(--lj-surface-subtle);
+    --muted-foreground: var(--lj-text-muted);
+    --border: var(--lj-border);
+    --sidebar-border: var(--lj-border);
+    --input: var(--lj-input-border);
+
+    --primary: var(--lj-primary);
+    --primary-foreground: var(--lj-primary-foreground);
+    --primary-strong: var(--lj-primary-hover);
+    --sidebar-primary: var(--lj-primary);
+    --sidebar-primary-foreground: var(--lj-primary-foreground);
+    --secondary: var(--lj-primary-active);
+    --secondary-foreground: var(--lj-primary-hover);
+    --sidebar-accent: var(--lj-primary-active);
+    --sidebar-accent-foreground: var(--lj-text);
+    --accent: var(--lj-surface-subtle);
+    --accent-foreground: var(--lj-text);
+    --ring: var(--lj-ring);
+    --sidebar-ring: var(--lj-ring);
+    --highlight: var(--lj-primary-active);
+    --chart-1: var(--lj-primary);
+    --chart-2: var(--lj-comparison);
+
+    --success: var(--lj-success);
+    --success-tint: var(--lj-success-tint);
+    --warning: var(--lj-warning);
+    --warning-tint: var(--lj-warning-tint);
+    --destructive: var(--lj-danger);
+    --destructive-foreground: var(--lj-danger-foreground);
+    --destructive-strong: var(--lj-danger-hover);
+    --destructive-tint: var(--lj-danger-tint);
+
+    --radius: var(--lj-radius-sm);
+    --shadow-raised: var(--lj-shadow-raised);
+    --shadow-overlay: var(--lj-shadow-overlay);
+    --shadow-bar: var(--lj-shadow-bar);
+
+    --dur-instant: var(--lj-dur-instant);
+    --dur-fast: var(--lj-dur-fast);
+    --dur-base: var(--lj-dur-base);
+    --dur-slow: var(--lj-dur-slow);
+    --dur-highlight: var(--lj-dur-highlight);
+    --ease-out: var(--lj-ease-out);
+    --ease-in: var(--lj-ease-in);
+    --ease-standard: var(--lj-ease-standard);
+}
+
+[data-lj-theme='indigo'] :focus-visible {
+    outline: var(--lj-focus-width) solid var(--lj-ring);
+    outline-offset: var(--lj-focus-offset);
+}
+
+/* Sidebar-owned brand header: symbol + optional wordmark on left, collapse button on right. */
+.lj-brand-slot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--lj-space-2);
+    min-height: var(--lj-brand-slot-h);
+    padding-inline: var(--lj-space-3);
+    border-bottom: 1px solid var(--lj-border);
+}
+
+.lj-brand-identity {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lj-space-2);
+    min-width: 0;
+}
+
+.lj-brand-collapse-btn {
+    flex-shrink: 0;
+    margin-inline-start: auto;
+}
+
+[data-sidebar-collapsed='true'] .lj-brand-wordmark {
+    display: none;
+}
+
+/* Inline nav badge: flows beside icon and label instead of overlapping the icon SVG. */
+.lj-nav-item {
+    display: flex;
+    align-items: center;
+    gap: var(--lj-badge-gap);
+}
+
+.lj-nav-icon {
+    flex-shrink: 0;
+}
+
+.lj-nav-label {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.lj-nav-badge {
+    position: static;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--lj-badge-min-w);
+    height: var(--lj-badge-h);
+    padding-inline: var(--lj-badge-px);
+    border-radius: 9999px;
+    font-size: var(--lj-text-caption);
+    line-height: var(--lj-leading-caption);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Uniform pixel-aligned form rhythm and inline control row. */
+.lj-form-stack {
+    display: grid;
+    gap: var(--lj-form-gap);
+    max-width: var(--lj-form-max-w);
+}
+
+.lj-form-label-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--lj-space-2);
+}
+
+.lj-form-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--lj-space-2);
+}
+
+.lj-control {
+    min-height: var(--lj-control-h);
+}
+
+/* Interactive target minimums, mobile primary button height, and sticky-hover prevention. */
+.lj-interactive-target,
+.lj-brand-collapse-btn {
+    min-width: var(--lj-target-min);
+    min-height: var(--lj-target-min);
+}
+
+.lj-mobile-primary {
+    min-height: var(--lj-mobile-primary-h);
+}
+
+@media (min-width: 768px) {
+    .lj-mobile-primary {
+        min-height: var(--lj-control-h);
+    }
+}
+
+@media (pointer: coarse) {
+    .lj-interactive-target,
+    .lj-brand-collapse-btn,
+    .lj-control,
+    .lj-nav-item,
+    .lj-period-trigger {
+        min-width: var(--lj-touch-target-min);
+        min-height: var(--lj-touch-target-min);
+    }
+}
+
+@media (hover: hover) {
+    .lj-period-trigger:hover {
+        border-color: var(--lj-input-border);
+        background-color: var(--lj-surface-subtle);
+    }
+
+    .lj-nav-item:hover {
+        background-color: var(--lj-surface-subtle);
+    }
+}
+
+/* Single anchored period dropdown + non-blocking calendar popover. */
+.lj-period-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--lj-space-2);
+    min-height: var(--lj-period-trigger-h);
+    padding-inline: var(--lj-space-3);
+    border: 1px solid var(--lj-border);
+    border-radius: var(--lj-radius-sm);
+    background-color: var(--lj-surface);
+    color: var(--lj-text);
+    box-shadow: var(--lj-shadow-raised);
+    font-variant-numeric: tabular-nums;
+}
+
+.lj-period-popover {
+    width: min(calc(100vw - 2rem), var(--lj-period-popover-narrow-w));
+    border: 1px solid var(--lj-border);
+    border-radius: var(--lj-radius-md);
+    background-color: var(--lj-surface);
+    box-shadow: var(--lj-shadow-overlay);
+}
+
+.lj-period-calendars {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--lj-space-4);
+}
+
+@media (min-width: 768px) {
+    .lj-period-popover[data-mode='range-calendar'] {
+        width: min(calc(100vw - 2rem), var(--lj-period-popover-w));
+    }
+
+    .lj-period-calendars {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Fixed-dimension product thumbnail container (zero CLS; hidden from print). */
+.lj-product-thumb {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    border: 1px solid var(--lj-border);
+    border-radius: var(--lj-radius-sm);
+    background-color: var(--lj-surface-subtle);
+    color: var(--lj-text-muted);
+    object-fit: cover;
+}
+
+@media print {
+    .lj-no-print-photo {
+        display: none !important;
+    }
+}
+
+.lj-tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+.lj-type-display {
+    font-size: var(--lj-text-display);
+    line-height: var(--lj-leading-display);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+}
+
+.lj-type-h1 {
+    font-size: var(--lj-text-h1);
+    line-height: var(--lj-leading-h1);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.lj-type-kpi {
+    font-size: var(--lj-text-kpi);
+    line-height: var(--lj-leading-kpi);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    font-variant-numeric: tabular-nums;
+}
+
+.lj-type-h2 {
+    font-size: var(--lj-text-h2);
+    line-height: var(--lj-leading-h2);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.lj-type-body-lg {
+    font-size: var(--lj-text-body-lg);
+    line-height: var(--lj-leading-body-lg);
+}
+
+.lj-type-body {
+    font-size: var(--lj-text-body);
+    line-height: var(--lj-leading-body);
+}
+
+.lj-type-caption {
+    font-size: var(--lj-text-caption);
+    line-height: var(--lj-leading-caption);
+}
+
+.lj-enter {
+    animation: lj-enter var(--lj-dur-base) var(--lj-ease-out) both;
+}
+
+.lj-flash {
+    animation: lj-flash var(--lj-dur-highlight) var(--lj-ease-standard);
+}
+
+@keyframes lj-enter {
+    from {
+        opacity: 0;
+        transform: translateY(var(--lj-motion-distance));
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes lj-flash {
+    from {
+        background-color: var(--lj-primary-active);
+    }
+    to {
+        background-color: transparent;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --lj-dur-base: var(--lj-dur-fast);
+        --lj-dur-slow: var(--lj-dur-fast);
+        --lj-motion-distance: 0px;
+    }
+
+    .lj-enter {
+        animation: lj-fade-in var(--lj-dur-fast) linear both;
+    }
+
+    .lj-flash {
+        outline: 2px solid var(--lj-primary);
+        outline-offset: -2px;
+        animation: lj-flash-static 1s steps(1, end);
+    }
+}
+
+@keyframes lj-fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes lj-flash-static {
+    from {
+        outline-color: var(--lj-primary);
+    }
+    to {
+        outline-color: transparent;
+    }
+}

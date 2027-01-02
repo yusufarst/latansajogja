@@ -1,0 +1,137 @@
+@font-face { font-family: "Inter"; src: url("design/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("design/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+.ringkas {
+  --background: #e9eef4; --card: #ffffff; --popover: #ffffff; --muted: #f3f6fa; --raised: #e8edf4; --raised-2: #dfe6ef; --desk: #dbe2eb; --bar-bg: #ffffff;
+  --foreground: #16263a; --card-foreground: #16263a; --popover-foreground: #16263a; --secondary-foreground: #3c4e63; --muted-foreground: #54657a; --secondary: #e8edf4;
+  --border: #c5cfdc; --line-soft: #dde4ec; --line-strong: #aab8c8; --input: #76869a; --control-border: #76869a; --track-line: #d5dde7;
+  --primary: #1b4f8f; --primary-hover: #143d70; --primary-foreground: #ffffff; --accent: #dce8f7; --accent-foreground: #12396a; --ring: #1b5fb4;
+  --tonal: #edf3fb; --destructive: #b3261e; --destructive-foreground: #ffffff; --gold: #f0bc45;
+  --sidebar: #14273e; --sidebar-foreground: #d5e0ec; --sidebar-quiet: #9fb2c7; --sidebar-accent: #28476c; --sidebar-accent-foreground: #ffffff; --sidebar-border: #0d1c2f;
+  --sidebar-line: #2a3f59; --sidebar-ring: #8fbdf5; --sidebar-count: #33537a; --sidebar-primary: var(--gold);
+  --success: #17603a; --success-surface: #e0f3e8; --warning: #82480a; --warning-surface: #fdf0d5; --error: #9b1c1c; --error-surface: #fbe5e3;
+  --note: #184a86; --note-surface: #e1ecf9; --draft: #54399a; --draft-surface: #ebe6f8; --read-receipt: #1467c4; --own-meta: #43566d;
+  --sign-ok: #1d7a49; --sign-wait: #b0660a; --sign-bad: #c1332a; --sign-info: #1b5fb4; --sign-draft: #6d50bd; --sign-none: #6d7e92; --on-sign: #ffffff;
+  --chart-1: #2465ad; --chart-2: #17869a; --chart-3: #6d50bd; --chart-4: #b0660a; --chart-5: #1d7a49;
+  --radius: 8px; --radius-control: 6px; --radius-small: 4px;
+  --space-1: 4px; --space-2: 8px; --space-3: 16px; --space-4: 24px; --space-5: 32px; --space-6: 40px;
+  --shade: 22 38 58; --shadow-card: 0 1px 2px rgb(var(--shade) / .07); --shadow-surface: 0 2px 6px rgb(var(--shade) / .10), 0 12px 28px -8px rgb(var(--shade) / .28); --veil: rgb(13 25 42 / .46);
+  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif; --font-mono: "JetBrains Mono", ui-monospace, monospace; --letter-spacing: 0em;
+}
+.ringkas[data-tema="gelap"] {
+  --background: #0d1622; --card: #172334; --popover: #1c2a3d; --muted: #1c2939; --raised: #223145; --raised-2: #2a3b52; --desk: #0a111b; --bar-bg: #142030;
+  --foreground: #e6edf5; --card-foreground: #e6edf5; --popover-foreground: #e6edf5; --secondary-foreground: #c4d0dd; --muted-foreground: #9db0c4; --secondary: #223145;
+  --border: #33455c; --line-soft: #263548; --line-strong: #4a5f79; --input: #6f849c; --control-border: #6f849c; --track-line: #33455c;
+  --primary: #8cbaf4; --primary-hover: #aecef8; --primary-foreground: #0b1728; --accent: #234065; --accent-foreground: #d3e5fb; --ring: #8cbaf4;
+  --tonal: #20344f; --destructive: #f08c84; --destructive-foreground: #2a0c0a; --gold: #f0bc45;
+  --sidebar: #0a121d; --sidebar-foreground: #cfdae6; --sidebar-quiet: #93a6bb; --sidebar-accent: #203a5a; --sidebar-accent-foreground: #ffffff; --sidebar-border: #223145;
+  --sidebar-line: #223145; --sidebar-ring: #8cbaf4; --sidebar-count: #2b4a70;
+  --success: #93dfb1; --success-surface: #163527; --warning: #f5cd84; --warning-surface: #3a2c12; --error: #f7b0aa; --error-surface: #42201f;
+  --note: #bfd9f8; --note-surface: #1b3554; --draft: #d5c9f7; --draft-surface: #30285a; --read-receipt: #7cc0ff; --own-meta: #c4d0dd;
+  --sign-ok: #55c587; --sign-wait: #eab04a; --sign-bad: #f08c84; --sign-info: #8cbaf4; --sign-draft: #b09cf0; --sign-none: #93a6bb; --on-sign: #0d1622;
+  --chart-1: #6ea8ee; --chart-2: #4fb8c9; --chart-3: #b09cf0; --chart-4: #eab04a; --chart-5: #55c587;
+  --shade: 0 0 0; --shadow-card: 0 1px 2px rgb(0 0 0 / .3); --shadow-surface: 0 2px 6px rgb(0 0 0 / .35), 0 14px 32px -8px rgb(0 0 0 / .7); --veil: rgb(3 8 15 / .62);
+}
+.ringkas {
+  --type-code: 10.5px; --line-code: 16px; --weight-code: 500;
+  --type-meta: 12px; --line-meta: 1.35; --weight-meta: 500;
+  --type-label: 13px; --line-label: 1.35; --weight-label: 500;
+  --type-text: 14px; --line-text: 1.4; --weight-text: 400;
+  --type-prose: 16px; --line-prose: 1.5; --weight-prose: 400;
+  --type-title-s: 15px; --line-title-s: 1.35; --weight-title-s: 600;
+  --type-title: 18px; --line-title: 1.25; --weight-title: 600;
+  --type-figure: 22px; --line-figure: 1.2; --weight-figure: 600;
+  --type-input: 16px; --line-input: normal; --weight-input: 400;
+  --weight-display: 600;
+  --f10_5: var(--type-meta); --f11: var(--type-meta); --f11_5: var(--type-meta); --f12: var(--type-label);
+  --f12_5: var(--type-label); --f13: var(--type-text); --f13_5: var(--type-text); --f14: var(--type-text);
+  --f14_5: var(--type-prose); --f15: var(--type-title-s); --f15_5: var(--type-title-s); --f16: var(--type-title-s);
+  --f16_5: var(--type-title-s); --f17: var(--type-title); --f18: var(--type-title); --f19: var(--type-title);
+  --f20: var(--type-title); --f23: var(--type-title); --f24: var(--type-figure); --f27: var(--type-figure);
+  --space-4: 4px; --space-8: 8px; --space-12: 12px; --space-16: 16px;
+  --space-24: 24px; --space-32: 32px; --space-40: 40px;
+  --space-1: 1px; --space-2: 2px; --space-6: 6px; --space-48: 48px; --space-68: 68px;
+}
+@media (min-width: 641px) and (pointer: fine) {
+  .ringkas {
+    --type-meta: 11px;
+    --type-label: 12px;
+    --type-text: 13px;
+    --type-prose: 14px;
+    --type-title-s: 14px;
+    --type-title: 16px;
+    --type-input: 13px;
+  }
+}
+.ringkas {
+  --navy: var(--primary); --navy-2: var(--primary-hover); --navy-3: var(--accent-foreground); --navy-soft: var(--accent); --navy-line: var(--line-strong);
+  --brass: var(--sign-wait); --brass-soft: var(--warning-surface); --brass-line: var(--sign-wait);
+  --ink: var(--foreground); --ink-2: var(--secondary-foreground); --ink-3: var(--muted-foreground); --line: var(--border); --line-2: var(--line-soft);
+  --canvas: var(--background); --paper: var(--card); --hover: var(--muted);
+  --ok: var(--success); --ok-bg: var(--success-surface); --warn: var(--warning); --warn-bg: var(--warning-surface); --bad: var(--error); --bad-bg: var(--error-surface);
+  --info: var(--note); --info-bg: var(--note-surface); --draf: var(--draft); --draf-bg: var(--draft-surface);
+  --r-l: var(--radius); --r: var(--radius-control); --r-s: var(--radius-small); --pop: var(--shadow-surface);
+  --on: var(--primary-foreground); --on-bad: var(--destructive-foreground); --on-tip: var(--card); --on-2: var(--ink-3); --on-soft: var(--accent); --on-line: var(--line-strong);
+  --sel: var(--accent); --bad-line: color-mix(in srgb, var(--destructive) 55%, var(--card)); --bad-2: color-mix(in srgb, var(--destructive) 86%, var(--foreground)); --bad-tint: var(--card);
+  --line-h: var(--control-border); --chip: var(--raised); --chip-2: var(--raised); --sub: var(--muted); --sub-2: var(--raised); --av: var(--accent);
+  --c-ok: var(--sign-ok); --c-wait: var(--sign-info); --c-old: var(--sign-wait); --c-bad: var(--sign-bad); --c-draf: var(--sign-draft); --c-none: var(--line-strong);
+  --sg-0: var(--sign-none); --track: var(--track-line); --track-2: var(--line-strong); --field: var(--control-border); --ph: var(--muted-foreground);
+  --dim: var(--muted-foreground); --dim-2: var(--line-strong); --off: var(--control-border); --knob: var(--card); --new: var(--note-surface); --new-2: var(--accent); --stage: var(--desk);
+  --cmp-no: var(--error-surface); --cmp-yes: var(--success-surface); --own-line: transparent; --bar-c: var(--chart-1); --s-1: var(--chart-1);
+  --s-2: var(--chart-2); --s-3: var(--chart-3); --s-4: var(--chart-4);
+  --sb-ink: var(--sidebar-accent-foreground); --sb-ink-2: var(--sidebar-foreground); --sb-ink-3: var(--sidebar-quiet); --sb-warn: var(--gold);
+  --sb-hover: color-mix(in srgb, var(--sidebar-foreground) 10%, transparent); --sb-on: var(--sidebar-accent); --sb-me: transparent; --sb-scroll: var(--sidebar-line);
+  --sb-field: var(--sidebar-quiet); --sb-line: var(--sidebar-line);
+  --halo: color-mix(in srgb, var(--ring) 22%, transparent); --halo-2: color-mix(in srgb, var(--ring) 14%, transparent); --halo-3: color-mix(in srgb, var(--foreground) 5%, transparent);
+  --stp-hover: var(--raised);
+  --sh-1: var(--shadow-card); --sh-card: var(--shadow-card); --sh-dlg: var(--shadow-surface); --sh-up: 0 -4px 16px -4px rgb(0 0 0 / .2); --sh-side: none; --sk-1: var(--raised-2);
+  --w450: 400; --w550: 500; --w650: 600; --w700: 600; --w800: 600;
+  --g3: var(--space-4); --g5: var(--space-4); --g6: var(--space-8); --g7: var(--space-8); --g9: var(--space-8); --g10: var(--space-8); --g11: var(--space-12);
+  --g13: var(--space-12); --g14: var(--space-16); --g15: var(--space-16); --g18: var(--space-16); --g20: var(--space-16); --g22: var(--space-24);
+  --p3: var(--space-4); --p5: var(--space-4); --p6: var(--space-4); --p7: var(--space-8); --p9: var(--space-8); --p10: var(--space-8); --p11: var(--space-12);
+  --p13: var(--space-12); --p14: var(--space-16); --p15: var(--space-16); --p18: var(--space-16); --p20: var(--space-16); --p22: var(--space-24);
+  --gap: 16px; --pad: 24px; color-scheme: light; font-family: var(--font-sans); letter-spacing: var(--letter-spacing);
+}
+.ringkas[data-tema="gelap"] { --hover: #202f42; color-scheme: dark; }
+@media (max-width: 640px) { .ringkas { --pad: 16px; } }
+.ringkas :is(h1, h2, h3, h4, .brand b, .sw-n b, .mtr b) { letter-spacing: var(--letter-spacing); }
+.ringkas .key { font-family: var(--font-mono); }
+:where(.ringkas) :where(b, strong, th) { font-weight: 600; }
+.ringkas .trd em { color: var(--accent-foreground); }
+.ringkas :is(.rng-p button[aria-pressed=true], .done > * > .stp-n, .selesai > button .wp-m) { color: var(--accent-foreground); }
+.ringkas .set-n .find .in { border-color: var(--sidebar-quiet); background: var(--sidebar-border); color: var(--sidebar-accent-foreground); }
+.ringkas .set-n .find .i { color: var(--sidebar-quiet); }
+.ringkas .set-n .find .in::placeholder { color: var(--sidebar-quiet); }
+.ringkas kbd { font-family: inherit; font-weight: 500; }
+.ringkas[data-tema="gelap"] .sel {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23c4d0dd' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+.ringkas .bar .sel { width: calc-size(auto, size + 4px); }
+.ringkas .card { box-shadow: var(--shadow-card); }
+.ringkas .btn:not(.btn-t, .btn-p, .btn-dp) { box-shadow: var(--shadow-card); }
+.ringkas .btn-dp { background: var(--destructive); border-color: var(--destructive); }
+.ringkas .ib .n { background: var(--destructive); }
+.ringkas dialog.dlg { border-radius: 8px; border: 1px solid var(--border); }
+.ringkas .tip { background: var(--foreground); }
+.ringkas .side { background: var(--sidebar); color: var(--sidebar-foreground); border-right: 1px solid var(--sidebar-border); }
+.ringkas .side > .brand { border-bottom: 1px solid var(--sidebar-line); }
+.ringkas :is(.brand, .me), .ringkas .nav .set-back { color: var(--sidebar-accent-foreground); }
+.ringkas .nav h2 { color: var(--sidebar-quiet); }
+.ringkas .nav a { position: relative; color: var(--sidebar-foreground); }
+.ringkas .nav a .i { color: var(--sidebar-quiet); }
+.ringkas .nav a:hover, .ringkas .nav a:hover .i { color: var(--sidebar-accent-foreground); }
+.ringkas .nav a[aria-current=page]:is(*, :hover) { background: var(--sidebar-accent); color: var(--sidebar-accent-foreground); font-weight: 600; }
+.ringkas .nav a[aria-current=page]::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px; border-radius: 0 3px 3px 0; background: var(--gold); }
+.ringkas .nav a[aria-current=page] .i { color: var(--gold); }
+.ringkas .nav .cnt { background: var(--sidebar-count); color: #fff; }
+.ringkas .nav a[aria-current=page] .cnt { background: var(--gold); color: #1d2634; }
+.ringkas .nav .sep { height: 1px; margin: 8px; background: var(--sidebar-line); }
+.ringkas :is(.nav, .brand, .me, .fold):is(:focus-visible, :has(:focus-visible)) { outline-color: var(--sidebar-ring); }
+.ringkas .nav :focus-visible { outline-color: var(--sidebar-ring); }
+.ringkas .me { border-top: 1px solid var(--sidebar-line); }
+.ringkas .me small { color: var(--sidebar-quiet); }
+.ringkas .fold.fold:is(:hover, :focus-visible) { color: var(--sidebar-accent-foreground); }
+.ringkas .a4 {
+  --ink: #1c2a39; --ink-2: #465768; --ink-3: #596a7a; --paper: #fff; --line: #d9e1e9; --navy: #344d67; --navy-soft: #e8eef4; --navy-3: #22344a; --new: #f3f8fd;
+  color: #1c2a39; color-scheme: light;
+}
+.ringkas .a4 .pb { font-family: var(--font-sans); }

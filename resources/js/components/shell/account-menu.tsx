@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { ChevronsUpDown, LogOut } from 'lucide-react';
+import { ChevronsUpDown, LogOut, Search } from 'lucide-react';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -8,9 +8,9 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar';
+import { useSidebar } from '@/components/ui/sidebar';
+import { requestOpenSearch } from '@/hooks/use-search-dialog';
 import { useInitials } from '@/hooks/use-initials';
-import { useIsMobile } from '@/hooks/use-mobile';
 import { actions } from '@/lib/actions';
 import { accountNav, visibleEntries } from '@/lib/navigation';
 import { logout } from '@/routes';
@@ -18,8 +18,7 @@ import { logout } from '@/routes';
 /** The account block at the foot of the sidebar, the rail and the phone drawer (docs/05-FLOWS.md §1). */
 export function AccountMenu() {
     const { auth, companies } = usePage().props;
-    const { state, setOpenMobile } = useSidebar();
-    const isMobile = useIsMobile();
+    const { state, setOpenMobile, isMobile } = useSidebar();
     const getInitials = useInitials();
 
     if (!auth.user) {
@@ -30,68 +29,70 @@ export function AccountMenu() {
     const entries = visibleEntries(accountNav, auth, companies);
 
     return (
-        <SidebarMenu>
-            <SidebarMenuItem>
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <SidebarMenuButton
-                            size="lg"
-                            className="data-[state=open]:bg-sidebar-accent"
-                            data-test="account-menu"
-                        >
-                            <span
-                                aria-hidden="true"
-                                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground"
-                            >
-                                {getInitials(auth.user.name)}
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <button className="me" type="button" data-test="account-menu" aria-label={'Akun ' + auth.user.name}>
+                    <span className="av" aria-hidden>
+                        {getInitials(auth.user.name)}
+                    </span>
+                    {(isMobile || state === 'expanded') && (
+                        <>
+                            <span className="grow">
+                                <b className="clip">{auth.user.name}</b>
+                                <small className="clip">{auth.user.role_label}</small>
                             </span>
-                            <span className="grid min-w-0 flex-1 text-left text-sm leading-tight">
-                                <span className="truncate font-medium">{auth.user.name}</span>
-                                <span className="truncate text-xs text-muted-foreground">{auth.user.role_label}</span>
-                            </span>
-                            <ChevronsUpDown className="ml-auto size-4" aria-hidden="true" />
-                        </SidebarMenuButton>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent
-                        className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
-                        align="end"
-                        side={isMobile ? 'top' : state === 'collapsed' ? 'right' : 'top'}
+                            <ChevronsUpDown className="i i-s" aria-hidden />
+                        </>
+                    )}
+                </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="v3-account" align="start" side="top" sideOffset={6} collisionPadding={16}>
+                <DropdownMenuLabel className="account-identity">
+                    <span className="av" aria-hidden>
+                        {getInitials(auth.user.name)}
+                    </span>
+                    <span className="min-w-0">
+                        <span className="block truncate font-medium">{auth.user.name}</span>
+                        <span className="block truncate text-xs text-muted-foreground" data-test="role-label">
+                            {auth.user.role_label}
+                        </span>
+                        <span className="block truncate text-xs text-muted-foreground">{auth.user.email}</span>
+                    </span>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                    onSelect={() => {
+                        close();
+                        window.setTimeout(() => requestOpenSearch(false), 0);
+                    }}
+                >
+                    <Search aria-hidden /> Pencarian cepat
+                </DropdownMenuItem>
+                {entries.map((entry) => (
+                    <DropdownMenuItem key={entry.title} asChild>
+                        <Link href={entry.href} prefetch onClick={close} className="w-full cursor-pointer">
+                            <entry.icon aria-hidden="true" />
+                            {entry.title}
+                        </Link>
+                    </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                    <Link
+                        href={logout()}
+                        as="button"
+                        className="w-full cursor-pointer"
+                        data-action="A-AUTH-03"
+                        onClick={() => {
+                            close();
+                            router.flushAll();
+                        }}
                     >
-                        <DropdownMenuLabel className="font-normal">
-                            <span className="block truncate font-medium">{auth.user.name}</span>
-                            <span className="block truncate text-xs text-muted-foreground" data-test="role-label">
-                                {auth.user.role_label}
-                            </span>
-                            <span className="block truncate text-xs text-muted-foreground">{auth.user.email}</span>
-                        </DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        {entries.map((entry) => (
-                            <DropdownMenuItem key={entry.title} asChild>
-                                <Link href={entry.href} prefetch onClick={close} className="w-full cursor-pointer">
-                                    <entry.icon aria-hidden="true" />
-                                    {entry.title}
-                                </Link>
-                            </DropdownMenuItem>
-                        ))}
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem asChild>
-                            <Link
-                                href={logout()}
-                                as="button"
-                                className="w-full cursor-pointer"
-                                data-action="A-AUTH-03"
-                                onClick={() => {
-                                    close();
-                                    router.flushAll();
-                                }}
-                            >
-                                <LogOut aria-hidden="true" />
-                                {actions['A-AUTH-03'].label}
-                            </Link>
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            </SidebarMenuItem>
-        </SidebarMenu>
+                        <LogOut aria-hidden="true" />
+                        {actions['A-AUTH-03'].label}
+                    </Link>
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 }

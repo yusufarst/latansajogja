@@ -92,6 +92,11 @@ export default function CountReview({
                     <span className="text-sm" data-test="review-counts">
                         {decrease} berkurang · {increase} bertambah
                     </span>
+                    {canSeeCosts && totalValue === null && lines.some((line) => line.cost_incomplete) && (
+                        <span className="text-muted-foreground">
+                            Nilai selisih belum tersedia. Biaya barang belum lengkap.
+                        </span>
+                    )}
                     {canSeeCosts && totalValue !== null && lines.length > 0 && (
                         <span className="text-sm font-medium tabular-nums" data-test="review-total">
                             Nilai selisih {signedRupiah(totalValue, formatRupiah)}
@@ -234,7 +239,7 @@ export default function CountReview({
                                     </TableCell>
                                     {canSeeCosts && (
                                         <TableCell className="text-right whitespace-nowrap tabular-nums">
-                                            {line.value === null ? '' : signedRupiah(line.value, formatRupiah)}
+                                            {line.value === null ? '—' : signedRupiah(line.value, formatRupiah)}
                                         </TableCell>
                                     )}
                                 </TableRow>

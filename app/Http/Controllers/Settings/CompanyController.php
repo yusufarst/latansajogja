@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Domain\Documents\DocumentProfiles;
 use App\Domain\Numbering\DocumentNumber;
 use App\Exceptions\StaleVersion;
 use App\Http\Controllers\Controller;
@@ -46,6 +47,7 @@ class CompanyController extends Controller
         $imagesAllowed = (bool) config('app.signature_images_allowed');
 
         return Inertia::render('settings/companies/show', [
+            'studio' => DocumentProfiles::studio($company, $request->user()),
             'company' => [
                 ...$company->only(['id', 'code', 'legal_name', 'legal_form', 'address', 'city', 'phone', 'email', 'npwp', 'nib',
                     'payment_terms_text', 'due_days', 'quotation_validity_days', 'po_title', 'stock_negative_allowed', 'is_active', 'version']),

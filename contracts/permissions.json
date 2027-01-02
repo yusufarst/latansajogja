@@ -222,7 +222,7 @@
     },
     {
       "id": "VR-03",
-      "rule": "Purchase prices, unit costs, stock values, costs and the last purchase price are omitted from server responses for users without purchases.manage; profit figures are omitted without reports.profit."
+      "rule": "Purchase prices, unit costs, stock values, costs and the last purchase price are omitted from server responses for users without purchases.manage, and so are the files that prove a supplier payment or a project cost (404 by URL, absent from lists, no file name in the project history); profit figures are omitted without reports.profit."
     },
     {
       "id": "VR-04",

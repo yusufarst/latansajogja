@@ -25,6 +25,7 @@ use App\Support\BusinessDate;
 use App\Support\CompanyFilter;
 use App\Support\Copy;
 use App\Support\Listing;
+use App\Support\ProjectNavigation;
 use App\Support\Tx;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Eloquent\Builder;
@@ -132,6 +133,8 @@ class PurchaseController extends Controller
             $project = null;
         }
 
+        ProjectNavigation::activate($request, $project);
+
         return Inertia::render('purchases/show', [
             'purchase' => null,
             'prefill' => [
@@ -197,6 +200,8 @@ class PurchaseController extends Controller
         $po = self::purchaseOrder($purchase);
         $received = Receiving::received($purchase->id);
         $cancelled = $purchase->status === 'cancelled';
+
+        ProjectNavigation::activate($request, $purchase->project);
 
         return Inertia::render('purchases/show', [
             'purchase' => [

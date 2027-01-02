@@ -92,6 +92,8 @@ return [
 
         'pgsql' => [
             'driver' => 'pgsql',
+            // Framework timestamps are bound without an offset. Business dates remain WIB.
+            'timezone' => 'UTC',
             'url' => env('DB_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '5432'),
@@ -112,6 +114,8 @@ return [
         */
         'migrator' => [
             'driver' => 'pgsql',
+            // Framework timestamps are bound without an offset. Business dates remain WIB.
+            'timezone' => 'UTC',
             'url' => null,
             'host' => env('DB_MIGRATOR_HOST', env('DB_HOST', '127.0.0.1')),
             'port' => env('DB_MIGRATOR_PORT', env('DB_PORT', '5432')),
@@ -132,6 +136,8 @@ return [
         */
         'backup' => [
             'driver' => 'pgsql',
+            // Framework timestamps are bound without an offset. Business dates remain WIB.
+            'timezone' => 'UTC',
             'url' => null,
             'host' => env('DB_BACKUP_HOST', env('DB_HOST', '127.0.0.1')),
             'port' => env('DB_BACKUP_PORT', env('DB_PORT', '5432')),
@@ -152,6 +158,8 @@ return [
         */
         'recovery' => [
             'driver' => 'pgsql',
+            // Framework timestamps are bound without an offset. Business dates remain WIB.
+            'timezone' => 'UTC',
             'url' => null,
             'host' => env('DB_RECOVERY_HOST', env('DB_HOST', '127.0.0.1')),
             'port' => env('DB_RECOVERY_PORT', env('DB_PORT', '5432')),

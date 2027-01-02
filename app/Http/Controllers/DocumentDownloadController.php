@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Documents\DocumentPdf;
+use App\Domain\Documents\SignedFiles;
 use App\Models\Document;
 use App\Support\Activity;
 use Illuminate\Support\Facades\Log;
@@ -18,6 +19,9 @@ class DocumentDownloadController extends Controller
 {
     public function __invoke(Document $document, DocumentPdf $pdf): Response
     {
+        if (request()->has('signed')) {
+            return SignedFiles::download($document, request()->integer('signed'), request()->boolean('inline'));
+        }
         if ($document->isDraft()) {
             $bytes = $pdf->draft($document, $document->type()->builder()->build($document));
         } else {

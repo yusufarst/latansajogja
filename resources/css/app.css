@@ -1,8 +1,12 @@
+/* The frozen compact foundation supplies the components. Workspace bindings supersede older utility defaults. */
+@layer theme, base, native, components, utilities;
 @import 'tailwindcss';
 @import 'tw-animate-css';
-@import '@fontsource-variable/inter';
-@import './tokens.css';
-@import './brand.css';
+@import './tokens.css' layer(theme);
+@import './brand.css' layer(theme);
+@import './native/integration/native.css' layer(native);
+@import './workspace.css';
+@import './controls.css';
 
 @source '../views';
 
@@ -10,11 +14,11 @@
 :root {
     --card-foreground: var(--foreground);
     --popover-foreground: var(--foreground);
-    --sidebar-accent-foreground: var(--foreground);
+    --sidebar-accent-foreground: var(--primary-foreground);
 }
 
 @theme inline {
-    --font-sans: 'Inter Variable', system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
+    --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
 
     --radius-sm: 4px;
     --radius-md: 6px;

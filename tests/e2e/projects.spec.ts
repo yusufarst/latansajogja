@@ -1,3 +1,4 @@
+import { finishNewProject } from './project-wizard';
 import { expect, test } from '@playwright/test';
 import type { Page, TestInfo } from '@playwright/test';
 import { actions } from '../../resources/js/lib/actions';
@@ -48,7 +49,7 @@ async function createProject(page: Page, title: string, company = 'C001', client
         .first()
         .click();
     await dialog.getByLabel('Nama pekerjaan').fill(title);
-    await dialog.getByRole('button', { name: 'Buat proyek' }).click();
+    await finishNewProject(dialog);
     await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
 
@@ -117,8 +118,8 @@ test.describe('T-PRJ-01 Semua proyek and Proyek baru', () => {
         await page.locator('[data-test="add-project"]').click();
         const dialog = page.getByRole('dialog');
         await expect(dialog.getByRole('heading', { name: 'Buat proyek' })).toBeVisible();
-        const submit = dialog.getByRole('button', { name: 'Buat proyek' });
-        await expect(submit).toBeDisabled();
+        await expect(dialog.getByRole('button', { name: 'Lanjutkan', exact: true })).toBeDisabled();
+        await expect(dialog.getByRole('button', { name: 'Buat proyek', exact: true })).toHaveCount(0);
 
         await dialog.getByLabel('PT/CV').click();
         await page.getByRole('option', { name: /^C001/ }).click();
@@ -134,7 +135,7 @@ test.describe('T-PRJ-01 Semua proyek and Proyek baru', () => {
         await expectNoAxeViolations(page);
         await snap(page, testInfo, 'proyek-baru');
 
-        await submit.click();
+        await finishNewProject(dialog);
         await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
         await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
         await expect(page.locator('[data-test="project-number"]')).toHaveText(/^C001-\d{4}-\d{3}$/);
@@ -148,10 +149,7 @@ test.describe('T-PRJ-01 Semua proyek and Proyek baru', () => {
     }) => {
         await page.goto('/dashboard');
         if (test.info().project.name === 'phone') {
-            await page
-                .getByRole('navigation', { name: 'Navigasi bawah' })
-                .getByRole('button', { name: 'Menu' })
-                .click();
+            await page.getByRole('button', { name: 'Buka menu', exact: true }).click();
             const drawer = page.getByRole('dialog');
             await expect(drawer.getByRole('link', { name: 'Semua proyek' })).toBeVisible();
             await drawer.locator('[data-test="nav-new-project"]').click();
@@ -165,10 +163,8 @@ test.describe('T-PRJ-01 Semua proyek and Proyek baru', () => {
         await expect(page).toHaveURL(/\/dashboard$/);
         if (test.info().project.name === 'phone') {
             await expect.poll(() => page.evaluate(() => document.body.style.pointerEvents)).not.toBe('none');
-            await page
-                .getByRole('navigation', { name: 'Navigasi bawah' })
-                .getByRole('link', { name: 'Proyek' })
-                .click();
+            await page.getByRole('button', { name: 'Buka menu' }).click();
+            await page.getByRole('dialog').getByRole('link', { name: 'Semua proyek' }).click();
             await expect(page).toHaveURL(/\/projects$/);
         }
     });
@@ -256,9 +252,7 @@ test.describe('T-PRJ-01 Semua proyek and Proyek baru', () => {
             await expectNoAxeViolations(adminPage);
 
             if (testInfo.project.name === 'phone') {
-                const menuButton = adminPage
-                    .getByRole('navigation', { name: 'Navigasi bawah' })
-                    .getByRole('button', { name: 'Menu' });
+                const menuButton = adminPage.getByRole('button', { name: 'Buka menu', exact: true });
                 await menuButton.click();
                 await expect(adminPage.locator('[data-test="nav-new-project"]:visible')).toBeDisabled();
                 await expect(adminPage.locator('[data-test="nav-new-project-reason"]:visible')).toContainText(

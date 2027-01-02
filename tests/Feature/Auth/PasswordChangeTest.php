@@ -20,7 +20,8 @@ test('a user who must change the password is sent to S-03 from every route excep
         $this->get($uri)->assertRedirect('/account/password/new');
     }
     $this->put('/settings/password', [])->assertRedirect('/account/password/new');
-    $this->get('/account/password/new')->assertOk()->assertInertia(fn ($page) => $page->component('auth/new-password'));
+    $this->get('/account/password/new')->assertOk()->assertInertia(fn ($page) => $page->component('auth/new-password')
+        ->where('auth.capabilities', [])->where('companies', [])->where('workspace.recent', [])->where('companyFilter', null));
     $this->post('/logout')->assertRedirect('/');
 })->group('T-AUTH-03');
 

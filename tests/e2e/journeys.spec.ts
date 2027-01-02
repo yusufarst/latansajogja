@@ -1,3 +1,4 @@
+import { finishNewProject } from './project-wizard';
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import {
@@ -57,7 +58,7 @@ test.describe('J2 and J3 a job, its items and its quotation', () => {
         await expect(dialog).toBeVisible();
         await expect(page).toHaveURL(/\/dashboard$/);
 
-        // Step 1 of 2: perusahaan, klien, unit, PIC, nama pekerjaan and kanal.
+        // Project identity, optional lines and review with a single save. Choose perusahaan, klien, unit, PIC, nama pekerjaan and kanal.
         await dialog.getByLabel('PT/CV').click();
         await page.getByRole('option', { name: new RegExp(`^${COMPANY}`) }).click();
         await dialog.getByLabel('Klien').fill(CLIENT);
@@ -73,7 +74,7 @@ test.describe('J2 and J3 a job, its items and its quotation', () => {
         await expect(dialog.getByRole('radio', { name: 'Reguler' })).toBeChecked();
         await dialog.getByRole('radio', { name: 'SIPLah' }).check();
         await dialog.getByRole('radio', { name: 'Reguler' }).check();
-        await dialog.getByRole('button', { name: 'Buat proyek' }).click();
+        await finishNewProject(dialog);
         await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
         await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
         const id = Number(/projects\/(\d+)\//.exec(page.url())![1]);

@@ -1,3 +1,4 @@
+import { finishNewProject } from './project-wizard';
 import { expect, test } from '@playwright/test';
 import type { Locator, Page, TestInfo } from '@playwright/test';
 import {
@@ -258,7 +259,7 @@ test.describe('T-DLV-01 Surat Jalan', () => {
             .first()
             .click();
         await dialog.getByLabel('Nama pekerjaan').fill(unique(testInfo, 'Serah terima'));
-        await dialog.getByRole('button', { name: 'Buat proyek' }).click();
+        await finishNewProject(dialog);
         await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
         const id = Number(/projects\/(\d+)\//.exec(page.url())![1]);
         await addGridItem(page, 'J000001', 0, 1);

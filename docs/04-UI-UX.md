@@ -1,10 +1,30 @@
 # 04 — UI/UX (mobile-first, novice-first)
 
+## HTML-first integration · 2027-01-02
+
+The Owner selected the corrected Corporate Petrol baseline `LATANSA-HTML-V3-20270102.2`, archived in the coordination workspace with `manifes-jogja.json`. It incorporates PALAPA R5 visual behavior plus OV-01 through OV-11. Apply these decisions ahead of older M1, navy and Antigravity references. Preserve the compact 232/56 px sidebar, Inter and JetBrains Mono, icons, density, field states, anchored company and account menus, native date and period controls, single project workspace, right-hand document picker, A4 stages, mobile commands and table actions.
+
+For each changed family inspect the rendered PALAPA reference, the matching frozen state and the authenticated Laravel view at comparable phone, tablet and desktop widths. Exercise the action as well as the visible state. Capture affected states and correct clipping, overlaps, wrapped commands and inaccessible controls. Keep existing Inertia form, response and policy contracts where compatible. The HTML fixture store, local authentication and issuance behavior are excluded from application assets. The current authorization permits automated checks to replace a waiting step. It does not constitute personal visual acceptance.
+
+**Current visual precedence · COMMON-STANDARD 2.2.0 §0.5**
+
+Visual decisions follow this order, from highest priority to lowest. Only the visual layer is affected.
+
+1. Current explicit Owner decisions.
+2. The actual local `C:\Projects\PALAPA-UNY\docs\prototype-r5\index.html`, frozen `final-rev16-3`, its current dependencies and rendered behavior.
+3. Verified reusable PALAPA-derived components and applicable design skills.
+4. Product-specific visual and usability needs.
+5. Historical Latansa styling only where compatible.
+
+Preserve M1 functionality, permissions, business rules, authentication, data integrity and accessibility. Replace conflicting legacy presentation, including earlier production layouts, tokens and component defaults. `m0-native` is a provisional implementation resource. The local reference remains read-only. Never transfer institutional content, branding, templates, credentials, authority or known defects. Executive Bronze and Corporate Petrol remain distinct. Final visual approval is pending. No production release is authorized.
+
 Status: PROPOSED for owner review · Updated: 2026-12-05 (owner visual revision of 2026-12-04: app shell with sidebar and rail, *Pencarian cepat*, owner dashboard with comparisons, split-screen sign-in; owner correction of 2026-12-05: role labels and start pages, *Proyek › Proyek baru*, an identity of its own, interactive preview; conforms to COMMON-STANDARD 1.4.1 §5–§9, §13.3) · Technical text in English, UI copy in Indonesian
 
 This document owns Latansa Jogja's users, jobs, journeys, screen inventory, phone-first wireframes, app-specific interaction rules (including the scanner results IS-08, IS-10, IS-12 and IS-16 and the list of commit actions), status vocabulary, copy and the DesainPakeAI briefs. Everything both Latansa apps share — breakpoints, navigation, component patterns, formats, accessibility rules A11Y-01…A11Y-12, the Corporate Navy tokens, typography, motion, scanning (IS, CS) and printing — is [COMMON-STANDARD §5–§9][cs5] and is linked here, never copied. Business rules are in [01-PRODUCT](01-PRODUCT.md); document content in [09-DOCUMENTS](09-DOCUMENTS.md); the sitemap, flows and state machines in [05-FLOWS](05-FLOWS.md). Exact labels, confirmations, page routes and keyboard shortcuts come from [`contracts/actions.json`](../contracts/actions.json).
 
 > Evidence note. Evidence used: the owner's original brief, the owner's recorded reviews of the legacy MultipleCorp prototypes and build (October–November 2026, read-only), the V2 master prompt and the owner's final directive (mobile first, purchasing, stock, scanners). **No real Excel template, real user observation or usability test was available.** Current-state journeys are *simulated*; step counts are design targets to verify in UAT ([06-TEST-SECURITY](06-TEST-SECURITY.md#uat-script)).
+
+**M1 implementation, 2027-01-02 WIB.** The provisional `m0-native` foundation is reusable only where compatible with §0.4 above. The compact shell, local fonts, email sign-in and Corporate Petrol identity supersede the older visual references below. The project list exposes creation to authorized users. The sidebar shows the current workspace and permitted recent projects. The active stage, *Cek kesiapan*, *Ringkasan proyek* and document field panel use one project context. Navigation preserves server scope and approval rules. Mobile PDF viewing supports fit to width and page selection.
 
 ## 1. Users and their real jobs
 
@@ -272,7 +292,7 @@ Admin Operasional on a phone — the queue first; each row names the step and op
 │ Terlambat dibayar                    │
 │  Catat pembayaran                  › │
 │  C001-2026-009 · SMA Negeri Contoh   │
-│  Rp 4.850.000 · lewat 41 hari        │
+│  lewat 41 hari                       │
 │ ──────────────────────────────────── │
 │ Siap ditagihkan                      │
 │  Tandai sudah ditagihkan           › │
@@ -337,7 +357,7 @@ Owner on a phone — four figures with their comparisons, then what needs attent
 - **Order.** Below 1024 px: figures, *Perlu perhatian* and *Proyek perlu tindak lanjut* first, then the chart, *Tahap proyek*, *Aktivitas terbaru* and the figures per company. From 1024 px the first viewport holds the strip, the chart (8 of 12 columns) and *Perlu perhatian* (4 of 12); projects, stages and activity follow, then the per-company table when all companies are shown.
 - **States:** loading (skeleton after 300 ms), a company without projects (the setup checklist), and failed (*Gagal memuat data. Coba lagi.*). First run: Admin Operasional sees **Proyek baru**; the Owner sees the setup checklist (J1) until it is complete.
 - **Lists of the owner's page.** *Perlu perhatian* lines are, in this order and only when their count is above zero: overdue invoices (count and amount, → *Tagihan* with *Terlambat*), overdue opening receivables (*{n} piutang awal terlambat*, count and amount, → *Piutang awal* with *Terlambat*; the invoice line keeps the invoices only), invoices ready to bill (→ *Tagihan* with *Belum ditagihkan*), Surat Jalan blocked by stock, stock counts waiting for the owner and products with an incomplete cost (*HPP belum lengkap*); with nothing to show the block says *Tidak ada yang perlu perhatian*. After them come the system lines from `system_runs` (S15; [05-FLOWS §6](05-FLOWS.md#6-failure-and-recovery-matrix)): *Cadangan terakhir gagal* when the newest backup run failed or, in production only, *Belum ada cadangan dalam 26 jam terakhir*; then, for each of *Migrasi database*, *Pemeriksaan integritas*, *Pembersihan berkas* and *Salinan eksternal otomatis* whose newest finished run failed, one line *{tugas} terakhir gagal*. A system line is plain text that opens no list (the operator acts on the server), and it disappears when a later run succeeds. The backup module (S20) adds lines that the owner can act on, each a link to S-76, after those: in production *Belum ada salinan eksternal yang dikonfirmasi* or *Salinan eksternal terakhir {n} hari lalu* (older than 7 days) and *Ruang disk cadangan menipis: sisa {n}*; in every environment *Pemulihan perlu tindakan operator* and *Pemulihan menunggu penutupan*. The missing recovery key is not a line here: it is the first reason on S-76 and, until it exists, no backup is expected. *Proyek perlu tindak lanjut* lists the running projects whose last change is the oldest (5 rows, then *Lihat semua*); *Tahap proyek* counts open projects by the stage of their next step; *Aktivitas terbaru* shows the last 8 activity entries in scope. The setup checklist, *Aktivitas terbaru* and the per-company table are owner-only. *Nilai ditagih* and *Uang masuk* open the invoice list (S-40 has no date filter, so the period itself is not carried over).
-- **Admin money panel:** with `reports.view` the Admin Operasional page adds a small panel with *Piutang*, its *Terlambat* part and *Uang masuk* of the period, from the same sources as the owner's strip; without it the response carries no money at all.
+- **Admin money panel:** with `reports.view` the Admin Operasional page adds a small panel with *Piutang*, its *Terlambat* part and *Uang masuk* of the period, from the same sources as the owner's strip, and the late projects of the queue carry their overdue amount (*Rp 4.850.000 · lewat 41 hari*); without it the response carries no money at all.
 - **Admin Operasional queue counts:** above the queue, one divided row of counts at every width: *Terlambat dibayar, Siap ditagihkan, Dokumen, Barang belum diterima, Belum dikonfirmasi*. Each count moves focus to its group; a group without rows shows *Tidak ada* and is inactive. Counts are numbers of items, never money.
 - **Admin Operasional on desktop:** the page action **Proyek baru** (`projects.manage`). From 1024 px the queue is a list with the step's button at the row end (8 of 12 columns) beside *Proyek berjalan*, ordered by last change (4 of 12). No money figures without `reports.view`, and never the Owner's strip or chart: each role lands on its own page.
 

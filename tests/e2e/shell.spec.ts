@@ -33,10 +33,7 @@ test.describe('T-UI-01 sign-in', () => {
     test('T-UI-01 Keluar ends the session', async ({ page }, testInfo) => {
         await signIn(page);
         if (testInfo.project.name === 'phone') {
-            await page
-                .getByRole('navigation', { name: 'Navigasi bawah' })
-                .getByRole('button', { name: 'Menu' })
-                .click();
+            await page.getByRole('button', { name: 'Buka menu', exact: true }).click();
         }
         await page.locator('[data-test="account-menu"]:visible').click();
         await page.getByRole('menuitem', { name: 'Keluar' }).click();
@@ -53,10 +50,12 @@ test.describe('T-UI-01 the application shell', () => {
         await expect(page.getByRole('heading', { level: 1, name: 'Beranda' })).toBeVisible();
 
         if (testInfo.project.name === 'phone') {
-            const bottom = page.getByRole('navigation', { name: 'Navigasi bawah' });
-            await expect(bottom).toBeVisible();
-            await expect(bottom.getByRole('link', { name: 'Beranda' })).toHaveAttribute('aria-current', 'page');
-            await bottom.getByRole('button', { name: 'Menu' }).click();
+            await expect(page.getByRole('navigation', { name: 'Navigasi bawah' })).toHaveCount(0);
+            await page.getByRole('button', { name: 'Buka menu' }).click();
+            await expect(page.getByRole('dialog').getByRole('link', { name: 'Beranda' })).toHaveAttribute(
+                'aria-current',
+                'page',
+            );
             await expect(page.getByRole('dialog').getByRole('link', { name: 'Beranda' })).toBeVisible();
             await page.keyboard.press('Escape');
         } else {

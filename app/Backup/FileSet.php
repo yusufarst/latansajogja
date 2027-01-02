@@ -25,6 +25,12 @@ final class FileSet
         foreach ($db->select('select path, sha256 as sha from attachments') as $row) {
             $files[$row->path] = $row->sha;
         }
+        // A recovery check may be reading a snapshot predating the introduction of signed versions.
+        if ($db->selectOne("select to_regclass('issued_document_files') as relation")->relation !== null) {
+            foreach ($db->select('select path, sha256 as sha from issued_document_files') as $row) {
+                $files[$row->path] = $row->sha;
+            }
+        }
         foreach ($db->select('select distinct photo_sha256 as sha from products where photo_sha256 is not null') as $row) {
             $files[ProductPhotos::path($row->sha, 'full')] = $row->sha;
             $files[ProductPhotos::path($row->sha, 'thumb')] = null;

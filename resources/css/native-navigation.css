@@ -1,0 +1,130 @@
+/* Native mobile frame shared with the project menu and company drawer. */
+.ringkas .shell .lj-home-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: var(--space-12, 12px);
+}
+.ringkas [data-slot='sheet-content'].native-drawer {
+    display: flex;
+    flex-direction: column;
+    width: min(290px, 88vw);
+    max-width: none;
+}
+.ringkas .native-drawer > .side {
+    display: flex;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+.ringkas .native-drawer > .side > .nav {
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+.ringkas .shell .lj-phone .top-l {
+    min-width: 0;
+}
+.ringkas .shell .lj-phone .top-r {
+    flex: none;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+.ringkas .shell .lj-phone .burger,
+.ringkas .workspace-context .mobile-project-menu {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+}
+.ringkas .lj-phone .ib.native-attention {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+}
+.ringkas .lj-phone .native-attention .native-count {
+    background: var(--error);
+}
+@media (min-width: 901px) {
+    .ringkas .shell .workspace-context .mobile-project-menu {
+        display: none;
+    }
+}
+@media (max-width: 900px) {
+    .ringkas .shell:has(.lj-phone),
+    .ringkas .shell:has(.workspace-context) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .ringkas .shell .top.lj-phone.finds {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+    }
+    .ringkas .shell .top.lj-phone.bare {
+        display: flex;
+        height: var(--bar);
+        min-height: var(--bar);
+        margin-bottom: 0;
+        align-items: center;
+        justify-content: space-between;
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+        pointer-events: auto;
+    }
+    .ringkas .shell .top.lj-phone.bare + .main:not(.flush) {
+        padding-top: var(--space-16, 16px);
+    }
+    .ringkas .shell .lj-phone .cmd {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+    .ringkas .shell .lj-phone .cmd :is(span, kbd) {
+        display: none;
+    }
+    .ringkas .shell .lj-phone .top-l h1.h {
+        margin: 0;
+        font-weight: 600;
+        font-size: 16px;
+        line-height: 1.4;
+    }
+    .ringkas .shell .top.workspace-context .mobile-project-menu,
+    .ringkas .shell .lj-phone .ib {
+        width: 44px;
+        height: 44px;
+    }
+    .ringkas .shell .top.workspace-context .top-l {
+        min-width: 0;
+    }
+    .ringkas .native-drawer .side .nav :is(a, button) {
+        min-height: 44px;
+    }
+}
+
+.ringkas .native-drawer > button.absolute {
+    top: 5px;
+    right: 4px;
+    display: inline-flex;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    color: var(--sidebar-foreground);
+    background: transparent;
+    opacity: 1;
+}
+.ringkas .native-drawer > button.absolute:hover {
+    background: var(--sidebar-accent);
+}
+.ringkas .native-drawer > button.absolute:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -4px;
+}

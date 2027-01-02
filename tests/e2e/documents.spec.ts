@@ -1,3 +1,4 @@
+import { finishNewProject } from './project-wizard';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { Page, TestInfo } from '@playwright/test';
@@ -34,7 +35,7 @@ async function createProjectWithItem(
         await page.getByRole('option', { name: unit }).click();
     }
     await dialog.getByLabel('Nama pekerjaan').fill(title);
-    await dialog.getByRole('button', { name: 'Buat proyek' }).click();
+    await finishNewProject(dialog);
     await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     const id = Number(/projects\/(\d+)\//.exec(page.url())![1]);

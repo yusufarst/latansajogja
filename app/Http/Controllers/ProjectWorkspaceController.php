@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Billing\BillingStage;
+use App\Domain\Billing\TaxEvidence;
 use App\Domain\Deliveries\DeliveryStage;
 use App\Domain\Documents\DriftDetector;
 use App\Domain\Documents\ProjectDocuments;
@@ -30,6 +31,7 @@ use App\Support\ActivityPresenter;
 use App\Support\Availability;
 use App\Support\BusinessDate;
 use App\Support\Listing;
+use App\Support\ProjectNavigation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -57,6 +59,8 @@ class ProjectWorkspaceController extends Controller
         $checks = $running ? CompletionChecks::for($project) : null;
         $passes = $checks !== null && CompletionChecks::passes($checks);
         $purchases = $user->hasCapability(Capability::PurchasesManage);
+
+        ProjectNavigation::activate($request, $project);
 
         return Inertia::render('projects/show', [
             'project' => [
@@ -130,14 +134,41 @@ class ProjectWorkspaceController extends Controller
                 'open_dialog' => $request->boolean('catat'),
             ] : null,
             'uploads' => $stage === 'order' ? [
-                'attachments' => self::attachments($project),
+                'attachments' => AttachmentController::listFor($project, $user),
                 'kinds' => Attachment::PROJECT_KINDS,
                 'referenced_kinds' => Attachment::REFERENCED_KINDS,
+                'tax_invoices' => TaxEvidence::invoices($project, $user),
             ] : null,
             'costs' => $stage === 'costs' ? self::costs($project) : null,
             'deliveries' => $stage === 'deliveries' ? DeliveryStage::for($project, $user) : null,
             'billing' => $stage === 'billing' ? [...BillingStage::for($project, $user), 'open_dialog' => $request->boolean('buat')] : null,
             'documents' => $stage === 'documents' ? ProjectDocuments::for($project, $user) : null,
+            // The panel on another stage fetches only the readiness projection, never document fields or prices.
+            'workDocuments' => Inertia::optional(function () use ($project, $user): array {
+                $view = ProjectDocuments::for($project, $user);
+
+                return [
+                    'project_id' => $project->id,
+                    'ready' => $view['summary']['ready'],
+                    'drafts' => $view['summary']['drafts'],
+                    'final' => $view['summary']['final'],
+                    'rows' => array_map(static function (array $row) use ($view): array {
+                        $document = $row['document'] ?? null;
+                        $create = $row['create'] ?? null;
+
+                        return [
+                            'key' => $row['key'],
+                            'label' => $row['label'],
+                            'context' => $row['context'] ?? null,
+                            'state' => $row['state_label'],
+                            'done' => ($document['status'] ?? null) === 'final',
+                            'required' => $view['pack']['saved'] && in_array($row['type'], $view['pack']['current']['types'], true),
+                            'reason' => $document['reason'] ?? $create['availability']['reason'] ?? null,
+                            'href' => $document['href'] ?? (($create['availability']['visible'] ?? false) ? ($create['href'] ?? null) : null),
+                        ];
+                    }, $view['rows']),
+                ];
+            }),
             'completion' => $stage === 'completion' ? CompletionStage::for($project, $checks, $request->boolean('selesaikan')) : null,
             'activity' => $stage === 'activity' ? self::activity($project, $request) : null,
             // Pages of the project beside its stages (docs/04 §8.4).
@@ -178,14 +209,6 @@ class ProjectWorkspaceController extends Controller
         $query = ActivityLog::query()->where('project_id', $project->id)->with('user:id,name')->orderByDesc('occurred_at')->orderByDesc('id');
 
         return Listing::page($query, $request, fn (ActivityLog $entry) => ActivityPresenter::present($entry, $request->user()));
-    }
-
-    /** @return list<array<string, mixed>> */
-    private static function attachments(Project $project): array
-    {
-        return Attachment::query()->where('project_id', $project->id)->with('uploader:id,name')
-            ->orderByDesc('created_at')->orderByDesc('id')->get()
-            ->map(fn (Attachment $a) => AttachmentController::present($a))->values()->all();
     }
 
     /**

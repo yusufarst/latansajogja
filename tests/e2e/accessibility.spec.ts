@@ -1,3 +1,4 @@
+import { finishNewProject } from './project-wizard';
 import { expect, test } from '@playwright/test';
 import type { JSHandle, Page } from '@playwright/test';
 import { addGridItem, CLIENT, COMPANY, UNIT, unique } from './project-flows';
@@ -111,7 +112,7 @@ async function draftProjectWithItem(page: Page, title: string, code: string): Pr
     await dialog.getByLabel('Unit (opsional)').click();
     await page.getByRole('option', { name: UNIT }).click();
     await dialog.getByLabel('Nama pekerjaan').fill(title);
-    await dialog.getByRole('button', { name: 'Buat proyek' }).click();
+    await finishNewProject(dialog);
     await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
     const id = Number(/projects\/(\d+)\//.exec(page.url())![1]);
     await addGridItem(page, code, 0, 1);
@@ -171,6 +172,15 @@ test.describe('T-UI-04 J2 and J3 with the keyboard only', () => {
         await expect(dialog.getByLabel('Unit (opsional)')).toContainText(UNIT);
         await tabTo(page, dialog.getByLabel('Nama pekerjaan'));
         await humanType(page, title);
+        const advance = dialog.getByRole('button', { name: 'Lanjutkan', exact: true });
+        await tabTo(page, advance);
+        await page.keyboard.press('Enter');
+        await expect(dialog.getByRole('button', { name: 'Tambah baris', exact: true })).toBeVisible();
+        if (!(await advance.evaluate((el) => document.activeElement === el))) {
+            await tabTo(page, advance);
+        }
+        await page.keyboard.press('Enter');
+        await expect(dialog.getByRole('button', { name: 'Buat proyek', exact: true })).toBeVisible();
         await tabTo(page, dialog.getByRole('button', { name: 'Buat proyek' }));
         await page.keyboard.press('Enter');
         await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
@@ -341,7 +351,8 @@ test.describe('T-UI-04 dialogs and sheets', () => {
         await notes.fill('Hati-hati pecah belah');
         await notes.focus();
         if (isPhone(page)) {
-            await page.locator('[data-test="phone-search"]').click();
+            await page.locator('[data-test="open-menu"]:visible, .mobile-project-menu:visible').click();
+            await page.locator('[data-test="drawer-search"]').click();
         } else {
             await page.keyboard.press('Control+k');
         }
@@ -389,10 +400,9 @@ test.describe('T-UI-04 dialogs and sheets', () => {
 
         // The drawer behind *Menu*: Esc closes it and the focus is back on *Menu*.
         await page.goto('/dashboard');
-        const bar = page.getByRole('navigation', { name: 'Navigasi bawah' });
-        const menu = bar.getByRole('button', { name: 'Menu' });
+        const menu = page.getByRole('button', { name: 'Buka menu', exact: true });
         await menu.click();
-        const drawer = page.locator('[data-sidebar="sidebar"]:visible').first();
+        const drawer = page.getByRole('dialog', { name: 'Menu utama' }).locator('.side');
         await expect(drawer).toBeVisible();
         await expect.poll(() => focusIsInside(page.getByRole('dialog'))).toBe(true);
         await page.keyboard.press('Escape');

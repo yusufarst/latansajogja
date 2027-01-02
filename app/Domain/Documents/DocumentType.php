@@ -59,7 +59,7 @@ final readonly class DocumentType
 
     public function builder(): SnapshotBuilder
     {
-        return match ($this->code) {
+        $builder = match ($this->code) {
             'PNW' => new QuotationSnapshot,
             'SJ' => new DeliveryNoteSnapshot,
             'BAST', 'BAPB' => new JointRecordSnapshot($this->code),
@@ -71,5 +71,7 @@ final readonly class DocumentType
             'SPP' => new PaymentRequestSnapshot,
             default => throw new InvalidArgumentException("No snapshot builder for {$this->code} yet."),
         };
+
+        return $this->code === 'LKW' ? $builder : new ProfiledSnapshot($builder);
     }
 }

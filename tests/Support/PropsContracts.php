@@ -69,7 +69,9 @@ final class PropsContracts
                         $sharedPart = new stdClass;
                         foreach (get_object_vars($props) as $key => $value) {
                             $shape = self::shape($value);
-                            if ($key === 'errors' || (isset($baseline[$key]) && self::merge($baseline[$key], $shape) === $baseline[$key])) {
+                            // The shared workspace is session-dependent and sent even on partial reloads.
+                            // Merge its complete observed shapes by role, including all recent-link fields.
+                            if (in_array($key, ['errors', 'workspace'], true) || (isset($baseline[$key]) && self::merge($baseline[$key], $shape) === $baseline[$key])) {
                                 $sharedPart->{$key} = $value;
                                 unset($props->{$key});
                             }

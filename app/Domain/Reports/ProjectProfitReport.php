@@ -66,6 +66,20 @@ final class ProjectProfitReport
             'write_off' => array_sum(array_column($rows, 'write_off')), 'profit' => array_sum(array_column($rows, 'profit')),
         ];
 
+        // Sum the same scoped project rows. A subtotal with any unknown cost stays an estimate.
+        $companies = [];
+        foreach ($rows as $row) {
+            $code = $row['company'];
+            $companies[$code] ??= ['company' => $code, 'cost_note' => '', 'revenue' => 0, 'cost' => 0, 'write_off' => 0, 'profit' => 0];
+            foreach (array_keys($totals) as $key) {
+                $companies[$code][$key] += $row[$key];
+            }
+            if ($row['cost_note'] !== '') {
+                $companies[$code]['cost_note'] = $row['cost_note'];
+            }
+        }
+        ksort($companies);
+
         $notes = [
             'Laba proyek = nilai yang ditagih tanpa PPN (tagihan final) − Biaya (BR-83) − penghapusan piutang. Ini angka manajemen: perhitungan PPN dan perlakuan PPN pembelian menunggu konfirmasi penasihat pajak (Q-04).',
             'Periode memilih proyek menurut tanggal pesanan klien dicatat (proyek tanpa pesanan menurut tanggal dibuat). Angka setiap proyek adalah angka seumur proyek, bukan hanya yang terjadi dalam periode.',
@@ -89,6 +103,12 @@ final class ProjectProfitReport
                     Section::column('revenue', self::REVENUE_LABEL, 'rupiah'), Section::column('cost', 'Biaya', 'rupiah'), Section::column('cost_note', 'Catatan biaya'),
                     Section::column('write_off', 'Penghapusan piutang', 'rupiah'), Section::column('profit', 'Laba proyek', 'rupiah'),
                 ], $rows, $totals, 'Tidak ada proyek pada periode dan status ini.'),
+                new Section('companies', 'Laba per perusahaan', [
+                    Section::column('company', 'PT/CV'),
+                    Section::column('revenue', self::REVENUE_LABEL, 'rupiah'), Section::column('cost', 'Biaya', 'rupiah'),
+                    Section::column('cost_note', 'Catatan biaya'), Section::column('write_off', 'Penghapusan piutang', 'rupiah'),
+                    Section::column('profit', 'Laba proyek', 'rupiah'),
+                ], array_values($companies), $totals, 'Tidak ada proyek pada periode dan status ini.'),
             ],
             $notes,
             "{$query->period->from}-sd-{$query->period->to}",

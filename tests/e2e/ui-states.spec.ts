@@ -396,7 +396,7 @@ test.describe('T-UI-03 the key pages at 360×800', () => {
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toHaveCount(0);
 
-        await page.getByRole('navigation', { name: 'Navigasi bawah' }).getByRole('button', { name: 'Menu' }).click();
+        await page.getByRole('button', { name: 'Buka menu', exact: true }).click();
         await expect(page.locator('[data-sidebar="sidebar"]:visible').first()).toBeVisible();
         expect(await touchProblems(page)).toEqual([]);
     });

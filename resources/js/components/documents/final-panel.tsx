@@ -1,3 +1,4 @@
+import { SignedFiles } from '@/components/documents/signed-files';
 import { Link } from '@inertiajs/react';
 import { Download, Printer, Share2 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
@@ -102,6 +103,7 @@ export function FinalPanel({ props }: { props: DocumentShowProps }) {
 
     return (
         <div className="grid gap-5" data-test="final-panel">
+            <SignedFiles document={props.document} />
             <section aria-labelledby="ringkasan-heading" className="grid gap-3">
                 <h2 id="ringkasan-heading" className="text-sm font-semibold">
                     Ringkasan

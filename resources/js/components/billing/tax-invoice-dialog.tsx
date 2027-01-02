@@ -1,7 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import InvoiceTaxNumberController from '@/actions/App/Http/Controllers/InvoiceTaxNumberController';
-import { TextField } from '@/components/companies/fields';
+import { FileField, TextField } from '@/components/companies/fields';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -31,7 +31,7 @@ export function TaxInvoiceDialog({
     current: string | null;
     onClose: () => void;
 }) {
-    const form = useForm({ tax_invoice_number: current ?? '' });
+    const form = useForm({ tax_invoice_number: current ?? '', file: null as File | null, replace_tax: false });
     const errors: Partial<Record<string, string>> = form.errors;
 
     const submit = (event?: FormEvent<HTMLFormElement>) => {
@@ -65,8 +65,27 @@ export function TaxInvoiceDialog({
                         value={form.data.tax_invoice_number}
                         hint="16 atau 17 angka dari faktur pajak yang sudah dibuat. Kosongkan untuk menghapus."
                         error={errors.tax_invoice_number}
-                        onValueChange={(value) => form.setData('tax_invoice_number', value)}
+                        onValueChange={(value) =>
+                            form.setData({ ...form.data, tax_invoice_number: value, replace_tax: false })
+                        }
                     />
+                    <FileField
+                        id="tax-invoice-copy"
+                        label="Berkas faktur (opsional)"
+                        accept=".pdf,.jpg,.jpeg,.png,.webp"
+                        error={errors.file ?? errors.reference_number}
+                        onFileChange={(file) => form.setData('file', file)}
+                    />
+                    {form.data.file && current && current !== form.data.tax_invoice_number.replace(/[.\s-]/g, '') && (
+                        <label className="ck">
+                            <input
+                                type="checkbox"
+                                checked={form.data.replace_tax}
+                                onChange={(e) => form.setData('replace_tax', e.target.checked)}
+                            />
+                            Ganti nomor {current} pada tagihan dan simpan berkas lama.
+                        </label>
+                    )}
                     <DialogFooter>
                         <Button
                             type="button"

@@ -1,0 +1,292 @@
+@media (min-width: 641px) and (not (pointer: coarse)) {
+  .ringkas {
+    --ctl: 32px; --bar: 56px; --head: 56px; --side: 232px;
+  }
+  .ringkas .i { width: 16px; height: 16px; } .ringkas .i-s { width: 14px; height: 14px; } .ringkas .i-l { width: 20px; height: 20px; }
+  .ringkas .btn { min-height: 30px; padding-inline: var(--space-12); gap: var(--space-4); font-size: var(--type-label, 12px); font-weight: 500; }
+  .ringkas .btn-s { min-height: 28px; padding-inline: var(--space-8); }
+  .ringkas .btn .i { width: 15px; height: 15px; } .ringkas .btn .i-s { width: 13px; height: 13px; }
+  .ringkas .ib { width: 30px; height: 30px; } .ringkas .ib-s { width: 28px; height: 28px; } .ringkas .ib .i { width: 15px; height: 15px; }
+  .ringkas .bar :is(.in, .sel, .cb, .affix) { min-height: 30px; height: auto; font-size: var(--type-label, 12px); }
+  .ringkas :is(.in, .sel, .cb) { padding-block: var(--space-4); } .ringkas .sel.sm { min-height: 28px; height: auto; }
+  .ringkas .st { min-height: 18px; padding: 0 var(--space-6); gap: var(--space-4); border-radius: 5px; font-size: var(--type-meta, 11px); line-height: 16px; }
+  .ringkas .st::before { width: 5px; height: 5px; }
+  .ringkas .cnt { min-width: 18px; padding: 0 var(--space-4); line-height: 17px; font-size: var(--type-meta, 11px); }
+  .ringkas .card-h { min-height: 42px; padding: var(--space-4) var(--space-16); }
+  .ringkas .card-b { padding: var(--space-16); }
+  .ringkas .card-h + .card-b { padding-top: var(--space-2); }
+  .ringkas .card-f { padding: var(--space-8) var(--space-16); }
+  .ringkas .bnr { padding: var(--space-8) var(--space-12); }
+  .ringkas .empty { padding: var(--space-32) var(--space-16); }
+  .ringkas .bar { padding: var(--space-8) var(--space-16); } .ringkas .flt-on { padding: 0 var(--space-16) var(--space-8); } .ringkas .pgr { padding: var(--space-8) var(--space-16); }
+  .ringkas :is(.tb, .vals, .gd-b, .items td, .facts, .old-sig, .cmpr) { font-size: var(--type-text, 13px); }
+  .ringkas .tb td { height: 40px; padding: var(--space-4) var(--space-12); }
+  .ringkas .tb th { padding: var(--space-8) var(--space-12); }
+  .ringkas :is(.tb th, .tb td):first-child { padding-left: var(--space-16); }
+  .ringkas .tb.calm td { height: 52px; }
+  .ringkas .tb.calm .nm { font-size: var(--type-text, 13px); }
+  .ringkas .tabs { gap: var(--space-24); } .ringkas .tabs :is(a, button) { min-height: 36px; font-size: var(--type-label, 12px); } .ringkas .main > .tabr { margin-bottom: 16px; }
+  .ringkas .fg { gap: var(--space-12) var(--space-16); }
+  .ringkas .rc label { min-height: 34px; padding: var(--space-4) var(--space-8); }
+  .ringkas .rr label { padding-block: var(--space-4); }
+  .ringkas .ck input { width: 16px; height: 16px; }
+  .ringkas :is(.menu a, .menu button) { min-height: 30px; gap: var(--space-8); font-size: var(--type-label, 12px); }
+  .ringkas .menu .i { width: 15px; height: 15px; }
+  .ringkas .opt1 { min-height: 30px; padding-block: var(--space-4); }
+  .ringkas .rw { min-height: 46px; padding: var(--space-4) var(--space-16); } .ringkas .gd > summary { min-height: 46px; padding-block: var(--space-4); } .ringkas .mini li { min-height: 38px; }
+  .ringkas .ntf li > a { padding-block: var(--space-8); } .ringkas .ntf-i { width: 28px; height: 28px; }
+  .ringkas .dlg-h { padding: var(--space-16) var(--space-12) var(--space-8) var(--space-16); }
+  .ringkas .dlg-b { padding: var(--space-4) var(--space-16) var(--space-16); }
+  .ringkas .dlg-f { padding: var(--space-8) var(--space-16); }
+  .ringkas .main:not(.flush) { padding-top: var(--space-16); }
+  .ringkas .facts { grid-template-columns: minmax(96px, 148px) minmax(0, 1fr); gap: var(--space-8) var(--space-16); }
+}
+.ringkas .brand.mark { height: var(--bar); min-height: var(--bar); margin: 0; padding: 0 var(--space-8) 0 var(--space-16); gap: var(--space-8); border-radius: 0; }
+.ringkas .brand.mark:hover, .ringkas .brand.mark:active { background: none; }
+.ringkas .brand.mark img { width: 30px; height: 31px; } .ringkas .brand.mark b { font-size: var(--type-prose, 15px); flex: 1; min-width: 0; }
+.ringkas .fold, .ringkas .fold[aria-expanded=true] { background: none; color: var(--sb-ink-2); }
+.ringkas .fold.fold:is(:hover, :focus-visible) { background: var(--sb-hover); }
+.ringkas .fold:focus-visible { outline-offset: -2px; }
+.ringkas .set-n { padding-top: var(--space-4); }
+@media (min-width: 641px) and (not (pointer: coarse)) {
+  .ringkas .nav { padding: var(--space-12) var(--space-8) var(--space-8); }
+  .ringkas .nav a { min-height: 32px; gap: var(--space-8); padding: 0 var(--space-8) 0 var(--space-12); margin-bottom: 2px; font-size: var(--type-text, 13px); }
+  .ringkas .nav .pj { min-height: 30px; font-size: var(--type-label, 12px); }
+  .ringkas .nav h2 { padding: var(--space-16) var(--space-12) var(--space-4); font-size: var(--type-label, 12px); }
+  .ringkas .me { margin: 8px 8px 8px; padding: var(--space-4) var(--space-8); } .ringkas .me .grow b { font-size: var(--type-label, 12px); }
+}
+.ringkas .shell.rail { --side: 56px; }
+.ringkas .rail .brand.mark { flex-direction: column; justify-content: flex-start; gap: var(--space-4); min-height: 0; padding: var(--space-16) 0 var(--space-2); }
+.ringkas .rail .brand.mark b { display: none; }
+.ringkas .rail .nav a { min-height: 34px; padding: 0; }
+.ringkas .rail .me { justify-content: center; gap: 0; margin: 8px; padding: 0; min-height: 44px; }
+@media (min-width: 901px) {
+  .ringkas .top { padding-right: var(--space-16); background: var(--bar-bg); }
+  .ringkas .top .h, .ringkas .ph-n h1, .ringkas .set-h h1, .ringkas .tk-sh h1 { font-size: var(--type-title, 16px); line-height: 22px; font-weight: 600; }
+  .ringkas .top .pt :is(b, small) { white-space: nowrap; }
+  .ringkas .top .pt, .ringkas .top:has(+ .main.flush) .pt { display: grid; align-items: normal; align-content: center; gap: 0; min-height: 44px; padding-block: 0; }
+  .ringkas .top .pt b, .ringkas .top:has(+ .main.flush) .pt b { font-size: var(--type-title, 16px); line-height: 21px; font-weight: 600; color: var(--ink); }
+  .ringkas .top .pt small { font-size: var(--type-label, 12px); line-height: 16px; }
+  .ringkas .shell:has(.main.flush), .ringkas .top.bare:has(+ .main.flush) { --bar: 56px; }
+  .ringkas .top.bare, .ringkas .top.bare[data-live-solid] { z-index: 21; border-color: transparent; background: none; }
+  .ringkas .top.bare .h { display: none; }
+  .ringkas .top.bare + .main:not(.flush) { padding-top: 0; }
+  .ringkas .top.bare + .main > .ph, .ringkas .top.bare + .main > * > :is(.ph, .set-h):first-child { position: sticky; top: 0; z-index: 18;
+    margin: 0 calc(-1 * var(--pad)) var(--gap); padding: 0 calc(68px + var(--bn, 0px)) 0 var(--pad); border-bottom: 1px solid var(--line); background: var(--bar-bg); }
+  .ringkas .top.bare + .main > .set-p > .set-h { min-height: var(--bar); margin-bottom: 0; }
+  .ringkas .main:not(.flush) .ph { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-16); }
+  .ringkas .main:not(.flush) .ph > .ph-t { display: contents; }
+  .ringkas .main:not(.flush) .ph .ph-l { grid-area: 1 / 1; display: flex; align-items: center; gap: var(--space-8); min-height: calc(var(--bar) - 1px); padding-block: var(--space-6); min-width: 0; }
+  .ringkas .main:not(.flush) .ph .ph-g { display: grid; align-content: center; gap: var(--space-1); min-width: 0; flex: 1; }
+  .ringkas .main:not(.flush) .ph .ph-n { flex-wrap: nowrap; }
+  .ringkas .main:not(.flush) .ph .ph-n h1 { line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ringkas .main:not(.flush) .ph .ph-n > :not(h1) { flex: none; }
+  .ringkas .main:not(.flush) .ph .ph-c { flex-wrap: nowrap; overflow: hidden; font-size: var(--type-label, 12px); line-height: 16px; }
+  .ringkas .main:not(.flush) .ph .ph-c .crumb { flex-wrap: nowrap; min-width: 0; }
+  .ringkas .main:not(.flush) .ph .ph-c .crumb a { min-height: 16px; position: relative; white-space: nowrap; }
+  .ringkas .main:not(.flush) .ph .ph-c .crumb a::after { content: ""; position: absolute; inset: -4px 0; }
+  .ringkas .main:not(.flush) .ph .ph-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--type-label, 12px); line-height: 16px; }
+  .ringkas .main:not(.flush) .ph .ph-t > .row-w { grid-area: 1 / 2; align-self: start; flex-wrap: nowrap; min-height: calc(var(--bar) - 1px); align-items: center; }
+  .ringkas .main:not(.flush) .ph .ph-t > .row-w .chs { min-height: 30px; }
+  .ringkas .main:not(.flush) .ph > .tabr { grid-area: 2 / 1 / auto / -1; box-shadow: none; }
+  .ringkas .main:not(.flush) .ph.has-tabs .ph-l { min-height: 46px; padding-block: var(--space-4) 0; }
+  .ringkas .main:not(.flush) .ph.has-tabs .ph-t > .row-w { min-height: calc(var(--bar) - 1px); margin-bottom: -9px; }
+  .ringkas .main:not(.flush) .ph.has-tabs .ph-t { margin-bottom: 0; }
+  .ringkas .ph p { font-size: var(--type-label, 12px); margin-top: 0; }
+  .ringkas .top.bare + .main.flush :is(.doc-h, .tk-h) { min-height: var(--head); padding-block: 0; padding-right: calc(68px + var(--bn, 0px)); }
+  .ringkas .top.bare:has(.pk) + .main.flush .doc-h { padding-right: calc(104px + var(--bn, 0px)); }
+  .ringkas .top.bare + .main.flush .doc-h > .doc-n { display: grid; align-content: center; min-height: calc(var(--head) - 1px); }
+  .ringkas .top.bare + .main.flush .doc-h > .doc-a { min-height: calc(var(--head) - 1px); }
+  .ringkas .top.bare + .main.flush .doc-t { margin-top: -4px; } .ringkas .main.flush .tk-sh { min-height: var(--head); padding-block: 0; }
+  .ringkas .top:has(.pt):not(.bare) { border-bottom-color: var(--line-soft); }
+  .ringkas .top:has(.pt):not(.bare):has(+ .main.flush) { border-bottom-color: var(--line); }
+  .ringkas .top:has(.pt):not(.bare) + .main:not(.flush) { padding-top: 0; }
+  .ringkas .top:has(.pt):not(.bare) + .main:not(.flush) > :is(.pj-t, .tabr):first-of-type { margin: 0 calc(-1 * var(--pad)) var(--gap); padding: 0 var(--pad);
+    border-bottom: 1px solid var(--line); background: var(--bar-bg); box-shadow: none; }
+  .ringkas .top:has(.pt):not(.bare) + .main:not(.flush) > .pj-t > .tabr { box-shadow: none; }
+  .ringkas .top:has(.pt):not(.bare) + .main:not(.flush) > .ph:first-child { margin: 0 calc(-1 * var(--pad)) var(--gap); padding: 0 var(--pad);
+    border-bottom: 1px solid var(--line); background: var(--bar-bg); }
+}
+@media (max-width: 900px) { .ringkas .pt { min-height: 44px; } .ringkas .pt b { -webkit-line-clamp: 1; } .ringkas .pt small { display: block; font-size: var(--type-label, 12px); } }
+@media (max-width: 640px) { .ringkas .top .pt b { -webkit-line-clamp: 2; font-size: var(--type-text, 13px); line-height: 16px; } .ringkas .top .pt small { font-size: var(--type-meta, 11px);
+    line-height: 14px; } .ringkas .top .pt-s .clip { display: none; } .ringkas .top .pt b .clip { white-space: normal; }
+  .ringkas .drawer .side > div.nav { flex: none; padding-bottom: var(--space-4); } .ringkas .drawer .side > nav.nav { padding-top: var(--space-4); }
+  .ringkas .st { min-height: 20px; padding: 0 var(--space-8); gap: var(--space-4); border-radius: 5px; font-size: var(--type-meta, 11.5px); line-height: 18px; }
+  .ringkas .st::before { width: 5px; height: 5px; }
+  .ringkas .card-h { min-height: 44px; padding: var(--space-8) var(--space-12); }
+  .ringkas .card-b { padding: var(--space-12); }
+  .ringkas .card-h + .card-b { padding-top: var(--space-8); }
+  .ringkas .card-f { padding: var(--space-8) var(--space-12); }
+  .ringkas .ph .row-w > .btn { flex: 1 1 auto; } .ringkas .ph:not(.long) .row-w > .btn { flex: none; } }
+.ringkas .btn-t:not(:disabled) { border-color: transparent; background: var(--tonal); color: var(--primary); }
+.ringkas .btn-t:not(:disabled):hover { background: var(--accent); color: var(--accent-foreground); }
+.ringkas .btn-t:not(:disabled):active { background: var(--raised-2); }
+.ringkas .ib:not(.fold, .ib-p, .burger, .bnr .ib, .ed-b .ib, .nmr .ib, .find .ib, .toast .ib, .tk-m .ib, .segi .ib) { border: 1px solid var(--border);
+  background: var(--card); color: var(--secondary-foreground); }
+.ringkas .ib:not(.fold, .ib-p, .burger, .bnr .ib, .ed-b .ib, .nmr .ib, .find .ib, .toast .ib, .tk-m .ib, .segi .ib):is(:hover, [aria-expanded=true]):not(:disabled) {
+  border-color: var(--line-strong); background: var(--accent); color: var(--accent-foreground); }
+.ringkas .ib[aria-pressed=true]:not(.ed-b .ib) { border-color: var(--primary); background: var(--accent); color: var(--primary); }
+.ringkas .card > .card-h { border-bottom: 1px solid var(--line-soft); border-radius: calc(var(--r-l) - 1px) calc(var(--r-l) - 1px) 0 0; background: var(--muted); }
+.ringkas .card > .card-h + .card-b { padding-top: var(--space-12); }
+.ringkas .card > .card-h h2 { font-size: var(--type-title-s, 14px); font-weight: 600; }
+.ringkas .card > .card-f { border-radius: 0 0 calc(var(--r-l) - 1px) calc(var(--r-l) - 1px); }
+.ringkas .wp-kartu { position: fixed; z-index: 30; top: calc(var(--bar) + 8px); right: 12px; width: 348px; max-height: calc(100dvh - var(--bar) - 20px);
+  border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: var(--pop); overflow: hidden; }
+.ringkas .wp-lembar { inset: auto 0 0; width: auto; max-height: 86dvh; border: 0; border-radius: 16px 16px 0 0; padding-bottom: env(safe-area-inset-bottom);
+  box-shadow: var(--sh-up); }
+@media (prefers-reduced-motion: no-preference) { .ringkas .wp-kartu { animation: wk-in .16s var(--out); } .ringkas .wp-lembar {
+    animation: wk-up .24s var(--drawer); } }
+@keyframes wk-in { from { opacity: 0; transform: translateY(-4px); } }
+@keyframes wk-up { from { transform: translateY(24px); opacity: .4; } }
+.ringkas .wp > .tabr { padding: 0 var(--space-16); flex: none; }
+.ringkas .wp-c { padding: 0 var(--space-12) var(--space-12); gap: var(--space-8); }
+.ringkas .wp > .tabr + .wp-c { padding-top: var(--space-12); }
+.ringkas .wp :is(.wp-r b, .wp-r small) { font-size: var(--type-label, 12px); }
+@media (min-width: 641px) and (not (pointer: coarse)) {
+  .ringkas .doc-h { min-height: 46px; padding: var(--space-2) var(--space-16) var(--space-2) var(--space-8); }
+  .ringkas .doc-n h1 { font-size: var(--type-prose, 14px); line-height: 20px; font-weight: 600; letter-spacing: 0; }
+  .ringkas .doc-n .row { min-height: 18px; gap: 0 var(--space-8); font-size: var(--type-label, 12px); line-height: 16px; } .ringkas .doc-n .row .small { font-size: var(--type-label, 12px); }
+  .ringkas .doc-n .st { min-height: 16px; line-height: 15px; }
+  .ringkas .nmr { font-size: var(--type-label, 12px); }
+  .ringkas .nmr .ib { width: 24px; height: 24px; }
+  .ringkas .nmr .i { width: 12px; height: 12px; }
+  .ringkas .doc-l { padding: var(--space-16) var(--space-16) var(--space-40); } .ringkas .stage-h { min-height: 34px; padding-block: var(--space-2); }
+  .ringkas .dr { min-height: 44px; padding-block: var(--space-4); } .ringkas .dr .nm { font-size: var(--type-text, 13px); }
+  .ringkas .dl h2 button { min-height: 36px; padding-inline: var(--dl-pad, 16px); } .ringkas .dr { padding-inline-start: var(--dl-pad, 16px); }
+  .ringkas .dl-s > ol > .dr { padding-inline-start: var(--dl-indent, 38px); }
+  .ringkas .dl-p.pick .dl-s > ol > .dr { padding-inline-start: 14px; }
+}
+.cols2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); align-items: start; } @container main (width < 860px) { .cols2 { grid-template-columns: minmax(0, 1fr); } }
+.sw-s { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8) var(--space-16); padding: var(--space-8) var(--space-16); }
+.sw-k { flex: none; }
+.sw-n { display: flex; align-items: center; gap: var(--space-8); flex: 0 1 auto; }
+.sw-nr { display: inline-flex; align-items: baseline; gap: var(--space-6); white-space: nowrap; }
+.sw-n b { font-size: var(--type-title-s, 14px); font-weight: 600; letter-spacing: 0; }
+.sw-n span { font-size: var(--type-label, 12px); color: var(--ink-2); }
+.sw-n .pg { width: 76px; margin-top: 0; height: 5px; flex: none; }
+.sw-f { display: inline-flex; align-items: baseline; gap: var(--space-4); padding-left: var(--space-16); border-left: 1px solid var(--line); white-space: nowrap; }
+.sw-f b { font-size: var(--type-text, 13px); font-weight: 600; line-height: 1.25; }
+.sw-f span { font-size: var(--type-label, 12px); color: var(--ink-3); }
+.sw-f.on b { color: var(--warn); }
+.sw-t { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-8); flex: 1 1 200px; min-width: 0; }
+.sw-t p { font-size: var(--type-label, 12px); color: var(--ink-2); overflow-wrap: anywhere; }
+.sw-t > .st { margin: 0; flex: none; }
+.sw-a { flex: none; margin-left: auto; }
+.sw-g { --row-lead: var(--dl-indent, 38px); }
+.sw-g + .sw-g { border-top: 1px solid var(--line); }
+.sw-g h2 { display: flex; align-items: center; gap: var(--space-8); min-height: 36px; padding: 0 var(--space-16); font-size: var(--type-title-s, 14px); font-weight: 600; }
+.ringkas .dl h2, .ringkas .dl h2 button { font-size: var(--type-title-s, 14px); }
+.ringkas .flab { row-gap: var(--space-4, 4px); }
+.ringkas .tb thead button[data-act="sort"] { min-width: 24px; }
+.ringkas :is(.dr, .tb) button.nm, .ringkas .top .pt-b { min-height: 24px; }
+.sw-g h2 .num { color: var(--ink-3); font-weight: 500; }
+.sw-g summary { cursor: pointer; list-style: none; }
+.sw-g summary::-webkit-details-marker { display: none; }
+.sw-g summary .i { width: 14px; height: 14px; flex: none; transition: rotate .15s; }
+.sw-g[open] summary .i { rotate: 90deg; }
+.sw-r { display: flex; align-items: center; gap: var(--space-8); min-height: 44px; padding: var(--space-4) var(--space-16); border-top: 1px solid var(--line-2); }
+.sw-g > summary ~ .sw-r { padding-inline-start: var(--row-lead, 38px); }
+.sw-r .grow { min-width: 0; }
+.sw-r b { display: block; font-weight: 600; font-size: var(--type-text, 13px); overflow-wrap: anywhere; }
+.sw-r small { display: block; font-size: var(--type-label, 12px); color: var(--ink-2); overflow-wrap: anywhere; }
+.sw-r.bad small { color: var(--bad); }
+.sw-c { padding: var(--space-4) var(--space-16) var(--space-8); }
+.sw-c h2 { min-height: 34px; display: flex; align-items: center; font-size: var(--type-text, 13px); font-weight: 600; }
+.sw-c li { display: flex; align-items: flex-start; gap: var(--space-8); padding: var(--space-4) 0; border-top: 1px solid var(--line-2); font-size: var(--type-label, 12px); }
+.sw-c li > .num { text-align: right; color: var(--ink-2); overflow-wrap: anywhere; max-width: 58%; }
+.sw-c .bad .num { color: var(--bad); }
+.sw-c .skip { color: var(--ink-3); }
+.sw-d { display: flex; align-items: center; gap: var(--space-8); padding: 0 var(--space-16) var(--space-8); color: var(--ink-2); font-size: var(--type-label, 12px); }
+.figs { display: grid; gap: var(--space-4); margin-top: 4px; }
+.figs li { display: flex; align-items: flex-start; gap: var(--space-8); }
+.figs .i { flex: none; margin-top: 2px; }
+.figs .ok .i { color: var(--ok); }
+.figs .warn .i { color: var(--c-old, #a86a00); }
+.figs .bad .i { color: var(--bad); }
+@container main (width >= 700px) and (width < 860px) { .sw-s { gap: var(--space-8) var(--space-16); } .sw-n { flex: 1 1 170px; min-width: 170px; } .sw-f {
+    padding-left: var(--space-16); } .sw-t { flex: 1 1 100%; } }
+@container main (width < 700px) { .sw-n, .sw-t, .sw-a, .sw-k { flex: 1 1 100%; } .sw-f { padding-left: 0; border: 0; flex: 1 1 28%; }
+  .sw-a { flex-wrap: wrap; } .sw-a .btn { flex: 1 1 140px; min-width: 0; }
+  .sw-r { flex-wrap: wrap; } .sw-r .btn { margin-left: 28px; } .sw-r .grow { flex-basis: calc(100% - 28px); } }
+.sw-p .dl h2.plain { padding-inline: var(--space-16); }
+.fol-b .btn { gap: var(--space-8); } .fol-b .btn b { font-weight: 600; }
+.fol-h { padding: 0 var(--space-16) var(--space-8); } .fol-h .crumb { margin: 0; } .fol-h b { color: var(--ink); }
+@media (max-width: 1100px) { .ringkas .bar:has(.fol-b) { flex-wrap: wrap; } }
+@media (max-width: 480px) { .ringkas .bar > .push:has(.fol-b) { flex: 1 1 100%; min-width: 0; margin-left: 0; } .ringkas .fol-b { flex: 1 1 0; min-width: 0; }
+  .ringkas .fol-b .btn { width: 100%; min-width: 0; } .ringkas .fol-b .btn b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+.ringkas ::placeholder { color: var(--ink-3); }
+.ringkas :is(.in, .sel, .cb, .affix):not([aria-invalid=true], :has([aria-invalid=true])), .ringkas :is(.rc, .rr) > label:not(:has(:checked), :has([aria-invalid=true])) { border-color: var(--field); }
+.ringkas :is(.in, .sel, .cb, .affix):not([aria-invalid=true], :has([aria-invalid=true])):is(:focus, :focus-within, :focus-visible) { border-color: var(--navy); }
+.ringkas .affix > .in:is(*, :focus, [aria-invalid=true]) { border-color: transparent; box-shadow: none; }
+.ringkas .stp-r > li:not(:last-child)::after { margin-inline: -4px; background: var(--field); }
+@container stp (width >= 700px) { .ringkas .stp-r > li, .ringkas .stp-r > li:last-child { flex: 1 1 0; } .ringkas .stp-r > li:not(:last-child)::after { margin-inline: 2px -8px; } }
+.ringkas .stp-r > .done:not(:last-child)::after { background: var(--navy); }
+.ringkas .stp-r > li:not(.now, .done, .err) .stp-n { border-color: var(--field); }
+.ringkas .stp-r > li > * { position: relative; z-index: 1; }
+.tg-h th { padding: 0 !important; border-bottom: 1px solid var(--line-soft); background: var(--muted); }
+.ringkas .tb .tg-h th button { display: flex; align-items: center; gap: var(--space-8); width: 100%; min-height: 40px; margin: 0; padding: 0 var(--space-16); color: var(--ink); text-align: left; }
+.ringkas .tb .tg-h th button:hover { background: var(--accent); }
+.tg-h b { font-weight: 600; } .tg-h .num { margin-left: auto; color: var(--ink-3); font-weight: 500; }
+.tg-h .i { color: var(--ink-3); transition: rotate .14s; } .tg-h [aria-expanded=true] .i { rotate: 90deg; }
+.ringkas .tb .tg-m td { height: auto; padding: var(--space-8) var(--space-16); }
+@media (max-width: 640px) { .ringkas .tb tbody.tg > tr.tg-h { display: block; padding: 0; } .tg-h th { display: block; } .ringkas .tb .tg-h th button { min-height: 44px; } }
+.ringkas .queue-scope { padding: var(--space-8) var(--space-16); gap: var(--space-16); flex-wrap: wrap; }
+@media screen {
+  .ringkas td .wh-date { display: block; white-space: normal; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+}
+@media screen and (pointer: coarse), screen and (max-width: 640px) {
+  .ringkas .wkt-hm .sel { min-height: 44px; font-size: var(--type-input, 16px); }
+}
+@media screen {
+  .ringkas { line-height: var(--line-text); }
+  .ringkas :is(.tb, .rw, .ig-r, .ann-it, .tk-rows, .dr .nm):not(:where(.paper *, .a4 *, .wh-layar *, .kop *, .auth *)) {
+    font-size: var(--type-text); line-height: var(--line-text); font-weight: var(--weight-text);
+  }
+  .ringkas :is(.tk-t, .help p, .prose, .help-text):not(:where(.paper *, .a4 *, .wh-layar *, .kop *, .auth *)) {
+    font-size: var(--type-prose); line-height: var(--line-prose); font-weight: var(--weight-prose);
+  }
+  .ringkas :is(h1:not(.doc-n h1), .top .pt b, .pt .h):not(:where(.paper *, .a4 *, .wh-layar *, .kop *, .auth *)) {
+    font-size: var(--type-title); line-height: var(--line-title); font-weight: var(--weight-title);
+  }
+  .ringkas :is(h2, h3, .doc-n h1, .card-h > b, .mj-h h2, .dlg-h b, .dr .nm b):not(:where(.paper *, .a4 *, .wh-layar *, .kop *, .auth *)) {
+    font-size: var(--type-title-s); line-height: var(--line-title-s); font-weight: var(--weight-title-s);
+  }
+  .ringkas :is(.btn, .tb th, .pop .mi, .ann-list summary, .ig-t.long, .tabr a, .tabr button, .field > label, .fld > label, .fld label[for]):not(:where(.paper *, .a4 *, .wh-layar *, .kop *, .auth *)) {
+    font-size: var(--type-label); line-height: var(--line-label); font-weight: var(--weight-label);
+  }
+  .ringkas :is(.st, .cnt, .ann-no, .up-th0, .pol-code, .lok-who .av, .date-mark):not(:where(.paper *, .a4 *, .wh-layar *, .kop *, .auth *)) {
+    font-size: var(--type-meta); line-height: var(--line-meta); font-weight: var(--weight-meta);
+  }
+  .ringkas :is(input:not([type=checkbox], [type=radio]), select, textarea, .cb, .wkt-hm .sel):not(:where(.paper *, .a4 *, .wh-layar *, .kop *, .auth *)) {
+    font-size: var(--type-input); line-height: var(--line-input); font-weight: var(--weight-input);
+  }
+  .ringkas :is(.doc-code):not(:where(.paper *, .a4 *, .wh-layar *, .kop *, .auth *)) {
+    font-size: var(--type-code); line-height: var(--line-code); font-weight: var(--weight-code);
+  }
+  .ringkas :is(.btn, .st, .err, .note, .banner, .tabr a, .tabr button) { height: auto; white-space: normal; overflow-wrap: anywhere; }
+  .ringkas .tb td { height: auto; min-height: 40px; }
+  .ringkas .ann-no { min-height: 20px; height: auto; }
+  .ringkas .wkt-hm .sel { font-size: var(--type-input); }
+  .ringkas .doc-code { line-height: var(--line-code); }
+}
+@media screen {
+  .ringkas .tb td[data-value]:not([data-value="summary"], .nil, .bare) {
+    white-space: normal; overflow-wrap: anywhere; max-width: 100%; min-width: 0;
+  }
+  .ringkas .tb td[data-value]:not([data-value="summary"]) :is(.clip, .clip-fit, .clip-2, .nm, .num, time) {
+    white-space: normal; overflow: visible; overflow-wrap: anywhere; -webkit-line-clamp: unset; text-overflow: clip;
+  }
+  .ringkas .tb td[data-value]:not([data-value="summary"]) .clip[title] > [aria-hidden] { display: none; }
+  .ringkas .tb td[data-value]:not([data-value="summary"]) .clip[title] > .sr {
+    position: static; width: auto; height: auto; clip-path: none; white-space: normal; margin: 0; overflow: visible;
+  }
+  .ringkas [data-full][tabindex] { cursor: help; }
+  .ringkas [data-full][tabindex]:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+  .ringkas .tip { border-radius: 14px; max-width: min(360px, 92vw); max-height: 65dvh; overflow: auto; overflow-wrap: anywhere; }
+}
+@media screen {
+  .ringkas :where(small):not(:where(.paper *, .a4 *, .kop *, .wh-layar *)) {
+    font-size: var(--type-meta); font-weight: 400; line-height: var(--line-meta);
+  }
+  .auth .auth-f h1 { font-size: 22px; }
+}

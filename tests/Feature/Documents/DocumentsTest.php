@@ -15,8 +15,10 @@ use App\Models\Document;
 use App\Models\Project;
 use App\Models\ProjectItem;
 use App\Models\User;
+use App\Support\ActivityPresenter;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -520,3 +522,91 @@ test('GAP-014: the first final invoice fixes the client and unit; the PIC can st
     $this->get("/projects/{$project->id}")->assertInertia(fn ($page) => $page
         ->where('project.company_locked', true)->where('project.client_lock_reason', __('projects.client_locked')));
 })->group('T-PRJ-02');
+
+test('T-V3-ACTOR keeps the original actor after a rename and another viewer', function () {
+    $document = finalPenawaran();
+    $entry = ActivityLog::where('project_id', $document->project_id)->where('action', 'A-DOC-06')->latest('id')->firstOrFail();
+    $before = $this->owner->name;
+    $this->owner->forceFill(['name' => 'Nama Baru'])->save();
+    $reader = User::factory()->owner()->create();
+    $this->actingAs($reader);
+    expect(ActivityPresenter::present($entry->fresh(), $reader)['user_name'])->toBe($before);
+    expect($entry->user_id)->toBe($this->owner->id);
+    $this->get('/documents/'.$document->id)->assertInertia(fn ($page) => $page->where('document.finalized_by_name', $before));
+    expect(ActivityPresenter::present(new ActivityLog(['user_id' => $reader->id, 'action' => 'A-DOC-06', 'occurred_at' => now()]), $reader)['user_name'])->toBe('Pelaku tidak tercatat');
+})->group('T-V3-ACTOR');
+
+test('T-V3-SIGNED protects the exact edition, history, replacement reason and company boundary', function () {
+    $final = finalPenawaran();
+    $path = "/documents/{$final->id}";
+    $pdf = Storage::disk('local')->get($final->pdf_path);
+    $upload = fn (int $previous = 0, ?string $reason = null) => [
+        'upload_signed' => true, 'previous_file' => $previous, 'replacement_reason' => $reason,
+        'signed_file' => UploadedFile::fake()->createWithContent('tanda.pdf', $pdf),
+    ];
+    $this->patch($path, $upload())->assertSessionHasNoErrors();
+    $first = DB::table('issued_document_files')->sole();
+    $url = $path.'/download?signed='.$first->id;
+    expect($this->get($url)->assertOk()->getContent())->toBe($pdf);
+    $this->patch($path, $upload())->assertSessionHasErrors('signed_file');
+    $this->patch($path, $upload($first->id, '   '))->assertSessionHasErrors('replacement_reason');
+    $this->patch($path, $upload($first->id, 'Salinan pindai lengkap'))->assertSessionHasNoErrors();
+    $this->post($path.'/revise', ['reason' => 'Penggantian masa berlaku', 'client_uuid' => (string) Str::uuid()])->assertRedirect();
+    $new = Document::query()->where('lineage_id', $final->lineage_id)->where('revision', 1)->firstOrFail();
+    $this->patch('/documents/'.$new->id, $upload())->assertSessionHasErrors('signed_file');
+    finalizeDocument($new)->assertOk();
+    expect($new->fresh()->number)->toBe($final->number);
+    $this->get('/documents/'.$new->id.'/download?signed='.$first->id)->assertNotFound();
+    $this->get($url)->assertOk();
+    $this->patch($path, $upload())->assertSessionHasErrors('signed_file');
+    expect(DB::table('issued_document_files')->where('document_id', $final->id)->count())->toBe(2);
+    expect(DB::table('issued_document_files')->where('document_id', $new->id)->count())->toBe(0);
+    expect($final->fresh()->snapshot_hash)->toBe($final->snapshot_hash);
+    $foreign = User::factory()->create();
+    $this->actingAs($foreign)->get($url)->assertNotFound();
+})->group('T-V3-SIGNED');
+
+test('T-V3-PROFILE scopes configurable fields, formulas, paper and numbering to future publications', function () {
+    $company = $this->company;
+    $put = function (string $purpose, array $settings, int $version = 0) use ($company) {
+        return $this->withSession(['auth.password_confirmed_at' => time()])->put('/settings/companies/'.$company->id.'/document-texts', [
+            'purpose' => $purpose, 'type' => 'PNW', 'settings' => $settings, 'version' => $version,
+        ]);
+    };
+    $original = finalPenawaran();
+    $hash = $original->snapshot_hash;
+    $layout = [
+        'body' => 'Untuk {proyek} oleh {perusahaan}', 'letter' => 'Divisi Usaha', 'orientation' => 'landscape',
+        'fields' => [['key' => 'f_kode', 'label' => 'Nomor referensi', 'type' => 'text', 'required' => true]],
+        'formula' => 'percent', 'percent' => 25, 'formula_label' => 'Porsi',
+    ];
+    $put('template', [...$layout, 'body' => '{harga_beli}'])->assertSessionHasErrors('body');
+    $put('template', $layout)->assertSessionHasNoErrors();
+    $put('template', $layout)->assertSessionHasErrors('profile');
+    $series = ['format' => 'CV/{usaha}/{tahun}/{jenis}/{urut}', 'first' => 31, 'digits' => 4, 'cycle' => 'year'];
+    $put('series', [...$series, 'format' => 'CV/{urut}'])->assertSessionHasErrors('format');
+    $put('series', $series)->assertSessionHasNoErrors();
+    $document = createPenawaran(readyProject());
+    $preview = $this->withSession(['auth.password_confirmed_at' => time()])->putJson('/settings/companies/'.$company->id.'/document-texts', [
+        'purpose' => 'preview', 'type' => 'PNW', 'document' => $document->id, 'settings' => [...$layout, 'title' => 'Penawaran dengan lampiran'],
+    ])->assertOk();
+    expect(pdfPlainText(base64_decode($preview->json('pdf'), true)))->toContain('PENAWARAN DENGAN LAMPIRAN');
+    expect($document->fresh()->number)->toBeNull();
+    finalizeDocument($document)->assertUnprocessable();
+    $payload = ['document_date' => '2026-06-10', 'version' => $document->version, 'signatory_id' => $document->signatory_id,
+        'profile_version' => 1, 'profile_values' => ['f_kode' => 'RUJUKAN-390']];
+    $this->patch('/documents/'.$document->id, $payload)->assertSessionHasNoErrors();
+    finalizeDocument($document)->assertOk();
+    $document->refresh();
+    expect($document->number)->toBe('CV/C001/2026/PNW/0031');
+    expect($document->snapshot['profile']['amount'])->toBe(intdiv($document->snapshot['totals']['total'] + 2, 4));
+    $pdf = Storage::disk('local')->get($document->pdf_path);
+    expect(pdfPlainText($pdf))->toContain('RUJUKAN-390')->toContain('Divisi Usaha');
+    $put('template', [...$layout, 'body' => 'Isi baru'], 1)->assertSessionHasNoErrors();
+    expect($original->fresh()->snapshot_hash)->toBe($hash);
+    expect($document->fresh()->snapshot['profile']['body'])->not->toBe('Isi baru');
+    expect(Storage::disk('local')->get($document->pdf_path))->toBe($pdf);
+    $other = readyCompany('C009');
+    $this->actingAs($this->owner->fresh());
+    expect(finalPenawaran(readyProject($other))->number)->toStartWith('LJ/C009/PNW/');
+})->group('T-V3-PROFILE');

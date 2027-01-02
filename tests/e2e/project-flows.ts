@@ -1,3 +1,4 @@
+import { finishNewProject } from './project-wizard';
 import { expect } from '@playwright/test';
 import type { Page, TestInfo } from '@playwright/test';
 import { hidScan } from './support';
@@ -143,7 +144,7 @@ export async function runningProject(page: Page, title: string, goods: Seed[], s
     await dialog.getByLabel('Unit (opsional)').click();
     await page.getByRole('option', { name: UNIT }).click();
     await dialog.getByLabel('Nama pekerjaan').fill(title);
-    await dialog.getByRole('button', { name: 'Buat proyek' }).click();
+    await finishNewProject(dialog);
     await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     const id = Number(/projects\/(\d+)\//.exec(page.url())![1]);

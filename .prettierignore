@@ -4,3 +4,5 @@ resources/js/routes/
 resources/js/wayfinder/
 resources/js/lib/actions.ts
 resources/views/
+# Immutable upstream styles and font licenses checked by NativeFoundationTest.
+resources/css/native/

@@ -1,3 +1,4 @@
+import { finishNewProject } from './project-wizard';
 import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import type { Locator, Page, Route, TestInfo } from '@playwright/test';
@@ -29,11 +30,11 @@ export function watchProblems(page: Page): string[] {
     return problems;
 }
 
-/** The navigation of the width: the sidebar from 768 px, the drawer behind the bottom bar's *Menu* on a phone. */
+/** The navigation of the width: the sidebar from 901 px, the drawer on phones and tablets. */
 export async function openMenu(page: Page): Promise<Locator> {
     const menu = page.locator('[data-sidebar="sidebar"]:visible');
     if (isPhone(page) && (await menu.count()) === 0) {
-        await page.getByRole('navigation', { name: 'Navigasi bawah' }).getByRole('button', { name: 'Menu' }).click();
+        await page.getByRole('button', { name: 'Buka menu', exact: true }).click();
     }
     await expect(menu.first()).toBeVisible();
 
@@ -347,7 +348,7 @@ export async function newProject(page: Page, title: string): Promise<number> {
         .first()
         .click();
     await dialog.getByLabel('Nama pekerjaan').fill(title);
-    await dialog.getByRole('button', { name: 'Buat proyek' }).click();
+    await finishNewProject(dialog);
     await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
 

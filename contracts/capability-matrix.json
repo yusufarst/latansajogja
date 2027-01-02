@@ -54,18 +54,12 @@
     "summary": {
         "pages": 41,
         "actions": 153,
-        "endpoints": 156,
+        "endpoints": 162,
         "actions_by_status": {
             "browser-only": 8,
-            "implemented": 144,
-            "partly later slice": 1
+            "implemented": 145
         },
-        "implemented_actions_without_frontend_reference": [
-            "A-MD-11",
-            "A-PRJ-16",
-            "A-DOC-04",
-            "A-BAK-05"
-        ]
+        "implemented_actions_without_frontend_reference": []
     },
     "cross_cutting": {
         "errors": "Every server action also handles 403 (hidden/forbidden), 404 (out of scope), 409 (stale version or reused client_uuid), 419 (session expired, input preserved), 429 (rate limit), 500 (reference code) and 503 BUSY (lock timeout: Sedang diproses pengguna lain. Coba lagi.) as in docs/05-FLOWS.md section 6; only action-specific failures are listed.",
@@ -402,6 +396,7 @@
                         "delivery_lines",
                         "delivery_returns",
                         "documents",
+                        "invoice_tax_files",
                         "invoices",
                         "payment_deductions",
                         "payments",
@@ -464,6 +459,7 @@
                         "delivery_lines",
                         "delivery_returns",
                         "documents",
+                        "invoice_tax_files",
                         "invoices",
                         "payment_deductions",
                         "payments",
@@ -526,6 +522,7 @@
                         "delivery_lines",
                         "delivery_returns",
                         "documents",
+                        "invoice_tax_files",
                         "invoices",
                         "payment_deductions",
                         "payments",
@@ -588,6 +585,7 @@
                         "delivery_lines",
                         "delivery_returns",
                         "documents",
+                        "invoice_tax_files",
                         "invoices",
                         "payment_deductions",
                         "payments",
@@ -650,6 +648,7 @@
                         "delivery_lines",
                         "delivery_returns",
                         "documents",
+                        "invoice_tax_files",
                         "invoices",
                         "payment_deductions",
                         "payments",
@@ -712,6 +711,7 @@
                         "delivery_lines",
                         "delivery_returns",
                         "documents",
+                        "invoice_tax_files",
                         "invoices",
                         "payment_deductions",
                         "payments",
@@ -774,6 +774,7 @@
                         "delivery_lines",
                         "delivery_returns",
                         "documents",
+                        "invoice_tax_files",
                         "invoices",
                         "payment_deductions",
                         "payments",
@@ -837,6 +838,7 @@
                         "delivery_lines",
                         "delivery_returns",
                         "documents",
+                        "invoice_tax_files",
                         "invoices",
                         "payment_deductions",
                         "payments",
@@ -896,10 +898,14 @@
                         "delivery_lines",
                         "document_deliveries",
                         "document_issues",
+                        "document_profiles",
                         "documents",
                         "invoices",
+                        "issued_document_files",
                         "project_items",
-                        "purchases"
+                        "projects",
+                        "purchases",
+                        "users"
                     ]
                 }
             ],
@@ -998,7 +1004,11 @@
                         "version (stale 409)"
                     ],
                     "tables": [
-                        "projects"
+                        "attachments",
+                        "invoice_tax_files",
+                        "invoices",
+                        "projects",
+                        "users"
                     ]
                 }
             ],
@@ -1053,7 +1063,8 @@
                         "documents",
                         "project_items",
                         "projects",
-                        "stock_balances"
+                        "stock_balances",
+                        "users"
                     ]
                 },
                 {
@@ -1089,7 +1100,8 @@
                         "documents",
                         "project_items",
                         "projects",
-                        "stock_balances"
+                        "stock_balances",
+                        "users"
                     ]
                 }
             ],
@@ -1253,7 +1265,8 @@
                     ],
                     "idempotency": [],
                     "tables": [
-                        "projects"
+                        "projects",
+                        "users"
                     ]
                 },
                 {
@@ -1284,6 +1297,7 @@
                     "tables": [
                         "companies",
                         "products",
+                        "projects",
                         "purchase_lines",
                         "purchases",
                         "stock_record_lines",
@@ -2205,6 +2219,8 @@
                         "companies",
                         "company_tax_settings",
                         "document_issues",
+                        "document_profiles",
+                        "documents",
                         "users"
                     ]
                 }
@@ -2407,6 +2423,7 @@
                     "idempotency": [],
                     "tables": [
                         "activity_log",
+                        "attachments",
                         "companies",
                         "documents",
                         "projects",
@@ -3144,13 +3161,15 @@
                     ],
                     "idempotency": [],
                     "tables": [
-                        "activity_log"
+                        "activity_log",
+                        "users"
                     ]
                 }
             ],
             "idempotency": [],
             "tables": [
-                "activity_log"
+                "activity_log",
+                "users"
             ],
             "tests": {
                 "T-AUTH-03": [
@@ -3709,7 +3728,8 @@
                     "tables": [
                         "activity_log",
                         "companies",
-                        "company_tax_settings"
+                        "company_tax_settings",
+                        "users"
                     ]
                 }
             ],
@@ -3717,7 +3737,8 @@
             "tables": [
                 "activity_log",
                 "companies",
-                "company_tax_settings"
+                "company_tax_settings",
+                "users"
             ],
             "tests": {
                 "T-CO-01": [
@@ -3859,14 +3880,16 @@
                     "idempotency": [],
                     "tables": [
                         "activity_log",
-                        "companies"
+                        "companies",
+                        "users"
                     ]
                 }
             ],
             "idempotency": [],
             "tables": [
                 "activity_log",
-                "companies"
+                "companies",
+                "users"
             ],
             "tests": {
                 "T-CO-03": [
@@ -3930,7 +3953,8 @@
                     "tables": [
                         "activity_log",
                         "companies",
-                        "company_bank_accounts"
+                        "company_bank_accounts",
+                        "users"
                     ]
                 },
                 {
@@ -3959,7 +3983,8 @@
                     "tables": [
                         "activity_log",
                         "companies",
-                        "company_bank_accounts"
+                        "company_bank_accounts",
+                        "users"
                     ]
                 }
             ],
@@ -3967,7 +3992,8 @@
             "tables": [
                 "activity_log",
                 "companies",
-                "company_bank_accounts"
+                "company_bank_accounts",
+                "users"
             ],
             "tests": {
                 "T-CO-01": [
@@ -4033,7 +4059,8 @@
                         "activity_log",
                         "companies",
                         "company_signatories",
-                        "document_issues"
+                        "document_issues",
+                        "users"
                     ]
                 },
                 {
@@ -4063,7 +4090,8 @@
                         "activity_log",
                         "companies",
                         "company_signatories",
-                        "document_issues"
+                        "document_issues",
+                        "users"
                     ]
                 }
             ],
@@ -4072,7 +4100,8 @@
                 "activity_log",
                 "companies",
                 "company_signatories",
-                "document_issues"
+                "document_issues",
+                "users"
             ],
             "tests": {
                 "T-CO-01": [
@@ -4139,7 +4168,8 @@
                         "activity_log",
                         "companies",
                         "company_tax_settings",
-                        "documents"
+                        "documents",
+                        "users"
                     ]
                 }
             ],
@@ -4148,7 +4178,8 @@
                 "activity_log",
                 "companies",
                 "company_tax_settings",
-                "documents"
+                "documents",
+                "users"
             ],
             "tests": {
                 "T-CO-02": [
@@ -4186,6 +4217,7 @@
             "recovery": "Edit again.",
             "handler": "Settings\\CompanyDocumentTextController@update",
             "frontend": [
+                "resources/js/components/companies/company-studio.tsx",
                 "resources/js/components/companies/texts-tab.tsx"
             ],
             "endpoints": [
@@ -4208,6 +4240,7 @@
                     ],
                     "inertia": [],
                     "response": [
+                        "json",
                         "redirect"
                     ],
                     "idempotency": [
@@ -4216,6 +4249,8 @@
                     "tables": [
                         "activity_log",
                         "companies",
+                        "document_profiles",
+                        "documents",
                         "users"
                     ]
                 }
@@ -4226,6 +4261,8 @@
             "tables": [
                 "activity_log",
                 "companies",
+                "document_profiles",
+                "documents",
                 "users"
             ],
             "tests": {
@@ -4291,14 +4328,16 @@
                     "idempotency": [],
                     "tables": [
                         "activity_log",
-                        "companies"
+                        "companies",
+                        "users"
                     ]
                 }
             ],
             "idempotency": [],
             "tables": [
                 "activity_log",
-                "companies"
+                "companies",
+                "users"
             ],
             "tests": {
                 "T-CO-01": [
@@ -4362,14 +4401,16 @@
                     "idempotency": [],
                     "tables": [
                         "activity_log",
-                        "companies"
+                        "companies",
+                        "users"
                     ]
                 }
             ],
             "idempotency": [],
             "tables": [
                 "activity_log",
-                "companies"
+                "companies",
+                "users"
             ],
             "tests": {
                 "T-CO-01": [
@@ -4437,7 +4478,8 @@
                         "activity_log",
                         "companies",
                         "company_signatories",
-                        "document_issues"
+                        "document_issues",
+                        "users"
                     ]
                 }
             ],
@@ -4446,7 +4488,8 @@
                 "activity_log",
                 "companies",
                 "company_signatories",
-                "document_issues"
+                "document_issues",
+                "users"
             ],
             "tests": {
                 "T-CO-03": [
@@ -4511,7 +4554,8 @@
                     "tables": [
                         "activity_log",
                         "attachments",
-                        "companies"
+                        "companies",
+                        "users"
                     ]
                 },
                 {
@@ -4540,7 +4584,8 @@
                     "tables": [
                         "activity_log",
                         "attachments",
-                        "companies"
+                        "companies",
+                        "users"
                     ]
                 }
             ],
@@ -4548,7 +4593,8 @@
             "tables": [
                 "activity_log",
                 "attachments",
-                "companies"
+                "companies",
+                "users"
             ],
             "tests": {
                 "T-CO-03": [
@@ -4616,7 +4662,8 @@
                     ],
                     "tables": [
                         "activity_log",
-                        "clients"
+                        "clients",
+                        "users"
                     ]
                 }
             ],
@@ -4625,7 +4672,8 @@
             ],
             "tables": [
                 "activity_log",
-                "clients"
+                "clients",
+                "users"
             ],
             "tests": {
                 "T-MD-01": [
@@ -4770,7 +4818,8 @@
                         "activity_log",
                         "client_contacts",
                         "client_units",
-                        "clients"
+                        "clients",
+                        "users"
                     ]
                 },
                 {
@@ -4799,7 +4848,8 @@
                         "activity_log",
                         "client_contacts",
                         "client_units",
-                        "clients"
+                        "clients",
+                        "users"
                     ]
                 }
             ],
@@ -4808,7 +4858,8 @@
                 "activity_log",
                 "client_contacts",
                 "client_units",
-                "clients"
+                "clients",
+                "users"
             ],
             "tests": {
                 "T-MD-01": [
@@ -4872,14 +4923,16 @@
                     "idempotency": [],
                     "tables": [
                         "activity_log",
-                        "clients"
+                        "clients",
+                        "users"
                     ]
                 }
             ],
             "idempotency": [],
             "tables": [
                 "activity_log",
-                "clients"
+                "clients",
+                "users"
             ],
             "tests": {
                 "T-MD-01": [
@@ -4944,7 +4997,8 @@
                     ],
                     "tables": [
                         "activity_log",
-                        "suppliers"
+                        "suppliers",
+                        "users"
                     ]
                 },
                 {
@@ -5047,14 +5101,16 @@
                     "idempotency": [],
                     "tables": [
                         "activity_log",
-                        "suppliers"
+                        "suppliers",
+                        "users"
                     ]
                 }
             ],
             "idempotency": [],
             "tables": [
                 "activity_log",
-                "suppliers"
+                "suppliers",
+                "users"
             ],
             "tests": {
                 "T-MD-01": [
@@ -5124,7 +5180,8 @@
                     "tables": [
                         "activity_log",
                         "product_barcodes",
-                        "products"
+                        "products",
+                        "users"
                     ]
                 },
                 {
@@ -5228,14 +5285,16 @@
                     "idempotency": [],
                     "tables": [
                         "activity_log",
-                        "products"
+                        "products",
+                        "users"
                     ]
                 }
             ],
             "idempotency": [],
             "tables": [
                 "activity_log",
-                "products"
+                "products",
+                "users"
             ],
             "tests": {
                 "T-MD-01": [
@@ -5383,7 +5442,8 @@
                     "tables": [
                         "activity_log",
                         "product_barcodes",
-                        "products"
+                        "products",
+                        "users"
                     ]
                 }
             ],
@@ -5393,7 +5453,8 @@
             "tables": [
                 "activity_log",
                 "product_barcodes",
-                "products"
+                "products",
+                "users"
             ],
             "tests": {
                 "T-PRD-01": [
@@ -5435,7 +5496,9 @@
             "failure": "404 when the product has no photo or v is not its current hash; the page shows the neutral placeholder instead.",
             "recovery": "—",
             "handler": "ProductPhotoController@show",
-            "frontend": [],
+            "frontend": [
+                "resources/js/components/products/product-photo.tsx"
+            ],
             "endpoints": [
                 {
                     "method": "GET",
@@ -5648,7 +5711,8 @@
                     "tables": [
                         "activity_log",
                         "client_units",
-                        "clients"
+                        "clients",
+                        "users"
                     ]
                 },
                 {
@@ -5676,7 +5740,8 @@
                     "tables": [
                         "activity_log",
                         "client_units",
-                        "clients"
+                        "clients",
+                        "users"
                     ]
                 }
             ],
@@ -5684,7 +5749,8 @@
             "tables": [
                 "activity_log",
                 "client_units",
-                "clients"
+                "clients",
+                "users"
             ],
             "tests": {
                 "T-MD-01": [
@@ -5748,14 +5814,16 @@
                     "idempotency": [],
                     "tables": [
                         "activity_log",
-                        "clients"
+                        "clients",
+                        "users"
                     ]
                 }
             ],
             "idempotency": [],
             "tables": [
                 "activity_log",
-                "clients"
+                "clients",
+                "users"
             ],
             "tests": {
                 "T-MD-01": [
@@ -5819,14 +5887,16 @@
                     "idempotency": [],
                     "tables": [
                         "activity_log",
-                        "suppliers"
+                        "suppliers",
+                        "users"
                     ]
                 }
             ],
             "idempotency": [],
             "tables": [
                 "activity_log",
-                "suppliers"
+                "suppliers",
+                "users"
             ],
             "tests": {
                 "T-MD-01": [
@@ -5890,14 +5960,16 @@
                     "idempotency": [],
                     "tables": [
                         "activity_log",
-                        "products"
+                        "products",
+                        "users"
                     ]
                 }
             ],
             "idempotency": [],
             "tables": [
                 "activity_log",
-                "products"
+                "products",
+                "users"
             ],
             "tests": {
                 "T-MD-01": [
@@ -6089,7 +6161,8 @@
                     ],
                     "tables": [
                         "activity_log",
-                        "import_previews"
+                        "import_previews",
+                        "users"
                     ]
                 }
             ],
@@ -6098,7 +6171,8 @@
             ],
             "tables": [
                 "activity_log",
-                "import_previews"
+                "import_previews",
+                "users"
             ],
             "tests": {
                 "T-IMP-01": [
@@ -6135,6 +6209,7 @@
             "handler": "ProjectController@store",
             "frontend": [
                 "resources/js/components/projects/project-dialog.tsx",
+                "resources/js/lib/ui-foundation.ts",
                 "resources/js/pages/projects/index.tsx"
             ],
             "endpoints": [
@@ -6156,19 +6231,25 @@
                     "response": [
                         "redirect"
                     ],
-                    "idempotency": [],
+                    "idempotency": [
+                        "version (stale 409)"
+                    ],
                     "tables": [
                         "activity_log",
                         "companies",
-                        "projects"
+                        "projects",
+                        "users"
                     ]
                 }
             ],
-            "idempotency": [],
+            "idempotency": [
+                "version (stale 409)"
+            ],
             "tables": [
                 "activity_log",
                 "companies",
-                "projects"
+                "projects",
+                "users"
             ],
             "tests": {
                 "T-PRJ-01": [
@@ -6238,7 +6319,8 @@
                     "tables": [
                         "activity_log",
                         "companies",
-                        "projects"
+                        "projects",
+                        "users"
                     ]
                 }
             ],
@@ -6248,7 +6330,8 @@
             "tables": [
                 "activity_log",
                 "companies",
-                "projects"
+                "projects",
+                "users"
             ],
             "tests": {
                 "T-PRJ-01": [
@@ -6416,12 +6499,6 @@
                         "version (stale 409)"
                     ],
                     "tables": [
-                        "activity_log",
-                        "companies",
-                        "documents",
-                        "invoices",
-                        "products",
-                        "project_items",
                         "projects"
                     ]
                 }
@@ -6430,12 +6507,6 @@
                 "version (stale 409)"
             ],
             "tables": [
-                "activity_log",
-                "companies",
-                "documents",
-                "invoices",
-                "products",
-                "project_items",
                 "projects"
             ],
             "tests": {
@@ -6707,14 +6778,16 @@
                     "idempotency": [],
                     "tables": [
                         "activity_log",
-                        "projects"
+                        "projects",
+                        "users"
                     ]
                 }
             ],
             "idempotency": [],
             "tables": [
                 "activity_log",
-                "projects"
+                "projects",
+                "users"
             ],
             "tests": {
                 "T-PRJ-02": [
@@ -7103,6 +7176,7 @@
             "recovery": "—",
             "handler": "ProjectWorkspaceController@show",
             "frontend": [
+                "resources/js/components/projects/workspace-tabs.tsx",
                 "resources/js/pages/stock/show.tsx"
             ],
             "endpoints": [
@@ -7140,6 +7214,7 @@
                         "delivery_lines",
                         "delivery_returns",
                         "documents",
+                        "invoice_tax_files",
                         "invoices",
                         "payment_deductions",
                         "payments",
@@ -7151,19 +7226,312 @@
                 },
                 {
                     "method": "GET",
-                    "uri": "/projects/{project}/{stage}",
-                    "registered": false,
-                    "later_slice": true,
-                    "name": null,
-                    "controller": null,
-                    "middleware": [],
+                    "uri": "/projects/{project}/items",
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "projects.items",
+                    "controller": "ProjectWorkspaceController@show",
+                    "middleware": [
+                        "auth"
+                    ],
                     "password_confirmation": null,
                     "form_request": null,
-                    "record_parameters": [],
-                    "inertia": [],
-                    "response": [],
-                    "idempotency": [],
-                    "tables": []
+                    "record_parameters": [
+                        "project"
+                    ],
+                    "inertia": [
+                        "projects/show"
+                    ],
+                    "response": [
+                        "inertia page"
+                    ],
+                    "idempotency": [
+                        "version (stale 409)"
+                    ],
+                    "tables": [
+                        "activity_log",
+                        "attachments",
+                        "client_contacts",
+                        "companies",
+                        "company_bank_accounts",
+                        "deliveries",
+                        "delivery_lines",
+                        "delivery_returns",
+                        "documents",
+                        "invoice_tax_files",
+                        "invoices",
+                        "payment_deductions",
+                        "payments",
+                        "project_items",
+                        "projects",
+                        "purchases",
+                        "users"
+                    ]
+                },
+                {
+                    "method": "GET",
+                    "uri": "/projects/{project}/order",
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "projects.order",
+                    "controller": "ProjectWorkspaceController@show",
+                    "middleware": [
+                        "auth"
+                    ],
+                    "password_confirmation": null,
+                    "form_request": null,
+                    "record_parameters": [
+                        "project"
+                    ],
+                    "inertia": [
+                        "projects/show"
+                    ],
+                    "response": [
+                        "inertia page"
+                    ],
+                    "idempotency": [
+                        "version (stale 409)"
+                    ],
+                    "tables": [
+                        "activity_log",
+                        "attachments",
+                        "client_contacts",
+                        "companies",
+                        "company_bank_accounts",
+                        "deliveries",
+                        "delivery_lines",
+                        "delivery_returns",
+                        "documents",
+                        "invoice_tax_files",
+                        "invoices",
+                        "payment_deductions",
+                        "payments",
+                        "project_items",
+                        "projects",
+                        "purchases",
+                        "users"
+                    ]
+                },
+                {
+                    "method": "GET",
+                    "uri": "/projects/{project}/deliveries",
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "projects.deliveries",
+                    "controller": "ProjectWorkspaceController@show",
+                    "middleware": [
+                        "auth"
+                    ],
+                    "password_confirmation": null,
+                    "form_request": null,
+                    "record_parameters": [
+                        "project"
+                    ],
+                    "inertia": [
+                        "projects/show"
+                    ],
+                    "response": [
+                        "inertia page"
+                    ],
+                    "idempotency": [
+                        "version (stale 409)"
+                    ],
+                    "tables": [
+                        "activity_log",
+                        "attachments",
+                        "client_contacts",
+                        "companies",
+                        "company_bank_accounts",
+                        "deliveries",
+                        "delivery_lines",
+                        "delivery_returns",
+                        "documents",
+                        "invoice_tax_files",
+                        "invoices",
+                        "payment_deductions",
+                        "payments",
+                        "project_items",
+                        "projects",
+                        "purchases",
+                        "users"
+                    ]
+                },
+                {
+                    "method": "GET",
+                    "uri": "/projects/{project}/billing",
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "projects.billing",
+                    "controller": "ProjectWorkspaceController@show",
+                    "middleware": [
+                        "auth"
+                    ],
+                    "password_confirmation": null,
+                    "form_request": null,
+                    "record_parameters": [
+                        "project"
+                    ],
+                    "inertia": [
+                        "projects/show"
+                    ],
+                    "response": [
+                        "inertia page"
+                    ],
+                    "idempotency": [
+                        "version (stale 409)"
+                    ],
+                    "tables": [
+                        "activity_log",
+                        "attachments",
+                        "client_contacts",
+                        "companies",
+                        "company_bank_accounts",
+                        "deliveries",
+                        "delivery_lines",
+                        "delivery_returns",
+                        "documents",
+                        "invoice_tax_files",
+                        "invoices",
+                        "payment_deductions",
+                        "payments",
+                        "project_items",
+                        "projects",
+                        "purchases",
+                        "users"
+                    ]
+                },
+                {
+                    "method": "GET",
+                    "uri": "/projects/{project}/completion",
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "projects.completion",
+                    "controller": "ProjectWorkspaceController@show",
+                    "middleware": [
+                        "auth"
+                    ],
+                    "password_confirmation": null,
+                    "form_request": null,
+                    "record_parameters": [
+                        "project"
+                    ],
+                    "inertia": [
+                        "projects/show"
+                    ],
+                    "response": [
+                        "inertia page"
+                    ],
+                    "idempotency": [
+                        "version (stale 409)"
+                    ],
+                    "tables": [
+                        "activity_log",
+                        "attachments",
+                        "client_contacts",
+                        "companies",
+                        "company_bank_accounts",
+                        "deliveries",
+                        "delivery_lines",
+                        "delivery_returns",
+                        "documents",
+                        "invoice_tax_files",
+                        "invoices",
+                        "payment_deductions",
+                        "payments",
+                        "project_items",
+                        "projects",
+                        "purchases",
+                        "users"
+                    ]
+                },
+                {
+                    "method": "GET",
+                    "uri": "/projects/{project}/documents",
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "projects.documents",
+                    "controller": "ProjectWorkspaceController@show",
+                    "middleware": [
+                        "auth"
+                    ],
+                    "password_confirmation": null,
+                    "form_request": null,
+                    "record_parameters": [
+                        "project"
+                    ],
+                    "inertia": [
+                        "projects/show"
+                    ],
+                    "response": [
+                        "inertia page"
+                    ],
+                    "idempotency": [
+                        "version (stale 409)"
+                    ],
+                    "tables": [
+                        "activity_log",
+                        "attachments",
+                        "client_contacts",
+                        "companies",
+                        "company_bank_accounts",
+                        "deliveries",
+                        "delivery_lines",
+                        "delivery_returns",
+                        "documents",
+                        "invoice_tax_files",
+                        "invoices",
+                        "payment_deductions",
+                        "payments",
+                        "project_items",
+                        "projects",
+                        "purchases",
+                        "users"
+                    ]
+                },
+                {
+                    "method": "GET",
+                    "uri": "/projects/{project}/costs",
+                    "registered": true,
+                    "later_slice": false,
+                    "name": "projects.costs",
+                    "controller": "ProjectWorkspaceController@show",
+                    "middleware": [
+                        "auth",
+                        "can:purchases.manage"
+                    ],
+                    "password_confirmation": null,
+                    "form_request": null,
+                    "record_parameters": [
+                        "project"
+                    ],
+                    "inertia": [
+                        "projects/show"
+                    ],
+                    "response": [
+                        "inertia page"
+                    ],
+                    "idempotency": [
+                        "version (stale 409)"
+                    ],
+                    "tables": [
+                        "activity_log",
+                        "attachments",
+                        "client_contacts",
+                        "companies",
+                        "company_bank_accounts",
+                        "deliveries",
+                        "delivery_lines",
+                        "delivery_returns",
+                        "documents",
+                        "invoice_tax_files",
+                        "invoices",
+                        "payment_deductions",
+                        "payments",
+                        "project_items",
+                        "projects",
+                        "purchases",
+                        "users"
+                    ]
                 }
             ],
             "idempotency": [
@@ -7179,6 +7547,7 @@
                 "delivery_lines",
                 "delivery_returns",
                 "documents",
+                "invoice_tax_files",
                 "invoices",
                 "payment_deductions",
                 "payments",
@@ -7202,7 +7571,7 @@
                 "T-SEC-01",
                 "T-SEC-02"
             ],
-            "status": "partly later slice"
+            "status": "implemented"
         },
         {
             "id": "A-PRJ-14",
@@ -7228,10 +7597,10 @@
             "handler": "ProjectController@index",
             "frontend": [
                 "resources/js/components/projects/project-dialog.tsx",
+                "resources/js/components/projects/project-title.tsx",
                 "resources/js/lib/navigation.ts",
                 "resources/js/pages/documents/show.tsx",
-                "resources/js/pages/projects/index.tsx",
-                "resources/js/pages/projects/show.tsx"
+                "resources/js/pages/projects/index.tsx"
             ],
             "endpoints": [
                 {
@@ -7312,7 +7681,9 @@
             "failure": "As defined by the target action.",
             "recovery": "—",
             "handler": "client:NextStep.run",
-            "frontend": [],
+            "frontend": [
+                "resources/js/pages/projects/show.tsx"
+            ],
             "endpoints": [],
             "idempotency": [],
             "tables": [],
@@ -7349,7 +7720,9 @@
             "failure": "Gagal memuat data. Coba lagi.",
             "recovery": "Retry.",
             "handler": "ProjectActivityController",
-            "frontend": [],
+            "frontend": [
+                "resources/js/components/projects/workspace-tabs.tsx"
+            ],
             "endpoints": [
                 {
                     "method": "GET",
@@ -7376,7 +7749,11 @@
                         "version (stale 409)"
                     ],
                     "tables": [
-                        "projects"
+                        "attachments",
+                        "invoice_tax_files",
+                        "invoices",
+                        "projects",
+                        "users"
                     ]
                 }
             ],
@@ -7384,10 +7761,15 @@
                 "version (stale 409)"
             ],
             "tables": [
-                "projects"
+                "attachments",
+                "invoice_tax_files",
+                "invoices",
+                "projects",
+                "users"
             ],
             "tests": {
                 "T-AUD-01": [
+                    "tests/Feature/Attachments/PurchaseFilesTest.php",
                     "tests/Feature/Audit/ActivityLogTest.php",
                     "tests/Feature/Audit/OwnerActivityTest.php",
                     "tests/Feature/Projects/ProjectActivityTest.php"
@@ -7422,6 +7804,7 @@
             "recovery": "Untick types not needed; delete unwanted drafts (A-DOC-12).",
             "handler": "DocumentPackController@update",
             "frontend": [
+                "resources/js/components/documents/pack/add-documents.tsx",
                 "resources/js/components/documents/pack/documents-stage.tsx",
                 "resources/js/components/documents/pack/pack-sheet.tsx",
                 "resources/js/types/document-pack.ts"
@@ -7506,10 +7889,12 @@
                 "resources/js/components/documents/pack/bulk-dialog.tsx",
                 "resources/js/components/documents/pack/document-row.tsx",
                 "resources/js/components/documents/pack/documents-stage.tsx",
+                "resources/js/components/documents/signed-files.tsx",
                 "resources/js/components/documents/use-document-form.ts",
                 "resources/js/components/projects/order-stage.tsx",
                 "resources/js/pages/documents/index.tsx",
                 "resources/js/pages/documents/show.tsx",
+                "resources/js/pages/projects/index.tsx",
                 "resources/js/pages/projects/show.tsx",
                 "resources/js/types/project.ts"
             ],
@@ -7603,6 +7988,7 @@
                 "resources/js/components/documents/final-panel.tsx",
                 "resources/js/components/documents/pack/bulk-dialog.tsx",
                 "resources/js/components/documents/pack/documents-stage.tsx",
+                "resources/js/components/documents/signed-files.tsx",
                 "resources/js/components/documents/use-document-form.ts",
                 "resources/js/components/projects/order-stage.tsx",
                 "resources/js/pages/documents/index.tsx",
@@ -7640,10 +8026,14 @@
                         "delivery_lines",
                         "document_deliveries",
                         "document_issues",
+                        "document_profiles",
                         "documents",
                         "invoices",
+                        "issued_document_files",
                         "project_items",
-                        "purchases"
+                        "projects",
+                        "purchases",
+                        "users"
                     ]
                 }
             ],
@@ -7657,10 +8047,14 @@
                 "delivery_lines",
                 "document_deliveries",
                 "document_issues",
+                "document_profiles",
                 "documents",
                 "invoices",
+                "issued_document_files",
                 "project_items",
-                "purchases"
+                "projects",
+                "purchases",
+                "users"
             ],
             "tests": {
                 "T-DOC-02": [
@@ -7695,7 +8089,9 @@
             "failure": "Rendering error: Pratinjau gagal dibuat. Coba lagi. with reference code.",
             "recovery": "Retry; report the reference code.",
             "handler": "DocumentPreviewController",
-            "frontend": [],
+            "frontend": [
+                "resources/js/pages/documents/show.tsx"
+            ],
             "endpoints": [
                 {
                     "method": "GET",
@@ -7767,6 +8163,7 @@
                 "resources/js/components/documents/final-panel.tsx",
                 "resources/js/components/documents/pack/bulk-dialog.tsx",
                 "resources/js/components/documents/pack/documents-stage.tsx",
+                "resources/js/components/documents/signed-files.tsx",
                 "resources/js/components/documents/use-document-form.ts",
                 "resources/js/components/projects/order-stage.tsx",
                 "resources/js/pages/documents/index.tsx",
@@ -7804,8 +8201,10 @@
                         "company_signatories",
                         "deliveries",
                         "document_deliveries",
+                        "document_profiles",
                         "documents",
                         "invoices",
+                        "issued_document_files",
                         "payments",
                         "project_items",
                         "projects",
@@ -7824,8 +8223,10 @@
                 "company_signatories",
                 "deliveries",
                 "document_deliveries",
+                "document_profiles",
                 "documents",
                 "invoices",
+                "issued_document_files",
                 "payments",
                 "project_items",
                 "projects",
@@ -8096,7 +8497,9 @@
                     "tables": [
                         "activity_log",
                         "companies",
-                        "documents"
+                        "documents",
+                        "issued_document_files",
+                        "users"
                     ]
                 }
             ],
@@ -8104,10 +8507,13 @@
             "tables": [
                 "activity_log",
                 "companies",
-                "documents"
+                "documents",
+                "issued_document_files",
+                "users"
             ],
             "tests": {
                 "T-DOC-04": [
+                    "tests/Feature/Attachments/PurchaseFilesTest.php",
                     "tests/Feature/Documents/DocumentZipTest.php",
                     "tests/Feature/Documents/DocumentsTest.php",
                     "tests/e2e/documents-pack.spec.ts",
@@ -8138,7 +8544,7 @@
             "enabled_when": "At least one final document.",
             "disabled_reason": "Belum ada dokumen final.",
             "validation": "—",
-            "effect": "Builds a ZIP of the latest final, non-voided version of each document plus required uploads; streamed and deleted afterwards.",
+            "effect": "Builds a ZIP of the latest final, non-voided version of each document plus required uploads, never the file of a supplier payment or a project cost (VR-03); streamed and deleted afterwards.",
             "success": "{nomor proyek} - Paket dokumen.zip downloaded.",
             "failure": "Gagal menyiapkan ZIP. Coba lagi.",
             "recovery": "Retry.",
@@ -8196,6 +8602,7 @@
             ],
             "tests": {
                 "T-DOC-04": [
+                    "tests/Feature/Attachments/PurchaseFilesTest.php",
                     "tests/Feature/Documents/DocumentZipTest.php",
                     "tests/Feature/Documents/DocumentsTest.php",
                     "tests/e2e/documents-pack.spec.ts",
@@ -8418,6 +8825,7 @@
                 "resources/js/components/documents/final-panel.tsx",
                 "resources/js/components/documents/pack/bulk-dialog.tsx",
                 "resources/js/components/documents/pack/documents-stage.tsx",
+                "resources/js/components/documents/signed-files.tsx",
                 "resources/js/components/documents/use-document-form.ts",
                 "resources/js/components/projects/order-stage.tsx",
                 "resources/js/pages/documents/index.tsx",
@@ -8510,6 +8918,7 @@
                 "resources/js/components/documents/final-panel.tsx",
                 "resources/js/components/documents/pack/bulk-dialog.tsx",
                 "resources/js/components/documents/pack/documents-stage.tsx",
+                "resources/js/components/documents/signed-files.tsx",
                 "resources/js/components/documents/use-document-form.ts",
                 "resources/js/components/projects/order-stage.tsx",
                 "resources/js/lib/navigation.ts",
@@ -8579,7 +8988,7 @@
             "precondition": "Project not Batal.",
             "enabled_when": "File chosen.",
             "disabled_reason": "—",
-            "validation": "Kind from the upload list; PDF, JPG, PNG or WebP up to 10 MB as received (photos are shrunk in the browser first, COMMON-STANDARD §3.7); content sniffed; images re-encoded without location metadata; optional number and date for client documents.",
+            "validation": "Kind from the upload list; PDF, JPG, PNG or WebP up to 10 MB as received (photos are shrunk in the browser first, COMMON-STANDARD §3.7); content sniffed; images re-encoded without location metadata; optional number and date for client documents (Pesanan klien, HPS), not stored for other kinds.",
             "effect": "Stores privately; satisfies pack upload requirements; when started from a dialog the file is attached without leaving it.",
             "success": "{nama file} diunggah.",
             "failure": "File tidak didukung atau lebih dari 10 MB.",
@@ -8587,6 +8996,7 @@
             "handler": "AttachmentController@store",
             "frontend": [
                 "resources/js/components/documents/pack/documents-stage.tsx",
+                "resources/js/components/documents/signed-files.tsx",
                 "resources/js/components/projects/uploads-section.tsx",
                 "resources/js/lib/upload.ts",
                 "resources/js/pages/projects/show.tsx",
@@ -8619,6 +9029,8 @@
                     "idempotency": [],
                     "tables": [
                         "attachments",
+                        "invoice_tax_files",
+                        "invoices",
                         "projects",
                         "users"
                     ]
@@ -8627,12 +9039,15 @@
             "idempotency": [],
             "tables": [
                 "attachments",
+                "invoice_tax_files",
+                "invoices",
                 "projects",
                 "users"
             ],
             "tests": {
                 "T-ATT-01": [
                     "tests/Feature/Attachments/AttachmentsTest.php",
+                    "tests/Feature/Attachments/PurchaseFilesTest.php",
                     "tests/e2e/documents-pack.spec.ts",
                     "tests/e2e/purchases.spec.ts",
                     "tests/js/upload.test.ts"
@@ -8657,13 +9072,13 @@
             },
             "password_confirmation": null,
             "confirmation": "none",
-            "precondition": "Attachment company in scope.",
+            "precondition": "Attachment company in scope; the file of a supplier payment or a project cost also needs purchases.manage (VR-03).",
             "enabled_when": "Always.",
             "disabled_reason": "—",
             "validation": "—",
             "effect": "Streams the file with Content-Disposition and no-store caching.",
             "success": "File opens or downloads.",
-            "failure": "404 when out of scope.",
+            "failure": "404 when out of scope or not permitted.",
             "recovery": "—",
             "handler": "AttachmentController@show",
             "frontend": [
@@ -8703,6 +9118,7 @@
             "tests": {
                 "T-ATT-01": [
                     "tests/Feature/Attachments/AttachmentsTest.php",
+                    "tests/Feature/Attachments/PurchaseFilesTest.php",
                     "tests/e2e/documents-pack.spec.ts",
                     "tests/e2e/purchases.spec.ts",
                     "tests/js/upload.test.ts"
@@ -8727,7 +9143,7 @@
             },
             "password_confirmation": null,
             "confirmation": "Hapus {nama file}? File tidak bisa dipulihkan dari aplikasi. Button: Hapus unggahan",
-            "precondition": "Attachment exists.",
+            "precondition": "Attachment exists and the user may view it (A-DOC-15).",
             "enabled_when": "Not the proof of an active payment or delivery receipt.",
             "disabled_reason": "File ini menjadi bukti {pembayaran/penerimaan}. Batalkan catatannya terlebih dahulu.",
             "validation": "—",
@@ -8770,7 +9186,8 @@
                     ],
                     "tables": [
                         "activity_log",
-                        "attachments"
+                        "attachments",
+                        "users"
                     ]
                 }
             ],
@@ -8779,11 +9196,13 @@
             ],
             "tables": [
                 "activity_log",
-                "attachments"
+                "attachments",
+                "users"
             ],
             "tests": {
                 "T-ATT-01": [
                     "tests/Feature/Attachments/AttachmentsTest.php",
+                    "tests/Feature/Attachments/PurchaseFilesTest.php",
                     "tests/e2e/documents-pack.spec.ts",
                     "tests/e2e/purchases.spec.ts",
                     "tests/js/upload.test.ts"
@@ -10131,7 +10550,11 @@
                     ],
                     "tables": [
                         "activity_log",
-                        "invoices"
+                        "attachments",
+                        "invoice_tax_files",
+                        "invoices",
+                        "projects",
+                        "users"
                     ]
                 }
             ],
@@ -10140,7 +10563,11 @@
             ],
             "tables": [
                 "activity_log",
-                "invoices"
+                "attachments",
+                "invoice_tax_files",
+                "invoices",
+                "projects",
+                "users"
             ],
             "tests": {
                 "T-INV-04": [
@@ -11178,7 +11605,8 @@
                     ],
                     "tables": [
                         "activity_log",
-                        "purchases"
+                        "purchases",
+                        "users"
                     ]
                 }
             ],
@@ -11187,7 +11615,8 @@
             ],
             "tables": [
                 "activity_log",
-                "purchases"
+                "purchases",
+                "users"
             ],
             "tests": {
                 "T-PUR-01": [
@@ -12915,6 +13344,7 @@
                 "resources/js/components/dashboard/period-toolbar.tsx",
                 "resources/js/components/shell/app-sidebar.tsx",
                 "resources/js/lib/navigation.ts",
+                "resources/js/lib/ui-foundation.ts",
                 "resources/js/pages/device.tsx"
             ],
             "endpoints": [
@@ -13534,6 +13964,7 @@
                     "idempotency": [],
                     "tables": [
                         "activity_log",
+                        "attachments",
                         "companies",
                         "documents",
                         "projects",
@@ -13545,6 +13976,7 @@
             "idempotency": [],
             "tables": [
                 "activity_log",
+                "attachments",
                 "companies",
                 "documents",
                 "projects",
@@ -13553,6 +13985,7 @@
             ],
             "tests": {
                 "T-AUD-01": [
+                    "tests/Feature/Attachments/PurchaseFilesTest.php",
                     "tests/Feature/Audit/ActivityLogTest.php",
                     "tests/Feature/Audit/OwnerActivityTest.php",
                     "tests/Feature/Projects/ProjectActivityTest.php"
@@ -13759,14 +14192,16 @@
                     "idempotency": [],
                     "tables": [
                         "activity_log",
-                        "backup_recipients"
+                        "backup_recipients",
+                        "users"
                     ]
                 }
             ],
             "idempotency": [],
             "tables": [
                 "activity_log",
-                "backup_recipients"
+                "backup_recipients",
+                "users"
             ],
             "tests": {
                 "T-BAK-01": [
@@ -13839,7 +14274,8 @@
                     ],
                     "tables": [
                         "activity_log",
-                        "backup_recipients"
+                        "backup_recipients",
+                        "users"
                     ]
                 }
             ],
@@ -13848,7 +14284,8 @@
             ],
             "tables": [
                 "activity_log",
-                "backup_recipients"
+                "backup_recipients",
+                "users"
             ],
             "tests": {
                 "T-BAK-01": [
@@ -14000,7 +14437,8 @@
                     "tables": [
                         "activity_log",
                         "backup_downloads",
-                        "backup_packages"
+                        "backup_packages",
+                        "users"
                     ]
                 }
             ],
@@ -14008,7 +14446,8 @@
             "tables": [
                 "activity_log",
                 "backup_downloads",
-                "backup_packages"
+                "backup_packages",
+                "users"
             ],
             "tests": {
                 "T-BAK-01": [
@@ -14049,7 +14488,9 @@
             "failure": "Tautan unduhan sudah dipakai atau kedaluwarsa.",
             "recovery": "Create a new link with A-BAK-04.",
             "handler": "Settings\\BackupDownloadController@show",
-            "frontend": [],
+            "frontend": [
+                "resources/js/components/backup/save-external-dialog.tsx"
+            ],
             "endpoints": [
                 {
                     "method": "GET",
@@ -14074,7 +14515,8 @@
                     "tables": [
                         "activity_log",
                         "backup_downloads",
-                        "backup_packages"
+                        "backup_packages",
+                        "users"
                     ]
                 }
             ],
@@ -14082,7 +14524,8 @@
             "tables": [
                 "activity_log",
                 "backup_downloads",
-                "backup_packages"
+                "backup_packages",
+                "users"
             ],
             "tests": {
                 "T-BAK-01": [
@@ -14149,7 +14592,8 @@
                     ],
                     "tables": [
                         "activity_log",
-                        "backup_packages"
+                        "backup_packages",
+                        "users"
                     ]
                 }
             ],
@@ -14158,7 +14602,8 @@
             ],
             "tables": [
                 "activity_log",
-                "backup_packages"
+                "backup_packages",
+                "users"
             ],
             "tests": {
                 "T-BAK-07": [
@@ -14222,7 +14667,8 @@
                     ],
                     "tables": [
                         "activity_log",
-                        "backup_packages"
+                        "backup_packages",
+                        "users"
                     ]
                 }
             ],
@@ -14231,7 +14677,8 @@
             ],
             "tables": [
                 "activity_log",
-                "backup_packages"
+                "backup_packages",
+                "users"
             ],
             "tests": {
                 "T-BAK-07": [
@@ -14671,7 +15118,8 @@
                         "client_uuid (repeat returns the first result; other payload 409)"
                     ],
                     "tables": [
-                        "activity_log"
+                        "activity_log",
+                        "users"
                     ]
                 }
             ],
@@ -14679,7 +15127,8 @@
                 "client_uuid (repeat returns the first result; other payload 409)"
             ],
             "tables": [
-                "activity_log"
+                "activity_log",
+                "users"
             ],
             "tests": {
                 "T-BAK-04": [
