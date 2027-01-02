@@ -1,3 +1,4 @@
+import { closeChecks, expectCompleteDraft, openChecks, openOptionalFields } from './editor-fields';
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
@@ -212,6 +213,7 @@ test.describe('T-PACK-01 the pack and Data untuk dokumen', () => {
                 .locator('[data-test="scope-option"] input, [data-test="scope-option"] button[role="checkbox"]')
                 .first(),
         ).toBeChecked();
+        await openChecks(page);
         const factsLink = page.locator('[data-test="readiness-facts-link"]');
         await expect(factsLink).toHaveText('Isi di Data untuk dokumen');
         await expect(factsLink).toHaveAttribute('href', new RegExp(`/projects/${projectId}/documents\\?lengkapi=1$`));
@@ -233,15 +235,16 @@ test.describe('T-PACK-01 the pack and Data untuk dokumen', () => {
         await expect(page.getByText('Tersimpan.')).toBeVisible();
         await page.reload();
         await expect(page.getByLabel('Tampilkan nilai')).toBeChecked();
-        await expect(page.locator('[data-test="readiness"]')).not.toContainText('Belum lengkap');
+        await expectCompleteDraft(page);
 
         // The BAPB: the result has no default, "Dengan catatan" asks for its note, and only then it is complete.
         await page.goto(`/projects/${projectId}/documents`);
         await documentRow(page, 'BAPB').locator('[data-test="row-title"]').click();
         await expect(page.locator('[data-test="scope-field"] [data-test="scope-option"]')).toHaveCount(1);
-        const readiness = page.locator('[data-test="readiness"]');
+        const readiness = await openChecks(page);
         await expect(readiness).toContainText('Hasil pemeriksaan');
         await expect(readiness.locator('[data-test="readiness-item"][data-ok="false"]')).toHaveCount(1);
+        await closeChecks(page);
         await expect(page.getByRole('radio', { name: 'Baik dan lengkap sesuai pesanan' })).not.toBeChecked();
         await expect(page.getByRole('radio', { name: 'Dengan catatan' })).not.toBeChecked();
         await page.getByRole('radio', { name: 'Dengan catatan' }).check();
@@ -249,7 +252,7 @@ test.describe('T-PACK-01 the pack and Data untuk dokumen', () => {
         await page.getByLabel('Catatan hasil pemeriksaan').fill('Satu dus kemasan penyok, isi baik.');
         await page.getByRole('button', { name: 'Simpan' }).first().click();
         await dismissToast(page, 'Tersimpan.');
-        await expect(readiness.locator('[data-test="readiness-item"][data-ok="false"]')).toHaveCount(0);
+        await expectCompleteDraft(page);
         await expectNoAxeViolations(page);
         await snap(page, testInfo, 'bapb-editor');
         if (isPhone(page)) {
@@ -306,6 +309,7 @@ test.describe('T-DOC-03 Finalkan terpilih and T-DOC-04 Unduh ZIP', () => {
                 .locator('[data-test="row-title"]')
                 .evaluate((a) => (a as HTMLAnchorElement).href.split('/').pop())}`,
         );
+        await openOptionalFields(other);
         await other.getByLabel('Catatan').fill('Diubah dari tab lain.');
         await other.getByRole('button', { name: 'Simpan' }).first().click();
         await expect(other.getByText('Tersimpan.')).toBeVisible();

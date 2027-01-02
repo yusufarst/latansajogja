@@ -107,8 +107,10 @@ export function PdfPreview({
     url,
     bytes,
     orientation = 'portrait',
+    compact = false,
 }: {
     url: string;
+    compact?: boolean;
     bytes?: Uint8Array;
     orientation?: 'portrait' | 'landscape';
 }) {
@@ -263,96 +265,180 @@ export function PdfPreview({
 
     return (
         <div className="grid min-w-0 gap-2" data-test="pdf-preview" data-phase={phase}>
-            <div className="stage-h flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                <div className="flex items-center gap-1" role="group" aria-label="Halaman PDF">
-                    {pages > 1 && (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            aria-label="Halaman sebelumnya"
-                            disabled={shown === 1 || phase !== 'ready'}
-                            onClick={() => turnPage(shown - 1)}
-                        >
-                            <ChevronUp aria-hidden />
-                        </Button>
-                    )}
-                    <p className="text-sm text-muted-foreground" data-test="page-indicator" aria-live="polite">
-                        {pages > 0 ? `Halaman ${shown} dari ${pages}` : 'Pratinjau'}
-                    </p>
-                    {pages > 1 && (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            aria-label="Halaman berikutnya"
-                            disabled={shown === pages || phase !== 'ready'}
-                            onClick={() => turnPage(shown + 1)}
-                        >
-                            <ChevronDown aria-hidden />
-                        </Button>
-                    )}
-                </div>
-                <div className="flex items-center gap-1">
-                    <div className="flex items-center gap-1" role="group" aria-label="Perbesar pratinjau">
+            {compact ? (
+                <div className="stage-h">
+                    <div className="row" aria-label="Halaman PDF" role="group">
+                        {pages > 1 && (
+                            <button
+                                className="ib"
+                                type="button"
+                                aria-label="Halaman sebelumnya"
+                                disabled={shown === 1 || phase !== 'ready'}
+                                onClick={() => turnPage(shown - 1)}
+                            >
+                                <ChevronUp className="i" aria-hidden />
+                            </button>
+                        )}
+                        <span className="muted small" data-test="page-indicator" aria-live="polite">
+                            {pages > 1 ? `${shown}/${pages}` : 'Pratinjau'}
+                        </span>
+                        {pages > 1 && (
+                            <button
+                                className="ib"
+                                type="button"
+                                aria-label="Halaman berikutnya"
+                                disabled={shown === pages || phase !== 'ready'}
+                                onClick={() => turnPage(shown + 1)}
+                            >
+                                <ChevronDown className="i" aria-hidden />
+                            </button>
+                        )}
+                    </div>
+                    <div className="row push" role="group" aria-label="Perbesar pratinjau">
                         <button
-                            className="btn btn-s"
                             type="button"
-                            title={fit === 'page' ? 'Pas lebar' : 'Pas halaman'}
-                            onClick={() => {
-                                setFit(fit === 'page' ? 'width' : 'page');
-                                setZoom(1);
-                            }}
-                        >
-                            {fit === 'page' ? 'Pas lebar' : 'Pas halaman'}
-                        </button>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            className="size-9"
+                            className="ib"
                             aria-label="Perkecil"
                             disabled={zoom === ZOOM_STEPS[0]}
                             onClick={() => step(-1)}
                         >
-                            <Minus aria-hidden="true" />
-                        </Button>
+                            <Minus className="i" aria-hidden />
+                        </button>
                         <button
                             type="button"
+                            className="btn btn-s btn-t"
                             aria-label={`Atur ulang perbesaran, ${Math.round(zoom * 100)}%`}
-                            className="text-center text-sm tabular-nums"
                             data-test="zoom-level"
                             onClick={() => setZoom(1)}
                         >
                             {Math.round(zoom * 100)}%
                         </button>
-                        <Button
+                        <button
                             type="button"
-                            variant="outline"
-                            size="icon"
-                            className="size-9"
+                            className="ib"
                             aria-label="Perbesar"
                             disabled={zoom === ZOOM_STEPS[ZOOM_STEPS.length - 1]}
                             onClick={() => step(1)}
                         >
-                            <Plus aria-hidden="true" />
-                        </Button>
-                    </div>
-                    <Button asChild variant="outline" className="min-h-11 md:min-h-9">
+                            <Plus className="i" aria-hidden />
+                        </button>
+                        <button
+                            type="button"
+                            className="btn btn-s btn-t"
+                            title={fit === 'page' ? 'Pas lebar' : 'Pas halaman'}
+                            aria-label={fit === 'page' ? 'Pas lebar' : 'Pas halaman'}
+                            onClick={() => {
+                                setFit(fit === 'page' ? 'width' : 'page');
+                                setZoom(1);
+                            }}
+                        >
+                            Pas
+                        </button>
                         <a
                             href={url}
+                            className="ib"
                             target="_blank"
                             rel="noopener noreferrer"
                             data-test="open-pdf"
                             aria-label="Buka PDF"
                             title="Buka PDF"
                         >
-                            <ExternalLink aria-hidden="true" />
-                            <span className="open-pdf-text">Buka PDF</span>
+                            <ExternalLink className="i" aria-hidden />
                         </a>
-                    </Button>
+                    </div>
                 </div>
-            </div>
+            ) : (
+                <div className="stage-h flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                    <div className="flex items-center gap-1" role="group" aria-label="Halaman PDF">
+                        {pages > 1 && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                aria-label="Halaman sebelumnya"
+                                disabled={shown === 1 || phase !== 'ready'}
+                                onClick={() => turnPage(shown - 1)}
+                            >
+                                <ChevronUp aria-hidden />
+                            </Button>
+                        )}
+                        <p className="text-sm text-muted-foreground" data-test="page-indicator" aria-live="polite">
+                            {pages > 0 ? `Halaman ${shown} dari ${pages}` : 'Pratinjau'}
+                        </p>
+                        {pages > 1 && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                aria-label="Halaman berikutnya"
+                                disabled={shown === pages || phase !== 'ready'}
+                                onClick={() => turnPage(shown + 1)}
+                            >
+                                <ChevronDown aria-hidden />
+                            </Button>
+                        )}
+                    </div>
+                    <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1" role="group" aria-label="Perbesar pratinjau">
+                            <button
+                                className="btn btn-s"
+                                type="button"
+                                title={fit === 'page' ? 'Pas lebar' : 'Pas halaman'}
+                                onClick={() => {
+                                    setFit(fit === 'page' ? 'width' : 'page');
+                                    setZoom(1);
+                                }}
+                            >
+                                {fit === 'page' ? 'Pas lebar' : 'Pas halaman'}
+                            </button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                className="size-9"
+                                aria-label="Perkecil"
+                                disabled={zoom === ZOOM_STEPS[0]}
+                                onClick={() => step(-1)}
+                            >
+                                <Minus aria-hidden="true" />
+                            </Button>
+                            <button
+                                type="button"
+                                aria-label={`Atur ulang perbesaran, ${Math.round(zoom * 100)}%`}
+                                className="text-center text-sm tabular-nums"
+                                data-test="zoom-level"
+                                onClick={() => setZoom(1)}
+                            >
+                                {Math.round(zoom * 100)}%
+                            </button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                className="size-9"
+                                aria-label="Perbesar"
+                                disabled={zoom === ZOOM_STEPS[ZOOM_STEPS.length - 1]}
+                                onClick={() => step(1)}
+                            >
+                                <Plus aria-hidden="true" />
+                            </Button>
+                        </div>
+                        <Button asChild variant="outline" className="min-h-11 md:min-h-9">
+                            <a
+                                href={url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                data-test="open-pdf"
+                                aria-label="Buka PDF"
+                                title="Buka PDF"
+                            >
+                                <ExternalLink aria-hidden="true" />
+                                <span className="open-pdf-text">Buka PDF</span>
+                            </a>
+                        </Button>
+                    </div>
+                </div>
+            )}
 
             {phase === 'loading' && (
                 <p

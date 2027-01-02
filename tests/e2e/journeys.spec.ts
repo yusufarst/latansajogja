@@ -1,3 +1,4 @@
+import { expectCompleteDraft } from './editor-fields';
 import { finishNewProject, openProjectWizard } from './project-wizard';
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
@@ -150,7 +151,7 @@ test.describe('J2 and J3 a job, its items and its quotation', () => {
             });
         }
 
-        // Step 1: *Langkah berikutnya: Buat penawaran* creates the draft and opens the editor (Data · Pratinjau).
+        // Step 1: *Langkah berikutnya: Buat penawaran* creates the draft and opens the editor (Isian · Lembar).
         await page.goto(`/projects/${id}/items`);
         await page.locator('[data-test="work-panel-open"]').click();
         await expect(
@@ -160,9 +161,9 @@ test.describe('J2 and J3 a job, its items and its quotation', () => {
         await expect(page).toHaveURL(/\/documents\/\d+$/);
         const documentId = Number(/documents\/(\d+)/.exec(page.url())![1]);
         await expect(page.locator('[data-test="document-status"]')).toHaveText('Draf');
-        await expect(page.locator('[data-test="readiness-item"][data-ok="false"]')).toHaveCount(0);
+        await expectCompleteDraft(page);
         if (isPhone(page)) {
-            await page.getByRole('tab', { name: 'Pratinjau' }).click();
+            await page.getByRole('tab', { name: 'Lembar' }).click();
         }
         await expect(page.locator('[data-test="pdf-preview"]')).toHaveAttribute('data-phase', 'ready', {
             timeout: 20_000,
@@ -327,7 +328,7 @@ test.describe('J6 invoice to payment', () => {
         await expect(dialog.getByRole('radio', { name: 'Penuh' })).toBeChecked();
         await dialog.locator('[data-test="invoice-submit"]').click();
         await expect(page).toHaveURL(/\/documents\/\d+$/);
-        await expect(page.locator('[data-test="readiness-item"][data-ok="false"]')).toHaveCount(0);
+        await expectCompleteDraft(page);
         await page.getByRole('button', { name: 'Finalkan', exact: true }).click();
         const confirm = page.getByRole('dialog');
         await expect(confirm).toContainText('Finalkan Invoice?');

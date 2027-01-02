@@ -300,3 +300,242 @@
         width: revert-layer;
     }
 }
+
+/* A draft uses the same bounded PDF viewport as an issued document. */
+.ringkas .shell .pgw:has(> .main.flush .native-draft) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 320px;
+}
+.ringkas .shell .pgw:has(> .main.flush .native-draft) > .top {
+    flex: none;
+}
+.ringkas .shell .pgw > .main.flush:has(.native-draft) {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+}
+.ringkas .shell .main.flush .native-page:has(> .native-draft),
+.ringkas .shell .main.flush .native-page > .native-editor.native-draft {
+    height: 100%;
+    min-height: 0;
+}
+.ringkas .native-editor.native-draft {
+    display: flex;
+    height: calc(100dvh - var(--bar, 54px));
+    min-height: 320px;
+    flex-direction: column;
+    background: var(--paper);
+}
+.ringkas .native-editor.native-draft.standalone-doc {
+    height: 100dvh;
+}
+.ringkas .native-editor.native-draft .doc-h {
+    display: flex;
+    position: relative;
+    inset: auto;
+    flex: none;
+    align-items: center;
+    min-height: 60px;
+    padding: 6px var(--pad, 16px);
+    gap: 8px;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+}
+.ringkas .native-editor.native-draft .doc-n {
+    flex: 1;
+    min-width: 0;
+}
+.ringkas .native-editor.native-draft h1.clip {
+    font-size: var(--type-title, 16px);
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+}
+.ringkas .native-editor.native-draft .doc-g {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: min(var(--isi, 400px), 48%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
+}
+.ringkas .native-editor.native-draft .doc-g > .doc-l.ins:not(.hidden) {
+    display: block;
+    grid-area: auto;
+    min-height: 0;
+    overflow: auto;
+    border-right: 1px solid var(--line);
+}
+.ringkas .native-editor.native-draft .doc-g > .stage:not(.hidden) {
+    display: flex;
+    grid-area: auto;
+    height: auto;
+    min-height: 0;
+    overflow: hidden;
+}
+.ringkas .native-editor.native-draft .doc-g > .stage:not(.hidden) .stage-b {
+    min-height: 0;
+    overscroll-behavior: contain;
+}
+
+.ringkas .shell .native-editor.native-draft .doc-h {
+    min-height: 46px;
+    padding: 4px 16px;
+    gap: 6px;
+}
+.ringkas .shell .native-editor.native-draft .doc-n > h1.clip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    line-height: 1.3;
+}
+.ringkas .shell .native-editor.native-draft .doc-n .row {
+    gap: 6px;
+    line-height: 1.25;
+}
+.ringkas .shell .native-editor.native-draft .doc-a {
+    flex: none;
+    gap: 4px;
+    flex-wrap: nowrap;
+}
+.ringkas .shell .native-editor.native-draft .go {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 6px;
+}
+.ringkas .shell .native-draft .ins-h {
+    height: 40px;
+    padding: 6px 16px;
+}
+.ringkas .shell .native-draft .ins-n {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+}
+.ringkas .shell .native-draft .ins-b {
+    padding: 0;
+}
+.ringkas .shell .native-draft [data-test='draft-panel'] {
+    gap: 0;
+}
+.ringkas .shell .native-draft [data-test='draft-panel'] > :not(form) {
+    padding: 12px 16px;
+}
+.ringkas .shell .native-draft .draft-fields .grp {
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    padding: 0;
+    margin: 0;
+}
+.ringkas .shell .native-draft .grp :is(summary, .grp-h) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 16px;
+}
+.ringkas .shell .native-draft .grp summary {
+    cursor: pointer;
+}
+.ringkas .shell .native-draft .grp h2 {
+    font-size: 13px;
+    font-weight: 600;
+    flex: none;
+}
+.ringkas .shell .native-draft .grp .fg {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 4px 0 0;
+}
+.ringkas .shell .native-draft .grp .fg > * {
+    min-width: 0;
+    grid-column: 1/-1;
+}
+.ringkas .shell .native-draft .stage-h {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 12px;
+    min-height: 40px;
+    background: var(--desk);
+}
+.ringkas .shell .native-draft .stage-h .row {
+    display: flex;
+    width: auto;
+    flex: none;
+    gap: 2px;
+    flex-wrap: nowrap;
+}
+@media (max-width: 760px) {
+    .ringkas .shell .native-editor.native-draft .doc-h {
+        padding: 6px 12px 0;
+        row-gap: 4px;
+    }
+    .ringkas .shell .native-editor.native-draft .doc-n > h1.clip {
+        font-size: 15px;
+    }
+    .ringkas .shell .native-editor.native-draft .doc-a {
+        gap: 0;
+    }
+    .ringkas .shell .native-draft .doc-h .doc-t {
+        display: flex;
+        flex: 0 0 100%;
+        min-width: 0;
+        align-items: center;
+        justify-content: space-between;
+        height: 50px;
+    }
+    .ringkas .shell .native-draft .doc-t .tabs {
+        display: flex;
+        gap: 0;
+        flex: 1;
+        min-width: 0;
+    }
+    .ringkas .shell .native-draft .doc-t [role='tab'] {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 12px;
+        border-bottom: 2px solid transparent;
+    }
+    .ringkas .shell .native-draft .doc-t [role='tab'][aria-selected='true'] {
+        border-color: var(--primary);
+        color: var(--primary);
+    }
+    .ringkas .shell .native-editor.native-draft .doc-g {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .ringkas .shell .native-editor.native-draft .doc-g > .hidden {
+        display: none;
+    }
+    .ringkas .shell .native-draft .grp :is(summary, .grp-h) {
+        min-height: 48px;
+    }
+    .ringkas .shell .native-draft .stage-h {
+        flex-flow: row nowrap;
+        justify-content: space-between;
+        overflow-x: auto;
+        min-height: 54px;
+        padding-inline: 8px;
+    }
+    .ringkas .shell .native-draft .stage-h .row.push {
+        margin-left: auto;
+    }
+    .ringkas .shell .native-draft .stage-h :is(button, a) {
+        min-width: 44px;
+        min-height: 44px;
+        padding-inline: 4px;
+    }
+    .ringkas .shell .native-draft .stage-h:has([aria-label='Halaman sebelumnya']) [data-test='zoom-level'] {
+        min-width: 38px;
+    }
+}

@@ -25,6 +25,7 @@ export function ReadinessList({
     factsHref = null,
     orderHref = null,
     billingHref = null,
+    onFocusControl,
 }: {
     readiness: Readiness;
     editable: boolean;
@@ -34,8 +35,9 @@ export function ReadinessList({
     orderHref?: string | null;
     /** Where the draft invoice is edited (its bank account and amounts): the stage *Tagihan & Pembayaran*. */
     billingHref?: string | null;
+    onFocusControl?: (id: string) => void;
 }) {
-    const focusControl = (id: string) => document.getElementById(id)?.focus();
+    const focusControl = onFocusControl ?? ((id: string) => document.getElementById(id)?.focus());
 
     return (
         <section aria-labelledby="kelengkapan-heading" className="grid gap-2" data-test="readiness">
