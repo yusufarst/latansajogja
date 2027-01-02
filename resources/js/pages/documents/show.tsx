@@ -400,7 +400,7 @@ function Editor(props: DocumentShowProps) {
                                         }
                                     }}
                                 >
-                                    {value === 'data' ? 'Data' : 'Pratinjau'}
+                                    {value === 'data' ? 'Data' : actions['A-DOC-04'].label}
                                 </button>
                             ))}
                         </div>

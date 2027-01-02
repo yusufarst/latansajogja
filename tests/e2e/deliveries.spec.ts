@@ -1,3 +1,4 @@
+import { chooseDay } from './calendar-action';
 import { finishNewProject } from './project-wizard';
 import { expect, test } from '@playwright/test';
 import type { Locator, Page, TestInfo } from '@playwright/test';
@@ -271,7 +272,8 @@ test.describe('T-DLV-01 Surat Jalan', () => {
         await order.getByLabel('Jenis').click();
         await page.getByRole('option', { name: 'SPK' }).click();
         await order.getByLabel('Nomor').fill(`SPK/E2E/${Date.now()}`);
-        await order.getByLabel('Tanggal').fill((await order.getByLabel('Tanggal').getAttribute('max'))!);
+        const date = order.getByLabel('Tanggal').and(order.locator('input[type="date"]'));
+        await chooseDay(date, (await date.getAttribute('max'))!);
         await order.getByRole('button', { name: 'Catat pesanan klien' }).click();
         await expect(page.locator('[data-test="project-status"]')).toHaveText('Berjalan');
 

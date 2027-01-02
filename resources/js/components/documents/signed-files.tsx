@@ -1,3 +1,4 @@
+import { actions } from '@/lib/actions';
 import { router } from '@inertiajs/react';
 import { Download, FileCheck2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -121,7 +122,13 @@ export function SignedFiles({ document }: { document: DocumentView }) {
                 <p className="text-muted-foreground">Belum ada berkas untuk versi ini.</p>
             )}
             {document.can_sign && (
-                <button className="btn" type="button" data-action="A-DOC-14" onClick={() => show(true)}>
+                <button
+                    className="btn"
+                    type="button"
+                    data-action="A-DOC-14"
+                    title={actions['A-DOC-14'].label}
+                    onClick={() => show(true)}
+                >
                     <Upload className="i" aria-hidden />
                     {latest ? 'Ganti berkas' : 'Unggah berkas'}
                 </button>

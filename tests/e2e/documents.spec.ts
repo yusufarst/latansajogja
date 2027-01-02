@@ -1,3 +1,4 @@
+import { chooseDay } from './calendar-action';
 import { finishNewProject } from './project-wizard';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
@@ -134,7 +135,9 @@ test.describe('T-DOC-01 the document editor', () => {
         const projectId = await createProjectWithItem(page, title);
         await openQuotationDraft(page, projectId);
 
-        await expect(page.getByRole('heading', { level: 1 })).toContainText(/^Penawaran · Draf · C002-\d{4}-\d{3}$/);
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Penawaran');
+        await expect(page.getByRole('region', { name: 'Status dokumen' })).toContainText('Draf');
+        await expect(page.locator('[data-test="document-project"]')).toContainText(/^C002-\d{4}-\d{3} · /);
         await expect(page.locator('[data-test="document-status"]')).toHaveText('Draf');
         await expect(page.getByRole('link', { name: 'Kembali ke proyek' })).toBeVisible();
 
@@ -222,7 +225,8 @@ test.describe('T-DOC-03 finalizing', () => {
         await expectPreview(page);
 
         const number = await finalize(page);
-        await expect(page.getByRole('heading', { level: 1 })).toContainText(`Penawaran · Final · ${number}`);
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Penawaran · ${number}`);
+        await expect(page.getByRole('region', { name: 'Status dokumen' })).toContainText('Final');
         await expect(page.locator('[data-test="final-panel"]')).toContainText(number);
         await expect(page.locator('[data-test="document-form"]')).toHaveCount(0);
         await expect(page.locator('[data-test="download-pdf"]')).toHaveAttribute(
@@ -252,11 +256,11 @@ test.describe('T-DOC-04 Unduh, Cetak and Bagikan', () => {
         test.setTimeout(90_000);
         const { documentId } = await finalQuotation(page, testInfo, 'Cetak');
         // Where the frame cannot print the PDF opens in a new tab (P-PRINT); both outcomes keep the page usable.
-        await page.getByRole('button', { name: 'Cetak' }).click();
+        await page.getByRole('button', { name: 'Cetak', exact: true }).click();
         const frame = page.locator('iframe#print-frame');
         await expect(frame).toHaveAttribute('src', new RegExp(`/documents/${documentId}/preview\\?v=`));
         await expect(frame).toHaveAttribute('aria-hidden', 'true');
-        await expect(page.getByRole('button', { name: 'Cetak' })).toBeEnabled({ timeout: 20_000 });
+        await expect(page.getByRole('button', { name: 'Cetak', exact: true })).toBeEnabled({ timeout: 20_000 });
     });
 
     test('T-DOC-04 Bagikan is hidden where the browser cannot share files', async ({ page }, testInfo) => {
@@ -266,7 +270,7 @@ test.describe('T-DOC-04 Unduh, Cetak and Bagikan', () => {
         });
         await finalQuotation(page, testInfo, 'Tanpa bagikan');
         await expect(page.locator('[data-test="download-pdf"]')).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Bagikan' })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Bagikan', exact: true })).toHaveCount(0);
     });
 
     test('T-DOC-04 Bagikan shares the PDF file where the browser can', async ({ page }, testInfo) => {
@@ -284,7 +288,7 @@ test.describe('T-DOC-04 Unduh, Cetak and Bagikan', () => {
             });
         });
         await finalQuotation(page, testInfo, 'Bagikan');
-        await page.getByRole('button', { name: 'Bagikan' }).click();
+        await page.getByRole('button', { name: 'Bagikan', exact: true }).click();
         await expect
             .poll(() => page.evaluate(() => (window as unknown as { __shared?: unknown }).__shared))
             .toMatchObject({ types: ['application/pdf'], names: [expect.stringMatching(/PNW.*\.pdf$/)] });
@@ -344,7 +348,7 @@ test.describe('T-DOC-05 revising and voiding', () => {
         await expect(page.locator('[data-test="document-status"]')).toHaveText('Batal');
         await expect(page.locator('[data-test="void-reason"]')).toHaveText('Klien membatalkan permintaan penawaran.');
         await expect(page.locator('[data-test="document-number"]')).toHaveText(number);
-        await expect(page.getByRole('button', { name: 'Cetak' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Cetak', exact: true })).toBeVisible();
         await expectNoAxeViolations(page);
     });
 });
@@ -371,11 +375,14 @@ test.describe('T-PRJ-02 a client order from the final Penawaran', () => {
         await page.getByRole('option', { name: 'Penawaran disetujui' }).click();
         await expect(dialog.getByLabel('Nomor')).toHaveCount(0);
         await expect(dialog.locator('[data-test="order-quotation"]')).toHaveText(`Penawaran ${number}`);
-        await expect(dialog.getByLabel('Tanggal disetujui')).toBeVisible();
+        await expect(dialog.getByRole('button', { name: /^Tanggal disetujui,/ })).toBeVisible();
         const submit = dialog.getByRole('button', { name: 'Catat pesanan klien' });
         await expect(submit).toBeDisabled();
-        const max = await dialog.getByLabel('Tanggal disetujui').getAttribute('max');
-        await dialog.getByLabel('Tanggal disetujui').fill(max!);
+        const max = await dialog
+            .getByLabel('Tanggal disetujui')
+            .and(dialog.locator('input[type="date"]'))
+            .getAttribute('max');
+        await chooseDay(dialog.getByLabel('Tanggal disetujui').and(dialog.locator('input[type="date"]')), max!);
         await submit.click();
 
         await expect(page.getByText('Pesanan klien dicatat. Langkah berikutnya diperbarui.')).toBeVisible();

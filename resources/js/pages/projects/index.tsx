@@ -1,3 +1,4 @@
+import { actions } from '@/lib/actions';
 import { Link, router, usePage } from '@inertiajs/react';
 import { ChevronDown, ChevronRight, Ellipsis, Plus } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -54,6 +55,7 @@ function ProjectActions({ project }: { project: ProjectRow }) {
                     className="btn btn-s"
                     disabled={busy}
                     data-action="A-DOC-02"
+                    title={actions['A-DOC-02'].label.replace('{jenis dokumen}', action.data?.type ?? 'dokumen')}
                     onClick={() => {
                         if (busy) return;
                         setBusy(true);

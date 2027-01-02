@@ -16,7 +16,7 @@ const root = join(__dirname, '../..');
 function walk(dir: string, pattern: RegExp, skip: string[] = [], out: string[] = []): string[] {
     for (const name of readdirSync(dir)) {
         const path = join(dir, name);
-        const rel = relative(root, path);
+        const rel = relative(root, path).replaceAll('\\', '/');
         if (skip.some((s) => rel === s || rel.startsWith(`${s}/`))) {
             continue;
         }
@@ -76,14 +76,17 @@ function phpStrings(src: string, blade: boolean): string[] {
 }
 
 const ts: Source[] = walk(join(root, 'resources/js'), /\.tsx?$/, generated).map((path) => ({
-    path: relative(root, path),
+    path: relative(root, path).replaceAll('\\', '/'),
     strings: tsStrings(readFileSync(path, 'utf8')),
 }));
 // lang/id/actions.php is generated from the contracts and also holds their descriptive fields (effect, success, recovery:
 // specification prose, never shown); the text a user sees from it (label, confirmation, reason) is taken from the catalogue.
 const lang: Source[] = walk(join(root, 'lang/id'), /\.php$/)
-    .filter((path) => relative(root, path) !== 'lang/id/actions.php')
-    .map((path) => ({ path: relative(root, path), strings: phpStrings(readFileSync(path, 'utf8'), false) }));
+    .filter((path) => relative(root, path).replaceAll('\\', '/') !== 'lang/id/actions.php')
+    .map((path) => ({
+        path: relative(root, path).replaceAll('\\', '/'),
+        strings: phpStrings(readFileSync(path, 'utf8'), false),
+    }));
 const catalogue: Source = {
     path: 'contracts/actions.json (label, confirmation, disabled reason)',
     strings: Object.entries(actions).flatMap(([, a]) =>
@@ -91,7 +94,7 @@ const catalogue: Source = {
     ),
 };
 const views: Source[] = walk(join(root, 'resources/views'), /\.blade\.php$/).map((path) => ({
-    path: relative(root, path),
+    path: relative(root, path).replaceAll('\\', '/'),
     strings: phpStrings(readFileSync(path, 'utf8'), true),
 }));
 const every = [...ts, ...lang, ...views, catalogue];

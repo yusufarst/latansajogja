@@ -146,7 +146,7 @@ test.describe('S11 Tagihan & Pembayaran', () => {
         // *Tandai sudah ditagihkan*: the due date follows the billing date; the toast names it.
         await row.locator('[data-test="mark-billed"]').click();
         const mark = page.getByRole('dialog');
-        await expect(mark.getByLabel('Tanggal ditagihkan')).not.toHaveValue('');
+        await expect(mark.getByLabel('Tanggal ditagihkan').and(mark.locator('input[type="date"]'))).not.toHaveValue('');
         await expect(mark.getByLabel('Jatuh tempo')).not.toHaveValue('');
         await mark.locator('[data-test="billing-mark-submit"]').click();
         await dismissToast(page, /^Ditandai sudah ditagihkan\. Jatuh tempo \d/);

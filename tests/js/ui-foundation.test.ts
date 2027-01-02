@@ -53,15 +53,15 @@ describe('Sidebar brand header, inline badges, uniform forms, and CTA placement'
         expect(JOGJA_SIDEBAR_GEOMETRY.brandSlotHeightPx).toBe(56);
 
         expect(resolveSidebarBrandHeader(false)).toEqual({
-            widthPx: 240,
-            brandSlotHeightPx: 64,
+            widthPx: 232,
+            brandSlotHeightPx: 56,
             showSymbol: true,
             showWordmark: true,
             togglePlacement: 'right-of-logo',
         });
         expect(resolveSidebarBrandHeader(true)).toEqual({
-            widthPx: 72,
-            brandSlotHeightPx: 64,
+            widthPx: 56,
+            brandSlotHeightPx: 56,
             showSymbol: true,
             showWordmark: false,
             togglePlacement: 'right-of-logo',

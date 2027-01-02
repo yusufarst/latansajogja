@@ -1,3 +1,4 @@
+import { actions } from '@/lib/actions';
 import { Package } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -87,6 +88,7 @@ export function ProductPhotoButton({
                 className="size-24 shrink-0 rounded-md p-0 focus-visible:ring-offset-2"
                 aria-label={`Lihat foto ${name}`}
                 data-action="A-MD-11"
+                title={actions['A-MD-11'].label}
                 data-test="photo-open"
                 onClick={() => setOpen(true)}
             >

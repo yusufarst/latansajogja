@@ -1004,11 +1004,7 @@
                         "version (stale 409)"
                     ],
                     "tables": [
-                        "attachments",
-                        "invoice_tax_files",
-                        "invoices",
-                        "projects",
-                        "users"
+                        "projects"
                     ]
                 }
             ],
@@ -7749,11 +7745,7 @@
                         "version (stale 409)"
                     ],
                     "tables": [
-                        "attachments",
-                        "invoice_tax_files",
-                        "invoices",
-                        "projects",
-                        "users"
+                        "projects"
                     ]
                 }
             ],
@@ -7761,11 +7753,7 @@
                 "version (stale 409)"
             ],
             "tables": [
-                "attachments",
-                "invoice_tax_files",
-                "invoices",
-                "projects",
-                "users"
+                "projects"
             ],
             "tests": {
                 "T-AUD-01": [
@@ -8330,6 +8318,7 @@
                     "tests/js/document-pack.test.ts"
                 ],
                 "T-NUM-01": [
+                    "tests/Concurrency/ParallelBillingTest.php",
                     "tests/Feature/Documents/DocumentsTest.php"
                 ],
                 "T-NUM-02": [

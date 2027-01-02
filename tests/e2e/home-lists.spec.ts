@@ -179,7 +179,7 @@ test.describe('T-DASH-01 Beranda of the Admin Operasional', () => {
         await expect(page.locator('[data-test="chart"]')).toHaveCount(0);
         // No money figure without reports.view.
         await expect(page.locator('[data-test="money"]')).toHaveCount(0);
-        await expect(page.getByRole('button', { name: 'Proyek baru' }).first()).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Buat proyek', exact: true }).first()).toBeVisible();
 
         if (isPhone(page)) {
             await expectNoHorizontalOverflow(page);
@@ -271,7 +271,7 @@ test.describe('T-SRCH-01 Pencarian cepat', () => {
     test('T-SRCH-01 Ctrl+K does not open over another dialog', async ({ page }) => {
         test.skip(isPhone(page), 'The shortcut exists from 768 px; phones use the search button.');
         await page.goto('/dashboard');
-        await page.getByRole('button', { name: 'Proyek baru' }).first().click();
+        await page.getByRole('button', { name: 'Buat proyek', exact: true }).first().click();
         await expect(page.getByRole('dialog', { name: 'Buat proyek' })).toBeVisible();
         await page.keyboard.press('Control+k');
         await expect(page.getByRole('dialog', { name: 'Pencarian cepat' })).toHaveCount(0);

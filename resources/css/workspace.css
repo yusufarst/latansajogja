@@ -179,6 +179,9 @@ html.ringkas {
 .ringkas .side .me:hover {
     background: var(--sidebar-accent);
 }
+.ringkas .side .me:is(:hover, :focus-visible, [aria-expanded='true']) small {
+    color: var(--sidebar-accent-foreground);
+}
 .ringkas .side .me .grow {
     min-width: 0;
     flex: 1;

@@ -95,7 +95,7 @@ export default function DocumentsIndex({ documents, filters, typeOptions, status
                         type="button"
                         onClick={() => query.setFilters({ status: 'register' })}
                     >
-                        Register nomor
+                        {statusOptions.register}
                     </button>
                 </nav>
             }

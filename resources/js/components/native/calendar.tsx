@@ -279,6 +279,7 @@ export function DateControl({ label, value, onValueChange, ...rest }: Props) {
     const max = typeof rest.max === 'string' ? rest.max : undefined;
     const today = todayWib();
     const valid = parseStrictIsoDate(value);
+    const displayDate = valid ? formatJogjaDateShort(valid) : (rest.placeholder ?? 'Pilih tanggal');
     const close = () => setFocus(null);
     const open = () => {
         if (rest.disabled || rest.readOnly) return;
@@ -307,7 +308,7 @@ export function DateControl({ label, value, onValueChange, ...rest }: Props) {
                 ref={anchor}
                 type="button"
                 className="cb"
-                aria-label={label}
+                aria-label={`${label}, ${displayDate}`}
                 aria-expanded={!!focus}
                 aria-haspopup="dialog"
                 disabled={rest.disabled || rest.readOnly}
@@ -316,9 +317,7 @@ export function DateControl({ label, value, onValueChange, ...rest }: Props) {
                 aria-describedby={rest['aria-describedby']}
             >
                 <CalendarDays className="i" aria-hidden />
-                <span className={cn('v', !valid && 'nil')}>
-                    {valid ? formatJogjaDateShort(valid) : (rest.placeholder ?? 'Pilih tanggal')}
-                </span>
+                <span className={cn('v', !valid && 'nil')}>{displayDate}</span>
             </button>
             {focus && (
                 <CalendarPane title={label} anchor={anchor} close={close}>

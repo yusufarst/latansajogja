@@ -1,3 +1,4 @@
+import { chooseDay } from './calendar-action';
 import { finishNewProject } from './project-wizard';
 import { expect } from '@playwright/test';
 import type { Page, TestInfo } from '@playwright/test';
@@ -87,7 +88,7 @@ export async function openingStock(page: Page, code: string, quantity: number): 
     await expect(page.getByRole('heading', { level: 1, name: 'Terima barang' })).toBeVisible();
     await page.getByLabel('Sumber').click();
     await page.getByRole('option', { name: 'Stok awal' }).click();
-    const company = page.getByLabel('Perusahaan');
+    const company = page.getByRole('combobox', { name: 'Perusahaan', exact: true });
     if (await company.isVisible()) {
         await company.click();
         await page.getByRole('option', { name: new RegExp(`^${COMPANY}`) }).click();
@@ -161,8 +162,8 @@ export async function runningProject(page: Page, title: string, goods: Seed[], s
     await order.getByLabel('Jenis').click();
     await page.getByRole('option', { name: 'SPK' }).click();
     await order.getByLabel('Nomor').fill(`SPK/E2E/${Date.now()}`);
-    const max = await order.getByLabel('Tanggal').getAttribute('max');
-    await order.getByLabel('Tanggal').fill(max!);
+    const max = await order.getByLabel('Tanggal').and(order.locator('input[type="date"]')).getAttribute('max');
+    await chooseDay(order.getByLabel('Tanggal').and(order.locator('input[type="date"]')), max!);
     await order.getByRole('button', { name: 'Catat pesanan klien' }).click();
     await expect(page.locator('[data-test="project-status"]')).toHaveText('Berjalan');
 

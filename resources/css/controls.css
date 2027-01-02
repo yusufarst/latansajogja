@@ -1635,3 +1635,9 @@
         font-size: 16px;
     }
 }
+
+.ringkas [data-slot='alert'].text-destructive-foreground,
+.ringkas [data-slot='alert'].text-destructive-foreground > [data-slot='alert-description'] {
+    color: var(--destructive);
+    background-color: var(--paper);
+}

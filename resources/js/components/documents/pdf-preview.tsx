@@ -319,7 +319,7 @@ export function PdfPreview({
                         </Button>
                         <button
                             type="button"
-                            aria-label="Atur ulang perbesaran"
+                            aria-label={`Atur ulang perbesaran, ${Math.round(zoom * 100)}%`}
                             className="text-center text-sm tabular-nums"
                             data-test="zoom-level"
                             onClick={() => setZoom(1)}

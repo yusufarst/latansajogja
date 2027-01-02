@@ -1,3 +1,4 @@
+import { actions } from '@/lib/actions';
 import { Link, router } from '@inertiajs/react';
 import { ArrowLeft, Check, ChevronDown, ChevronRight, FileText, Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -354,10 +355,11 @@ function Editor({ company, studio, purpose, kind, today }: Props & { kind: Studi
             className="btn btn-p"
             data-test="studio-save"
             data-action="A-CO-08"
+            title={actions['A-CO-08'].label}
             disabled={!dirty || saving || !company.is_active}
         >
             <Check aria-hidden className="i" />
-            {saving ? 'Menyimpan…' : isSeries ? 'Simpan deret' : 'Terbitkan versi'}
+            {saving ? 'Menyimpan…' : isSeries ? 'Simpan deret' : 'Simpan versi baru'}
         </button>
     );
     const undo = (

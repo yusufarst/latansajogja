@@ -1,3 +1,4 @@
+import { actions } from '@/lib/actions';
 import { router } from '@inertiajs/react';
 import { CircleHelp, Search, X } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -8,16 +9,18 @@ import type { DocumentsView } from '@/types/document-pack';
 export function AddDocuments({
     projectId,
     view,
+    initial,
     onClose,
 }: {
     projectId: number;
     view: DocumentsView;
+    initial?: string;
     onClose: () => void;
 }) {
     const dialog = useRef<HTMLDialogElement>(null);
     const [query, setQuery] = useState('');
     const [help, setHelp] = useState(false);
-    const [picked, setPicked] = useState<string[]>([]);
+    const [picked, setPicked] = useState<string[]>(() => (initial ? [initial] : []));
     const [busy, setBusy] = useState(false);
     const [failure, setFailure] = useState<string>();
     const { pack, rows } = view;
@@ -185,6 +188,7 @@ export function AddDocuments({
                         className="btn btn-p"
                         type="submit"
                         data-action="A-DOC-01"
+                        title={actions['A-DOC-01'].label}
                         data-test="add-doc-submit"
                         disabled={busy || !selected.length}
                     >

@@ -92,9 +92,24 @@ export function DocumentsStage({
     const bulkReason = actions['A-DOC-07'].disabled_reason ?? '';
     const empty = rows.length === 0;
     const zip = view.zip;
+    // The pack service supplies the client preference or the applicable default.
+    // Opening a suggestion checks one box. Only submitting the dialog changes the pack.
+    const [proposed, setProposed] = useState<string>();
+    const suggestions =
+        empty && !view.pack.saved && pack.visible
+            ? view.pack.groups
+                  .map((group) => ({
+                      ...group,
+                      types: group.types.filter((type) => view.pack.current.types.includes(type.code)),
+                  }))
+                  .filter((group) => group.types.length)
+            : [];
 
     const open = (next: Exclude<Modal, null>) => setModal(next);
-    const close = () => setModal(null);
+    const close = () => {
+        setModal(null);
+        setProposed(undefined);
+    };
 
     const create = (item: PackCreate) => {
         if (item.type === null) {
@@ -183,7 +198,7 @@ export function DocumentsStage({
                     {pack.visible && (
                         <button
                             type="button"
-                            className="btn btn-p"
+                            className={empty ? 'btn' : 'btn btn-p'}
                             disabled={!pack.enabled}
                             onClick={() => open('add')}
                             data-test="open-add-docs"
@@ -326,6 +341,49 @@ export function DocumentsStage({
                             Pilih dokumen
                         </Button>
                     )}
+                    {suggestions.length > 0 && (
+                        <div className="dl native-documents w-full min-w-0" data-test="document-suggestions">
+                            <p className="text-sm text-muted-foreground">
+                                {view.pack.current.source === 'client' ? 'Pilihan klien' : 'Dokumen yang disarankan'}
+                            </p>
+                            {suggestions.map((group) => (
+                                <section key={group.key} className="dl-s">
+                                    <h3 className="dl-h">
+                                        {group.label} <span className="cnt">{group.types.length}</span>
+                                    </h3>
+                                    <ol>
+                                        {group.types.map((type) => (
+                                            <li
+                                                key={type.code}
+                                                className="flex min-w-0 items-center gap-3 border-b py-2"
+                                            >
+                                                <div className="min-w-0 grow">
+                                                    <b className="font-medium break-words">{type.label}</b>{' '}
+                                                    <span className="doc-code num">{type.code}</span>
+                                                    {type.note && (
+                                                        <p className="text-xs text-muted-foreground">{type.note}</p>
+                                                    )}
+                                                </div>
+                                                <button
+                                                    className="btn btn-s shrink-0"
+                                                    type="button"
+                                                    disabled={!pack.enabled}
+                                                    aria-label={`Tambah ${type.label}`}
+                                                    data-test={`suggest-${type.code}`}
+                                                    onClick={() => {
+                                                        setProposed(type.code);
+                                                        open('add');
+                                                    }}
+                                                >
+                                                    Tambah
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ol>
+                                </section>
+                            ))}
+                        </div>
+                    )}
                 </section>
             ) : (
                 <section aria-label="Daftar dokumen" className="grid gap-2" data-test="document-list">
@@ -432,7 +490,7 @@ export function DocumentsStage({
                 </div>
             )}
 
-            {modal === 'add' && <AddDocuments projectId={project.id} view={view} onClose={close} />}
+            {modal === 'add' && <AddDocuments projectId={project.id} initial={proposed} view={view} onClose={close} />}
             {modal === 'pack' && <PackSheet projectId={project.id} pack={view.pack} onClose={close} />}
             {modal === 'facts' && <FactsDialog projectId={project.id} view={view} onClose={close} />}
             {modal === 'bulk' && (

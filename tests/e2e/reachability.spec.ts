@@ -1,3 +1,4 @@
+import { chooseDay } from './calendar-action';
 import { expect, test } from '@playwright/test';
 import type { Browser, Page, TestInfo } from '@playwright/test';
 import { demo } from './support';
@@ -229,7 +230,7 @@ async function makeDetailData(page: Page, testInfo: TestInfo): Promise<{ project
         .getByRole('button', { name: /SMA Contoh/ })
         .first()
         .click();
-    await opening.getByLabel('Tanggal efektif').fill('2026-01-02');
+    await chooseDay(opening.getByLabel('Tanggal efektif').and(opening.locator('input[type="date"]')), '2026-01-02');
     await opening.getByLabel('Sisa piutang (Rp)').fill('1250000');
     await opening.locator('[data-test="opening-submit"]').click();
     await expect(page).toHaveURL(/\/opening-receivables\/\d+$/);

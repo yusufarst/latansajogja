@@ -31,14 +31,21 @@ export function AccountMenu() {
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <button className="me" type="button" data-test="account-menu" aria-label={'Akun ' + auth.user.name}>
-                    <span className="av" aria-hidden>
-                        {getInitials(auth.user.name)}
-                    </span>
+                <button
+                    className="me"
+                    type="button"
+                    data-test="account-menu"
+                    aria-label={`Akun ${auth.user.name} ${auth.user.role_label}`}
+                >
+                    <span
+                        className="av before:content-[attr(data-initials)]"
+                        aria-hidden
+                        data-initials={getInitials(auth.user.name)}
+                    />
                     {(isMobile || state === 'expanded') && (
                         <>
                             <span className="grow">
-                                <b className="clip">{auth.user.name}</b>
+                                <b className="clip">{auth.user.name} </b>
                                 <small className="clip">{auth.user.role_label}</small>
                             </span>
                             <ChevronsUpDown className="i i-s" aria-hidden />

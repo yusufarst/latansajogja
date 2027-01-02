@@ -128,3 +128,81 @@
     outline: 2px solid currentColor;
     outline-offset: -4px;
 }
+
+/* Project tabs keep their own scroll area when all sections do not fit. */
+.ringkas .pj-t .tabr,
+.ringkas .pj-t .tabs.overflow-x-auto {
+    min-width: 0;
+    max-width: 100%;
+}
+.ringkas .pj-t .tabs.overflow-x-auto {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+}
+/* Set target sizes in CSS pixels, independent of the compact root font. */
+@media (max-width: 767px), (pointer: coarse) {
+    .ringkas
+        :is(
+            a,
+            button,
+            select,
+            textarea,
+            [role='button'],
+            [role='tab'],
+            [role='menuitem'],
+            [role='menuitemradio'],
+            label
+        ):is(.min-h-11, .h-11, .size-11) {
+        min-height: 44px;
+    }
+    .ringkas
+        :is(a, button, [role='button'], [role='tab'], .tabs > a, .native-data-tabs > a, [data-slot='button']):not(
+            .cal *
+        ) {
+        min-height: 44px;
+        min-width: 44px;
+    }
+    .ringkas :is(.min-h-12, .h-12, [data-native-size='lg']) {
+        min-height: 48px;
+    }
+    .ringkas
+        :is(
+            select,
+            textarea,
+            input:not([type='date'], [type='hidden'], [type='checkbox'], [type='radio'], [type='file']),
+            [role='combobox']
+        ) {
+        min-height: 44px;
+        font-size: 16px;
+    }
+    .ringkas .v3-day input[type='date'] {
+        pointer-events: none;
+    }
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+    .ringkas[data-product='jogja']
+        :is(
+            .min-h-12,
+            .h-12,
+            button[type='submit'].btn-p,
+            .ph .btn-p,
+            [data-test='next-step-button'],
+            .btn[data-native-variant='default']:not([data-native-size='icon']),
+            button[data-action='A-AUTH-01'],
+            button[data-action='A-DOC-06']
+        ) {
+        min-height: 48px;
+    }
+    .ringkas[data-product='jogja']
+        button:is(.size-11, .w-11, [aria-label='Tampilkan kata sandi'], [aria-label='Sembunyikan kata sandi']) {
+        min-width: 44px;
+        min-height: 44px;
+    }
+    .ringkas .native-page[data-native-view='dashboard'] a:not(.btn, .flex, .grid, .block) {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+}

@@ -46,7 +46,7 @@ export function WorkspaceTabs({
     return (
         <div ref={header} className="pj-t">
             <div className="tabr">
-                <nav className="tabs" aria-label="Bagian proyek">
+                <nav className="tabs overflow-x-auto" aria-label="Bagian proyek">
                     {section('documents', 'Dokumen')}
                     {section('items', 'Data proyek', inData)}
                     {section('deliveries')}
@@ -57,7 +57,7 @@ export function WorkspaceTabs({
             </div>
             {inData && (
                 <div className="tabr">
-                    <nav className="tabs native-data-tabs" aria-label="Data proyek">
+                    <nav className="tabs native-data-tabs overflow-x-auto" aria-label="Data proyek">
                         {data.map((key) => section(key, key === 'completion' ? 'Penyelesaian' : undefined))}
                     </nav>
                 </div>

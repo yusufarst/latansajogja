@@ -1,3 +1,4 @@
+import { chooseDay } from './calendar-action';
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { actions } from '../../resources/js/lib/actions';
@@ -251,7 +252,10 @@ test.describe('T-ATT-01 project uploads', () => {
         await chooseOption(page, '#upload-kind', 'Pesanan klien');
         await dialog.getByLabel('File').setInputFiles({ name, mimeType: 'application/pdf', buffer: PDF });
         await dialog.getByLabel('Nomor (opsional)').fill('SPK/E2E/001');
-        await dialog.getByLabel('Tanggal (opsional)').fill('2026-12-01');
+        await chooseDay(
+            dialog.getByLabel('Tanggal (opsional)').and(dialog.locator('input[type="date"]')),
+            '2026-12-01',
+        );
         await expectNoAxeViolations(page);
         await snap(page, testInfo, 'unggah-dokumen');
         await dialog.getByRole('button', { name: actions['A-DOC-14'].label, exact: true }).click();

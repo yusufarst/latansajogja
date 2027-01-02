@@ -85,6 +85,7 @@ export default function ProjectShow({
                     className={size}
                     disabled={posting}
                     data-action="A-PRJ-15"
+                    title={actions['A-PRJ-15'].label}
                     data-test={primary && !closePanel ? 'next-step-button' : undefined}
                     onClick={() => {
                         closePanel?.();
@@ -106,6 +107,7 @@ export default function ProjectShow({
                 variant={primary ? 'default' : 'outline'}
                 className={size}
                 data-action="A-PRJ-15"
+                title={actions['A-PRJ-15'].label}
                 data-test={primary && !closePanel ? 'next-step-button' : undefined}
             >
                 <Link href={step.href} onClick={closePanel}>

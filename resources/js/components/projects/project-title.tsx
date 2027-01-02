@@ -22,7 +22,7 @@ export function ProjectTitle({
     heading?: boolean;
 }) {
     const { workspace, companies } = usePage().props;
-    const { setOpenMobile } = useSidebar();
+    const { openMobile, setOpenMobile } = useSidebar();
     const current = workspace.recent.find((p) => p.id === workspace.active);
     if (!current) return null;
     const company = companies.find((c) => c.id === current.company_id);
@@ -33,7 +33,9 @@ export function ProjectTitle({
                 <button
                     type="button"
                     className="ib mobile-project-menu"
-                    aria-label="Menu"
+                    aria-label="Buka menu"
+                    aria-expanded={openMobile}
+                    aria-haspopup="dialog"
                     onClick={() => setOpenMobile(true)}
                 >
                     <Menu className="i" aria-hidden />

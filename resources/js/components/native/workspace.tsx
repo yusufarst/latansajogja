@@ -103,7 +103,7 @@ export function Brand({
         <div className="brand mark">
             {(!compact || !toggle) &&
                 (href ? (
-                    <Link href={href} className="brand-home" aria-label={name} onClick={onFollow}>
+                    <Link href={href} className="brand-home" aria-label={compact ? name : undefined} onClick={onFollow}>
                         {identity}
                     </Link>
                 ) : (

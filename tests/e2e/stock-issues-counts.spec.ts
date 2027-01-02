@@ -44,7 +44,7 @@ async function openStock(page: Page, code: string, quantity: number): Promise<vo
     await expect(page.getByRole('heading', { level: 1, name: 'Terima barang' })).toBeVisible();
     await page.getByLabel('Sumber').click();
     await page.getByRole('option', { name: 'Stok awal' }).click();
-    const company = page.getByLabel('Perusahaan');
+    const company = page.getByRole('combobox', { name: 'Perusahaan', exact: true });
     if (await company.isVisible()) {
         await company.click();
         await page.getByRole('option', { name: /^C001/ }).click();

@@ -6,7 +6,6 @@ import { Workspace, NativeRegister } from '@/components/native/workspace';
 import { ProjectTitle } from '@/components/projects/project-title';
 import { AppSidebar, WorkspaceSearch } from '@/components/shell/app-sidebar';
 import { NewProjectHost } from '@/components/projects/new-project-host';
-import '../../css/native-navigation.css';
 import { PageHeader } from '@/components/shell/page-header';
 import { PhoneTopBar } from '@/components/shell/phone-top-bar';
 import { SearchHost } from '@/components/shell/search-host';
@@ -93,7 +92,7 @@ export default function AppLayout({
                 rail={desktop && !open}
                 title={title}
                 home={home && desktop}
-                project={workspaceTitle ?? (!home && current && desktop && <ProjectTitle />)}
+                project={workspaceTitle ?? (!home && current && desktop ? <ProjectTitle /> : undefined)}
                 actions={desktop || workspaceTitle ? workspaceActions : undefined}
                 search={<WorkspaceSearch />}
                 mobileBar={
