@@ -18,7 +18,8 @@ import {
     accountNav,
     canStartProject,
     hrefUrl,
-    mainNav,
+    navigationFor,
+    destinationTabs,
     newProjectBlockedReason,
     quickActions,
     visibleEntries,
@@ -54,13 +55,13 @@ const DESKTOP_CLASS = 'top-[10vh] flex max-h-[80vh] translate-y-0 flex-col gap-0
 
 /** The pages and actions the signed-in role may open: *Navigasi* and *Tindakan* (A-SRCH-01). */
 function useQuickTargets(): { navigation: QuickItem[]; actions: QuickItem[] } {
-    const { auth, companies } = usePage().props;
+    const { auth, companies, companyFilter } = usePage().props;
 
     return useMemo(
         () => ({
             navigation: [
                 ...visibleEntries(
-                    mainNav.filter((entry) => entry.href !== undefined),
+                    [...navigationFor(auth, companies, companyFilter), ...destinationTabs],
                     auth,
                     companies,
                 ).map((entry) => ({
@@ -96,7 +97,7 @@ function useQuickTargets(): { navigation: QuickItem[]; actions: QuickItem[] } {
                 };
             }),
         }),
-        [auth, companies],
+        [auth, companies, companyFilter],
     );
 }
 

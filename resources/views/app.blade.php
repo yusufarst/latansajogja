@@ -19,6 +19,7 @@
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">
+        @include('workspace-symbols')
         <x-inertia::app />
     </body>
 </html>

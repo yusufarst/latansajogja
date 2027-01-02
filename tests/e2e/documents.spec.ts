@@ -1,5 +1,6 @@
+import { expectProjectFact } from './project-facts';
 import { chooseDay } from './calendar-action';
-import { finishNewProject } from './project-wizard';
+import { finishNewProject, openProjectWizard } from './project-wizard';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { Page, TestInfo } from '@playwright/test';
@@ -22,21 +23,20 @@ async function createProjectWithItem(
 ): Promise<number> {
     const { company = 'C002', client = 'Dinas Pendidikan Kota Contoh', unit = 'SD Negeri Contoh 1' } = options;
     await page.goto('/projects');
-    await page.locator('[data-test="add-project"]').click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('PT/CV').click();
+    const wizard = await openProjectWizard(page);
+    await wizard.getByLabel('PT/CV').click();
     await page.getByRole('option', { name: new RegExp(`^${company}`) }).click();
-    await dialog.getByLabel('Klien').fill(client);
-    await dialog
+    await wizard.getByLabel('Klien').fill(client);
+    await wizard
         .getByRole('button', { name: new RegExp(client) })
         .first()
         .click();
     if (unit) {
-        await dialog.getByLabel('Unit (opsional)').click();
+        await wizard.getByLabel('Unit (opsional)').click();
         await page.getByRole('option', { name: unit }).click();
     }
-    await dialog.getByLabel('Nama pekerjaan').fill(title);
-    await finishNewProject(dialog);
+    await wizard.getByLabel('Nama pekerjaan').fill(title);
+    await finishNewProject(wizard);
     await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     const id = Number(/projects\/(\d+)\//.exec(page.url())![1]);
@@ -207,7 +207,8 @@ test.describe('T-DOC-01 the document editor', () => {
         const projectId = await createProjectWithItem(page, unique(testInfo, 'Hapus draf'));
         // The next step of a project with items and no Penawaran creates the draft (rule 3).
         await page.goto(`/projects/${projectId}/items`);
-        await page.locator('[data-test="next-step-button"]').click();
+        await page.locator('[data-test="work-panel-open"]').click();
+        await page.locator('[data-test="work-panel"] [data-test="next-step-button"]').click();
         await expect(page).toHaveURL(/\/documents\/\d+$/);
 
         await openMenuItem(page, /^Hapus draf/);
@@ -378,7 +379,7 @@ test.describe('T-PRJ-02 a client order from the final Penawaran', () => {
         await expect(page.locator('[data-test="quotation-version"]').first()).toContainText('Final');
         await expect(page.locator('[data-test="quotation-version"]').first()).toContainText('Rp');
         await expect(page.getByRole('link', { name: 'Buka penawaran' })).toBeVisible();
-        await expect(page.locator('[data-test="project-status"]')).toHaveText('Penawaran');
+        await expectProjectFact(page, 'project-status', 'Penawaran');
         await expectNoAxeViolations(page);
 
         await page.getByRole('button', { name: 'Catat pesanan klien' }).click();
@@ -398,7 +399,7 @@ test.describe('T-PRJ-02 a client order from the final Penawaran', () => {
         await submit.click();
 
         await expect(page.getByText('Pesanan klien dicatat. Langkah berikutnya diperbarui.')).toBeVisible();
-        await expect(page.locator('[data-test="project-status"]')).toHaveText('Berjalan');
+        await expectProjectFact(page, 'project-status', 'Berjalan');
         await expect(page.locator('[data-test="client-order-kind"]')).toHaveText('Penawaran disetujui');
         await expect(page.locator('[data-test="client-order-number"]')).toHaveText(number);
     });

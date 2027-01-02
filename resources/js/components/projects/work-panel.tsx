@@ -1,10 +1,12 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { CircleCheck, CircleDashed, ClipboardCheck, Info, PanelRight } from 'lucide-react';
+import { CircleCheck, CircleDashed } from 'lucide-react';
+import { Icon as Shape } from '@/components/native/icon';
+import { useMediaQuery } from '@/hooks/use-media-query';
+import { InfoPopover } from '@/components/native/popover';
 import { type ReactNode, useState } from 'react';
 import { StageRail } from '@/components/projects/stage-rail';
-import { Button } from '@/components/ui/button';
 import { formatRupiah } from '@/lib/format';
-import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import type { DocumentsView } from '@/types/document-pack';
 import type { ProjectShowProps, WorkDocuments } from '@/types/project';
 
@@ -59,6 +61,7 @@ export function WorkPanel({
             onFinish: () => setLoading(false),
         });
     };
+    const small = useMediaQuery('(max-width: 767px)');
     const facts = (
         <dl className="grid min-w-0 gap-2 text-sm">
             {[
@@ -77,7 +80,22 @@ export function WorkPanel({
                     value && (
                         <div key={label} className="grid min-w-0 gap-0.5 sm:grid-cols-[9rem_minmax(0,1fr)]">
                             <dt className="text-muted-foreground">{label}</dt>
-                            <dd className="font-medium break-words">{value}</dd>
+                            <dd
+                                className="font-medium break-words"
+                                data-test={
+                                    label === 'Status'
+                                        ? 'project-status'
+                                        : label === 'Klien'
+                                          ? 'project-client'
+                                          : label === 'Nilai proyek'
+                                            ? 'project-value'
+                                            : label === 'Jenis'
+                                              ? 'project-channel'
+                                              : undefined
+                                }
+                            >
+                                {value}
+                            </dd>
                         </div>
                     ),
             )}
@@ -91,39 +109,23 @@ export function WorkPanel({
     };
     return (
         <>
-            <Button
+            <button
                 type="button"
-                variant="outline"
-                size="sm"
+                className="btn btn-s bn-b"
                 title="Cek kesiapan"
                 aria-label="Cek kesiapan"
                 aria-haspopup="dialog"
                 data-test="project-ready"
                 onClick={() => inspect(true)}
             >
-                <ClipboardCheck className="i" aria-hidden />
-                <span className="hidden md:inline">Cek kesiapan</span>
-            </Button>
-            <Dialog>
-                <DialogTrigger asChild>
-                    <button
-                        type="button"
-                        className="ib native-project-details"
-                        title="Ringkasan proyek"
-                        aria-label="Ringkasan proyek"
-                        data-test="project-summary-open"
-                    >
-                        <Info className="i" aria-hidden />
-                    </button>
-                </DialogTrigger>
-                <DialogContent className="max-h-[86dvh] overflow-y-auto" data-test="project-summary">
-                    <div className="grid min-w-0 gap-1 pr-6">
-                        <DialogTitle>Ringkasan proyek</DialogTitle>
-                        <DialogDescription className="break-words">{project.title}</DialogDescription>
-                    </div>
-                    {facts}
-                </DialogContent>
-            </Dialog>
+                <Shape name="clipboard-check" />
+                <span>Cek kesiapan</span>
+            </button>
+            {!small && (
+                <InfoPopover label="Ringkasan proyek" test="project-summary">
+                    <div data-test="project-header">{facts}</div>
+                </InfoPopover>
+            )}
             <button
                 type="button"
                 className={'ib pk' + (open && !review ? ' on' : '')}
@@ -134,7 +136,7 @@ export function WorkPanel({
                 title="Panel kerja"
                 onClick={() => inspect(false)}
             >
-                <PanelRight className="i" aria-hidden />
+                <Shape name="panel-right" />
             </button>
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent
@@ -152,8 +154,8 @@ export function WorkPanel({
                     </header>
                     <div className="wp-c">
                         <div className="wk">
-                            {review && (
-                                <details className="md:hidden">
+                            {review && small && (
+                                <details data-test="project-header" open>
                                     <summary className="min-h-10 cursor-pointer py-2 font-medium">
                                         Ringkasan proyek
                                     </summary>

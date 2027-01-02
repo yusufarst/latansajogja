@@ -215,9 +215,10 @@ test('T-DASH-02 the props of both compositions and the published examples follow
         // The shared workspace is checked independently from the strict dashboard data schema.
         expect(array_keys($props['workspace']))->toBe(['active', 'company', 'recent'])
             ->and($props['workspace']['active'])->toBeNull()
-            ->and($props['workspace']['recent'])->toBeArray();
+            ->and($props['workspace']['recent'])->toBeArray()
+            ->and($props['pinnedProjects'])->toBe([]);
 
-        return collect($props)->except(['errors', 'name', 'auth', 'companies', 'companyFilter', 'sidebarOpen', 'workspace'])->all();
+        return collect($props)->except(['errors', 'name', 'auth', 'companies', 'companyFilter', 'sidebarOpen', 'workspace', 'pinnedProjects'])->all();
     };
 
     expect(SchemaCheck::errors($schema, $page()))->toBe([])

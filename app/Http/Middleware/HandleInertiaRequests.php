@@ -51,6 +51,7 @@ class HandleInertiaRequests extends Middleware
             // The user's stored company filter (A-DASH-02), while its company is still in scope; null = all companies.
             'companyFilter' => fn () => $ready ? (CompanyFilter::stored($user) ?: null) : null,
             'workspace' => Inertia::always(fn () => ProjectNavigation::forPage($request)),
+            'pinnedProjects' => Inertia::always(fn () => $ready ? ProjectNavigation::pinned($request) : []),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

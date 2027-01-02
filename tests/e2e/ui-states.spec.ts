@@ -1,3 +1,4 @@
+import { openProjectWizard } from './project-wizard';
 import { expect, test } from '@playwright/test';
 import type { Page, Route, TestInfo } from '@playwright/test';
 import { addGridItem, expectNoHorizontalOverflow, openingStock, runningProject, unique } from './project-flows';
@@ -34,7 +35,7 @@ type ListPage = {
 };
 
 const LISTS: ListPage[] = [
-    { id: 'S-20', name: 'Semua proyek', path: '/projects', empty: 'Belum ada proyek.' },
+    { id: 'S-20', name: 'Daftar proyek', path: '/projects', empty: 'Belum ada proyek.' },
     { id: 'S-31', name: 'Daftar dokumen', path: '/documents', empty: 'Belum ada dokumen.', needs: 'invoice' },
     { id: 'S-40', name: 'Daftar tagihan', path: '/invoices', empty: 'Belum ada tagihan.', needs: 'invoice' },
     { id: 'S-41', name: 'Daftar pembelian', path: '/purchases', empty: 'Belum ada pembelian.', needs: 'purchase' },
@@ -353,8 +354,8 @@ test.describe('T-UI-03 the key pages at 360×800', () => {
         test.setTimeout(180_000);
         const { projectId, documentId } = await ensureKeyData(page, testInfo);
         const pages: [string, string | null][] = [
-            [`/projects/${projectId}`, '[data-test="next-step-button"]'],
-            [`/projects/${projectId}/items`, '[data-test="next-step-button"]'],
+            [`/projects/${projectId}`, '[data-test="work-panel-open"]'],
+            [`/projects/${projectId}/items`, '[data-test="work-panel-open"]'],
             [`/projects/${projectId}/order`, null],
             [`/projects/${projectId}/deliveries`, null],
             [`/projects/${projectId}/billing`, null],
@@ -390,8 +391,13 @@ test.describe('T-UI-03 the key pages at 360×800', () => {
 
     test('T-UI-03 a dialog and the menu drawer keep targets of 44 px and 16 px text', async ({ page }) => {
         await page.goto('/projects');
-        await page.locator('[data-test="add-project"]').click();
-        await expect(page.getByRole('dialog')).toBeVisible();
+        const wizard = await openProjectWizard(page);
+        expect(await touchProblems(page)).toEqual([]);
+        await wizard.getByRole('button', { name: 'Batal', exact: true }).click();
+        await expect(wizard).toHaveCount(0);
+        await page.goto('/clients');
+        await page.locator('[data-test="add-client"]:visible').first().click();
+        await expect(page.getByRole('dialog', { name: 'Tambah klien' })).toBeVisible();
         expect(await touchProblems(page)).toEqual([]);
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toHaveCount(0);

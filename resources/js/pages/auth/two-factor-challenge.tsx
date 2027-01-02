@@ -1,95 +1,82 @@
 import { Form } from '@inertiajs/react';
-import { REGEXP_ONLY_DIGITS } from 'input-otp';
 import { useState } from 'react';
-import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
-import { Label } from '@/components/ui/label';
+import { AccessField, useAccessLanguage } from '@/components/native/access-fields';
 import { Spinner } from '@/components/ui/spinner';
 import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
 import AuthLayout from '@/layouts/auth-layout';
 import { actions } from '@/lib/actions';
 import { store } from '@/routes/two-factor/login';
 
-/** S-02 Verifikasi dua langkah: a 6-digit code from the authenticator app or a recovery code. */
+/** S-02, the server verifies either a time-based code or one unused recovery code. */
 export default function TwoFactorChallenge() {
     const [recovery, setRecovery] = useState(false);
-    const [code, setCode] = useState('');
-
+    const { english, languages } = useAccessLanguage();
+    const labels = english
+        ? ['Authenticator code', 'Recovery code', 'Use authenticator code', 'Use recovery code']
+        : ['Kode autentikator', 'Kode pemulihan', 'Pakai kode autentikator', 'Pakai kode pemulihan'];
     return (
         <AuthLayout
-            title="Verifikasi dua langkah"
+            title={english ? 'Two-factor authentication' : 'Verifikasi dua langkah'}
             description={
                 recovery
-                    ? 'Masukkan salah satu kode pemulihan yang Anda simpan saat mengaktifkan verifikasi dua langkah.'
-                    : 'Masukkan 6 digit kode dari aplikasi autentikator Anda.'
+                    ? english
+                        ? 'Enter one of your saved recovery codes.'
+                        : 'Masukkan salah satu kode pemulihan yang Anda simpan saat mengaktifkan verifikasi dua langkah.'
+                    : english
+                      ? 'Enter the 6 digits from your authenticator app.'
+                      : 'Masukkan 6 digit kode dari aplikasi autentikator Anda.'
             }
         >
-            <Form {...store.form()} className="flex flex-col gap-5" resetOnError>
+            <Form {...store.form()} id="entry" className="stack" resetOnError lang={english ? 'en' : 'id'}>
                 {({ errors, processing, clearErrors }) => (
                     <>
                         {recovery ? (
-                            <div className="grid gap-2">
-                                <Label htmlFor="recovery_code">Kode pemulihan</Label>
-                                <Input
-                                    id="recovery_code"
-                                    name="recovery_code"
-                                    autoComplete="one-time-code"
-                                    autoFocus
-                                    required
-                                />
-                                <InputError message={errors.recovery_code} />
-                            </div>
+                            <AccessField
+                                key="recovery_code"
+                                label={labels[1]}
+                                name="recovery_code"
+                                type="text"
+                                autoComplete="one-time-code"
+                                autoFocus
+                                required
+                                disabled={processing}
+                                error={errors.recovery_code}
+                            />
                         ) : (
-                            <div className="grid gap-2">
-                                <Label htmlFor="code">Kode autentikator</Label>
-                                <InputOTP
-                                    id="code"
-                                    name="code"
-                                    maxLength={OTP_MAX_LENGTH}
-                                    value={code}
-                                    onChange={setCode}
-                                    disabled={processing}
-                                    pattern={REGEXP_ONLY_DIGITS}
-                                    autoComplete="one-time-code"
-                                    inputMode="numeric"
-                                    autoFocus
-                                >
-                                    <InputOTPGroup>
-                                        {Array.from({ length: OTP_MAX_LENGTH }, (_, index) => (
-                                            <InputOTPSlot key={index} index={index} />
-                                        ))}
-                                    </InputOTPGroup>
-                                </InputOTP>
-                                <InputError message={errors.code} />
-                            </div>
+                            <AccessField
+                                key="code"
+                                label={labels[0]}
+                                name="code"
+                                type="text"
+                                maxLength={OTP_MAX_LENGTH}
+                                pattern="[0-9]{6}"
+                                autoComplete="one-time-code"
+                                inputMode="numeric"
+                                autoFocus
+                                required
+                                disabled={processing}
+                                error={errors.code}
+                            />
                         )}
-                        <Button
-                            type="submit"
-                            size="lg"
-                            className="w-full"
-                            disabled={processing}
-                            data-action="A-AUTH-02"
-                        >
-                            {processing && <Spinner />}
-                            {actions['A-AUTH-02'].label}
-                        </Button>
-                        <Button
+                        <button
                             type="button"
-                            variant="link"
-                            className="h-auto self-start p-0"
+                            className="btn"
+                            disabled={processing}
                             onClick={() => {
                                 setRecovery(!recovery);
-                                setCode('');
                                 clearErrors();
                             }}
                         >
-                            {recovery ? 'Pakai kode autentikator' : 'Pakai kode pemulihan'}
-                        </Button>
+                            <span>{recovery ? labels[2] : labels[3]}</span>
+                        </button>
+                        <button type="submit" className="btn btn-p" disabled={processing} data-action="A-AUTH-02">
+                            {processing && <Spinner />}
+                            <span>{english ? 'Verify' : actions['A-AUTH-02'].label}</span>
+                        </button>
                     </>
                 )}
             </Form>
+            {languages}
         </AuthLayout>
     );
 }

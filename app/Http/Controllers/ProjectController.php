@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\Documents\DocumentDrafts;
 use App\Domain\Numbering\RecordNumber;
 use App\Domain\Projects\NextStep;
+use App\Domain\Projects\ProjectRegister;
 use App\Domain\Projects\ProjectStateBuilder;
 use App\Domain\Projects\ProjectTotals;
 use App\Domain\Projects\StepTargets;
@@ -28,6 +29,7 @@ use App\Support\CompanyFilter;
 use App\Support\Copy;
 use App\Support\Listing;
 use App\Support\Tx;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -41,7 +43,7 @@ use Inertia\Response;
 /** S-20 *Semua proyek* (A-PRJ-14), S-21 *Proyek baru* (A-PRJ-01) and *Ubah data proyek* (A-PRJ-03). */
 class ProjectController extends Controller
 {
-    /** List status filter → stored statuses; `aktif` (Penawaran and Berjalan) is the default. */
+    /** List status filter → stored statuses; the six phase tabs are independent of this optional stored status filter. */
     public const STATUS_FILTERS = [
         'aktif' => ['quotation', 'active'],
         'penawaran' => ['quotation'],
@@ -55,7 +57,13 @@ class ProjectController extends Controller
     {
         $user = $request->user();
         $q = trim((string) $request->query('q', ''));
-        $status = array_key_exists((string) $request->query('status'), self::STATUS_FILTERS) ? (string) $request->query('status') : 'aktif';
+        $status = array_key_exists((string) $request->query('status'), self::STATUS_FILTERS) ? (string) $request->query('status') : 'semua';
+        $window = $request->validate([
+            'dari' => ['nullable', 'date_format:Y-m-d'],
+            'sampai' => ['nullable', 'date_format:Y-m-d', ...($request->filled('dari') ? ['after_or_equal:dari'] : [])],
+        ]);
+        $phase = array_key_exists((string) $request->query('phase'), ProjectRegister::PHASES) ? (string) $request->query('phase') : 'semua';
+        $sort = in_array($request->query('sort'), ['title', 'amount'], true) ? (string) $request->query('sort') : 'new';
         $companyId = CompanyFilter::effective($request);
         $clientId = (int) $request->query('client', 0);
 
@@ -75,12 +83,19 @@ class ProjectController extends Controller
                 ->orWhereRaw('lower(number) like ?', [$like])
                 ->orWhereHas('client', fn (Builder $c) => $c->whereRaw('lower(name) like ?', [$like])));
         }
-        $query->orderByDesc('created_at')->orderByDesc('id');
+        if (! empty($window['dari'])) {
+            $query->where('updated_at', '>=', CarbonImmutable::parse($window['dari'], 'Asia/Jakarta')->utc());
+        }
+        if (! empty($window['sampai'])) {
+            $query->where('updated_at', '<', CarbonImmutable::parse($window['sampai'], 'Asia/Jakarta')->addDay()->utc());
+        }
+        $counts = ProjectRegister::group($query, $phase, $sort);
 
         $page = Listing::page($query, $request, fn (Project $p) => $p);
         $projects = $page['data'];
         $states = ProjectStateBuilder::build($projects);
         $totals = ProjectTotals::many($projects);
+        $progress = ProjectRegister::progress($projects, $user);
 
         return Inertia::render('projects/index', [
             'projects' => [
@@ -93,12 +108,17 @@ class ProjectController extends Controller
                     'company' => ['id' => $p->company->id, 'code' => $p->company->code, 'legal_name' => $p->company->legal_name],
                     'client' => ['id' => $p->client->id, 'name' => $p->client->name],
                     'value' => $totals[$p->id]->total,
+                    'phase' => $p->project_phase,
+                    'updated_at' => $p->updated_at?->toISOString(),
+                    'progress' => $progress[$p->id],
                     'next_step' => NextStep::evaluate($states[$p->id])->text,
                     'next_action' => StepTargets::present(NextStep::evaluate($states[$p->id]), $p, $user)['button'],
                 ], $projects),
                 'meta' => $page['meta'],
             ],
-            'filters' => ['q' => $q, 'status' => $status, 'company' => CompanyFilter::explicit($request) ?: null, 'client' => $clientId ?: null],
+            'phases' => ProjectRegister::PHASES,
+            'phaseCounts' => $counts,
+            'filters' => ['phase' => $phase, 'sort' => $sort, 'dari' => $window['dari'] ?? '', 'sampai' => $window['sampai'] ?? '', 'q' => $q, 'status' => $status, 'company' => CompanyFilter::explicit($request) ?: null, 'client' => $clientId ?: null],
             'filterClient' => $clientId > 0 ? Client::query()->whereKey($clientId)->first(['id', 'name']) : null,
             'statuses' => ['aktif' => 'Penawaran dan berjalan', 'penawaran' => 'Penawaran', 'berjalan' => 'Berjalan', 'selesai' => 'Selesai', 'batal' => 'Batal', 'semua' => 'Semua status'],
             'canManage' => $user->hasCapability(Capability::ProjectsManage),
@@ -108,6 +128,7 @@ class ProjectController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = self::validateProject($request, creating: true);
+        $data += $request->validate(['tax_mode' => ['sometimes', Rule::enum(TaxMode::class)]]);
         $data += $request->validate(ProjectItemsController::rowRules(creating: true), [
             'items.*.quantity.regex' => __('projects.quantity_format'),
             'items.max' => __('projects.too_many_rows'),
@@ -342,7 +363,7 @@ class ProjectController extends Controller
             'channel' => $data['channel'],
             'status' => ProjectStatus::Quotation,
             // BR-21: the default follows the company's PKP status.
-            'tax_mode' => $company->taxOn(BusinessDate::today())->isPkp ? TaxMode::Exclusive : TaxMode::None,
+            'tax_mode' => isset($data['tax_mode']) ? TaxMode::from($data['tax_mode']) : ($company->taxOn(BusinessDate::today())->isPkp ? TaxMode::Exclusive : TaxMode::None),
             'facts' => $data['facts'] ?? [],
         ]);
         $project->company_id = $company->id;

@@ -53,6 +53,15 @@ final class ProjectNavigation
             && $allowed !== $history) {
             $request->session()->put($key, $allowed);
         }
+        $sections = $request->session()->get('project_sections.'.$user->id, []);
+        $sections = array_intersect_key($sections, array_flip($allowed));
+        if ($current && $request->isMethod('GET') && ! $request->headers->has('Purpose') && ! $request->headers->has('Sec-Purpose')) {
+            $area = str_replace('projects.', '', (string) $request->route()?->getName());
+            if (in_array($area, ['documents', 'order', 'items', 'deliveries', 'billing', 'activity', 'costs', 'completion'], true)) {
+                $sections[$active] = $area === 'documents' && $request->query('section') === 'uploads' ? 'uploads' : $area;
+                $request->session()->put('project_sections.'.$user->id, $sections);
+            }
+        }
         $recent = [];
         foreach ($allowed as $id) {
             $project = $projects->get($id);
@@ -64,7 +73,7 @@ final class ProjectNavigation
                 'company_id' => (int) $project->company_id,
                 'title' => $project->title,
                 'number' => $project->number,
-                'href' => route('projects.show', $id, false),
+                'href' => self::resume($user, $id, $sections[$id] ?? null),
                 'documents' => route('projects.documents', $id, false),
                 'items' => route('projects.items', $id, false),
                 'order' => route('projects.order', $id, false),
@@ -79,5 +88,49 @@ final class ProjectNavigation
         }
 
         return ['active' => $current?->id, 'company' => $company ?: null, 'recent' => $recent];
+    }
+
+    private static function resume(User $user, int $id, ?string $area): string
+    {
+        if ($area === 'uploads') {
+            return route('projects.documents', $id, false).'?section=uploads';
+        }
+        if (! in_array($area, ['documents', 'order', 'items', 'deliveries', 'billing', 'activity', 'completion'], true)
+            && ! ($area === 'costs' && $user->hasCapability(Capability::PurchasesManage))) {
+            $area = 'documents';
+        }
+
+        return route('projects.'.$area, $id, false);
+    }
+
+    /** Pins are session preferences, never a grant. Only an explicit UI reload can toggle one. */
+    public static function pinned(Request $request): array
+    {
+        $user = $request->user();
+        $key = 'project_pins.'.$user->id;
+        $pins = $request->session()->get($key, []);
+        $command = $request->header('X-Project-Pin', '');
+        $company = CompanyFilter::effective($request);
+        if ($request->routeIs('projects.index') && $request->headers->has('X-Inertia')
+            && preg_match('/^([+-])([1-9][0-9]{0,17})$/D', $command, $matches)) {
+            $id = (int) $matches[2];
+            $pins = array_values(array_diff($pins, [$id]));
+            if ($matches[1] === '+' && Project::query()->visibleTo($user)->when($company, fn ($query) => $query->where('company_id', $company))->whereKey($id)->exists()) {
+                array_unshift($pins, $id);
+            }
+            $pins = array_slice($pins, 0, 24);
+            $request->session()->put($key, $pins);
+        }
+        if (! $pins) {
+            return [];
+        }
+        $sections = $request->session()->get('project_sections.'.$user->id, []);
+        $projects = Project::query()->visibleTo($user)->whereKey($pins)
+            ->when($company, fn ($query) => $query->where('company_id', $company))->get(['id', 'title', 'number'])->keyBy('id');
+
+        return collect($pins)->filter(fn ($id) => $projects->has($id))->map(fn ($id) => [
+            'id' => $id, 'number' => $projects[$id]->number, 'title' => $projects[$id]->title,
+            'href' => self::resume($user, $id, $sections[$id] ?? null),
+        ])->values()->all();
     }
 }

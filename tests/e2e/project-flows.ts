@@ -1,5 +1,6 @@
+import { expectProjectFact } from './project-facts';
 import { chooseDay } from './calendar-action';
-import { finishNewProject } from './project-wizard';
+import { finishNewProject, openProjectWizard } from './project-wizard';
 import { expect } from '@playwright/test';
 import type { Page, TestInfo } from '@playwright/test';
 import { hidScan } from './support';
@@ -135,19 +136,18 @@ export type Seed = { code: string; quantity: number };
  */
 export async function runningProject(page: Page, title: string, goods: Seed[], stock: number): Promise<number> {
     await page.goto('/projects');
-    await page.locator('[data-test="add-project"]').click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('PT/CV').click();
+    const wizard = await openProjectWizard(page);
+    await wizard.getByLabel('PT/CV').click();
     await page.getByRole('option', { name: new RegExp(`^${COMPANY}`) }).click();
-    await dialog.getByLabel('Klien').fill(CLIENT);
-    await dialog
+    await wizard.getByLabel('Klien').fill(CLIENT);
+    await wizard
         .getByRole('button', { name: new RegExp(CLIENT) })
         .first()
         .click();
-    await dialog.getByLabel('Unit (opsional)').click();
+    await wizard.getByLabel('Unit (opsional)').click();
     await page.getByRole('option', { name: UNIT }).click();
-    await dialog.getByLabel('Nama pekerjaan').fill(title);
-    await finishNewProject(dialog);
+    await wizard.getByLabel('Nama pekerjaan').fill(title);
+    await finishNewProject(wizard);
     await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     const id = Number(/projects\/(\d+)\//.exec(page.url())![1]);
@@ -167,7 +167,7 @@ export async function runningProject(page: Page, title: string, goods: Seed[], s
     const max = await order.getByLabel('Tanggal').and(order.locator('input[type="date"]')).getAttribute('max');
     await chooseDay(order.getByLabel('Tanggal').and(order.locator('input[type="date"]')), max!);
     await order.getByRole('button', { name: 'Catat pesanan klien' }).click();
-    await expect(page.locator('[data-test="project-status"]')).toHaveText('Berjalan');
+    await expectProjectFact(page, 'project-status', 'Berjalan');
 
     if (stock > 0) {
         for (const item of goods) {

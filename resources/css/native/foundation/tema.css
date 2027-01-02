@@ -1,17 +1,27 @@
+
 @font-face { font-family: "Inter"; src: url("design/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "JetBrains Mono"; src: url("design/jetbrains-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+
 .ringkas {
+  
   --background: #e9eef4; --card: #ffffff; --popover: #ffffff; --muted: #f3f6fa; --raised: #e8edf4; --raised-2: #dfe6ef; --desk: #dbe2eb; --bar-bg: #ffffff;
+  
   --foreground: #16263a; --card-foreground: #16263a; --popover-foreground: #16263a; --secondary-foreground: #3c4e63; --muted-foreground: #54657a; --secondary: #e8edf4;
+  
   --border: #c5cfdc; --line-soft: #dde4ec; --line-strong: #aab8c8; --input: #76869a; --control-border: #76869a; --track-line: #d5dde7;
+  
   --primary: #1b4f8f; --primary-hover: #143d70; --primary-foreground: #ffffff; --accent: #dce8f7; --accent-foreground: #12396a; --ring: #1b5fb4;
   --tonal: #edf3fb; --destructive: #b3261e; --destructive-foreground: #ffffff; --gold: #f0bc45;
+  
   --sidebar: #14273e; --sidebar-foreground: #d5e0ec; --sidebar-quiet: #9fb2c7; --sidebar-accent: #28476c; --sidebar-accent-foreground: #ffffff; --sidebar-border: #0d1c2f;
   --sidebar-line: #2a3f59; --sidebar-ring: #8fbdf5; --sidebar-count: #33537a; --sidebar-primary: var(--gold);
+  
   --success: #17603a; --success-surface: #e0f3e8; --warning: #82480a; --warning-surface: #fdf0d5; --error: #9b1c1c; --error-surface: #fbe5e3;
   --note: #184a86; --note-surface: #e1ecf9; --draft: #54399a; --draft-surface: #ebe6f8; --read-receipt: #1467c4; --own-meta: #43566d;
   --sign-ok: #1d7a49; --sign-wait: #b0660a; --sign-bad: #c1332a; --sign-info: #1b5fb4; --sign-draft: #6d50bd; --sign-none: #6d7e92; --on-sign: #ffffff;
   --chart-1: #2465ad; --chart-2: #17869a; --chart-3: #6d50bd; --chart-4: #b0660a; --chart-5: #1d7a49;
+  
   --radius: 8px; --radius-control: 6px; --radius-small: 4px;
   --space-1: 4px; --space-2: 8px; --space-3: 16px; --space-4: 24px; --space-5: 32px; --space-6: 40px;
   --shade: 22 38 58; --shadow-card: 0 1px 2px rgb(var(--shade) / .07); --shadow-surface: 0 2px 6px rgb(var(--shade) / .10), 0 12px 28px -8px rgb(var(--shade) / .28); --veil: rgb(13 25 42 / .46);
@@ -31,6 +41,8 @@
   --chart-1: #6ea8ee; --chart-2: #4fb8c9; --chart-3: #b09cf0; --chart-4: #eab04a; --chart-5: #55c587;
   --shade: 0 0 0; --shadow-card: 0 1px 2px rgb(0 0 0 / .3); --shadow-surface: 0 2px 6px rgb(0 0 0 / .35), 0 14px 32px -8px rgb(0 0 0 / .7); --veil: rgb(3 8 15 / .62);
 }
+
+
 .ringkas {
   --type-code: 10.5px; --line-code: 16px; --weight-code: 500;
   --type-meta: 12px; --line-meta: 1.35; --weight-meta: 500;
@@ -42,6 +54,7 @@
   --type-figure: 22px; --line-figure: 1.2; --weight-figure: 600;
   --type-input: 16px; --line-input: normal; --weight-input: 400;
   --weight-display: 600;
+  
   --f10_5: var(--type-meta); --f11: var(--type-meta); --f11_5: var(--type-meta); --f12: var(--type-label);
   --f12_5: var(--type-label); --f13: var(--type-text); --f13_5: var(--type-text); --f14: var(--type-text);
   --f14_5: var(--type-prose); --f15: var(--type-title-s); --f15_5: var(--type-title-s); --f16: var(--type-title-s);
@@ -62,6 +75,8 @@
     --type-input: 13px;
   }
 }
+
+
 .ringkas {
   --navy: var(--primary); --navy-2: var(--primary-hover); --navy-3: var(--accent-foreground); --navy-soft: var(--accent); --navy-line: var(--line-strong);
   --brass: var(--sign-wait); --brass-soft: var(--warning-surface); --brass-line: var(--sign-wait);
@@ -93,18 +108,22 @@
 }
 .ringkas[data-tema="gelap"] { --hover: #202f42; color-scheme: dark; }
 @media (max-width: 640px) { .ringkas { --pad: 16px; } }
+
 .ringkas :is(h1, h2, h3, h4, .brand b, .sw-n b, .mtr b) { letter-spacing: var(--letter-spacing); }
 .ringkas .key { font-family: var(--font-mono); }
 :where(.ringkas) :where(b, strong, th) { font-weight: 600; }
 .ringkas .trd em { color: var(--accent-foreground); }
 .ringkas :is(.rng-p button[aria-pressed=true], .done > * > .stp-n, .selesai > button .wp-m) { color: var(--accent-foreground); }
 .ringkas .set-n .find .in { border-color: var(--sidebar-quiet); background: var(--sidebar-border); color: var(--sidebar-accent-foreground); }
+
 .ringkas .set-n .find .i { color: var(--sidebar-quiet); }
 .ringkas .set-n .find .in::placeholder { color: var(--sidebar-quiet); }
 .ringkas kbd { font-family: inherit; font-weight: 500; }
 .ringkas[data-tema="gelap"] .sel {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23c4d0dd' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
+
+
 .ringkas .bar .sel { width: calc-size(auto, size + 4px); }
 .ringkas .card { box-shadow: var(--shadow-card); }
 .ringkas .btn:not(.btn-t, .btn-p, .btn-dp) { box-shadow: var(--shadow-card); }
@@ -112,6 +131,8 @@
 .ringkas .ib .n { background: var(--destructive); }
 .ringkas dialog.dlg { border-radius: 8px; border: 1px solid var(--border); }
 .ringkas .tip { background: var(--foreground); }
+
+
 .ringkas .side { background: var(--sidebar); color: var(--sidebar-foreground); border-right: 1px solid var(--sidebar-border); }
 .ringkas .side > .brand { border-bottom: 1px solid var(--sidebar-line); }
 .ringkas :is(.brand, .me), .ringkas .nav .set-back { color: var(--sidebar-accent-foreground); }
@@ -130,6 +151,8 @@
 .ringkas .me { border-top: 1px solid var(--sidebar-line); }
 .ringkas .me small { color: var(--sidebar-quiet); }
 .ringkas .fold.fold:is(:hover, :focus-visible) { color: var(--sidebar-accent-foreground); }
+
+
 .ringkas .a4 {
   --ink: #1c2a39; --ink-2: #465768; --ink-3: #596a7a; --paper: #fff; --line: #d9e1e9; --navy: #344d67; --navy-soft: #e8eef4; --navy-3: #22344a; --new: #f3f8fd;
   color: #1c2a39; color-scheme: light;

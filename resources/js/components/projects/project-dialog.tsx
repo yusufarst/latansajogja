@@ -1,10 +1,9 @@
-import { useForm, usePage } from '@inertiajs/react';
+import { useForm, usePage, router } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import ProjectController from '@/actions/App/Http/Controllers/ProjectController';
 import ProjectDuplicateController from '@/actions/App/Http/Controllers/ProjectDuplicateController';
 import { SelectField, TextField } from '@/components/companies/fields';
-import { RadioField } from '@/components/forms/radio-field';
 import { ClientPicker } from '@/components/projects/client-picker';
 import type { PickedClient } from '@/components/projects/client-picker';
 import { Button } from '@/components/ui/button';
@@ -57,21 +56,17 @@ export function ProjectDialog({
     mode: ProjectDialogMode;
     project?: ProjectDetail;
 }) {
+    if (mode === 'create') return null;
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent
-                placement={mode === 'create' ? 'workspace' : 'center'}
-                className={mode === 'create' ? 'new-project-pane' : sheetClass}
-                data-test="project-dialog"
-                data-mode={mode}
-            >
+            <DialogContent placement="center" className={sheetClass} data-test="project-dialog" data-mode={mode}>
                 {open && <ProjectForm mode={mode} project={project} onClose={() => onOpenChange(false)} />}
             </DialogContent>
         </Dialog>
     );
 }
 
-function ProjectForm({
+export function ProjectForm({
     mode,
     project,
     onClose,
@@ -80,7 +75,7 @@ function ProjectForm({
     project?: ProjectDetail;
     onClose: () => void;
 }) {
-    const { companies: scoped, auth } = usePage().props;
+    const { companies: scoped, auth, companyFilter } = usePage().props;
     // BR-05: a deactivated company starts no new project (create or duplicate); an existing project keeps its company.
     const companies = scoped.filter((c) => c.is_active !== false || (mode === 'edit' && c.id === project?.company.id));
     const action = ACTION[mode];
@@ -95,8 +90,17 @@ function ProjectForm({
     const [client, setClient] = useState<PickedClient | null>(mode === 'create' ? null : (project?.client ?? null));
     const [detail, setDetail] = useState<ClientDetailJson | null>(null);
 
+    const defaultCompany =
+        companies.find((c) => c.id === companyFilter) ?? (companies.length === 1 ? companies[0] : undefined);
+    const taxes: Record<string, string> = {
+        '': 'Mengikuti perusahaan',
+        none: 'Tanpa PPN',
+        exclusive: 'Belum termasuk PPN',
+        inclusive: 'Sudah termasuk PPN',
+    };
     const form = useForm({
-        company_id: project ? String(project.company.id) : companies.length === 1 ? String(companies[0].id) : '',
+        company_id: project ? String(project.company.id) : defaultCompany ? String(defaultCompany.id) : '',
+        tax_mode: '',
         client_unit_id: project?.unit ? String(project.unit.id) : '',
         client_contact_id: project?.contact ? String(project.contact.id) : '',
         title: project?.title ?? '',
@@ -156,15 +160,38 @@ function ProjectForm({
                   client_contact_id: data.client_contact_id === '' ? null : Number(data.client_contact_id),
                   channel: data.channel,
                   ...(mode === 'create'
-                      ? { client_uuid: clientUuid, items: toPayloadItems(lines) }
+                      ? {
+                            client_uuid: clientUuid,
+                            items: toPayloadItems(lines),
+                            ...(data.tax_mode ? { tax_mode: data.tax_mode } : {}),
+                        }
                       : { version: project?.version }),
               }),
     }));
 
-    // On first open the dialog owns focus. On a step change, move focus before the next keystroke
-    // can hit the reused submit button. A validation failure can target the same step again.
+    // Protect unsaved input on ordinary Inertia navigation, even through the sidebar.
+    const dirty =
+        creating && !form.processing && (form.isDirty || !!client || lines.some((line) => !!line.name.trim()));
+    useEffect(() => {
+        if (!dirty) return;
+        const leaving = (event: BeforeUnloadEvent) => {
+            event.preventDefault();
+            event.returnValue = true;
+        };
+        const stop = router.on('before', (event) => {
+            const visit = event.detail.visit;
+            if (visit.method !== 'get' || visit.only.length || visit.prefetch) return;
+            return window.confirm('Tinggalkan proyek? Isian yang belum disimpan akan hilang.');
+        });
+        window.addEventListener('beforeunload', leaving);
+        return () => {
+            stop();
+            window.removeEventListener('beforeunload', leaving);
+        };
+    }, [dirty]);
+    // Focus the current heading before the next keystroke can repeat a submit.
     useLayoutEffect(() => {
-        if (!destination || !projectForm.current) return;
+        if (!projectForm.current) return;
         const root = projectForm.current;
         const invalid = root.querySelector<HTMLElement>('[aria-invalid="true"]');
         if (invalid) {
@@ -215,7 +242,7 @@ function ProjectForm({
             return;
         }
         const options = {
-            preserveScroll: true,
+            preserveScroll: !creating,
             onError: (fields: Record<string, string>) => {
                 if (!creating) return;
                 if (Object.keys(fields).some((key) => key === 'items' || key.startsWith('items.'))) {
@@ -225,7 +252,7 @@ function ProjectForm({
             },
             onSuccess: (page: { flash?: { toast?: { type?: string } } }) => {
                 // A stale version comes back as an error toast on the same page: the input stays to be re-applied.
-                if (page.flash?.toast?.type !== 'error') {
+                if (!creating && page.flash?.toast?.type !== 'error') {
                     onClose();
                 }
             },
@@ -243,17 +270,28 @@ function ProjectForm({
 
     const basics = (
         <>
+            <TextField
+                id="project-title"
+                label="Nama proyek"
+                value={form.data.title}
+                onValueChange={(value) => form.setData('title', value)}
+                error={errors.title}
+                maxLength={200}
+                autoComplete="off"
+                required
+            />
+
             <div className="native-company-fields">
                 <SelectField
                     id="project-company"
-                    label="PT/CV"
+                    label="Perusahaan"
                     value={form.data.company_id}
                     onValueChange={(value) => form.setData('company_id', value)}
                     options={companies.map((c) => ({ value: String(c.id), label: `${c.code} · ${c.legal_name}` }))}
                     error={errors.company_id}
                     disabled={companyLocked}
                     hint={companyLocked ? actions['A-PRJ-03'].disabled_reason : undefined}
-                    placeholder="Pilih PT/CV"
+                    placeholder="Pilih perusahaan"
                 />
 
                 {full && (
@@ -272,59 +310,64 @@ function ProjectForm({
                     />
                 )}
             </div>
-            {full && client !== null && units.length > 0 && (
-                <SelectField
-                    id="project-unit"
-                    label="Unit (opsional)"
-                    value={form.data.client_unit_id}
-                    onValueChange={(value) => form.setData('client_unit_id', value)}
-                    options={units.map((u) => ({ value: String(u.id), label: u.name }))}
-                    emptyLabel="Tanpa unit"
-                    error={errors.client_unit_id}
-                    disabled={clientLock !== null}
-                    hint={clientLock ?? undefined}
-                />
-            )}
+            <div className="native-company-fields">
+                {full && (
+                    <SelectField
+                        id="project-unit"
+                        label="Unit (opsional)"
+                        value={form.data.client_unit_id}
+                        onValueChange={(value) => form.setData('client_unit_id', value)}
+                        options={units.map((u) => ({ value: String(u.id), label: u.name }))}
+                        emptyLabel="Tanpa unit"
+                        error={errors.client_unit_id}
+                        disabled={clientLock !== null || !units.length}
+                        hint={clientLock ?? undefined}
+                    />
+                )}
 
-            {full && client !== null && contacts.length > 0 && (
-                <SelectField
-                    id="project-contact"
-                    label="PIC (opsional)"
-                    value={form.data.client_contact_id}
-                    onValueChange={(value) => form.setData('client_contact_id', value)}
-                    options={contacts.map((c) => ({
-                        value: String(c.id),
-                        label: c.position ? `${c.name} · ${c.position}` : c.name,
-                    }))}
-                    emptyLabel="Tanpa PIC"
-                    error={errors.client_contact_id}
-                />
-            )}
-
-            <TextField
-                id="project-title"
-                label="Nama pekerjaan"
-                value={form.data.title}
-                onValueChange={(value) => form.setData('title', value)}
-                error={errors.title}
-                maxLength={200}
-                autoComplete="off"
-                required
-            />
-
+                {full && (
+                    <SelectField
+                        id="project-contact"
+                        label="Narahubung (opsional)"
+                        value={form.data.client_contact_id}
+                        onValueChange={(value) => form.setData('client_contact_id', value)}
+                        options={contacts.map((c) => ({
+                            value: String(c.id),
+                            label: c.position ? `${c.name} · ${c.position}` : c.name,
+                        }))}
+                        emptyLabel="Tanpa narahubung"
+                        disabled={!contacts.length}
+                        error={errors.client_contact_id}
+                    />
+                )}
+            </div>
             {full && (
-                <RadioField
-                    id="project-channel"
-                    legend="Saluran"
-                    value={form.data.channel}
-                    onValueChange={(value) => form.setData('channel', value as 'reguler' | 'siplah')}
-                    options={Object.entries(projectChannels).map(([value, label]) => ({ value, label }))}
-                    error={errors.channel}
-                />
+                <div className="native-company-fields">
+                    <SelectField
+                        id="project-channel"
+                        label="Kanal"
+                        value={form.data.channel}
+                        onValueChange={(value) => form.setData('channel', value as 'reguler' | 'siplah')}
+                        options={Object.entries(projectChannels).map(([value, label]) => ({ value, label }))}
+                        error={errors.channel}
+                    />
+                    {creating && (
+                        <SelectField
+                            id="project-tax"
+                            label="Pajak"
+                            value={form.data.tax_mode}
+                            onValueChange={(value) => form.setData('tax_mode', value)}
+                            options={Object.entries(taxes)
+                                .filter(([value]) => !!value)
+                                .map(([value, label]) => ({ value, label }))}
+                            emptyLabel={taxes['']}
+                            error={errors.tax_mode}
+                        />
+                    )}
+                </div>
             )}
-
             {!ready && (
-                <p id={hintId} className="text-sm text-muted-foreground">
+                <p id={hintId} className="sr-only">
                     {full ? 'Isi PT/CV, klien, dan nama pekerjaan dulu.' : 'Isi PT/CV dan nama pekerjaan dulu.'}
                 </p>
             )}
@@ -342,10 +385,7 @@ function ProjectForm({
                 data-test="project-form"
                 noValidate
             >
-                <DialogHeader>
-                    <DialogTitle>{actions[action].label}</DialogTitle>
-                    <DialogDescription className="sr-only">{DESCRIPTION.create}</DialogDescription>
-                </DialogHeader>
+                <p className="sr">{DESCRIPTION.create}</p>
                 <ProjectSteps
                     current={current}
                     go={go}
@@ -407,8 +447,8 @@ function ProjectForm({
                                     'Narahubung',
                                     contacts.find((c) => String(c.id) === form.data.client_contact_id)?.name,
                                 ],
-                                ['Saluran', projectChannels[form.data.channel]],
-                                ['Pajak', 'Mengikuti pengaturan perusahaan saat proyek dibuat.'],
+                                ['Kanal', projectChannels[form.data.channel]],
+                                ['Pajak', taxes[form.data.tax_mode]],
                             ]}
                         />
                     )}

@@ -1,3 +1,5 @@
+import { expectProjectFact } from './project-facts';
+import { expectProjectWizard } from './project-wizard';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { demo, expectNoAxeViolations, hidScan, signIn, snap } from './support';
@@ -217,7 +219,7 @@ test.describe('T-SRCH-01 Pencarian cepat', () => {
         await expect(field).toBeFocused();
 
         // Resting state: pages and actions the role may open, never a destructive or financial action.
-        await expect(dialog.getByRole('option', { name: /Semua proyek/ })).toBeVisible();
+        await expect(dialog.getByRole('option', { name: /Daftar proyek/ })).toBeVisible();
         await expect(dialog.getByRole('option', { name: /Proyek baru/ })).toBeVisible();
         for (const option of await dialog.getByRole('option').allInnerTexts()) {
             expect(option).not.toMatch(/Batalkan|Void|Hapus|Catat pembayaran|Posting/i);
@@ -258,8 +260,9 @@ test.describe('T-SRCH-01 Pencarian cepat', () => {
         const field = dialog.getByLabel('Pindai atau ketik kode');
         await field.fill('proyek baru');
         await dialog.getByRole('option', { name: /Proyek baru/ }).click();
-        await expect(page.getByRole('dialog', { name: 'Buat proyek' })).toBeVisible();
-        await page.keyboard.press('Escape');
+        const wizard = await expectProjectWizard(page);
+        await wizard.getByRole('button', { name: 'Batal', exact: true }).click();
+        await expect(wizard).toHaveCount(0);
 
         await openSearch(page);
         await page.getByRole('dialog', { name: 'Pencarian cepat' }).getByLabel('Pindai atau ketik kode').fill('klien');
@@ -270,14 +273,16 @@ test.describe('T-SRCH-01 Pencarian cepat', () => {
 
     test('T-SRCH-01 Ctrl+K does not open over another dialog', async ({ page }) => {
         test.skip(isPhone(page), 'The shortcut exists from 768 px; phones use the search button.');
-        await page.goto('/dashboard');
-        const create = page.locator('[data-test="nav-new-project"]:visible');
-        await expect(create).toHaveAccessibleName('Proyek baru');
+        await page.goto('/clients');
+        const create = page.locator('[data-test="add-client"]:visible').first();
+        await expect(create).toHaveAccessibleName('Tambah klien');
         await create.click();
-        await expect(page.getByRole('dialog', { name: 'Buat proyek' })).toBeVisible();
+        await expect(page.getByRole('dialog', { name: 'Tambah klien' })).toBeVisible();
         await page.keyboard.press('Control+k');
         await expect(page.getByRole('dialog', { name: 'Pencarian cepat' })).toHaveCount(0);
         await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await page.goto('/dashboard');
         // And the Beranda search opens it when nothing else is open.
         await page.locator('[data-test="nav-search"]').click();
         await expect(page.getByRole('dialog', { name: 'Pencarian cepat' })).toBeVisible();
@@ -387,7 +392,7 @@ test.describe('T-PRJ-03 completion, cancellation and Riwayat', () => {
         await expect(confirm).toBeDisabled();
         await dialog.getByLabel('Alasan').fill('Klien mengambil sisa barang sendiri, tagihan menyusul.');
         await confirm.click();
-        await expect(page.locator('[data-test="project-status"]')).toHaveText('Selesai dengan catatan');
+        await expectProjectFact(page, 'project-status', 'Selesai dengan catatan');
         await expect(page.locator('[data-test="completion-note"]')).toContainText(
             'Klien mengambil sisa barang sendiri',
         );
@@ -403,7 +408,7 @@ test.describe('T-PRJ-03 completion, cancellation and Riwayat', () => {
 
         // Reopen (no confirmation, the contract says none), then Riwayat tells what happened, newest first.
         await page.locator('[data-test="reopen-project"]').click();
-        await expect(page.locator('[data-test="project-status"]')).toHaveText('Berjalan');
+        await expectProjectFact(page, 'project-status', 'Berjalan');
         await page.getByRole('link', { name: 'Riwayat' }).first().click();
         await expect(page).toHaveURL(new RegExp(`/projects/${id}/activity$`));
         const entries = page.locator('[data-test="activity-entry"]');
@@ -434,7 +439,7 @@ test.describe('T-PRJ-03 completion, cancellation and Riwayat', () => {
         await expect(confirm).toBeDisabled();
         await dialog.getByLabel('Alasan').fill('Klien membatalkan pesanan sebelum pengiriman.');
         await confirm.click();
-        await expect(page.locator('[data-test="project-status"]')).toHaveText('Batal');
+        await expectProjectFact(page, 'project-status', 'Batal');
         await expect(page.locator('[data-test="cancel-reason"]')).toContainText('Klien membatalkan pesanan');
         await expect(page.getByText(/Proyek .+ dibatalkan\./)).toBeVisible();
         // The project stays readable and its items cannot be changed any more.

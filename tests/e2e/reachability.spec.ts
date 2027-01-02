@@ -1,3 +1,4 @@
+import { openProjectWizard } from './project-wizard';
 import { chooseDay } from './calendar-action';
 import { expect, test } from '@playwright/test';
 import type { Browser, Page, TestInfo } from '@playwright/test';
@@ -8,37 +9,30 @@ import { actionIds, deadControls, isPhone, menuEntries, openMenu, registry, watc
 
 /*
 | T-UI-02 reachability crawler, per role (docs/06 §3). Each role starts at Beranda and must be able to open every entry of
-| the navigation (the sidebar from 901 px, the drawer on a phone), the *Proyek baru* dialog over the current page, every
+| the navigation (the sidebar from 901 px, the drawer on a phone), the contextual creation screen, every
 | stage of a project and, by following links, every page of the `pages` registry of contracts/actions.json that the role
 | may open. No visit may end in a 4xx or 5xx, a console error or an uncaught exception, no link may be dead and no visible
 | control may be nameless or point nowhere. The data the registry's detail pages need (a quotation draft, a draft Surat
 | Jalan, a purchase, a stock count) is made through the UI at the start, so the test owns what it visits.
 */
 
-/** The titles the menu lists for each role (docs/05 §1; Pembelian needs purchases.manage and Laporan reports.view, which the demo admin does not have). */
+// All settings, master-data and report destinations must still be reachable
+// from their sections. They cannot become a second navigation tree in the sidebar.
 const OWNER_MENU = [
     'Beranda',
-    'Proyek baru',
-    'Semua proyek',
-    'Dokumen',
-    'Semua tagihan',
-    'Piutang awal',
+    'Tugas saya',
+    'Daftar proyek',
+    'Arsip dokumen',
+    'Register nomor',
+    'Templat dokumen',
+    'Tagihan',
     'Pembelian',
     'Stok',
-    'Piutang',
-    'Penjualan & uang masuk',
-    'Laba proyek',
-    'Nilai stok',
-    'Klien',
-    'Supplier',
-    'Barang & Jasa',
-    'Impor data',
+    'Data master',
+    'Laporan',
+    'Pengaturan',
 ];
-/** Impor data needs data.import: the Owner has it, an admin only with the import toggle, which the demo admin lacks (Q-16). */
-const REPORT_MENU = ['Piutang', 'Penjualan & uang masuk', 'Laba proyek', 'Nilai stok'];
-const ADMIN_MENU = OWNER_MENU.filter(
-    (title) => title !== 'Pembelian' && title !== 'Impor data' && !REPORT_MENU.includes(title),
-);
+const ADMIN_MENU = OWNER_MENU.filter((title) => !['Templat dokumen', 'Pembelian', 'Laporan'].includes(title));
 /** What an Admin Operasional without the Pembelian toggle cannot open: the page answers 403, never a redirect or an empty page. */
 const ADMIN_FORBIDDEN = [
     '/imports',
@@ -263,7 +257,7 @@ async function projectIds(page: Page, count = 2): Promise<number[]> {
     return tests.slice(0, count).map((value) => Number(/(\d+)$/.exec(value)![1]));
 }
 
-/** Every entry of the menu opens its page, and *Proyek baru* opens the dialog over the page it was used on. */
+/** Every entry opens its page. The project list owns the primary create action. */
 async function checkMenu(page: Page, expected: string[], problems: string[]): Promise<void> {
     await page.goto('/dashboard');
     await expect(page.getByRole('heading', { level: 1, name: 'Beranda' })).toBeVisible();
@@ -302,36 +296,74 @@ async function checkMenu(page: Page, expected: string[], problems: string[]): Pr
         }
     }
 
-    // *Proyek baru* is a command: the dialog opens over the current page, whose address does not change.
-    await page.goto('/clients');
-    await expect(page.getByRole('heading', { level: 1, name: 'Klien' })).toBeVisible();
-    await openMenu(page);
-    await page.locator('[data-test="nav-new-project"]:visible').click();
-    await expect(page.getByRole('dialog', { name: 'Buat proyek' })).toBeVisible();
-    await expect(page).toHaveURL(/\/clients$/);
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.getByRole('heading', { level: 1, name: 'Klien' })).toBeVisible();
+    await page.goto('/projects');
+    await expect(page.getByRole('heading', { level: 1, name: 'Daftar proyek' })).toBeVisible();
+    const wizard = await openProjectWizard(page);
+    await wizard.getByRole('button', { name: 'Batal', exact: true }).click();
+    await expect(wizard).toHaveCount(0);
+    await expect(page).toHaveURL(/\/projects$/);
+    await expect(page.locator('[data-test="add-project"]:visible')).toBeFocused();
     expect(problems).toEqual([]);
 }
 
-/** Every stage of a project opens (Panel kerja at every width); the costs stage needs purchases.manage. */
+/**
+ * Every operational URL is reached through its folder, including the three steps under
+ * Data proyek. Check the active destination, not a duplicated list of headings.
+ */
 async function checkStages(page: Page, id: number, costs: boolean, problems: string[]): Promise<void> {
-    await page.goto(`/projects/${id}`);
-    await expect(page.locator('h1').first()).toBeVisible();
+    await page.goto(`/projects/${id}/documents`);
+    const sections = page.getByRole('navigation', { name: 'Bagian proyek', exact: true });
+    await expect(sections.getByRole('link')).toHaveText([
+        'Dokumen',
+        'Data proyek',
+        'Berkas masuk',
+        'Pengiriman',
+        'Tagihan & pembayaran',
+        ...(costs ? ['Biaya & pembelian'] : []),
+        'Riwayat',
+    ]);
+    const trigger = page.locator('[data-test="work-panel-open"]');
+    await expect(trigger).toBeVisible();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('[data-test="stage-rail"]')).toHaveCount(0);
+    await trigger.click();
+    const panel = page.locator('[data-test="work-panel"]');
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('[data-test="stage-rail"]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    if (isPhone(page)) {
+        const all = page.getByRole('button', { name: 'Semua bagian proyek', exact: true });
+        await all.click();
+        await page.getByRole('menuitem', { name: 'Riwayat', exact: true }).click();
+        await expect(page).toHaveURL(new RegExp(`/projects/${id}/activity$`));
+        await expect(page.getByRole('menuitem', { name: 'Riwayat' })).toBeHidden();
+        await expect(sections.locator('[aria-current="page"]')).toBeInViewport();
+    }
+    await sections.getByRole('link', { name: 'Berkas masuk' }).click();
+    await expect(page).toHaveURL(new RegExp(`/projects/${id}/documents\\?section=uploads$`));
+    await expect(sections.locator('[aria-current="page"]')).toHaveText('Berkas masuk');
     for (const stage of STAGES) {
-        await page.locator('[data-test="work-panel-open"]').click();
-        const rail = page.getByRole('navigation', { name: 'Alur proyek' });
-        const target = rail.locator(`[data-test="stage-${stage}"]`).getByRole('link');
-        await expect(target).toContainText(stageLabel[stage]!);
+        if (stage === 'order' || stage === 'completion') {
+            await sections.getByRole('link', { name: 'Data proyek' }).click();
+            await expect(page).toHaveURL(new RegExp(`/projects/${id}/items$`));
+        }
+        const target = page.locator(`[data-test="project-tab-${stage}"]`);
+        await expect(target).toHaveText(stageLabel[stage]!);
         await expect(target).toHaveAttribute('href', `/projects/${id}/${stage}`);
         await target.click();
         await expect(page).toHaveURL(new RegExp(`/projects/${id}/${stage}$`));
-        await expect(rail).toBeHidden();
         await expect(page.locator('h1').first()).toBeVisible();
-        await expect(page.locator(`[data-test="project-tab-${stage}"][aria-current="page"]`).first()).toBeVisible();
+        await expect(target).toHaveAttribute('aria-current', 'page');
+        await expect(target).toBeInViewport();
+        if (['items', 'order', 'completion'].includes(stage)) {
+            const active = page
+                .getByRole('navigation', { name: 'Data proyek', exact: true })
+                .locator('[aria-current="page"]');
+            await expect(active).toHaveText(stage === 'items' ? 'Barang & harga' : stageLabel[stage]!);
+        }
     }
-    // The costs stage is a page beside the rail for those who may buy; for the others it is absent and the URL answers 403.
+    // The costs stage is a section of the same project for those who may buy; for the others it is absent and the URL answers 403.
     await page.goto(`/projects/${id}/documents`);
     const costsLink = page.getByRole('link', { name: /Biaya & pembelian/i });
     if (costs) {
@@ -350,11 +382,11 @@ async function checkStages(page: Page, id: number, costs: boolean, problems: str
 }
 
 const stageLabel: Record<string, string> = {
-    items: 'Barang & Harga',
-    order: 'Penawaran & Pesanan',
+    items: 'Data proyek',
+    order: 'Pesanan klien',
     deliveries: 'Pengiriman',
-    billing: 'Tagihan & Pembayaran',
-    completion: 'Selesai',
+    billing: 'Tagihan & pembayaran',
+    completion: 'Penyelesaian',
 };
 
 /** Every page of the registry that the role may open was visited by following links. */
@@ -468,7 +500,7 @@ test.describe('T-UI-02 reachability', () => {
 
         const ids = [created, ...(await projectIds(page))];
         const menuPaths: Record<string, string> = {
-            Dokumen: '/documents',
+            'Arsip dokumen': '/documents',
             'Semua tagihan': '/invoices',
             'Piutang awal': '/opening-receivables',
             Pembelian: '/purchases',
@@ -481,7 +513,7 @@ test.describe('T-UI-02 reachability', () => {
             Supplier: '/suppliers',
             'Barang & Jasa': '/products',
             'Impor data': '/imports',
-            'Semua proyek': '/projects',
+            'Daftar proyek': '/projects',
         };
         const seeds = [
             '/dashboard',

@@ -1,4 +1,4 @@
-import { finishNewProject } from './project-wizard';
+import { expectProjectWizard, finishNewProject, openProjectWizard } from './project-wizard';
 import { expect, test } from '@playwright/test';
 import type { JSHandle, Page } from '@playwright/test';
 import { addGridItem, CLIENT, COMPANY, UNIT, unique } from './project-flows';
@@ -28,7 +28,7 @@ import {
 const KEY_PAGES: Record<string, { name: string; path: (data: { projectId: number; documentId: number }) => string }> = {
     'S-01': { name: 'Masuk', path: () => '/login' },
     'S-10': { name: 'Beranda', path: () => '/dashboard' },
-    'S-20': { name: 'Semua proyek', path: () => '/projects' },
+    'S-20': { name: 'Daftar proyek', path: () => '/projects' },
     'S-22': { name: 'Proyek', path: (d) => `/projects/${d.projectId}` },
     'S-23': { name: 'Barang & Harga', path: (d) => `/projects/${d.projectId}/items` },
     'S-28': { name: 'Dokumen proyek', path: (d) => `/projects/${d.projectId}/documents` },
@@ -102,17 +102,16 @@ test.describe('T-UI-04 axe on the key pages', () => {
 
 async function draftProjectWithItem(page: Page, title: string, code: string): Promise<number> {
     await page.goto('/projects');
-    await page.locator('[data-test="add-project"]').click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('PT/CV').click();
+    const wizard = await openProjectWizard(page);
+    await wizard.getByLabel('PT/CV').click();
     await page.getByRole('option', { name: new RegExp(`^${COMPANY}`) }).click();
-    await dialog.getByLabel('Klien').fill(CLIENT);
-    const clientResult = dialog.getByRole('button', { name: new RegExp(CLIENT) }).first();
+    await wizard.getByLabel('Klien').fill(CLIENT);
+    const clientResult = wizard.getByRole('button', { name: new RegExp(CLIENT) }).first();
     await clientResult.click();
-    await dialog.getByLabel('Unit (opsional)').click();
+    await wizard.getByLabel('Unit (opsional)').click();
     await page.getByRole('option', { name: UNIT }).click();
-    await dialog.getByLabel('Nama pekerjaan').fill(title);
-    await finishNewProject(dialog);
+    await wizard.getByLabel('Nama pekerjaan').fill(title);
+    await finishNewProject(wizard);
     await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
     const id = Number(/projects\/(\d+)\//.exec(page.url())![1]);
     await addGridItem(page, code, 0, 1);
@@ -135,17 +134,16 @@ test.describe('T-UI-04 J2 and J3 with the keyboard only', () => {
 
         await page.goto('/dashboard');
         await expect(page.getByRole('heading', { level: 1, name: 'Beranda' })).toBeVisible();
-        // The skip link is the first stop; the sidebar follows, and *Proyek baru* opens the dialog with Enter.
+        // The skip link is the first stop; then the Owner opens the project wizard with Enter.
         await page.keyboard.press('Tab');
         await expect(page.getByRole('link', { name: 'Lewati ke konten' })).toBeFocused();
-        await tabTo(page, page.locator('[data-test="nav-new-project"]:visible'));
+        await tabTo(page, page.locator('[data-test="add-project"]:visible'));
         await page.keyboard.press('Enter');
-        const dialog = page.getByRole('dialog', { name: 'Buat proyek' });
-        await expect(dialog).toBeVisible();
-        await expect.poll(() => focusIsInside(dialog)).toBe(true);
+        const wizard = await expectProjectWizard(page);
+        await expect.poll(() => focusIsInside(wizard)).toBe(true);
 
         // PT/CV: Enter opens the list, the first letters pick the option, Enter chooses it.
-        await tabTo(page, dialog.getByLabel('PT/CV'));
+        await tabTo(page, wizard.getByLabel('PT/CV'));
         await page.keyboard.press('Enter');
         const companyListbox = page.getByRole('listbox');
         await expect(companyListbox).toBeVisible();
@@ -153,15 +151,15 @@ test.describe('T-UI-04 J2 and J3 with the keyboard only', () => {
         await page.keyboard.type(COMPANY, { delay: 60 });
         await expect(page.getByRole('option', { name: new RegExp(`^${COMPANY}`) })).toBeFocused();
         await page.keyboard.press('Enter');
-        await expect(dialog.getByLabel('PT/CV')).toContainText(COMPANY);
+        await expect(wizard.getByLabel('PT/CV')).toContainText(COMPANY);
         // Klien: type, Tab to the first candidate, Enter.
-        await tabTo(page, dialog.getByLabel('Klien'));
+        await tabTo(page, wizard.getByLabel('Klien'));
         await humanType(page, CLIENT.slice(0, 12));
-        await tabTo(page, dialog.locator('[data-test^="client-result-"]').first());
+        await tabTo(page, wizard.locator('[data-test^="client-result-"]').first());
         await page.keyboard.press('Enter');
-        await expect(dialog.locator('[data-test="client-picked-name"]')).toHaveText(CLIENT);
+        await expect(wizard.locator('[data-test="client-picked-name"]')).toHaveText(CLIENT);
         // Unit: the same select, by keyboard (the unit's address is the Penawaran's client address).
-        await tabTo(page, dialog.getByLabel('Unit (opsional)'));
+        await tabTo(page, wizard.getByLabel('Unit (opsional)'));
         await page.keyboard.press('Enter');
         const unitListbox = page.getByRole('listbox');
         await expect(unitListbox).toBeVisible();
@@ -169,19 +167,19 @@ test.describe('T-UI-04 J2 and J3 with the keyboard only', () => {
         await page.keyboard.type(UNIT.slice(0, 9), { delay: 60 });
         await expect(page.getByRole('option', { name: UNIT })).toBeFocused();
         await page.keyboard.press('Enter');
-        await expect(dialog.getByLabel('Unit (opsional)')).toContainText(UNIT);
-        await tabTo(page, dialog.getByLabel('Nama pekerjaan'));
+        await expect(wizard.getByLabel('Unit (opsional)')).toContainText(UNIT);
+        await tabTo(page, wizard.getByLabel('Nama pekerjaan'));
         await humanType(page, title);
-        const advance = dialog.getByRole('button', { name: 'Lanjutkan', exact: true });
+        const advance = wizard.getByRole('button', { name: 'Lanjutkan', exact: true });
         await tabTo(page, advance);
         await page.keyboard.press('Enter');
-        await expect(dialog.getByRole('button', { name: 'Tambah baris', exact: true })).toBeVisible();
-        await expect(dialog.locator('.stp-h.same.txt #project-step-title')).toBeFocused();
+        await expect(wizard.getByRole('button', { name: 'Tambah baris', exact: true })).toBeVisible();
+        await expect(wizard.locator('.stp-h.same.txt #project-step-title')).toBeFocused();
         await tabTo(page, advance);
         await page.keyboard.press('Enter');
-        await expect(dialog.getByRole('button', { name: 'Buat proyek', exact: true })).toBeVisible();
-        await expect(dialog.getByRole('heading', { name: 'Periksa sebelum dibuat' })).toBeFocused();
-        await tabTo(page, dialog.getByRole('button', { name: 'Buat proyek' }));
+        await expect(wizard.getByRole('button', { name: 'Buat proyek', exact: true })).toBeVisible();
+        await expect(wizard.getByRole('heading', { name: 'Periksa sebelum dibuat' })).toBeFocused();
+        await tabTo(page, wizard.getByRole('button', { name: 'Buat proyek' }));
         await page.keyboard.press('Enter');
         await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
         await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
@@ -209,7 +207,11 @@ test.describe('T-UI-04 J2 and J3 with the keyboard only', () => {
         const item = s14Product(testInfo, 'shared');
         const projectId = await draftProjectWithItem(page, unique(testInfo, 'Papan ketik J3'), item.code);
         await page.goto(`/projects/${projectId}/items`);
-        await expect(page.locator('[data-test="next-step-text"]')).toHaveText('Buat penawaran');
+        await tabTo(page, page.locator('[data-test="work-panel-open"]'));
+        await page.keyboard.press('Enter');
+        await expect(
+            page.locator('[data-test="work-panel"] .wk-s').filter({ hasText: 'Langkah berikutnya' }),
+        ).toContainText('Buat penawaran');
         await tabTo(page, page.locator('[data-test="next-step-button"]'));
         await page.keyboard.press('Enter');
         await expect(page).toHaveURL(/\/documents\/\d+$/);
@@ -307,13 +309,13 @@ test.describe('T-UI-04 dialogs and sheets', () => {
         page,
     }) => {
         test.setTimeout(90_000);
-        await page.goto('/projects');
-        const trigger = page.locator('[data-test="add-project"]');
+        await page.goto('/clients');
+        const trigger = page.locator('[data-test="add-client"]:visible').first();
 
         for (const how of ['Escape', 'Batal', 'Tutup'] as const) {
             await tabTo(page, trigger);
             await page.keyboard.press('Enter');
-            const dialog = page.getByRole('dialog', { name: 'Buat proyek' });
+            const dialog = page.getByRole('dialog', { name: 'Tambah klien' });
             await expect(dialog).toBeVisible();
             // The focus moved into the dialog and cannot leave it by Tab or Shift+Tab.
             await expect.poll(() => focusIsInside(dialog)).toBe(true);
@@ -327,7 +329,7 @@ test.describe('T-UI-04 dialogs and sheets', () => {
             expect(seen, 'the focus left the dialog').toEqual([]);
 
             // Typed input stays while the dialog is open, and a close touches nothing behind it.
-            await dialog.getByLabel('Nama pekerjaan').fill('Belum selesai diketik');
+            await dialog.getByLabel('Nama', { exact: true }).fill('Belum selesai diketik');
             if (how === 'Escape') {
                 await page.keyboard.press('Escape');
             } else {
@@ -335,7 +337,7 @@ test.describe('T-UI-04 dialogs and sheets', () => {
             }
             await expect(dialog).toHaveCount(0);
             await expect(trigger, `the focus returns to the trigger after ${how}`).toBeFocused();
-            await expect(page).toHaveURL(/\/projects$/);
+            await expect(page).toHaveURL(/\/clients$/);
         }
     });
 
@@ -367,14 +369,14 @@ test.describe('T-UI-04 dialogs and sheets', () => {
         }
         await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/deliveries/create$`));
 
-        // S-28: the pack sheet closes with Esc and with Batal, and each time the focus goes back to *Pilih dokumen*.
+        // S-28: the reference's add-document sheet contains focus and returns to its trigger.
         await page.goto(`/projects/${projectId}/documents`);
-        const open = page.locator('[data-test="open-pack"]').first();
+        const open = page.locator('[data-test="open-add-docs"]');
         for (const how of ['Escape', 'Batal'] as const) {
             await tabTo(page, open);
             await page.keyboard.press('Enter');
             const sheet = page.getByRole('dialog');
-            await expect(sheet).toContainText('Pilih dokumen');
+            await expect(sheet).toContainText('Tambah dokumen');
             await expect.poll(() => focusIsInside(sheet)).toBe(true);
             for (let step = 0; step < 12; step += 1) {
                 await page.keyboard.press('Tab');
@@ -464,10 +466,10 @@ test.describe('T-UI-04 reduced motion', () => {
         test.setTimeout(90_000);
 
         // The projects run with reduced motion on: the page enters with a fade and a dialog opens without a slide or zoom.
-        await page.goto('/projects');
+        await page.goto('/clients');
         await expect(page.locator('h1').first()).toBeVisible();
         expect(await movingAnimations(page), 'the page moves while entering').toEqual([]);
-        await page.locator('[data-test="add-project"]').click();
+        await page.locator('[data-test="add-client"]:visible').first().click();
         await expect(page.getByRole('dialog')).toBeVisible();
         expect(await movingAnimations(page), 'the dialog moves while opening').toEqual([]);
         expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe('auto');
@@ -476,10 +478,10 @@ test.describe('T-UI-04 reduced motion', () => {
 
         // The same page without the setting does move, so the check above can fail.
         await page.emulateMedia({ reducedMotion: 'no-preference' });
-        await page.goto('/projects');
+        await page.goto('/clients');
         await expect(page.locator('h1').first()).toBeVisible();
         expect(await movingAnimations(page), 'without the setting the page enters with a rise').not.toEqual([]);
-        await page.locator('[data-test="add-project"]').click();
+        await page.locator('[data-test="add-client"]:visible').first().click();
         await expect(page.getByRole('dialog')).toBeVisible();
         expect(await movingAnimations(page), 'without the setting the dialog zooms in').not.toEqual([]);
     });

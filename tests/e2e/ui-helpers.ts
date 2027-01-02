@@ -1,4 +1,4 @@
-import { finishNewProject } from './project-wizard';
+import { finishNewProject, openProjectWizard } from './project-wizard';
 import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import type { Locator, Page, Route, TestInfo } from '@playwright/test';
@@ -41,17 +41,19 @@ export async function openMenu(page: Page): Promise<Locator> {
     return menu.first();
 }
 
-/** The entries of the menu as the user sees them: a link (title, address) or the *Proyek baru* command (no address). */
+/** The entries of the menu as the user sees them: flat navigation links, the brand and recent project shortcuts. */
 export async function menuEntries(
     page: Page,
 ): Promise<{ title: string; href: string | null; brand: boolean; recent: boolean }[]> {
     const menu = await openMenu(page);
     const entries = await menu.evaluate((root) =>
-        Array.from(root.querySelectorAll('a[href], [data-test="nav-new-project"]'))
+        Array.from(root.querySelectorAll('a[href]'))
             .filter((el) => el.getClientRects().length > 0)
             .filter((el) => !el.closest('[data-slot="sidebar-header"]'))
             .map((el) => ({
-                title: (el.textContent ?? '').replace(/\s+/g, ' ').trim(),
+                title: (el.getAttribute('aria-label') ?? el.querySelector('.sr')?.textContent ?? el.textContent ?? '')
+                    .replace(/\s+/g, ' ')
+                    .trim(),
                 href: el.getAttribute('href'),
                 brand: el.classList.contains('brand-home'),
                 recent: el.matches('[data-test="recent-project"]'),
@@ -339,20 +341,19 @@ export async function expectPhoneFit(page: Page, primary?: Locator): Promise<voi
     }
 }
 
-/** *Proyek baru* from Semua proyek (company, client, name): the new project, open on Barang & Harga. Returns its id. */
+/** *Proyek baru* from Daftar proyek (company, client, name): the new project, open on Barang & Harga. Returns its id. */
 export async function newProject(page: Page, title: string): Promise<number> {
     await page.goto('/projects');
-    await page.locator('[data-test="add-project"]').click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('PT/CV').click();
+    const wizard = await openProjectWizard(page);
+    await wizard.getByLabel('PT/CV').click();
     await page.getByRole('option', { name: new RegExp(`^${COMPANY}`) }).click();
-    await dialog.getByLabel('Klien').fill(CLIENT);
-    await dialog
+    await wizard.getByLabel('Klien').fill(CLIENT);
+    await wizard
         .getByRole('button', { name: new RegExp(CLIENT) })
         .first()
         .click();
-    await dialog.getByLabel('Nama pekerjaan').fill(title);
-    await finishNewProject(dialog);
+    await wizard.getByLabel('Nama pekerjaan').fill(title);
+    await finishNewProject(wizard);
     await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
 

@@ -843,24 +843,6 @@ html.ringkas {
     }
 }
 
-/* M1 sign-in. Keep the actual email/OTP controls and password reveal target. */
-.ringkas .auth-v {
-    background-color: var(--sidebar);
-}
-.ringkas .auth-in {
-    min-width: 0;
-}
-.ringkas .auth-in :is(input:not([type='checkbox']):not([type='hidden']), button[type='submit']) {
-    min-height: 42px;
-}
-.ringkas .auth-in form {
-    display: grid;
-    gap: 16px;
-}
-.ringkas .auth-in .auth-b img {
-    flex: none;
-}
-
 /* Desktop Beranda uses the top title. Compact screens retain the in-page heading. */
 .ringkas .workspace-top .top-l h1.h {
     margin: 0;
@@ -894,9 +876,6 @@ html.ringkas {
 }
 .ringkas .native-page .card-h a {
     flex-shrink: 0;
-}
-.ringkas .auth .fan {
-    width: min(29vw, 43dvh, 380px);
 }
 @media (min-width: 768px) {
     .ringkas .workspace-top.finds + .main .ph {
@@ -1750,27 +1729,6 @@ html.ringkas body,
     }
 }
 
-/* Access keeps the original display face. Signed-in screens inherit the compact type scale. */
-.ringkas .auth,
-.ringkas .auth .auth-in {
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-    font-size: 13.5px;
-    line-height: 1.5;
-}
-.ringkas .auth .auth-in .stack-s h1 {
-    font-size: 22px;
-    font-weight: 700;
-    line-height: 1.25;
-}
-.ringkas
-    .auth
-    .auth-in
-    form
-    :is(input[type='email'], input[type='password'], input[type='text'], button[type='submit']):not([data-input-otp]) {
-    font-family: inherit;
-    font-size: 13.5px;
-    min-height: 42px;
-}
 .ringkas .native-account-tabs :is(ul, li) {
     display: contents;
 }
@@ -1829,17 +1787,6 @@ html.ringkas body,
     background: var(--hover);
 }
 @media (max-width: 767px), (pointer: coarse) {
-    .ringkas
-        .auth
-        .auth-in
-        form
-        :is(input[type='email'], input[type='password'], input[type='text']):not([data-input-otp]) {
-        font-size: 16px;
-        min-height: 44px;
-    }
-    .ringkas .auth .auth-in form button[type='submit'].btn-p {
-        min-height: 48px;
-    }
     .ringkas .native-account-tabs :is(a, button),
     .ringkas .ib.native-attention {
         min-height: 44px;

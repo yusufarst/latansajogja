@@ -1,5 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
-import { Building2, Check, ChevronDown, ChevronsUpDown } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
+import { Icon } from '@/components/native/icon';
 import { useState } from 'react';
 import CompanyFilterController from '@/actions/App/Http/Controllers/CompanyFilterController';
 import { Button } from '@/components/ui/button';
@@ -74,9 +75,19 @@ export function CompanySwitcher({ variant }: { variant: 'sidebar' | 'bar' }) {
     const companyFilter = workspace.company ?? stored;
     const { busy, choose } = useCompanyChoice();
 
-    if (companies.length < 2) {
-        return null;
-    }
+    if (companies.length === 0) return null;
+    if (companies.length === 1)
+        return variant === 'sidebar' ? (
+            <>
+                <div className="org-switch">
+                    <div title={switcherLabel(companies[0])}>
+                        <Icon name="building" />
+                        <span className="clip">{companies[0].legal_name}</span>
+                    </div>
+                </div>
+                <div className="sep" role="separator" />
+            </>
+        ) : null;
     const active = activeCompany(companyFilter, companies);
     const value = switcherValue(companyFilter, companies);
 
@@ -109,34 +120,37 @@ export function CompanySwitcher({ variant }: { variant: 'sidebar' | 'bar' }) {
     }
 
     return (
-        <div className="org-switch">
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <button
-                        type="button"
-                        data-pop="company"
-                        title={`Perusahaan: ${switcherLabel(active)}`}
-                        aria-label={`Perusahaan: ${switcherLabel(active)}`}
-                        aria-busy={busy}
-                        data-test="company-switcher"
+        <>
+            <div className="org-switch">
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <button
+                            type="button"
+                            data-pop="company"
+                            title={`Perusahaan: ${switcherLabel(active)}`}
+                            aria-label={`Perusahaan: ${switcherLabel(active)}`}
+                            aria-busy={busy}
+                            data-test="company-switcher"
+                        >
+                            <Icon name="building" />
+                            <span className="clip" data-test="company-switcher-value">
+                                {active ? active.legal_name : 'Semua perusahaan'}
+                            </span>
+                            <Icon name="chev-down" small />
+                        </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                        align="start"
+                        side="bottom"
+                        sideOffset={6}
+                        collisionPadding={16}
+                        className="company-choices keep"
                     >
-                        <Building2 className="i" aria-hidden />
-                        <span className="clip" data-test="company-switcher-value">
-                            {active ? active.code : 'Semua perusahaan'}
-                        </span>
-                        <ChevronsUpDown className="i i-s" aria-hidden />
-                    </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                    align="start"
-                    side="bottom"
-                    sideOffset={6}
-                    collisionPadding={16}
-                    className="company-choices keep"
-                >
-                    <Options value={value} onChoose={choose} />
-                </DropdownMenuContent>
-            </DropdownMenu>
-        </div>
+                        <Options value={value} onChoose={choose} />
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
+            <div className="sep" role="separator" />
+        </>
     );
 }

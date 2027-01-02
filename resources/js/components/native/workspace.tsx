@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Bell, ChevronRight } from 'lucide-react';
+import { Icon } from '@/components/native/icon';
 import type { ReactNode } from 'react';
 
 import {
@@ -43,7 +43,7 @@ export function Workspace(p: Properties) {
             <div className={'pgw' + (p.panel ? ' pgw-kartu' : '')}>
                 {p.mobileBar}
                 {p.banner}
-                {(p.home || contextual || p.actions) && (
+                {(p.home || contextual || p.actions || (!p.mobileBar && !p.editor)) && (
                     <header
                         className={
                             'top workspace-top' +
@@ -51,11 +51,13 @@ export function Workspace(p: Properties) {
                             (p.home ? ' finds' : contextual ? '' : ' bare')
                         }
                     >
-                        <div className="top-l">{p.project ?? <h1 className="h clip">{p.title}</h1>}</div>
+                        <div className="top-l">
+                            {p.project ?? (p.home ? <h1 className="h clip">{p.title}</h1> : null)}
+                        </div>
                         {p.home && p.search}
                         <div className="top-r">
-                            {p.home && <NativeAttention />}
                             {p.actions}
+                            <NativeAttention />
                         </div>
                     </header>
                 )}
@@ -145,7 +147,7 @@ export function NativeHeader({
                 </div>
                 {actions && <div className="row-w">{actions}</div>}
             </div>
-            {tabs && <div className="tabr">{tabs}</div>}
+            {tabs}
         </header>
     );
 }
@@ -157,9 +159,27 @@ export function NativeRegister({ children }: { children: ReactNode }) {
 
 /** This is the server-provided dashboard attention list. No unread state is inferred. */
 export function NativeAttention() {
-    const { component, props } = usePage<{ attention?: AttentionLine[] }>();
-    if (component !== 'dashboard' || !Array.isArray(props.attention)) return null;
-    const entries = props.attention;
+    const { props } = usePage<{
+        attention?: AttentionLine[];
+        homePanel?: { queue: { groups: { count: number; key: string; label: string }[] } };
+    }>();
+    const entries =
+        props.attention ??
+        props.homePanel?.queue.groups
+            .filter((g) => g.count > 0)
+            .map((g) => ({ key: g.key, text: g.label + ' (' + g.count + ')', href: '/dashboard?tab=tasks' })) ??
+        [];
+    if (!props.attention && !props.homePanel)
+        return (
+            <Link
+                className="ib native-attention"
+                href="/dashboard?tab=tasks"
+                title="Tugas saya"
+                aria-label="Tugas saya"
+            >
+                <Icon name="bell" />
+            </Link>
+        );
 
     return (
         <DropdownMenu>
@@ -170,7 +190,7 @@ export function NativeAttention() {
                     title="Perlu perhatian"
                     aria-label={`Perlu perhatian, ${entries.length}`}
                 >
-                    <Bell className="i" aria-hidden="true" />
+                    <Icon name="bell" />
                     {entries.length > 0 && (
                         <span className="native-count" aria-hidden="true">
                             {entries.length}
@@ -193,7 +213,7 @@ export function NativeAttention() {
                                     <DropdownMenuItem asChild>
                                         <Link href={line.href}>
                                             <span className="grow">{line.text}</span>
-                                            <ChevronRight className="i" aria-hidden="true" />
+                                            <Icon name="chev-right" />
                                         </Link>
                                     </DropdownMenuItem>
                                 ) : (

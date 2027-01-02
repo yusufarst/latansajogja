@@ -66,7 +66,7 @@ final class WorkQueue
      * @param  list<int>  $companyIds
      * @return array{total: int, strip: list<array{key: string, label: string, count: int}>, groups: list<array<string, mixed>>}
      */
-    public static function for(User $user, array $companyIds, Collection $open): array
+    public static function for(User $user, array $companyIds, Collection $open, bool $all = false): array
     {
         $byGroup = array_fill_keys(array_keys(self::GROUPS), []);
         $stale = self::staleDrafts($open->keys()->all());
@@ -95,8 +95,8 @@ final class WorkQueue
                 'label' => $meta['label'],
                 'short' => $meta['short'],
                 'count' => count($rows),
-                'rows' => array_slice($rows, 0, self::ROWS),
-                'more' => count($rows) > self::ROWS ? self::moreLink($key) : null,
+                'rows' => $all ? $rows : array_slice($rows, 0, self::ROWS),
+                'more' => ! $all && count($rows) > self::ROWS ? self::moreLink($key) : null,
             ];
         }
 

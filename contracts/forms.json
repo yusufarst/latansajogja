@@ -3864,6 +3864,28 @@
                         "max:999999999999"
                     ]
                 },
+                "tax_mode": {
+                    "type": null,
+                    "format": null,
+                    "required": false,
+                    "nullable": false,
+                    "conditions": [
+                        "sometimes"
+                    ],
+                    "limits": {
+                        "enum": [
+                            "exclusive",
+                            "inclusive",
+                            "none"
+                        ]
+                    },
+                    "when": [],
+                    "source": "rules",
+                    "rules": [
+                        "sometimes",
+                        "Rule::enum(TaxMode::class)"
+                    ]
+                },
                 "title": {
                     "type": "string",
                     "format": null,

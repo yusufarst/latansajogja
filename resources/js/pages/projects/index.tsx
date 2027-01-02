@@ -1,24 +1,20 @@
-import { actions } from '@/lib/actions';
 import { Link, router, usePage } from '@inertiajs/react';
-import { ChevronDown, ChevronRight, Ellipsis, Plus } from 'lucide-react';
-import { useLayoutEffect, useRef, useState } from 'react';
-import ProjectController from '@/actions/App/Http/Controllers/ProjectController';
-import { SelectField } from '@/components/companies/fields';
+import { useState } from 'react';
+import { SelectField, TextField } from '@/components/companies/fields';
 import { ListPagination } from '@/components/list/list-pagination';
-import { ListEmpty, ListError, ListSkeleton } from '@/components/list/list-states';
-import { ListSearch, ListToolbar } from '@/components/list/list-toolbar';
+import { ListError, ListSkeleton } from '@/components/list/list-states';
 import type { Paged } from '@/components/list/types';
 import { useListQuery } from '@/components/list/use-list-query';
+import { Icon } from '@/components/native/icon';
+import { SectionTabs } from '@/components/native/section-tabs';
 import { ClientPicker } from '@/components/projects/client-picker';
-import { CompanyBadge, StatusBadge } from '@/components/projects/badges';
-import { newUuid } from '@/lib/uuid';
+import { NewProjectHost } from '@/components/projects/new-project-host';
 import {
     DropdownMenu,
-    DropdownMenuItem,
     DropdownMenuContent,
+    DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
@@ -27,32 +23,41 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { sheetClass } from '@/components/users/sheet-class';
 import { useListSearch } from '@/hooks/use-list-search';
-import { useMediaQuery } from '@/hooks/use-media-query';
 import { useListLoad } from '@/hooks/use-list-load';
 import { openNewProject } from '@/hooks/use-new-project';
 import AppLayout from '@/layouts/app-layout';
+import { actions } from '@/lib/actions';
 import { listCompanySelectVisible } from '@/lib/company-filter';
-import { formatRupiah } from '@/lib/format';
-import { rowNumber } from '@/lib/list-query';
+import { formatDateCompact, formatRupiah } from '@/lib/format';
+import { buildListQuery, rowNumber } from '@/lib/list-query';
 import { canStartProject, newProjectBlockedReason } from '@/lib/navigation';
-import { cn } from '@/lib/utils';
-import { index as companiesIndex } from '@/routes/companies';
+import { newUuid } from '@/lib/uuid';
 import type { ProjectFilters, ProjectRow } from '@/types/project';
 
-function ProjectActions({ project }: { project: ProjectRow }) {
+const defaults = { q: '', phase: 'semua', status: 'semua', company: '', client: '', sort: 'new', dari: '', sampai: '' };
+type Props = {
+    projects: Paged<ProjectRow>;
+    filters: ProjectFilters;
+    filterClient: { id: number; name: string } | null;
+    statuses: Record<string, string>;
+    phases: Record<string, string>;
+    phaseCounts: Record<string, number>;
+    canManage: boolean;
+};
+const sorts: Record<string, string> = { new: 'Diperbarui', title: 'Nama proyek', amount: 'Nilai terbesar' };
+
+function ProjectActions({ project, pin, pressed }: { project: ProjectRow; pin: () => void; pressed: boolean }) {
     const action = project.next_action;
     const [uuid] = useState(newUuid);
     const [busy, setBusy] = useState(false);
     return (
-        <div className="project-row-actions">
+        <div className="row">
             {action?.method === 'post' ? (
                 <button
                     type="button"
-                    className="btn btn-s"
+                    className="btn btn-s btn-t"
                     disabled={busy}
                     data-action="A-DOC-02"
                     title={actions['A-DOC-02'].label.replace('{jenis dokumen}', action.data?.type ?? 'dokumen')}
@@ -68,22 +73,22 @@ function ProjectActions({ project }: { project: ProjectRow }) {
                 >
                     {busy ? 'Membuat…' : action.label}
                 </button>
-            ) : action ? (
-                <Link className="btn btn-s" href={action.href}>
-                    {action.label}
-                </Link>
             ) : (
-                <Link className="btn btn-s" href={`/projects/${project.id}`}>
-                    Buka proyek
+                <Link className="btn btn-s btn-t" href={action?.href ?? `/projects/${project.id}/documents`}>
+                    {action?.label ?? 'Buka proyek'}
                 </Link>
             )}
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <button type="button" className="ib" aria-label={`Tindakan ${project.number}`}>
-                        <Ellipsis className="i" aria-hidden />
+                    <button className="ib" type="button" aria-label={'Tindakan ' + project.title}>
+                        <Icon name="more" />
                     </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" sideOffset={6} collisionPadding={16}>
+                    <DropdownMenuItem onSelect={pin}>
+                        <Icon name="pin" small />
+                        {pressed ? 'Lepas sematan' : 'Sematkan'}
+                    </DropdownMenuItem>
                     {['documents', 'items', 'activity'].map((section, i) => (
                         <DropdownMenuItem key={section} asChild>
                             <Link href={`/projects/${project.id}/${section}`}>
@@ -96,364 +101,394 @@ function ProjectActions({ project }: { project: ProjectRow }) {
         </div>
     );
 }
-const defaults = { q: '', status: 'aktif', company: '', client: '' };
 
-/**
- * S-20 Semua proyek (A-PRJ-14): two-line rows below 1024 px; from 1024 px a table where Nomor and Klien sit under
- * Pekerjaan and PT/CV is left out (the number starts with the company code), and from 1440 px every column (§8.3, §10).
- */
-// Scroll the status row only. Moving the whole page loses the user's search position.
-function revealStatus(button: HTMLElement | null) {
-    const strip = button?.parentElement;
-    if (!strip || !button) return;
-    const bounds = strip.getBoundingClientRect();
-    const item = button.getBoundingClientRect();
-    const delta = Math.min(0, item.left - bounds.left) || Math.max(0, item.right - bounds.right);
-    if (delta) strip.scrollLeft += delta;
+export default function ProjectsIndex(props: Props) {
+    const { url } = usePage();
+    if (new URL(url, 'http://local').searchParams.get('create') === '1') return <NewProjectHost />;
+    return <Register {...props} />;
 }
 
-export default function ProjectsIndex({
-    projects,
-    filters,
-    filterClient,
-    statuses,
-    canManage,
-}: {
-    projects: Paged<ProjectRow>;
-    filters: ProjectFilters;
-    filterClient: { id: number; name: string } | null;
-    statuses: Record<string, string>;
-    canManage: boolean;
-}) {
-    const { auth, companies, companyFilter } = usePage().props;
-    const table = useMediaQuery('(min-width: 1024px)');
-    const full = useMediaQuery('(min-width: 1440px)');
-    const { navigating, slow, failed, retry } = useListLoad();
-    const searchRef = useRef<HTMLInputElement>(null);
-    const statusRef = useRef<HTMLElement>(null);
-    useLayoutEffect(() => {
-        const strip = statusRef.current;
-        if (!strip) return;
-        const reveal = () =>
-            revealStatus(
-                strip.querySelector<HTMLButtonElement>('button:focus') ??
-                    strip.querySelector<HTMLButtonElement>('[aria-pressed="true"]'),
-            );
-        reveal();
-        const observer = new ResizeObserver(reveal);
-        observer.observe(strip);
-        return () => observer.disconnect();
-    }, [filters.status]);
-    const [pickingClient, setPickingClient] = useState(false);
+function Register({ projects, filters, filterClient, statuses, phases, phaseCounts, canManage }: Props) {
+    const { auth, companies, companyFilter, workspace, pinnedProjects } = usePage().props;
+    const pins = (pinnedProjects as { id: number }[] | undefined) ?? [];
     const current = {
-        q: filters.q,
-        status: filters.status,
+        ...filters,
         company: filters.company ? String(filters.company) : '',
         client: filters.client ? String(filters.client) : '',
     };
-    const query = useListQuery(ProjectController.index.url(), current, defaults);
+    const { navigating, slow, failed, retry } = useListLoad();
+    const query = useListQuery('/projects', current, defaults);
     const search = useListSearch(filters.q, (q) => query.setFilters({ q }));
-    const activeFilters =
-        Number(current.status !== defaults.status) + Number(current.company !== '') + Number(current.client !== '');
-    // The company switcher narrows every list; a list keeps its own select only while it is on all companies (A-DASH-02).
-    const showCompany = listCompanySelectVisible(companies, companyFilter, filters.company);
+    const [cards, setCards] = useState(false);
+    const [filtering, setFiltering] = useState(false);
+    const [draft, setDraft] = useState(current);
+    const [customer, setCustomer] = useState(filterClient);
+    const [pinBusy, setPinBusy] = useState(false);
     const canCreate = canManage && canStartProject(auth, companies);
     const blocked = canManage && !canCreate;
-    const blockedReason = blocked ? newProjectBlockedReason(auth) : null;
-    const canManageCompanies = auth.capabilities.includes('companies.manage');
-    const createCompanyLink = canManageCompanies && (
-        <Button asChild variant="outline" className="min-h-11 md:min-h-9">
-            <Link href={companiesIndex()} data-test="projects-create-company">
-                Buat perusahaan
-            </Link>
-        </Button>
-    );
-
-    // Keep creation in the same header for the first project and all subsequent projects.
-    const newButton = canCreate ? (
-        <Button type="button" className="min-h-11 md:min-h-9" data-test="add-project" onClick={openNewProject}>
-            <Plus aria-hidden="true" />
-            Buat proyek
-        </Button>
-    ) : blocked ? (
-        <Button
-            type="button"
-            className="min-h-11 md:min-h-9"
-            disabled
-            aria-describedby="projects-new-disabled-reason"
-            data-test="add-project"
-        >
-            <Plus aria-hidden="true" />
-            Buat proyek
-        </Button>
-    ) : undefined;
-
+    const showCompany = listCompanySelectVisible(companies, companyFilter, filters.company);
+    const tags: { label: string; patch: Partial<typeof defaults> }[] = [];
+    if (current.client) tags.push({ label: filterClient?.name ?? 'Klien', patch: { client: '' } });
+    if (current.company)
+        tags.push({
+            label: companies.find((c) => String(c.id) === current.company)?.code ?? 'Perusahaan',
+            patch: { company: '' },
+        });
+    if (current.status !== 'semua') tags.push({ label: statuses[current.status], patch: { status: 'semua' } });
+    if (current.sort !== 'new') tags.push({ label: sorts[current.sort], patch: { sort: 'new' } });
+    if (current.dari || current.sampai)
+        tags.push({
+            label: [
+                current.dari ? formatDateCompact(current.dari) : 'Awal',
+                current.sampai ? formatDateCompact(current.sampai) : 'Sekarang',
+            ].join(' – '),
+            patch: { dari: '', sampai: '' },
+        });
+    const tabs = Object.entries(phases).map(([key, label]) => {
+        const params = buildListQuery(current, defaults, { phase: key });
+        const searchParams = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)])).toString();
+        return {
+            key,
+            label,
+            active: key === filters.phase,
+            count: phaseCounts[key],
+            href: '/projects' + (searchParams ? '?' + searchParams : ''),
+        };
+    });
+    const rows = projects.data.map((p, index) => {
+        const pressed = pins.some((pin) => pin.id === p.id);
+        const pin = () => {
+            if (pinBusy) return;
+            setPinBusy(true);
+            router.reload({
+                only: ['pinnedProjects', 'workspace'],
+                headers: { 'X-Project-Pin': (pressed ? '-' : '+') + p.id },
+                onFinish: () => setPinBusy(false),
+            });
+        };
+        const href = workspace.recent.find((item) => item.id === p.id)?.href ?? `/projects/${p.id}/documents`;
+        const click = (event: React.MouseEvent) => {
+            if (
+                event.target instanceof Element &&
+                !event.target.closest('a,button,[role=menuitem]') &&
+                !window.getSelection()?.toString()
+            )
+                router.visit(href);
+        };
+        const phase =
+            p.phase === 'arsip'
+                ? p.status === 'active' || p.status === 'quotation'
+                    ? 'Lunas'
+                    : p.status_label
+                : phases[p.phase];
+        const status = (
+            <span
+                className={
+                    'st ' + (p.phase === 'tagih' ? 'warn' : ['kirim', 'serah'].includes(p.phase) ? 'info' : 'netral')
+                }
+            >
+                {phase}
+            </span>
+        );
+        const amount = <span className="amt num">{formatRupiah(p.value)}</span>;
+        const next = <ProjectActions project={p} pin={pin} pressed={pressed} />;
+        const sub = p.number + ' · ' + p.client.name;
+        if (cards)
+            return (
+                <li className="rw" key={p.id} data-href={href} onClick={click}>
+                    <Link href={href} className="grow" data-test="project-link">
+                        <b>{p.title}</b>
+                        <small>{sub}</small>
+                    </Link>
+                    {status}
+                    {amount}
+                    {next}
+                </li>
+            );
+        return (
+            <tr key={p.id} data-href={href} onClick={click}>
+                <td className="no num">{rowNumber(projects.meta, index)}</td>
+                <td className="head" data-l="Proyek" data-value="summary">
+                    <Link className="nm" href={href} data-test="project-link">
+                        {p.title}
+                    </Link>
+                    <span className="sub">{sub}</span>
+                </td>
+                <td className="pin-cell p2">
+                    <button
+                        className="ib ib-s"
+                        type="button"
+                        aria-label={pressed ? 'Lepas sematan' : 'Sematkan'}
+                        aria-pressed={pressed}
+                        onClick={pin}
+                        disabled={pinBusy}
+                    >
+                        <Icon name="pin" small />
+                    </button>
+                </td>
+                <td className="p2" data-l="Dokumen">
+                    <span className="num">
+                        {p.progress.done}/{p.progress.total}
+                    </span>
+                </td>
+                <td className="stc" data-l="Tahap">
+                    {status}
+                </td>
+                <td className="r" data-l="Nilai proyek">
+                    {amount}
+                </td>
+                <td className="p2" data-l="Diperbarui">
+                    <span className="num">{p.updated_at ? formatDateCompact(p.updated_at) : '–'}</span>
+                </td>
+                <td className="acts">{next}</td>
+            </tr>
+        );
+    });
     return (
         <AppLayout
-            title="Semua proyek"
+            plain
+            title="Daftar proyek"
             topBar="wordmark"
-            actions={newButton}
-            tabs={
-                <nav ref={statusRef} className="tabs native-status-tabs overflow-x-auto" aria-label="Status proyek">
-                    {Object.entries(statuses).map(([value, label]) => (
-                        <button
-                            key={value}
-                            type="button"
-                            aria-pressed={filters.status === value}
-                            onFocus={(event) => revealStatus(event.currentTarget)}
-                            onClick={() => query.setFilters({ status: value })}
-                        >
-                            {label}
-                        </button>
-                    ))}
-                </nav>
+            tabs={<SectionTabs title="Tahap proyek" test="project-phases" items={tabs} />}
+            actions={
+                canManage && (
+                    <button
+                        className="btn btn-p"
+                        type="button"
+                        data-test="add-project"
+                        disabled={blocked}
+                        aria-describedby={blocked ? 'projects-new-disabled-reason' : undefined}
+                        onClick={openNewProject}
+                    >
+                        <Icon name="plus" />
+                        Buat proyek
+                    </button>
+                )
             }
         >
             {blocked && (
-                <div
-                    id="projects-new-disabled-reason"
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground"
-                    data-test="new-project-blocked-reason"
-                >
-                    <span>{blockedReason}</span>
-                    {createCompanyLink}
+                <div id="projects-new-disabled-reason" className="callout" data-test="new-project-blocked-reason">
+                    {newProjectBlockedReason(auth)}
+                    {auth.capabilities.includes('companies.manage') && (
+                        <Link className="btn" href="/settings/companies" data-test="projects-create-company">
+                            Buat perusahaan
+                        </Link>
+                    )}
                 </div>
             )}
-            <ListToolbar
-                activeFilters={activeFilters}
-                search={
-                    <ListSearch
-                        id="project-search"
-                        label="Cari proyek"
-                        placeholder="Cari nama, nomor, klien…"
-                        text={search.text}
-                        onChange={search.change}
-                        onEnter={search.flush}
-                        inputRef={searchRef}
-                    />
-                }
-                filters={
-                    <>
-                        {!table && (
-                            <SelectField
-                                id="project-filter-status"
-                                label="Status"
-                                className="md:w-60"
-                                value={filters.status}
-                                onValueChange={(status) => query.setFilters({ status })}
-                                options={Object.entries(statuses).map(([value, label]) => ({ value, label }))}
-                            />
-                        )}
-                        <div className="grid content-start gap-2 md:w-52">
-                            <Label htmlFor="project-filter-client">Klien</Label>
-                            <Button
-                                id="project-filter-client"
-                                type="button"
-                                variant="outline"
-                                className="h-11 min-w-0 justify-between font-normal md:h-9"
-                                onClick={() => setPickingClient(true)}
-                            >
-                                <span className="truncate">{filterClient?.name ?? 'Semua klien'}</span>
-                                <ChevronDown className="size-4 shrink-0 opacity-50" aria-hidden="true" />
-                            </Button>
+            <section className="card">
+                <div className="bar project-bar">
+                    <label className="find">
+                        <Icon name="search" />
+                        <input
+                            type="search"
+                            className="in"
+                            aria-label="Cari nama, nomor, atau klien"
+                            id="project-search"
+                            placeholder="Cari"
+                            value={search.text}
+                            onChange={(e) => search.change(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') search.flush();
+                            }}
+                            autoComplete="off"
+                        />
+                    </label>
+                    <button
+                        className="btn flt-b"
+                        type="button"
+                        data-test="project-filters"
+                        onClick={() => {
+                            setDraft(current);
+                            setCustomer(filterClient);
+                            setFiltering(true);
+                        }}
+                    >
+                        <Icon name="filter" />
+                        Filter{tags.length ? ' (' + tags.length + ')' : ''}
+                    </button>
+                    <div className="push row">
+                        <div className="segc" role="group" aria-label="Tampilan proyek">
+                            {['Tabel', 'Daftar ringkas'].map((label, i) => (
+                                <button
+                                    type="button"
+                                    key={label}
+                                    aria-label={label}
+                                    title={label}
+                                    aria-pressed={cards === !!i}
+                                    onClick={() => setCards(!!i)}
+                                >
+                                    <Icon name={i ? 'list-checks' : 'table'} />
+                                </button>
+                            ))}
                         </div>
+                    </div>
+                </div>
+                {!!tags.length && (
+                    <div className="row-w project-tags">
+                        {tags.map((tag) => (
+                            <button
+                                key={Object.keys(tag.patch)[0]}
+                                type="button"
+                                className="btn btn-s btn-t"
+                                aria-label={'Hapus ' + tag.label}
+                                onClick={() => query.setFilters(tag.patch)}
+                            >
+                                <Icon name="x" small />
+                                {tag.label}
+                            </button>
+                        ))}
+                    </div>
+                )}
+                <div data-test="projects-list" id="records" aria-busy={navigating}>
+                    {failed ? (
+                        <ListError onRetry={retry} />
+                    ) : slow ? (
+                        <ListSkeleton />
+                    ) : !rows.length ? (
+                        <div className="empty">
+                            <Icon name="search" />
+                            <h2>Proyek tidak ditemukan</h2>
+                            <p>Ubah pencarian atau filter.</p>
+                            <button
+                                className="btn"
+                                type="button"
+                                onClick={() => {
+                                    search.cancel();
+                                    query.setFilters(defaults);
+                                }}
+                            >
+                                Hapus pencarian dan filter
+                            </button>
+                        </div>
+                    ) : cards ? (
+                        <ul className="rws short-projects">{rows}</ul>
+                    ) : (
+                        <div className="tw">
+                            <table className="tb native-projects">
+                                <caption className="sr">Daftar proyek</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col" className="no">
+                                            No.
+                                        </th>
+                                        <th scope="col">Proyek</th>
+                                        <th scope="col" className="p2" style={{ width: 40 }}>
+                                            <span className="sr">Tindakan</span>
+                                        </th>
+                                        <th scope="col" className="p2" style={{ width: '10%' }}>
+                                            Dokumen
+                                        </th>
+                                        <th scope="col" style={{ width: 122 }}>
+                                            Tahap
+                                        </th>
+                                        <th scope="col" className="r" style={{ width: 156 }}>
+                                            Nilai proyek
+                                        </th>
+                                        <th scope="col" style={{ width: 128 }} className="p2">
+                                            Diperbarui
+                                        </th>
+                                        <th scope="col" className="acts" style={{ width: 180 }}>
+                                            <span className="sr">Tindakan</span>
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>{rows}</tbody>
+                            </table>
+                        </div>
+                    )}
+                    {!failed && !slow && projects.meta.last_page > 1 && (
+                        <ListPagination meta={projects.meta} onPage={query.goToPage} />
+                    )}
+                </div>
+            </section>
+            <Dialog open={filtering} onOpenChange={setFiltering}>
+                <DialogContent className={sheetClass}>
+                    <DialogHeader>
+                        <DialogTitle>Filter proyek</DialogTitle>
+                        <DialogDescription className="sr-only">Batasi daftar lalu terapkan pilihan.</DialogDescription>
+                    </DialogHeader>
+                    <div className="stack">
+                        <div>
+                            <p className="flab">Klien</p>
+                            <ClientPicker value={customer} canCreate={false} onChange={setCustomer} />
+                        </div>
+                        <SelectField
+                            id="project-sort"
+                            label="Urutkan"
+                            value={draft.sort}
+                            onValueChange={(sort) => setDraft({ ...draft, sort })}
+                            options={Object.entries(sorts).map(([value, label]) => ({ value, label }))}
+                        />
+                        <div>
+                            <p className="flab">Terakhir diperbarui</p>
+                            <div className="grid grid-cols-2 gap-2">
+                                <TextField
+                                    id="project-from"
+                                    type="date"
+                                    label="Dari"
+                                    value={draft.dari}
+                                    onValueChange={(dari) => setDraft({ ...draft, dari })}
+                                />
+                                <TextField
+                                    id="project-until"
+                                    type="date"
+                                    label="Sampai"
+                                    min={draft.dari || undefined}
+                                    value={draft.sampai}
+                                    onValueChange={(sampai) => setDraft({ ...draft, sampai })}
+                                />
+                            </div>
+                        </div>
+                        <SelectField
+                            id="project-filter-status"
+                            label="Status"
+                            value={draft.status}
+                            onValueChange={(status) => setDraft({ ...draft, status })}
+                            options={Object.entries(statuses).map(([value, label]) => ({ value, label }))}
+                        />
                         {showCompany && (
                             <SelectField
                                 id="project-filter-company"
                                 label="PT/CV"
-                                className="md:w-44"
-                                value={current.company}
-                                onValueChange={(company) => query.setFilters({ company })}
+                                value={draft.company}
+                                onValueChange={(company) => setDraft({ ...draft, company })}
                                 options={companies.map((c) => ({
                                     value: String(c.id),
-                                    label: `${c.code} · ${c.legal_name}`,
+                                    label: c.code + ' · ' + c.legal_name,
                                 }))}
                                 emptyLabel="Semua PT/CV"
                             />
                         )}
-                    </>
-                }
-            />
-
-            <div
-                data-test="projects-list"
-                aria-busy={navigating}
-                className={cn(
-                    'grid grid-cols-[minmax(0,1fr)] gap-4 transition-opacity',
-                    navigating && !slow && 'opacity-60',
-                )}
-            >
-                {failed ? (
-                    <ListError onRetry={retry} />
-                ) : slow ? (
-                    <ListSkeleton />
-                ) : projects.meta.total === 0 ? (
-                    <ListEmpty
-                        emptyText="Belum ada proyek."
-                        query={filters.q}
-                        hasFilters={query.hasFilters}
-                        onClearSearch={() => search.applyNow('')}
-                        onClearFilters={query.clearFilters}
-                    />
-                ) : !table ? (
-                    <ul className="divide-y divide-border border-y border-border">
-                        {projects.data.map((project, index) => (
-                            <li key={project.id} className="project-compact-row">
-                                <Link
-                                    href={`/projects/${project.id}`}
-                                    data-test={`project-row-${project.id}`}
-                                    className="flex min-h-16 items-start gap-3 rounded-md py-3 outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                                >
-                                    <span
-                                        className="w-8 shrink-0 pt-0.5 text-right text-sm text-muted-foreground tabular-nums"
-                                        data-test="list-row-number"
-                                    >
-                                        {rowNumber(projects.meta, index)}.
-                                    </span>
-                                    <span className="grid min-w-0 flex-1 gap-1">
-                                        <span className="flex items-start justify-between gap-3">
-                                            <span className="min-w-0 font-medium break-words">{project.title}</span>
-                                            <span className="shrink-0 text-sm whitespace-nowrap tabular-nums">
-                                                {formatRupiah(project.value)}
-                                            </span>
-                                        </span>
-                                        <span className="text-sm break-words text-muted-foreground">
-                                            {project.client.name} · {project.number}
-                                        </span>
-                                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                                            <StatusBadge status={project.status} label={project.status_label} />
-                                            {project.next_step && (
-                                                <span className="break-words text-muted-foreground">
-                                                    {project.next_step}
-                                                </span>
-                                            )}
-                                        </span>
-                                    </span>
-                                    <ChevronRight
-                                        className="mt-1 size-4 shrink-0 text-muted-foreground"
-                                        aria-hidden="true"
-                                    />
-                                </Link>
-                                <ProjectActions project={project} />
-                            </li>
-                        ))}
-                    </ul>
-                ) : (
-                    <Table>
-                        <TableHeader>
-                            <TableRow className="hover:bg-transparent">
-                                <TableHead className="w-12 text-right">No.</TableHead>
-                                {full && <TableHead>Nomor</TableHead>}
-                                <TableHead>Pekerjaan</TableHead>
-                                {full && <TableHead>Klien</TableHead>}
-                                {full && <TableHead>PT/CV</TableHead>}
-                                <TableHead>Status</TableHead>
-                                <TableHead className="text-right">Nilai</TableHead>
-                                <TableHead>Langkah</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {projects.data.map((project, index) => (
-                                <TableRow
-                                    key={project.id}
-                                    data-test={`project-row-${project.id}`}
-                                    className="cursor-pointer"
-                                    onClick={(event) => {
-                                        if (!(event.target as HTMLElement).closest('a,button')) {
-                                            router.visit(`/projects/${project.id}`);
-                                        }
-                                    }}
-                                >
-                                    <TableCell
-                                        className="text-right align-top text-muted-foreground tabular-nums"
-                                        data-test="list-row-number"
-                                    >
-                                        {rowNumber(projects.meta, index)}
-                                    </TableCell>
-                                    {full && (
-                                        <TableCell className="align-top whitespace-nowrap tabular-nums">
-                                            {project.number}
-                                        </TableCell>
-                                    )}
-                                    <TableCell className="max-w-72 align-top whitespace-normal">
-                                        <Link
-                                            href={`/projects/${project.id}`}
-                                            className="font-medium break-words underline-offset-4 hover:underline focus-visible:underline"
-                                        >
-                                            {project.title}
-                                        </Link>
-                                        {!full && (
-                                            <div className="text-sm break-words text-muted-foreground">
-                                                {project.number} · {project.client.name}
-                                            </div>
-                                        )}
-                                    </TableCell>
-                                    {full && (
-                                        <TableCell className="max-w-56 align-top break-words whitespace-normal">
-                                            {project.client.name}
-                                        </TableCell>
-                                    )}
-                                    {full && (
-                                        <TableCell className="align-top">
-                                            <CompanyBadge company={project.company} />
-                                        </TableCell>
-                                    )}
-                                    <TableCell className="align-top">
-                                        <StatusBadge status={project.status} label={project.status_label} />
-                                    </TableCell>
-                                    <TableCell className="text-right align-top whitespace-nowrap tabular-nums">
-                                        {formatRupiah(project.value)}
-                                    </TableCell>
-                                    <TableCell className="max-w-56 align-top break-words whitespace-normal text-muted-foreground">
-                                        <div>{project.next_step ?? '—'}</div>
-                                        <ProjectActions project={project} />
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                )}
-                {!failed && !slow && <ListPagination meta={projects.meta} onPage={query.goToPage} />}
-            </div>
-
-            <Dialog open={pickingClient} onOpenChange={setPickingClient}>
-                <DialogContent className={sheetClass}>
-                    <DialogHeader>
-                        <DialogTitle>Pilih klien</DialogTitle>
-                        <DialogDescription>Daftar proyek hanya menampilkan proyek klien ini.</DialogDescription>
-                    </DialogHeader>
-                    {pickingClient && (
-                        <ClientPicker
-                            value={null}
-                            canCreate={false}
-                            onChange={(client) => {
-                                setPickingClient(false);
-                                query.setFilters({ client: client ? String(client.id) : '' });
-                            }}
-                        />
-                    )}
-                    <DialogFooter>
-                        {filterClient && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                className="min-h-11 md:min-h-9"
-                                onClick={() => {
-                                    setPickingClient(false);
-                                    query.setFilters({ client: '' });
-                                }}
-                            >
-                                Semua klien
-                            </Button>
+                        {draft.dari && draft.sampai && draft.dari > draft.sampai && (
+                            <p role="alert">Tanggal akhir harus sesudah atau sama dengan tanggal awal.</p>
                         )}
-                        <Button
+                    </div>
+                    <DialogFooter>
+                        <button
+                            className="btn btn-t"
                             type="button"
-                            variant="outline"
-                            className="min-h-11 md:min-h-9"
-                            onClick={() => setPickingClient(false)}
+                            onClick={() => {
+                                setDraft({ ...defaults, phase: current.phase, q: current.q });
+                                setCustomer(null);
+                            }}
                         >
-                            Tutup
-                        </Button>
+                            Hapus filter
+                        </button>
+                        <button className="btn" type="button" onClick={() => setFiltering(false)}>
+                            Batal
+                        </button>
+                        <button
+                            className="btn btn-p"
+                            type="button"
+                            disabled={!!draft.sampai && draft.dari > draft.sampai}
+                            onClick={() => {
+                                setFiltering(false);
+                                query.setFilters({ ...draft, client: customer ? String(customer.id) : '' });
+                            }}
+                        >
+                            Terapkan
+                        </button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

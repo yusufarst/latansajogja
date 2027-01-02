@@ -1,5 +1,6 @@
+import { expectProjectFact } from './project-facts';
 import { chooseDay } from './calendar-action';
-import { finishNewProject } from './project-wizard';
+import { finishNewProject, openProjectWizard } from './project-wizard';
 import { expect, test } from '@playwright/test';
 import type { Page, TestInfo } from '@playwright/test';
 import { actions } from '../../resources/js/lib/actions';
@@ -32,28 +33,27 @@ const seededYear = new Intl.DateTimeFormat('id-ID', { year: 'numeric', timeZone:
 
 const unique = (testInfo: TestInfo, label: string) => `E2E ${label} ${testInfo.project.name} ${Date.now()}`;
 
-/** Opens a seeded project from Semua proyek by its number. */
+/** Opens a seeded project from Daftar proyek by its number. */
 async function openByNumber(page: Page, number: string): Promise<void> {
     await page.goto(`/projects?status=semua&q=${number}`);
-    await page.locator('[data-test^="project-row-"]:visible').first().click();
-    await expect(page).toHaveURL(/\/projects\/\d+(\/items|\/order)?$/);
+    await page.locator('[data-test^="project-row-"]:visible').first().locator('a[href*="/documents"]').first().click();
+    await expect(page).toHaveURL(/\/projects\/\d+\/documents$/);
     await expect(page.locator('[data-test="project-number"]')).toHaveText(number);
 }
 
-/** S-21 from Semua proyek: PT/CV, klien, nama pekerjaan; returns the new project's id. */
+/** S-21 from Daftar proyek: PT/CV, klien, nama pekerjaan; returns the new project's id. */
 async function createProject(page: Page, title: string, company = 'C001', client = 'SMA Contoh'): Promise<number> {
     await page.goto('/projects');
-    await page.locator('[data-test="add-project"]').click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('PT/CV').click();
+    const wizard = await openProjectWizard(page);
+    await wizard.getByLabel('PT/CV').click();
     await page.getByRole('option', { name: new RegExp(`^${company}`) }).click();
-    await dialog.getByLabel('Klien').fill(client);
-    await dialog
+    await wizard.getByLabel('Klien').fill(client);
+    await wizard
         .getByRole('button', { name: new RegExp(client) })
         .first()
         .click();
-    await dialog.getByLabel('Nama pekerjaan').fill(title);
-    await finishNewProject(dialog);
+    await wizard.getByLabel('Nama pekerjaan').fill(title);
+    await finishNewProject(wizard);
     await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
 
@@ -82,12 +82,12 @@ async function expectRowName(page: Page, n: number, name: string): Promise<void>
     }
 }
 
-test.describe('T-PRJ-01 Semua proyek and Proyek baru', () => {
-    test('T-PRJ-01 Semua proyek lists the demo projects with number, status, value and next step', async ({
+test.describe('T-PRJ-01 Daftar proyek and Proyek baru', () => {
+    test('T-PRJ-01 Daftar proyek lists the demo projects with number, status, value and next step', async ({
         page,
     }, testInfo) => {
         await page.goto(`/projects?q=C002-${seededYear}-001`);
-        await expect(page.getByRole('heading', { level: 1, name: 'Semua proyek' })).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1, name: 'Daftar proyek' })).toBeVisible();
         const list = page.locator('[data-test="projects-list"]');
         await expect(list).toContainText('Pengadaan ATK Semester Genap');
         await expect(list).toContainText(`C002-${seededYear}-001`);
@@ -117,60 +117,59 @@ test.describe('T-PRJ-01 Semua proyek and Proyek baru', () => {
         }
     });
 
-    test('T-PRJ-01 Proyek baru from Semua proyek creates a numbered project', async ({ page }, testInfo) => {
+    test('T-PRJ-01 Proyek baru from Daftar proyek creates a numbered project', async ({ page }, testInfo) => {
         await page.goto('/projects');
-        await page.locator('[data-test="add-project"]').click();
-        const dialog = page.getByRole('dialog');
-        await expect(dialog.getByRole('heading', { name: 'Buat proyek' })).toBeVisible();
-        await expect(dialog.getByRole('button', { name: 'Lanjutkan', exact: true })).toBeDisabled();
-        await expect(dialog.getByRole('button', { name: 'Buat proyek', exact: true })).toHaveCount(0);
+        const wizard = await openProjectWizard(page);
+        await expect(wizard.locator('#project-step-title')).toBeVisible();
+        await expect(wizard.getByRole('button', { name: 'Lanjutkan', exact: true })).toBeDisabled();
+        await expect(wizard.getByRole('button', { name: 'Buat proyek', exact: true })).toHaveCount(0);
 
-        await dialog.getByLabel('PT/CV').click();
+        await wizard.getByLabel('PT/CV').click();
         await page.getByRole('option', { name: /^C001/ }).click();
-        await dialog.getByLabel('Klien').fill('SMA Contoh');
-        await dialog
+        await wizard.getByLabel('Klien').fill('SMA Contoh');
+        await wizard
             .getByRole('button', { name: /SMA Contoh Mandiri/ })
             .first()
             .click();
-        await expect(dialog.locator('[data-test="client-picked-name"]')).toHaveText('SMA Contoh Mandiri');
+        await expect(wizard.locator('[data-test="client-picked-name"]')).toHaveText('SMA Contoh Mandiri');
         const title = unique(testInfo, 'Proyek baru');
-        await dialog.getByLabel('Nama pekerjaan').fill(title);
-        await expect(dialog.getByRole('radio', { name: 'Reguler' })).toBeChecked();
+        await wizard.getByLabel('Nama pekerjaan').fill(title);
+        await expect(wizard.locator('#project-channel')).toHaveText('Reguler');
         await expectNoAxeViolations(page);
         await snap(page, testInfo, 'proyek-baru');
 
-        await finishNewProject(dialog);
+        await finishNewProject(wizard);
         await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
         await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
         await expect(page.locator('[data-test="project-number"]')).toHaveText(/^C001-\d{4}-\d{3}$/);
         await expect(page.getByText(/Proyek C001-\d{4}-\d{3} dibuat\./)).toBeVisible();
-        await expect(page.locator('[data-test="project-status"]')).toHaveText('Penawaran');
-        await expect(page.locator('[data-test="next-step-text"]')).toHaveText('Isi barang dan harga');
+        await expectProjectFact(page, 'project-status', 'Penawaran');
+        await page.locator('[data-test="work-panel-open"]').click();
+        const next = page.locator('[data-test="work-panel"] .wk-s').filter({ hasText: 'Langkah berikutnya' });
+        await expect(next).toContainText('Isi barang dan harga');
+        await page.keyboard.press('Escape');
+        await expect(next).toHaveCount(0);
     });
 
-    test('T-PRJ-01 Proyek baru is also a sub-item of Proyek in the menu and never takes the active state', async ({
+    test('T-PRJ-01 Daftar proyek owns creation and returns to the same list after cancellation', async ({
         page,
-    }) => {
+    }, info) => {
         await page.goto('/dashboard');
-        if (test.info().project.name === 'phone') {
+        if (info.project.name === 'phone') {
             await page.getByRole('button', { name: 'Buka menu', exact: true }).click();
-            const drawer = page.getByRole('dialog');
-            await expect(drawer.getByRole('link', { name: 'Semua proyek' })).toBeVisible();
-            await drawer.locator('[data-test="nav-new-project"]').click();
-        } else {
-            await expect(page.getByRole('link', { name: 'Semua proyek' })).toBeVisible();
-            await page.locator('[data-test="nav-new-project"]').click();
         }
-        await expect(page.getByRole('dialog').getByRole('heading', { name: 'Buat proyek' })).toBeVisible();
-        await page.keyboard.press('Escape');
+        const sidebar = page.locator('[data-sidebar="sidebar"]:visible');
+        await expect(sidebar.locator('[data-test="nav-new-project"]')).toHaveCount(0);
+        await sidebar.getByRole('link', { name: 'Daftar proyek', exact: true }).click();
+        await expect(page).toHaveURL(/\/projects$/);
         await expect(page.getByRole('dialog')).toHaveCount(0);
-        await expect(page).toHaveURL(/\/dashboard$/);
-        if (test.info().project.name === 'phone') {
-            await expect.poll(() => page.evaluate(() => document.body.style.pointerEvents)).not.toBe('none');
-            await page.getByRole('button', { name: 'Buka menu' }).click();
-            await page.getByRole('dialog').getByRole('link', { name: 'Semua proyek' }).click();
-            await expect(page).toHaveURL(/\/projects$/);
-        }
+        const wizard = await openProjectWizard(page);
+        await expect(wizard.locator('#project-step-title')).toBeFocused();
+        await wizard.getByRole('button', { name: 'Batal', exact: true }).click();
+        await expect(wizard).toHaveCount(0);
+        await expect(page).toHaveURL(/\/projects$/);
+        await expect(page.locator('[data-test="add-project"]:visible')).toBeFocused();
+        await expect.poll(() => page.evaluate(() => document.body.style.pointerEvents)).not.toBe('none');
     });
 
     test('T-PRJ-01 an admin with only inactive companies sees disabled Proyek baru with reason and no no-op dialog (LJ-023)', async ({
@@ -255,23 +254,15 @@ test.describe('T-PRJ-01 Semua proyek and Proyek baru', () => {
             await expect(adminPage.getByRole('dialog')).toHaveCount(0);
             await expectNoAxeViolations(adminPage);
 
+            // No alternate navigation command may bypass the disabled home and contextual actions.
             if (testInfo.project.name === 'phone') {
-                const menuButton = adminPage.getByRole('button', { name: 'Buka menu', exact: true });
-                await menuButton.click();
-                await expect(adminPage.locator('[data-test="nav-new-project"]:visible')).toBeDisabled();
-                await expect(adminPage.locator('[data-test="nav-new-project-reason"]:visible')).toContainText(
-                    'Minta Owner mengaktifkan perusahaan.',
-                );
-                await adminPage.keyboard.press('Escape');
-                await expect(adminPage.getByRole('dialog')).toHaveCount(0);
-            } else {
-                await expect(adminPage.locator('[data-test="nav-new-project"]:visible')).toBeDisabled();
-                await expect(adminPage.locator('[data-test="nav-new-project-reason"]:visible')).toContainText(
-                    'Minta Owner mengaktifkan perusahaan.',
-                );
+                await adminPage.getByRole('button', { name: 'Buka menu', exact: true }).click();
             }
-
-            await adminPage.goto('/projects');
+            const menu = adminPage.locator('[data-sidebar="sidebar"]:visible');
+            await expect(menu).toBeVisible();
+            await expect(menu.locator('[data-test="nav-new-project"]')).toHaveCount(0);
+            await menu.getByRole('link', { name: 'Daftar proyek', exact: true }).click();
+            await expect(adminPage).toHaveURL(/\/projects$/);
             const projectsButton = adminPage.locator('[data-test="add-project"]');
             await expect(projectsButton).toBeDisabled();
             await expect(projectsButton).toHaveAttribute('aria-describedby', 'projects-new-disabled-reason');
@@ -279,6 +270,8 @@ test.describe('T-PRJ-01 Semua proyek and Proyek baru', () => {
                 'Minta Owner mengaktifkan perusahaan.',
             );
             await projectsButton.click({ force: true });
+            await expect(adminPage).toHaveURL(/\/projects$/);
+            await expect(adminPage.locator('[data-test="project-dialog"][data-mode="create"]')).toHaveCount(0);
             await expect(adminPage.getByRole('dialog')).toHaveCount(0);
             await expectNoAxeViolations(adminPage);
         } finally {
@@ -290,7 +283,7 @@ test.describe('T-PRJ-01 Semua proyek and Proyek baru', () => {
         page,
     }, testInfo) => {
         await openByNumber(page, `C002-${seededYear}-001`);
-        await page.getByRole('button', { name: 'Lainnya' }).click();
+        await page.locator('[data-test="workspace-title"]').click();
         await page.getByRole('menuitem', { name: 'Duplikat proyek' }).click();
         const dialog = page.getByRole('dialog');
         await expect(dialog.getByLabel('PT/CV')).toContainText('C002');
@@ -303,7 +296,7 @@ test.describe('T-PRJ-01 Semua proyek and Proyek baru', () => {
         await expect(page.locator('[data-test="project-number"]')).not.toHaveText(`C002-${seededYear}-001`);
         await expect(page.getByText(`dibuat dari C002-${seededYear}-001.`)).toBeVisible();
         await expect(rows(page)).toHaveCount(3);
-        await expect(page.locator('[data-test="project-value"]')).toHaveText('Rp 1.855.920');
+        await expectProjectFact(page, 'project-value', 'Rp 1.855.920');
     });
 });
 
@@ -313,16 +306,17 @@ test.describe('T-PRJ-02 the project workspace', () => {
     }, testInfo) => {
         const title = unique(testInfo, 'Ruang kerja');
         await createProject(page, title);
-        await expect(page.locator('[data-test="project-header"]')).toContainText('SMA Contoh Mandiri');
-        await expect(page.locator('[data-test="project-header"]')).toContainText('Rp 0');
-        await expect(page.locator('[data-test="company-badge"]').first()).toHaveText('C001');
-        await expect(page.locator('[data-test="next-step"]')).toContainText('Langkah berikutnya');
-
+        await expectProjectFact(page, 'project-client', 'SMA Contoh Mandiri');
+        await expectProjectFact(page, 'project-value', 'Rp 0');
+        await expect(page.locator('.pt-s')).toContainText('C001');
+        await expect(page.locator('[data-test="work-panel"]')).toHaveCount(0);
         const active = page.locator('.native-data-tabs [aria-current="page"]');
-        await expect(active).toContainText('Barang & Harga');
+        await expect(active).toContainText('Barang & harga');
         await expect(active).toBeInViewport();
         await page.locator('[data-test="work-panel-open"]').click();
-        const rail = page.locator('[data-test="stage-rail"]');
+        const panel = page.locator('[data-test="work-panel"]');
+        await expect(panel.getByRole('heading', { name: 'Langkah berikutnya' })).toBeVisible();
+        const rail = panel.locator('[data-test="stage-rail"]');
         await expect(rail.locator('[aria-current="step"]')).toContainText('Barang & Harga');
         await expect(rail.locator('[data-test="stage-items"]')).toContainText('Berjalan');
         await expect(rail.locator('[data-test="stage-order"]')).toContainText('Belum');
@@ -330,17 +324,18 @@ test.describe('T-PRJ-02 the project workspace', () => {
         await expect(rail).toBeHidden();
 
         // Ubah data proyek: every field and the version; the title changes everywhere.
-        await page.getByRole('button', { name: 'Lainnya' }).click();
+        await page.locator('[data-test="workspace-title"]').click();
         await page.getByRole('menuitem', { name: 'Ubah data proyek' }).click();
         const dialog = page.getByRole('dialog');
         await expect(dialog.getByLabel('Nama pekerjaan')).toHaveValue(title);
         const renamed = `${title} (ubah)`;
         await dialog.getByLabel('Nama pekerjaan').fill(renamed);
-        await dialog.getByRole('radio', { name: 'SIPLAH' }).check();
+        await dialog.locator('#project-channel').click();
+        await page.getByRole('option', { name: 'SIPLAH', exact: true }).click();
         await dialog.getByRole('button', { name: 'Ubah data proyek' }).click();
         await expect(page.getByText('Data proyek disimpan.')).toBeVisible();
         await expect(page.getByRole('heading', { level: 1, name: renamed })).toBeVisible();
-        await expect(page.locator('[data-test="project-channel"]')).toHaveText('SIPLAH');
+        await expectProjectFact(page, 'project-channel', 'SIPLAH');
         await expect(page.getByRole('dialog')).toHaveCount(0);
     });
 
@@ -354,7 +349,7 @@ test.describe('T-PRJ-02 the project workspace', () => {
         await page.goto(`/projects/${id}/order`);
         await expect(page.getByRole('heading', { level: 2, name: 'Penawaran & Pesanan' })).toBeVisible();
         await expect(page.locator('[data-test="no-quotation"]')).toHaveText('Belum ada penawaran.');
-        await expect(page.locator('[data-test="project-status"]')).toHaveText('Penawaran');
+        await expectProjectFact(page, 'project-status', 'Penawaran');
         await snap(page, testInfo, 'proyek-pesanan');
         if (testInfo.project.name === 'phone') {
             await expectNoHorizontalOverflow(page);
@@ -377,7 +372,7 @@ test.describe('T-PRJ-02 the project workspace', () => {
         await dialog.getByRole('button', { name: 'Catat pesanan klien' }).click();
 
         await expect(page.getByText('Pesanan klien dicatat. Langkah berikutnya diperbarui.')).toBeVisible();
-        await expect(page.locator('[data-test="project-status"]')).toHaveText('Berjalan');
+        await expectProjectFact(page, 'project-status', 'Berjalan');
         const card = page.locator('[data-test="client-order-card"]');
         await expect(card.locator('[data-test="client-order-kind"]')).toHaveText('SPK');
         await expect(card.locator('[data-test="client-order-number"]')).toHaveText('SPK/E2E/001');
@@ -391,10 +386,10 @@ test.describe('T-PRJ-02 the project workspace', () => {
         });
         await card.getByRole('button', { name: 'Batalkan pesanan klien' }).click();
         await expect(page.getByText('Pesanan klien dihapus.')).toBeVisible();
-        await expect(page.locator('[data-test="project-status"]')).toHaveText('Penawaran');
+        await expectProjectFact(page, 'project-status', 'Penawaran');
         await expect(page.getByRole('button', { name: 'Catat pesanan klien' })).toBeVisible();
         await page.getByRole('button', { name: 'Batalkan', exact: true }).click();
-        await expect(page.locator('[data-test="project-status"]')).toHaveText('Berjalan');
+        await expectProjectFact(page, 'project-status', 'Berjalan');
         await expect(page.locator('[data-test="client-order-number"]')).toHaveText('SPK/E2E/001');
     });
 
@@ -411,7 +406,7 @@ test.describe('T-PRJ-02 the project workspace', () => {
 
     test('T-PRJ-02 a project with a client order shows it, with Batalkan pesanan klien', async ({ page }, testInfo) => {
         await openByNumber(page, `C001-${seededYear}-001`);
-        await expect(page.locator('[data-test="project-status"]')).toHaveText('Berjalan');
+        await expectProjectFact(page, 'project-status', 'Berjalan');
         await page.goto(`${new URL(page.url()).pathname.replace(/\/(items|order)$/, '')}/order`);
         await expect(page.locator('[data-test="client-order-number"]')).toHaveText('SPK/CONTOH/001');
         await expect(page.getByRole('button', { name: 'Batalkan pesanan klien' })).toBeEnabled();

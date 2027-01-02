@@ -46,7 +46,7 @@ function Editor(props: DocumentShowProps) {
     const { document, project, company, availability, back } = props;
     const { workspace } = usePage().props;
     const draft = document.status === 'draft';
-    const wide = useMediaQuery(draft ? '(min-width: 1024px)' : '(min-width: 761px)');
+    const wide = useMediaQuery('(min-width: 761px)');
     const tablet = useMediaQuery('(min-width: 768px)');
     // Finalizing the same document ID must open the issued sheet, even from the draft's Data tab.
     const [draftTab, setDraftTab] = useState<Tab>('data');
@@ -293,22 +293,14 @@ function Editor(props: DocumentShowProps) {
     };
 
     const context = (
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            {back ? (
-                <Link
-                    href={back.href}
-                    className="inline-flex min-h-11 items-center gap-1 underline-offset-4 hover:underline focus-visible:underline md:min-h-0"
-                    data-test={document.type === 'PO' ? 'back-to-purchase' : 'back-to-project'}
-                >
-                    <ChevronLeft className="size-4" aria-hidden="true" />
-                    {document.type === 'PO' ? 'Kembali ke pembelian' : 'Kembali ke proyek'}
-                </Link>
-            ) : (
-                <Link href={projectsIndex()} className="underline-offset-4 hover:underline focus-visible:underline">
-                    Proyek
-                </Link>
-            )}
-        </span>
+        <Link
+            className="ib"
+            href={back?.href ?? projectsIndex()}
+            aria-label={document.type === 'PO' ? 'Kembali ke pembelian' : 'Kembali ke proyek'}
+            data-test={document.type === 'PO' ? 'back-to-purchase' : 'back-to-project'}
+        >
+            <ChevronLeft className="i" aria-hidden />
+        </Link>
     );
 
     const dataPanel = draft ? (
@@ -346,10 +338,9 @@ function Editor(props: DocumentShowProps) {
             backHref={back?.href ?? projectsIndex()}
             hideBottomBar={Boolean(barVisible)}
             editor
-            workspaceTitle={
-                !draft && project && workspace.active === project.id ? <ProjectTitle showMenu /> : undefined
-            }
-            topBarAction={draft && !tablet ? overflow : undefined}
+            workspaceTitle={project && workspace.active === project.id ? <ProjectTitle showMenu /> : undefined}
+            workspaceActions={draft && !tablet && project ? overflow : undefined}
+            topBarAction={draft && !tablet && !project ? overflow : undefined}
         >
             <div
                 className={cn(
@@ -392,12 +383,29 @@ function Editor(props: DocumentShowProps) {
                 ) : (
                     <>
                         <header className="doc-h">
+                            {context}
                             <div className="doc-n">
-                                <h1>
+                                <h1 className="clip" title={document.type_label}>
                                     {document.type_label}
-                                    {document.number && ' · ' + document.number}
                                 </h1>
-                                {context}
+                                <div className="row issued-meta" aria-label="Status dokumen" role="region">
+                                    <span className="doc-code num">{document.type}</span>
+                                    <DocumentStatusBadge status={document.status} label={document.status_label} />
+                                    <span className="sr-only">
+                                        <CompanyBadge company={company} withName />
+                                    </span>
+                                    {project && (
+                                        <span className="sr-only" data-test="document-project">
+                                            {project.number} · {project.title}
+                                        </span>
+                                    )}
+                                    {document.drift && (
+                                        <DriftBadge
+                                            label={document.type === 'PO' ? 'Berbeda dengan data pembelian' : undefined}
+                                        />
+                                    )}
+                                </div>
+                                {document.number && <div className="num small draft-identifier">{document.number}</div>}
                             </div>
                             <div className="doc-a">
                                 {draft && props.readiness && (
@@ -417,20 +425,6 @@ function Editor(props: DocumentShowProps) {
                                 {tablet && overflow}
                             </div>
                         </header>
-                        <section aria-label="Status dokumen" className="native-document-status">
-                            {project && (
-                                <span className="text-muted-foreground" data-test="document-project">
-                                    {project.number} · {project.title}
-                                </span>
-                            )}
-                            <CompanyBadge company={company} withName />
-                            <DocumentStatusBadge status={document.status} label={document.status_label} />
-                            {document.drift && document.status !== 'draft' && (
-                                <DriftBadge
-                                    label={document.type === 'PO' ? 'Berbeda dengan data pembelian' : undefined}
-                                />
-                            )}
-                        </section>
                     </>
                 )}
                 {wide && finalizeReason && (
@@ -474,7 +468,13 @@ function Editor(props: DocumentShowProps) {
                                         }
                                     }}
                                 >
-                                    {value === 'data' ? (draft ? 'Data' : 'Keterangan') : actions['A-DOC-04'].label}
+                                    {value === 'data'
+                                        ? draft
+                                            ? 'Isian'
+                                            : 'Keterangan'
+                                        : draft
+                                          ? 'Lembar'
+                                          : actions['A-DOC-04'].label}
                                 </button>
                             ))}
                         </div>
@@ -487,7 +487,7 @@ function Editor(props: DocumentShowProps) {
                         className={cn('doc-l ins min-w-0', !wide && tab !== 'data' && 'hidden')}
                     >
                         <div className="ins-h">
-                            <h2>{draft ? 'Isian dokumen' : 'Keterangan dokumen'}</h2>
+                            <h2>{draft ? 'Isian' : 'Keterangan'}</h2>
                             {dirty && (
                                 <span className="push" role="status">
                                     Belum disimpan

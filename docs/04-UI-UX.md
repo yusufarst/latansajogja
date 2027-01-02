@@ -1,10 +1,29 @@
 # 04 — UI/UX (mobile-first, novice-first)
 
+## Current route map · prototype-first review
+
+The Owner rejected the previous visual implementation. Production remains on hold until the Owner explicitly approves the rendered application. This map takes precedence over historical layouts below. The visual target is the complete Jogja entry `9ae01e5952cdaa137f80317f8417b752e55d9d91297342eb96a818f8690355e4` with its original dependencies. The twelve stylesheets retain the source order in `resources/css/native/integration/native.css`. Only static shapes from that entry appear in `workspace-symbols.blade.php`. Private branding remains a deployment input.
+
+| Application routes | Visual source within the Jogja entry | Active Inertia view or component | Service boundary |
+| --- | --- | --- | --- |
+| `/login` and two-factor challenge | authentication controls, compact tokens | `pages/auth`, `components/native/access-fields` | Laravel session and real challenge |
+| All authenticated pages | `domain.js` navigation, `foundation/native.js` shell | `app-layout`, `native/workspace`, `shell/app-sidebar`, `company-switcher`, `account-menu` | Authorized company list, current record and revalidated session history |
+| `/dashboard` and `?tab=tasks` | `features.js` home, queue, profit and charts | `pages/dashboard`, `native/period-control` | Figures, queue, recorded actors and permission-checked profit report. Deferred data has a loading state. Amounts and open tasks follow actual records |
+| `/projects` and `?create=1` | `domain.js` rows, projectList and new project | `pages/projects/index`, `new-project-host`, `project-dialog`, `project-steps` | Server search, phase counts, session pins, tax calculation, one final POST. Pagination remains available |
+| `/projects/{id}/*` | `domain.js` work, section navigation, document groups and summary | `pages/projects/show`, `workspace-tabs`, `work-panel`, `documents-stage`, `document-row`, document picker | Existing order, delivery, upload, billing, completion, purchase and activity routes retain their own permissions. Suggested papers consume no number. Full ZIP identifies its actual scope |
+| `/documents`, register and `/documents/{id}` | `domain.js` archive and editor, `workspace.js` signed records, `register.js` | `pages/documents/index` and `show`, draft and final panels | Preview uses the actual PDF. Finalization, revision, signature versions and numbering remain server transactions |
+| `/clients`, `/suppliers`, `/products`, `/imports` | `features.js` master data | section tabs and existing master list pages | Import requires a separate grant |
+| `/invoices`, `/opening-receivables`, `/purchases`, `/stock/*` | `features.js` and `stock.js` | section tabs and billing, purchase and stock pages | Real records retain their action policy, quantity and valuation rules |
+| `/reports/*` | `features.js`, `results.js` | `pages/reports/show` and native period control | Authorized report data and current export service |
+| `/settings/*`, `/device` | `office.js`, `templates.js`, `register.js` | section tabs, company studio, account and security pages | Company templates, number series and audit require actual grants. Device settings remain personal |
+
+The prototype role selector, fixture storage, fake issuance and simulated backup controls never run in the application. Visual matching of an individual route must be confirmed in the rendered application. This map describes the integration points and carries no acceptance status.
+
 ## HTML-first integration · 2027-01-02
 
 The Owner selected the corrected Corporate Petrol baseline `LATANSA-HTML-V3-20270102.2`, archived in the coordination workspace with `manifes-jogja.json`. It incorporates PALAPA R5 visual behavior plus OV-01 through OV-11. Apply these decisions ahead of older M1, navy and Antigravity references. Preserve the compact 232/56 px sidebar, Inter and JetBrains Mono, icons, density, field states, anchored company and account menus, native date and period controls, single project workspace, right-hand document picker, A4 stages, mobile commands and table actions.
 
-For each changed family inspect the rendered PALAPA reference, the matching frozen state and the authenticated Laravel view at comparable phone, tablet and desktop widths. Exercise the action as well as the visible state. Capture affected states and correct clipping, overlaps, wrapped commands and inaccessible controls. Keep existing Inertia form, response and policy contracts where compatible. The HTML fixture store, local authentication and issuance behavior are excluded from application assets. The current authorization permits automated checks to replace a waiting step. It does not constitute personal visual acceptance.
+For each changed family inspect the rendered PALAPA reference, the matching frozen state and the authenticated Laravel view at comparable phone, tablet and desktop widths. Exercise the action as well as the visible state. Capture affected states and correct clipping, overlaps, wrapped commands and inaccessible controls. Keep existing Inertia form, response and policy contracts where compatible. The HTML fixture store, local authentication and issuance behavior are excluded from application assets. Automated checks provide supporting evidence. Only explicit personal approval from the Owner can lift the current production hold.
 
 **Current visual precedence · COMMON-STANDARD 2.2.0 §0.5**
 

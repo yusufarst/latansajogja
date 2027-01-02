@@ -1,4 +1,4 @@
-import { finishNewProject } from './project-wizard';
+import { finishNewProject, openProjectWizard } from './project-wizard';
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import {
@@ -20,7 +20,6 @@ import {
     clearToasts,
     dismissToast,
     isPhone,
-    openMenu,
     orderedPurchase,
     rupiahOf,
     s14Product,
@@ -49,38 +48,38 @@ test.describe('J2 and J3 a job, its items and its quotation', () => {
         const item = s14Product(testInfo, 'shared');
         const title = unique(testInfo, 'J2');
 
-        // *Proyek › Proyek baru* in the menu opens the dialog over the page the user is on.
+        // The Owner starts J2 from the contextual action in the home work queue.
         await page.goto('/dashboard');
         await expect(page.getByRole('heading', { level: 1, name: 'Beranda' })).toBeVisible();
-        await openMenu(page);
-        await page.locator('[data-test="nav-new-project"]:visible').click();
-        const dialog = page.getByRole('dialog', { name: 'Buat proyek' });
-        await expect(dialog).toBeVisible();
-        await expect(page).toHaveURL(/\/dashboard$/);
+        const wizard = await openProjectWizard(page);
 
         // Project identity, optional lines and review with a single save. Choose perusahaan, klien, unit, PIC, nama pekerjaan and kanal.
-        await dialog.getByLabel('PT/CV').click();
+        await wizard.getByLabel('PT/CV').click();
         await page.getByRole('option', { name: new RegExp(`^${COMPANY}`) }).click();
-        await dialog.getByLabel('Klien').fill(CLIENT);
-        await dialog
+        await wizard.getByLabel('Klien').fill(CLIENT);
+        await wizard
             .getByRole('button', { name: new RegExp(CLIENT) })
             .first()
             .click();
-        await dialog.getByLabel('Unit (opsional)').click();
+        await wizard.getByLabel('Unit (opsional)').click();
         await page.getByRole('option', { name: UNIT }).click();
-        await dialog.getByLabel('PIC (opsional)').click();
+        await wizard.getByLabel('PIC (opsional)').click();
         await page.getByRole('option', { name: /Pejabat Contoh/ }).click();
-        await dialog.getByLabel('Nama pekerjaan').fill(title);
-        await expect(dialog.getByRole('radio', { name: 'Reguler' })).toBeChecked();
-        await dialog.getByRole('radio', { name: 'SIPLah' }).check();
-        await dialog.getByRole('radio', { name: 'Reguler' }).check();
-        await finishNewProject(dialog);
+        await wizard.getByLabel('Nama pekerjaan').fill(title);
+        await expect(wizard.getByRole('radio', { name: 'Reguler' })).toBeChecked();
+        await wizard.getByRole('radio', { name: 'SIPLah' }).check();
+        await wizard.getByRole('radio', { name: 'Reguler' }).check();
+        await finishNewProject(wizard);
         await expect(page).toHaveURL(/\/projects\/\d+\/items$/);
         await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
         const id = Number(/projects\/(\d+)\//.exec(page.url())![1]);
         made.set(testInfo.project.name, id);
         await expect(page.getByText(/Proyek C002-\d{4}-\d{3} dibuat\./)).toBeVisible();
-        await expect(page.locator('[data-test="next-step-text"]')).toHaveText('Isi barang dan harga');
+        await page.locator('[data-test="work-panel-open"]').click();
+        const next = page.locator('[data-test="work-panel"] .wk-s').filter({ hasText: 'Langkah berikutnya' });
+        await expect(next).toContainText('Isi barang dan harga');
+        await page.keyboard.press('Escape');
+        await expect(next).toHaveCount(0);
 
         // Step 2 of 2: the items, typed, scanned and (from 768 px) pasted from Excel.
         const field = page.getByLabel('Pindai atau ketik kode');
@@ -153,7 +152,10 @@ test.describe('J2 and J3 a job, its items and its quotation', () => {
 
         // Step 1: *Langkah berikutnya: Buat penawaran* creates the draft and opens the editor (Data · Pratinjau).
         await page.goto(`/projects/${id}/items`);
-        await expect(page.locator('[data-test="next-step-text"]')).toHaveText('Buat penawaran');
+        await page.locator('[data-test="work-panel-open"]').click();
+        await expect(
+            page.locator('[data-test="work-panel"] .wk-s').filter({ hasText: 'Langkah berikutnya' }),
+        ).toContainText('Buat penawaran');
         await page.locator('[data-test="next-step-button"]').click();
         await expect(page).toHaveURL(/\/documents\/\d+$/);
         const documentId = Number(/documents\/(\d+)/.exec(page.url())![1]);
@@ -541,7 +543,8 @@ test.describe('J4 the document package', () => {
         // Step 1: *Dokumen proyek › Pilih dokumen*: the sheet says where its ticks come from; the SPJ package, without
         // the documents that wait for an invoice or a result, is saved and the drafts appear.
         await page.goto(`/projects/${projectId}/documents`);
-        await page.locator('[data-test="open-pack"]').first().click();
+        await page.locator('[data-test="workspace-title"]').click();
+        await page.getByRole('menuitem', { name: 'Pilih dokumen' }).click();
         const sheet = page.getByRole('dialog');
         await expect(sheet.locator('[data-test="pack-source"]')).toContainText(
             /Saran untuk proyek ini; belum disimpan\.|Mengikuti pilihan proyek terakhir klien ini\./,
@@ -572,8 +575,9 @@ test.describe('J4 the document package', () => {
         await expect(state('BAST')).toContainText('Draf · Siap');
 
         // Step 3: *Finalkan terpilih*: every row is Final.
+        await page.locator('[data-test="select-documents"]').click();
         await page.locator('[data-test="select-all-ready"]').click();
-        await expect(page.locator('[data-test="selection-caption"]')).toHaveText('2 dipilih');
+        await expect(page.locator('[data-test="selection-caption"]')).toHaveText('2 dari 2 dipilih');
         await page.locator('[data-test="bulk-finalize"]').click();
         const bulk = page.getByRole('dialog');
         await expect(bulk).toContainText('Finalkan 2 dokumen?');
@@ -583,16 +587,14 @@ test.describe('J4 the document package', () => {
         for (const type of ['SJ', 'PNW', 'BAST']) {
             await expect(state(type)).toContainText('Final');
         }
+        await expect(page.locator('[data-test="row-select"]:enabled')).toHaveCount(0);
+        await page.getByRole('button', { name: 'Selesai memilih' }).click();
         await expect(page.locator('[data-test="row-select"]')).toHaveCount(0);
 
         // Step 4: *Unduh ZIP* holds the final documents of this project.
         const download = page.waitForEvent('download');
-        if (isPhone(page)) {
-            await page.locator('[data-test="documents-menu"]').click();
-            await page.getByRole('menuitem', { name: 'Unduh ZIP' }).click();
-        } else {
-            await page.locator('[data-test="zip-download"]').click();
-        }
+        await page.locator('[data-test="workspace-title"]').click();
+        await page.getByRole('menuitem', { name: 'Unduh ZIP' }).click();
         const file = await download;
         expect(file.suggestedFilename()).toMatch(/^C002-\d{4}-\d+ - Paket dokumen\.zip$/);
         const bytes = readFileSync((await file.path())!);

@@ -1,4 +1,4 @@
-/* COMMON-STANDARD 2.0.0 §0.3. m0-native layers in source order. */
+/* Jogja · source order from the matched entry. Only static assets are included. */
 @import '../foundation/styles.css';
 @import '../foundation/warehouse.css';
 @import '../foundation/assets.css';
@@ -9,4 +9,5 @@
 @import '../foundation/tema.css';
 @import '../foundation/ringkas-rev08.css';
 @import '../foundation/meja.css';
-@import '../adapt.css';
+@import '../domain.css';
+@import '../foundation/v3.css';

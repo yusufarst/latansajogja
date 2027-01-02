@@ -158,7 +158,9 @@
     }
     .ringkas
         :is(a, button, [role='button'], [role='tab'], .tabs > a, .native-data-tabs > a, [data-slot='button']):not(
-            .cal *
+            .cal *,
+            .pt .pt-b,
+            .tb td.head a.nm
         ) {
         min-height: 44px;
         min-width: 44px;
@@ -200,7 +202,7 @@
         min-width: 44px;
         min-height: 44px;
     }
-    .ringkas .native-page[data-native-view='dashboard'] a:not(.btn, .flex, .grid, .block) {
+    .ringkas .native-page[data-native-view='dashboard'] a:not(.btn, .flex, .grid, .block, .stat, .rw) {
         display: inline-flex;
         align-items: center;
         min-height: 44px;

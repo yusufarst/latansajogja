@@ -77,10 +77,7 @@ export default function DocumentsIndex({ documents, filters, typeOptions, status
 
     return (
         <AppLayout
-            title="Dokumen"
-            context={
-                filters.status === 'register' ? 'Nomor terbit, revisi dan pembatalan' : 'Daftar dokumen semua proyek'
-            }
+            title={filters.status === 'register' ? 'Register nomor' : 'Arsip dokumen'}
             tabs={
                 <nav className="tabs native-status-tabs" aria-label="Daftar dokumen">
                     <button

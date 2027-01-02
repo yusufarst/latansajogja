@@ -1,6 +1,12 @@
 # AGENTS.md
 
-## Active Owner directive · 2027-01-02
+## Current Owner directive · prototype-first replacement
+
+The Owner rejected the previous merge's visual implementation. Production cutover stays on hold pending explicit personal review. A successful test run, new build or merge cannot lift that hold. Earlier permission to proceed by automated checks alone is superseded. The designated coordinator owns Git writes, operational checks and delivery.
+
+Use the Jogja entry with SHA-256 `9ae01e5952cdaa137f80317f8417b752e55d9d91297342eb96a818f8690355e4` and its complete dependencies. Inspect the PALAPA R5 reference read-only and the matching Jogja entry in Playwright before changing a page family. Implement that structure first with authenticated Laravel data and transactions. Compare the rendered reference and candidate in the same state and viewport. Keep the map of active route families and necessary service-backed differences in [04-UI-UX](docs/04-UI-UX.md). Never package prototype scripts, synthetic records or an alternate application shell. Keep operator-provisioned marks private.
+
+## Previous release directive · historical
 
 The Owner authorized the Latansa integration and conditional release. Release evidence and a fresh verified backup remain mandatory. The coordinator owns release operations. This order leaves PALAPA UNY read-only and distinct from both Latansa products.
 
